@@ -32,6 +32,9 @@ def main():
         if len(installers)!=1:raise RuntimeError('Expected one installer')
         installer=installers[0];r.update(installer_generated=True,installer=str(installer),installer_sha256=digest(installer))
         run([sys.executable,root/'build/windows_acceptance.py','--installer',installer,'--output',out/'installation-test','--isolated-windows-vm'])
+        previous=os.environ.get('ZDB_PREVIOUS_INSTALLER')
+        if not previous:raise RuntimeError('Preserved previous installer required for cross-version acceptance')
+        run([sys.executable,root/'build/windows_crossversion.py','--old',previous,'--new',installer,'--output',out/'cross-version-test','--current-test-install',out/'installation-test/安装目录 含中文'])
         r.update(status='candidate_checks_passed_not_release_approved',requires=['Windows 10 client verification','native 300m data validation','Windows long-duration stability','cross-version installer upgrade']);return 0
     except Exception as error:r.update(status='failed',error=repr(error));return 1
     finally:

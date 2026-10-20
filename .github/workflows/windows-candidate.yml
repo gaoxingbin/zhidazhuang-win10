@@ -34,6 +34,19 @@ jobs:
             throw 'Inno Setup 6 missing. Provision official compiler on the build image before retrying.'
           }
           "ZDB_ISCC=$Compiler" >> $env:GITHUB_ENV
+      - name: Retrieve preserved previous installer for isolated upgrade checks
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $Previous = Join-Path $env:RUNNER_TEMP 'zdb-preserved-041'
+          New-Item -ItemType Directory -Path $Previous -ErrorAction Stop | Out-Null
+          gh release download v0.4.1-candidate --repo gaoxingbin/zhidazhuang-win10 --pattern '*.exe' --dir "$Previous"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Installer = @(Get-ChildItem -LiteralPath $Previous -Filter '*.exe')
+          if ($Installer.Count -ne 1) { throw 'Expected the preserved 0.4.1 installer' }
+          if ((Get-FileHash -LiteralPath $Installer[0].FullName -Algorithm SHA256).Hash.ToLower() -ne '5f5498947cd33f92a47f29b50971bedc2e591bf97dc5a1510c20542b54a58a94') { throw 'Old installer hash mismatch' }
+          "ZDB_PREVIOUS_INSTALLER=$($Installer[0].FullName)" >> $env:GITHUB_ENV
       - name: Build and automatically test candidate
         shell: pwsh
         run: |
@@ -83,3 +96,5 @@ jobs:
             build-output/*/source/统一整改界面证据/*.png
             build-output/*/installation-test/*.json
             build-output/*/installation-test/*.log
+            build-output/*/cross-version-test/*.json
+            build-output/*/cross-version-test/*.log

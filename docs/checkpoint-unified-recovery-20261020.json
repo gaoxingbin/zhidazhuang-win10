@@ -3,7 +3,7 @@
   "project": "只打庄300万口",
   "status": "统一整改中；禁止正式交付",
   "base": "0.4.1 preserved on main 0e5390e7ea28cc85290236cda883f9a7d989d5ca",
-  "saved_work": "bd8d6891fe464c6715daed524fc81e7cf1d817e0",
+  "saved_work": "85cc92c35f65e11fc2065e1bb50f3127aa5b4112",
   "branch": "unified-remediation-20261020",
   "cloud_run": {
     "id": 39492568946,
@@ -71,10 +71,17 @@
     "No physical Win10 client/USB hardware/power-loss verification",
     "Original incident writer/root cause not established; do not claim resolved root cause"
   ],
-  "pending_code_review": [
-    "Unify old by-number UI correction with selected-row staged workflow; add native mouse selection events"
+  "added_since_resume": [
+    "Recovered boundary and interruption tests plus provenance health checks",
+    "Schema2→3 preservation and failure rollback tests",
+    "Unified by-number/selected-row correction UI",
+    "Actual native Ctrl and drag selection tests",
+    "Prepared installed 0.4.1→new installer retention test with pinned prior installer hash"
   ],
-  "validation_pending": [
-    "new by-number flow and Ctrl/drag native tests"
-  ]
+  "pending_validation": [
+    "Latest GUI and migration tests in cloud",
+    "Installed cross-version script not yet executed",
+    "Full 3m new-replay workload, master Excel native parity, screenshot visual review, final unified acceptance"
+  ],
+  "local_environment": "Unavailable; temporary local file inventory cannot be verified. Continue using authorized private repository and Windows runner."
 }
