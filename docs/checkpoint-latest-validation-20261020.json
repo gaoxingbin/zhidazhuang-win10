@@ -1,0 +1,52 @@
+{
+  "date": "2026-10-20",
+  "status": "not_delivery_ready",
+  "latest_source_before_evidence": "86643331ae2e852bc0cf0c1225e3965f639afb63",
+  "verified": {
+    "full3m": {
+      "run": 39502529872,
+      "status": "passed",
+      "type": "generated data; backend process peak26.23MiB",
+      "report": "unified-3m-replay-windows-server.json"
+    },
+    "native": {
+      "run": 39505632376,
+      "status": "passed",
+      "checks": 9,
+      "report": "unified-native-window-geometries.json",
+      "limits": "Windows Server VM physical screen1024x768; requested native window sizes now actually match. Not physical Win10 monitor or complete screenshot visual acceptance.",
+      "rows": [
+        {
+          "window": [
+            1366,
+            768
+          ],
+          "capacity": 14
+        },
+        {
+          "window": [
+            1600,
+            900
+          ],
+          "capacity": 17
+        },
+        {
+          "window": [
+            1920,
+            1080
+          ],
+          "capacity": 21
+        }
+      ]
+    }
+  },
+  "unfinished": [
+    "Final native Excel all-row/header comparison and formula-preservation audit",
+    "Preserved original schema2 synthetic 3m archive migration into schema3 (isolated restoration performed only)",
+    "Full screenshots visual review after actual-geometry correction",
+    "Final unified regression, EXE and Setup generation, cross-version installed upgrade test",
+    "Windows10 client and USB hardware acceptance limitations"
+  ],
+  "local_env": "Exec-server disconnected again; no additional uncommitted source edits known after recovery commits. Original files and archives not overwritten.",
+  "packaging": "No new installer build; work branch validation-only."
+}
