@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "source_sha256": "9a6eb633ee5be38d5fbdb6bef917e07ed5f187d9db9584a155189aaa4d7ac654",
+  "source_unchanged": true,
+  "cases": [
+    {
+      "case": "mixed-2500",
+      "formulas": 84374,
+      "mismatches": 0,
+      "examples": [],
+      "status": "passed"
+    }
+  ]
+}

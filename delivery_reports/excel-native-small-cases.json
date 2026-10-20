@@ -1,0 +1,51 @@
+{
+  "status": "passed",
+  "scope": "generated inputs against native recalculation; no source records imported",
+  "cases": [
+    {
+      "name": "mixed",
+      "checks": 364,
+      "failures": [],
+      "native_file_sha256": "6e3829ae91f9d933a9ef68128884a36d6f4c0390a94fc3cb9c4253f740cb6fc2",
+      "status": "passed"
+    },
+    {
+      "name": "natural-reset",
+      "checks": 94,
+      "failures": [],
+      "native_file_sha256": "c88a67e5cc99919eef29dcbdf6ef5eaefe119f65edd8aee29563cecd7d6f625b",
+      "status": "passed"
+    },
+    {
+      "name": "zero-and-manual",
+      "checks": 210,
+      "failures": [],
+      "native_file_sha256": "1d5c14ad1f39c49037fa0f980a577a2074ced8698cc22a93e6cac14456fc6512",
+      "status": "passed"
+    }
+  ],
+  "approved_formula_differences": [
+    {
+      "case": "mixed",
+      "source_B9": "11344.65",
+      "program_virtual_assets": "1790.00",
+      "reason": "Explicit 2026-10-20 user rule resets virtual base to initial capital; original B9 includes settled profits/cash"
+    },
+    {
+      "case": "natural-reset",
+      "source_B9": "2198.4",
+      "program_virtual_assets": "2000.00",
+      "reason": "Explicit 2026-10-20 user rule resets virtual base to initial capital; original B9 includes settled profits/cash"
+    },
+    {
+      "case": "zero-and-manual",
+      "source_B9": "2106.47",
+      "program_virtual_assets": "2011.72",
+      "reason": "Explicit 2026-10-20 user rule resets virtual base to initial capital; original B9 includes settled profits/cash"
+    }
+  ],
+  "limits": [
+    "LibreOffice native engine is not Excel/WPS or Windows10 client acceptance",
+    "Virtual-only session reset is a program extension; these fixtures use real-round boundaries"
+  ]
+}

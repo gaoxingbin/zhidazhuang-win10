@@ -1,52 +1,22 @@
 {
   "date": "2026-10-20",
-  "status": "not_delivery_ready",
-  "latest_source_before_evidence": "86643331ae2e852bc0cf0c1225e3965f639afb63",
-  "verified": {
-    "full3m": {
-      "run": 39502529872,
-      "status": "passed",
-      "type": "generated data; backend process peak26.23MiB",
-      "report": "unified-3m-replay-windows-server.json"
-    },
-    "native": {
-      "run": 39505632376,
-      "status": "passed",
-      "checks": 9,
-      "report": "unified-native-window-geometries.json",
-      "limits": "Windows Server VM physical screen1024x768; requested native window sizes now actually match. Not physical Win10 monitor or complete screenshot visual acceptance.",
-      "rows": [
-        {
-          "window": [
-            1366,
-            768
-          ],
-          "capacity": 14
-        },
-        {
-          "window": [
-            1600,
-            900
-          ],
-          "capacity": 17
-        },
-        {
-          "window": [
-            1920,
-            1080
-          ],
-          "capacity": 21
-        }
-      ]
-    }
+  "status": "unified remediation not ready for delivery",
+  "base": "c40df7ca9c60d0cc5b39234aa932e11adb54dabe",
+  "passed": {
+    "windows_generated_3m": "run39502529872: complete replay, corrections, independent restore; backend peak26.23MiB",
+    "preserved_3m_migration": "preserved schema2 archive restored to isolated directory and migrated; all3m/1200, original table fingerprints and source DB hash unchanged",
+    "excel_native": "3 focused fixtures668 checks and mixed2500 fixture60174 checks, zero failures after native LibreOffice recalculation",
+    "formula_preservation": "84374 original formulas unchanged in each of four test workbooks; original SHA9a6eb633ee5be38d5fbdb6bef917e07ed5f187d9db9584a155189aaa4d7ac654 unchanged",
+    "virtual_formula": "Explicit approved difference: new session assets initial+session real profit-target; original B9 includes historical money"
   },
-  "unfinished": [
-    "Final native Excel all-row/header comparison and formula-preservation audit",
-    "Preserved original schema2 synthetic 3m archive migration into schema3 (isolated restoration performed only)",
-    "Full screenshots visual review after actual-geometry correction",
-    "Final unified regression, EXE and Setup generation, cross-version installed upgrade test",
-    "Windows10 client and USB hardware acceptance limitations"
+  "known_test_harness_failure": "One2500 comparison started before conversion output existed. Failed attempt retained; conversion awaited and rerun60174 passed.",
+  "ui_changes_pending": "Condensed stats and paired current/history core rows; assert all record/tool buttons visible without scrolling. Empty undo guarded. Prior off-screen screenshots contained black clipping and are not accepted as full visual evidence. Test-only temporary display-mode helper or explicit unavailable-capture status added.",
+  "remaining": [
+    "new compact UI and valid screenshot review",
+    "full final regression after UI changes",
+    "final EXE/Setup build and installed cross-version test, not yet executed",
+    "durable save of validated schema3 full backup",
+    "Windows10 client/physicalUSB limits explicitly not claimed"
   ],
-  "local_env": "Exec-server disconnected again; no additional uncommitted source edits known after recovery commits. Original files and archives not overwritten.",
-  "packaging": "No new installer build; work branch validation-only."
+  "originals": "0.4.1 main/release, original Excel15/16/main and original DB backups untouched. No private Excel or DB uploaded to GitHub."
 }

@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "scope": "generated inputs against native recalculation; no source records imported",
+  "cases": [
+    {
+      "name": "mixed-2500",
+      "checks": 60174,
+      "failures": [],
+      "native_file_sha256": "5fad03c333cfef7fc953c96744af7586f0f8d935a58f3de57a45ddc5f203b082",
+      "status": "passed"
+    }
+  ],
+  "approved_formula_differences": [
+    {
+      "case": "mixed-2500",
+      "source_B9": "-774.449999999993",
+      "program_virtual_assets": "1981.20",
+      "reason": "Explicit 2026-10-20 user rule resets virtual base to initial capital; original B9 includes settled profits/cash"
+    }
+  ],
+  "limits": [
+    "LibreOffice native engine is not Excel/WPS or Windows10 client acceptance",
+    "Virtual-only session reset is a program extension; these fixtures use real-round boundaries"
+  ]
+}

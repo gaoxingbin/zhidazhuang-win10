@@ -84,6 +84,7 @@ def delete_selected(app):
 
 def undo_recent(app):
     if app.busy or not app.controller:return
+    if not app.view['state']['S']:app.messagebox.showinfo('撤销最近N口','目前没有可撤销的正式记录。');return
     from tkinter.simpledialog import askinteger
     n=askinteger('撤销最近N口','撤销最近多少口？删除前会展示完整选择并备份。',parent=app.root,minvalue=1,maxvalue=app.view['state']['S'])
     if n is None:return
@@ -122,3 +123,4 @@ def detail_history(app,kind):
         app.submit(lambda:app.controller.round_rows(200,page[0]*200) if kind=='rounds' else app.controller.virtual.rows(200,page[0]*200),done,'正在查询完整历史明细……')
     app.ttk.Button(bar,text='上一页',command=lambda:load(-1)).pack(side='left');app.ttk.Button(bar,text='下一页',command=lambda:load(1)).pack(side='left',padx=6);app.ttk.Label(bar,textvariable=page_label).pack(side='left',padx=10)
     load()
+

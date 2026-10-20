@@ -30,9 +30,17 @@ for test in cases:
     if not column.startswith('_'):check('Sheet1!'+column+str(offset),cell(main,column+str(offset)),value)
   expected=test['expected'];state=expected['state'];v=expected['virtual'];display=expected['display']
   headers={'B1':expected['funds'],'B2':v['initial'],'D2':state['G'],'D3':state['H'],'D5':state['F'],'D6':v['profit'],'D7':display['current']['average'],'D9':display['current']['text'],'F2':state['S'],'F3':state['J'],'F5':state['K'],'F6':state['L'],'F7':display['history']['average'],'F9':display['history']['text']}
+  headers.update({'D4':Decimal(state['H'])/state['G'] if state['G'] else 0,'F4':Decimal(state['J'])/state['S'] if state['S'] else 0,'B4':Decimal(state['L'])/state['S'] if state['S'] else 0})
   for address,value in headers.items():check('Sheet1!'+address,cell(main,address),value)
+  for column,key in [('K','current_tiers'),('M','history_tiers')]:
+   for row,value in enumerate(test[key],2):check('independent tier '+column+str(row),cell(main,column+str(row)),value)
   for address,value in display['preview'].items():check('preview '+address,cell(main,address),value)
-  for address,value in {'B7':v['real_round_profit'],'B8':v['target'],'B10':v['profit']}.items():check('virtual '+address,cell(virtual,address),value)
+  for address,value in {'B7':v['real_round_profit'],'B8':v['target'],'B10':v['profit'],'B15':0}.items():check('virtual '+address,cell(virtual,address),value)
+  cumulative={}
+  for row,(owner,value) in enumerate(test['targets'],19):
+   cumulative[owner]=cumulative.get(owner,Decimal(0))+Decimal(str(value))
+   check('target owner '+str(row),cell(virtual,'E'+str(row)),owner)
+   check('target running total '+str(row),cell(virtual,'C'+str(row)),cumulative[owner])
   legacy=Decimal(v['real_assets'])-Decimal(v['target']);modern=Decimal(v['initial'])+Decimal(v['real_round_profit'])-Decimal(v['target'])
   check('original virtual B9 = real funds - target',cell(virtual,'B9'),legacy)
   check('approved new virtual assets = initial + session real profit - target',v['assets'],modern)

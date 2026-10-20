@@ -1,0 +1,21 @@
+{
+  "status": "failed",
+  "scope": "generated inputs against native recalculation; no source records imported",
+  "cases": [
+    {
+      "name": "mixed-2500",
+      "checks": 0,
+      "failures": [
+        {
+          "error": "FileNotFoundError(2, 'No such file or directory')"
+        }
+      ],
+      "status": "failed"
+    }
+  ],
+  "approved_formula_differences": [],
+  "limits": [
+    "LibreOffice native engine is not Excel/WPS or Windows10 client acceptance",
+    "Virtual-only session reset is a program extension; these fixtures use real-round boundaries"
+  ]
+}

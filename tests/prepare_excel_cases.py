@@ -4,7 +4,7 @@ import json,sys,tempfile
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'core'))
 from app_controller import Controller
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=True);cases=[]
-definitions=[('mixed',[('B',100,0,None),('P',20,0,None),('B',0,0,None),(None,None,0,None),('B',50,1,None),('P',None,0,None),('P',12.34,0,None),('B',9.99,0,None),(None,None,0,50),('B',10000,0,None),('P',210,1,None),('B',100,0,None),('P',0,0,None)],[],{1:30,5:40,10:50,13:[60,50,100]},'闲'),('natural-reset',[('B',210,0,None),('P',1.10,0,None)],[60,50,100],{},'庄'),('zero-and-manual',[('P',None,0,None),('B',0,0,None),('P',0,0,None),(None,None,1,100),('P',10,1,None),('B',5,0,None),('B',12.34,0,None)],[],{2:60},'庄')]
+definitions=[('mixed', [('B',100,0,None),('P',20,0,None),('B',0,0,None),(None,None,0,None),('B',50,1,None),('P',None,0,None),('P',12.34,0,None),('B',9.99,0,None),(None,None,0,50),('B',10000,0,None),('P',210,1,None),('B',100,0,None),('P',0,0,None)],[],{1:30,5:40,10:50,13:[60,50,100]},'闲'),('natural-reset', [('B',210,0,None),('P',1.10,0,None)],[60,50,100],{},'庄'),('zero-and-manual',[('P',None,0,None),('B',0,0,None),('P',0,0,None),(None,None,1,100),('P',10,1,None),('B',5,0,None),('B',12.34,0,None)],[],{2:60},'庄')]
 for name,rows,initial_targets,appends,direction in definitions:
  c=Controller(Path(tempfile.mkdtemp(prefix='zdb-formula-generated-')));c.set_tiers([55,120,400,800],[77,250,600,1000]);targets=[]
  for value in initial_targets:targets.append([c.snapshot()['virtual']['round'],value]);c.append_virtual(value)

@@ -1,0 +1,72 @@
+{
+  "status": "passed",
+  "scope": "isolated restoration of the preserved synthetic archive; not actual casino data",
+  "windows10_client": false,
+  "timings": {
+    "safe_schema3_migration_and_boundary_backup": 190.20361272000014
+  },
+  "full_health": {
+    "status": "passed",
+    "checks": [
+      {
+        "test": "SQLite完整性",
+        "passed": true
+      },
+      {
+        "test": "当前容量与最终状态",
+        "passed": true
+      },
+      {
+        "test": "有效记录数、庄闲数与逐口全局序号",
+        "passed": true
+      },
+      {
+        "test": "每2500口批次连续性与完整期末状态",
+        "passed": true
+      },
+      {
+        "test": "逐口累计资金与历史统计",
+        "passed": true
+      },
+      {
+        "test": "逐口95%收益、100%亏损与累计盈亏",
+        "passed": true
+      },
+      {
+        "test": "资金存取累计",
+        "passed": true
+      },
+      {
+        "test": "虚拟流水独立表、金额与历史锚点完整性",
+        "passed": true
+      },
+      {
+        "test": "虚拟追加原始归属和逐笔锚点安全检查",
+        "passed": true
+      }
+    ],
+    "valid_count": 3000000,
+    "funds": "285002000.00",
+    "record_limit": 3000000,
+    "seconds": 24.12463094399982,
+    "full": true
+  },
+  "original_sha256": "202a78fdb23d71daa059c89f3f85a6728a77e930fdb3140f4a2c2edfbe2afdab",
+  "original_unchanged": true,
+  "all_prior_tables_identical": true,
+  "record_count": 3000000,
+  "batches": 1200,
+  "real_assets": "285002000.00",
+  "virtual_assets": "285001900.00",
+  "virtual_target": "100",
+  "checks": [
+    "safe schema2 to3 migration",
+    "every original table fingerprint unchanged",
+    "all3m/1200 and exact real/virtual assets",
+    "full health verification",
+    "original independent database byte-identical"
+  ],
+  "limits": [
+    "Linux migration check; native Windows generated 3m workload separately tested"
+  ]
+}

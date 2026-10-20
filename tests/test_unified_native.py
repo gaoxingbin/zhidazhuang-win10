@@ -9,8 +9,15 @@ from tkinter import ttk,font
 from desktop_app import Desktop
 from chart_render import draw
 from native_capture import capture
+from native_display_fixture import configure
+display_configuration=configure();capture_results=[]
 out=ROOT/'统一整改界面证据';out.mkdir(exist_ok=True)
 root=tk.Tk();app=Desktop(root,tempfile.mkdtemp(prefix='zdb-unified-ui-'));errors=[];app.messagebox.showerror=lambda title,message,**kw:errors.append(str(message))
+def safe_capture(window,path):
+    root.update();x,y=window.winfo_rootx(),window.winfo_rooty()
+    fits=x>=0 and y>=0 and x+window.winfo_width()<=window.winfo_screenwidth() and y+window.winfo_height()<=window.winfo_screenheight()
+    capture_results.append({'file':path.name,'status':'captured' if fits else 'not_run','reason':None if fits else 'window extends beyond physical CI display; no clipped screenshot retained'})
+    if fits:capture(window,path)
 def pump():
     deadline=time.monotonic()+180
     while app.busy or not app.controller or not hasattr(app,'view'):
@@ -35,7 +42,10 @@ for width,height in ((1366,768),(1600,900),(1920,1080)):
     layouts.append({'requested':[width,height],'actual':[root.winfo_width(),root.winfo_height()],'screen':[root.winfo_screenwidth(),root.winfo_screenheight()],'visible_row_capacity':max(0,(app.tree.winfo_height()-30)//28)})
     assert app.tree.winfo_height()>app.panes.winfo_height()*.55
     assert app.tree.winfo_width()>600 and app.panes.sashpos(0)<root.winfo_height()*.4
-    capture(root,out/('主界面_'+str(width)+'x'+str(height)+'.png'))
+    app.top_scroll.yview_moveto(0);root.update()
+    for button in app.record_buttons+app.tool_buttons:
+        assert button.winfo_rooty()>=app.top_scroll.winfo_rooty() and button.winfo_rooty()+button.winfo_height()<=app.top_scroll.winfo_rooty()+app.top_scroll.winfo_height(),'record button hidden behind upper-panel scrolling'
+    safe_capture(root,out/('主界面_'+str(width)+'x'+str(height)+'.png'))
 checks.append('three actual native window geometries and adjustable split; virtual geometry is not physical monitor acceptance')
 root.geometry('1600x900');root.update()
 items=app.tree.get_children()
@@ -88,10 +98,10 @@ checks.append('independent tier display, history average and history preview ave
 
 app.rounds();pump()
 windows=[w for w in root.winfo_children() if isinstance(w,tk.Toplevel) and w.title()=='历史回合'];assert windows
-capture(windows[0],out/'历史回合表.png')
+safe_capture(windows[0],out/'历史回合表.png')
 app.virtual_history();pump()
 windows=[w for w in root.winfo_children() if isinstance(w,tk.Toplevel) and w.title()=='虚拟利润逐笔追加历史'];assert windows
-capture(windows[0],out/'逐笔虚拟追加表.png')
+safe_capture(windows[0],out/'逐笔虚拟追加表.png')
 canvas=tk.Canvas(root,width=800,height=400);canvas.place(x=50,y=300,width=800,height=400);root.update()
 draw(canvas,[(1,'2198.40'),(2,'2200')],'总资金','2000')
 assert canvas.find_withtag('initial') and canvas.find_withtag('zero')
@@ -100,5 +110,6 @@ draw(canvas,[(1,'-10'),(2,'20')],'盈亏');assert canvas.find_withtag('zero')
 checks.append('native zero line and dynamic initial-capital baseline')
 canvas.destroy()
 app.executor.submit(app.controller.close,False).result();app.executor.shutdown();root.destroy()
-(ROOT/'统一整改原生界面测试.json').write_text(json.dumps({'status':'passed','checks':checks,'layouts':layouts,'screenshots':[str(p.name) for p in out.glob('*.png')],'environment':sys.platform,'windows10_client':False},ensure_ascii=False,indent=2),encoding='utf-8')
+(ROOT/'统一整改原生界面测试.json').write_text(json.dumps({'status':'passed','checks':checks,'layouts':layouts,'display_configuration':display_configuration,'capture_results':capture_results,'screenshots':[str(p.name) for p in out.glob('*.png')],'environment':sys.platform,'windows10_client':False},ensure_ascii=False,indent=2),encoding='utf-8')
 print('unified native UI passed',len(checks))
+
