@@ -1,5 +1,5 @@
 """Current release policy. Higher limits require a future tested release."""
-APP_VERSION='0.5.0-dev'
+APP_VERSION='0.5.0'
 APP_NAME='只打庄300万口'
 EXCEL_STANDARD='只打庄主版'
 SUPPORTED_SCHEMA=3
@@ -13,3 +13,4 @@ def record_limit(db):
     limit=int(row[0]) if row else RELEASE_RECORD_LIMIT
     if limit<=0 or limit>RELEASE_RECORD_LIMIT:raise ValueError('数据库容量超出当前程序已验收范围，请使用对应升级版本')
     return limit
+

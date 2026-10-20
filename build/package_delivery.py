@@ -1,33 +1,55 @@
-"""Package reports only; never package profiles, databases or personal backups."""
-import argparse,json,shutil,zipfile,hashlib
+"""Package verified reports and screenshots only; never include private profiles."""
+import argparse,json,zipfile
 from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('build_root',type=Path);a=p.parse_args()
-root=a.build_root;status=json.loads((root/'build-status.json').read_text(encoding='utf-8'))
-if status['status']!='candidate_checks_passed_not_release_approved':raise RuntimeError('Candidate checks did not pass')
-delivery=root/'delivery';delivery.mkdir()
+root=a.build_root;source=root/'source'
+def report(path):return json.loads(path.read_text(encoding='utf-8'))
+status=report(root/'build-status.json')
+if status['status']!='candidate_checks_passed_not_release_approved':raise RuntimeError('Candidate build/install checks did not pass')
+for path in [root/'installation-test/installer-acceptance.json',root/'cross-version-test/cross-version-acceptance.json',source/'统一整改原生界面测试.json']:
+    if report(path)['status']!='passed':raise RuntimeError('Required acceptance failed: '+str(path))
+for name in ['unified-3m-replay-windows-server.json','preserved-3m-schema3-migration.json','excel-native-small-cases.json','excel-native-2500.json','excel-formulas-preserved-small.json','excel-formulas-preserved-2500.json','chart-cash-continuity.json']:
+    if report(source/'delivery_reports'/name)['status']!='passed':raise RuntimeError('Required business evidence missing/failed: '+name)
+checks=report(source/'候选组合测试执行报告.json')
+if any(r['status']=='failed' for r in checks):raise RuntimeError('Candidate regression failure')
 installer=Path(status['installer'])
-assert installer.is_file()
-notes="""只打庄300万口 0.4.1 开发候选版
-功能标准统一称为《只打庄主版》，原Excel内容和公式未改变。
-每批2500口，总容量300万口、1200批。换批不结束做盘回合，不清真实资金、庄闲差或虚拟追加。
-本次补强：批末备份必须解压核对后再换页；失败保留原页并停止录入；批末意外退出后重开自动检查和补归档。
-已自动测试2500→2501、5000→5001、归档写入失败、解压核对失败、发布前强制中断和重开恢复，以及原生Tk表格换页。
-名称在主界面、安装显示名称和桌面快捷方式核对。
-保留原数据库目录、安装升级标识和历史，不重建仓库，不打包真实记录或300万口数据库。
-本包只供Windows10测试数据实机验收，不导入赌场正式记录。安装后从桌面“只打庄300万口”打开。
-没有附带测试数据库，自动化测试均在云端独立目录完成。
-Windows Server云端构建及安装测试通过，不等于Windows10客户端验收。Windows10实机、长期运行、真实断电及已有虚拟目标的历史纠错仍待验证；该组合纠错暂时安全阻止。
-安装包尚未代码签名，可能出现发布者未验证提示。本轮不是正式验收通过版本。
-旧版安装包和完整备份独立保留。使用期间程序自动保存；不要手工删除数据库或备份目录。
-本机新安装和重新安装后显示新名称，不需要注册新仓库或另装Python。
-"""
+if not installer.is_file():raise FileNotFoundError(installer)
+delivery=root/'delivery';delivery.mkdir()
+notes='''只打庄300万口 0.5.0 统一整改实机验收候选版
+
+功能核对标准：《只打庄主版》。容量固定300万口，每2500口自动归档、换页；换批不结束做盘回合。
+本轮包括：选中行修改庄闲及金额、单口/多口删除、撤销最近N口、完整备份后从第一口重算、逐笔虚拟追加归属确认、三账户独立、新回合虚拟资产按初始资金重新起算、实时下注预览、独立注码、紧凑可调界面、历史表格和走势图。
+原表B9旧公式包含以前回合盈利，本程序按用户2026-10-20确认的新规则计算虚拟资产；真实账户连续保留。报告列明此项授权差异。
+
+安装与安全升级
+1. 先在旧版本中使用“完整备份/U盘”，等待“备份已恢复验证”提示。保留旧安装包与全部备份。
+2. 关闭旧程序，双击本次Setup.exe，按中文安装向导操作，无需安装Python或执行命令。
+3. 安装后从“只打庄300万口”快捷方式打开。旧数据库自动安全升级，原数据库及升级前备份保留。首次核验较久时请等待，不要强制结束。
+4. 新安装不附带赌场数据，也不导入Excel18口测试数据或300万口模拟库。此次请继续使用测试数据验收。
+5. 正常输入B/P，下注金额留空按0元计口；和局不计B/P。每2500口归档确认成功后自动下一批。
+6. 单击一行后可修改/删除，拖动或Ctrl选择多行可批量删除。删除前展示记录并确认；金额改0仍计口，删除则不计口。
+7. 更正历史会先完整备份并全量重算；改变回合边界时须核对虚拟追加的旧/新归属，不确定请选择取消。不要在重算期间关闭程序。
+8. “初始资金”调整本金，不计下注盈亏；“资金存取”记录真实存取；“逐笔追加虚拟利润”仅参与虚拟做盘。
+9. 完整备份可选择U盘目录，等待恢复验证成功后再安全弹出U盘。恢复时选择完整zip备份，程序保留现有库后恢复到独立库。
+10. 如升级提示失败，不要手动删除数据库或强行让旧程序写入新结构。保留提示和备份；未成功的升级按安全机制保留原库。
+
+已完成：详见本包实际生成的自动测试报告、安装/升级日志、主界面及明细截图。测试均使用独立模拟数据。
+Windows Server 2022云端自动测试不等于Windows10物理电脑验收。本包供用户Windows10电脑使用测试数据开始实机验收，尚未宣布正式生产验收。
+尚未验证：用户戴尔实际屏幕/DPI、物理U盘热拔、真实断电、真实跨电脑硬件恢复及长期连续运行。自动终止进程/独立目录恢复不替代这些物理测试。
+低分辨率配合14号粗体，可能不足20行；当前1366x768约14行，1600x900约17行，1920x1080约21行，表格支持滚动和调整上下比例。
+最初数据库变短事故的具体写入进程仍未知；已验证防护有效不等于查清历史根因。
+安装包未代码签名，Windows可能显示发布者未验证提示。旧0.4.1安装包与主分支未覆盖。
+'''
 notes+='\n安装包SHA256：'+status['installer_sha256']+'\n'
 (delivery/'只打庄300万口_实机验收说明.txt').write_text(notes,encoding='utf-8-sig')
-files=[root/'build-status.json',root/'source-ui.json',root/'exe-ui.json',root/'exe-application.json',root/'source/候选组合测试执行报告.json',root/'source/批次切换最终验收.json']
+files=[root/'build-status.json',root/'source-ui.json',root/'exe-ui.json',root/'exe-application.json',source/'候选组合测试执行报告.json',source/'批次切换最终验收.json']
 files+=list((root/'installation-test').glob('*.json'))+list((root/'installation-test').glob('*.log'))
+files+=list((root/'cross-version-test').glob('*.json'))+list((root/'cross-version-test').glob('*.log'))
+files+=list(source.glob('统一整改*.json'))+list((source/'delivery_reports').glob('*.json'))+list((source/'docs').glob('*.md'))+list((source/'docs').glob('*.json'))+list((source/'统一整改界面证据').glob('*.png'))
 with zipfile.ZipFile(delivery/'只打庄300万口_自动测试报告与检查点.zip','x',zipfile.ZIP_DEFLATED) as z:
-    for f in files:
+    for f in dict.fromkeys(files):
         if not f.is_file():raise FileNotFoundError(f)
+        if f.suffix.lower() not in ('.json','.log','.md','.png'):raise RuntimeError('Unexpected report file')
         z.write(f,str(f.relative_to(root)))
     z.write(delivery/'只打庄300万口_实机验收说明.txt','实机验收说明.txt')
 print(delivery)

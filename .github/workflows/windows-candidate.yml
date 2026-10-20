@@ -2,11 +2,12 @@ name: Windows candidate build and installation checks
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, unified-remediation-20261020]
 permissions:
   contents: write
 jobs:
   candidate:
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-unified-candidate]') }}
     runs-on: windows-2022
     timeout-minutes: 90
     steps:
@@ -62,7 +63,7 @@ jobs:
             Write-Output ("REPORT_END " + $_.Name)
           }
       - name: Package and retain private candidate release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/unified-remediation-20261020'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -74,7 +75,7 @@ jobs:
           $Installer = @(Get-ChildItem "$($Build[0].FullName)/installer/*.exe")
           $Report = Join-Path $Build[0].FullName 'delivery/只打庄300万口_自动测试报告与检查点.zip'
           $Notes = Join-Path $Build[0].FullName 'delivery/只打庄300万口_实机验收说明.txt'
-          gh release create "v0.4.1-candidate" "$($Installer[0].FullName)" "$Report" "$Notes" --target "$env:GITHUB_SHA" --prerelease --title "只打庄300万口 0.4.1 实机验收候选版" --notes-file "$Notes"
+          gh release create "v0.5.0-unified-candidate" "$($Installer[0].FullName)" "$Report" "$Notes" --target "$env:GITHUB_SHA" --prerelease --title "只打庄300万口 0.5.0 统一整改实机验收候选版" --notes-file "$Notes"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Retain installer and diagnostic reports, never databases
         if: always()
@@ -98,3 +99,4 @@ jobs:
             build-output/*/installation-test/*.log
             build-output/*/cross-version-test/*.json
             build-output/*/cross-version-test/*.log
+

@@ -5,7 +5,7 @@ from windows_acceptance import checked_report,assert_pe_x64,digest
 def main():
     p=argparse.ArgumentParser();p.add_argument('--iscc',default='ISCC.exe');p.add_argument('--isolated-windows-vm',action='store_true');p.add_argument('--probe-only',action='store_true');a=p.parse_args()
     root=Path(__file__).resolve().parents[1];out=root/'build-output'/uuid.uuid4().hex;out.mkdir(parents=True)
-    r={'status':'blocked','platform':platform.platform(),'installer_generated':False,'release_approved':False,'native_300m':'not_run','long_duration_windows':'not_run'}
+    r={'status':'blocked','platform':platform.platform(),'installer_generated':False,'release_approved':False,'native_3m':'see preserved full-capacity report','long_duration_windows':'not_run'}
     def run(c,**kw):subprocess.run(list(map(str,c)),check=True,timeout=3600,**kw)
     try:
         if sys.platform!='win32':r['reason']='Requires native Windows Python/Tk, PyInstaller and Inno Setup';return 2
@@ -15,7 +15,7 @@ def main():
         if not a.isolated_windows_vm:raise RuntimeError('Designate a clean isolated Windows VM')
         if a.probe_only:r['status']='prerequisites_available';return 0
         source=out/'source';source.mkdir()
-        for name in ('core','tests','build'):shutil.copytree(root/name,source/name,ignore=shutil.ignore_patterns('__pycache__','*_audit','*.sqlite','*.zip','*.zdb-lock'))
+        for name in ('core','tests','build','delivery_reports','docs'):shutil.copytree(root/name,source/name,ignore=shutil.ignore_patterns('__pycache__','*_audit','*.sqlite','*.zip','*.zdb-lock'))
         for name in ('desktop_app.py','desktop_acceptance.py','desktop_layout.py','desktop_history_ui.py','chart_render.py','native_capture.py'):shutil.copy2(root/name,source/name)
         r['source_sha256']={str(f.relative_to(source)):digest(f) for f in source.rglob('*') if f.is_file()}
         run([sys.executable,'-m','venv',out/'venv']);python=out/'venv/Scripts/python.exe'
@@ -35,9 +35,10 @@ def main():
         previous=os.environ.get('ZDB_PREVIOUS_INSTALLER')
         if not previous:raise RuntimeError('Preserved previous installer required for cross-version acceptance')
         run([sys.executable,root/'build/windows_crossversion.py','--old',previous,'--new',installer,'--output',out/'cross-version-test','--current-test-install',out/'installation-test/安装目录 含中文'])
-        r.update(status='candidate_checks_passed_not_release_approved',requires=['Windows 10 client verification','native 300m data validation','Windows long-duration stability','cross-version installer upgrade']);return 0
+        r.update(status='candidate_checks_passed_not_release_approved',requires=['Windows 10 client verification','Windows long-duration stability']);return 0
     except Exception as error:r.update(status='failed',error=repr(error));return 1
     finally:
         with (out/'build-status.json').open('x',encoding='utf-8') as f:json.dump(r,f,ensure_ascii=False,indent=2)
         print(out)
 if __name__=='__main__':sys.exit(main())
+

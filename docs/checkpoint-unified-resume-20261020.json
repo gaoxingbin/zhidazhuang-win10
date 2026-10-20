@@ -1,8 +1,8 @@
 {
   "date": "2026-10-20",
   "branch": "unified-remediation-20261020",
-  "status": "unified remediation incomplete; no final installer",
-  "last_pushed_source": "1b8c5d5ffe691f9f1e5cb9e82b87a6042a24226d",
+  "status": "business/native/Excel/full-capacity evidence passed; final unified build and installed upgrade pending",
+  "last_pushed_source": "885213a369ff1a2dac10e2a00baa49e44986eb98",
   "stable041": "0e5390e7ea28cc85290236cda883f9a7d989d5ca",
   "passed": {
     "windows_generated_3m_replay_and_independent_restore": "delivery_reports/unified-3m-replay-windows-server.json",
@@ -13,18 +13,28 @@
     "latest_local_boundary_groups": 4,
     "latest_local_history_groups": 8,
     "latest_local_integration_checks": 26,
-    "cash_chart_groups": 4
+    "cash_chart_groups": 4,
+    "expanded_windows_native": {
+      "run": 39509457188,
+      "groups": 13,
+      "screenshots_reviewed": [
+        "1366x768",
+        "1600x900",
+        "history table",
+        "virtual entries",
+        "funds baseline1500"
+      ]
+    }
   },
   "new_fix": "Cash-only events immediately appear on real funds chart at the same hand count, in chronological event order. Virtual targets remain excluded.",
   "failed_retained": {
     "run39507772083": "compact upper panel still hid record controls at1366x768; this was not accepted",
     "excel_2500_early_run": "comparison invoked before native export existed; harness timing error retained, completed rerun passed"
   },
-  "pending_native_run": 39509031937,
+  "pending_native_run": null,
   "unverified": [
-    "expanded native selected edit/delete/undo and live baseline checks",
-    "complete unclipped visual screenshots",
-    "final unified candidate regression and crossversion installer",
+    "final unified candidate full regression",
+    "EXE/Setup generation and installed 0.4.1 upgrade",
     "Windows10 actual user screen/physical USB/power loss/long soak"
   ],
   "new_candidate_backup": {
