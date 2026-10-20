@@ -42,8 +42,8 @@ for n in range(30):
     if n in (4,14,24):c.append_virtual(50)
 c.record(None,cash=100)
 eid=c.batch_rows()['rows'][12]['id'];original_count=c.snapshot()['state']['S']
-c,p=revise(c,{eid:{'b':0}});assert c.snapshot()['state']['S']==original_count and c.snapshot()['virtual']['target']=='50';arithmetic(c);checks.append('13th stake becomes zero and B/P still counts with virtual history')
-c,p=revise(c,{eid:{'a':'P'}});arithmetic(c);checks.append('13th B/P correction with explicit virtual ownership review')
+c,p=revise(c,{eid:{'b':'0.00'}});assert c.snapshot()['state']['S']==original_count and c.snapshot()['virtual']['target']=='50';arithmetic(c);checks.append('13th stake becomes zero and B/P still counts with virtual history')
+c,p=revise(c,{eid:{'a':'P','b':'12.34'}});assert next(r for r in c.batch_rows()['rows'] if r['id']==eid)['bet']==12.34;arithmetic(c);checks.append('13th B/P and decimal-string stake correction with explicit virtual ownership review')
 c,p=revise(c,deletes=[eid]);assert c.snapshot()['state']['S']==29;arithmetic(c);checks.append('13th deletion renumbers all following hands; cash retained')
 ids=[r['id'] for r in c.batch_rows()['rows']][2:12];c,p=revise(c,deletes=ids);assert c.snapshot()['state']['S']==19;arithmetic(c);checks.append('delete ten contiguous hands')
 ids=[r['id'] for r in c.batch_rows()['rows']][::4];c,p=revise(c,deletes=ids);arithmetic(c);checks.append('delete discontiguous selected hands')

@@ -25,7 +25,7 @@ def verify_replay(path):
 
 def prepare_edit(workspace,edits=None,deletes=(),reason='',hook=None):
     from upgrade_core import atomic_json,logical_fingerprint
-    edits=edits or {};deletes=set(deletes);hook=hook or (lambda phase:None)
+    edits={eid:dict(patch) for eid,patch in (edits or {}).items()};deletes=set(deletes);hook=hook or (lambda phase:None)
     selected=set(edits)|deletes
     if not selected or any(type(x)!=int or x<1 for x in selected) or set(edits)&deletes:raise ValueError('请选择有效记录；修改和删除不能重叠')
     for eid,patch in edits.items():
@@ -34,6 +34,9 @@ def prepare_edit(workspace,edits=None,deletes=(),reason='',hook=None):
         if 'b' in patch:
             value=Decimal(str(patch['b']))
             if not value.is_finite() or value<0 or value>1000000000 or value!=value.quantize(Decimal('.01')):raise ValueError('注额须为非负数且最多两位小数')
+            normalized=int(value) if value==value.to_integral_value() else float(value)
+            if Decimal(str(normalized))!=value:raise ValueError('注额无法无损保存')
+            patch['b']=normalized
     with workspace.profile_lock():
       source=workspace.active_path()
       with WriterLock(source):
