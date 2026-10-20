@@ -7,12 +7,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: unified-validation-${{ github.ref }}
+  group: unified-validation-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   native-business:
     runs-on: windows-2022
-    timeout-minutes: 20
+    timeout-minutes: 6
     steps:
       - name: Require authorized private repository
         shell: pwsh

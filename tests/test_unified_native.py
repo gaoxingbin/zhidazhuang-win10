@@ -2,7 +2,8 @@
 from pathlib import Path
 from unittest.mock import patch
 from decimal import Decimal
-import json,sys,tempfile,time
+import json,sys,tempfile,time,faulthandler
+faulthandler.dump_traceback_later(120,repeat=True)
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/'core'))
 import tkinter as tk
 from tkinter import ttk,font
@@ -25,7 +26,10 @@ def pump():
         if time.monotonic()>deadline:raise RuntimeError('native operation timed out')
     root.update()
     if errors:raise AssertionError(errors)
-pump();checks=[]
+class Progress(list):
+    def append(self,value):
+        print('PASS:',value,flush=True);super().append(value)
+pump();checks=Progress()
 root.maxsize(2400,1600);layouts=[]
 def seed():
     for n in range(30):app.controller.record('P' if n%5==4 else 'B',10,manual=n==20)
