@@ -1,0 +1,30 @@
+{
+  "status": "unified remediation incomplete",
+  "date": "2026-10-20",
+  "latest_source_before_fix": "74b849936e26e498099485bf7dc2ae62069d5d05",
+  "cloud_run": 39499827899,
+  "passed": [
+    "cross-batch deletion/rearchive and six independent process terminations",
+    "unified selected-row history business tests",
+    "native layout test",
+    "existing regression scripts"
+  ],
+  "failed": [
+    {
+      "test": "schema3 migration fixture",
+      "error": "index virtual_session_round_lookup already exists",
+      "cause": "Synthetic fixture downgraded schema3 tables to schema2 but left two schema3 indexes. This is not the shape of the real 0.4.1 schema2 database.",
+      "fix": "Remove the two schema3 indexes only in the generated fixture before migration; rerun. Production migration not weakened."
+    }
+  ],
+  "not_yet_verified": [
+    "fixed synthetic migration fixture",
+    "latest native Ctrl/drag/by-number changes",
+    "installed cross-version upgrade",
+    "full 3m new replay",
+    "native Excel parity",
+    "screenshot visual review",
+    "Windows10 client"
+  ],
+  "originals": "main and prior release unmodified; no actual database or Excel uploaded"
+}

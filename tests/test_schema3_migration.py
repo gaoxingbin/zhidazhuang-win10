@@ -16,7 +16,8 @@ def legacy(name):
     # Generated fixture only. Mimic exactly the tables available in schema2.
     db=sqlite3.connect(w.active_path())
     with db:
-        db.execute('DROP TABLE virtual_entry_anchors');db.execute('DROP TABLE virtual_provenance');db.execute('PRAGMA user_version=2')
+        db.execute('DROP TABLE virtual_entry_anchors');db.execute('DROP TABLE virtual_provenance')
+        db.execute('DROP INDEX virtual_session_round_lookup');db.execute('DROP INDEX virtual_entries_time_lookup');db.execute('PRAGMA user_version=2')
     db.close();w._point(w.active_path(),2)
     return w
 w=legacy('success');old=w.active_path();digest=file_sha256(old);before=logical_fingerprint(old)
