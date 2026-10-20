@@ -177,13 +177,7 @@ class Desktop:
 
     def virtual_history(self):
         from desktop_history_ui import detail_history
-        detail_history(self,'virtual');return
-        def done(rows):
-            window=self.tk.Toplevel(self.root);window.title('最近1000笔虚拟追加（不是真实资金）')
-            text=self.tk.Text(window,width=90,height=25);text.pack(fill='both',expand=True)
-            for row in rows:text.insert('end',str(row)+'\n')
-            text.configure(state='disabled')
-        self.submit(lambda:self.controller.virtual.rows(),done,'正在查询虚拟追加历史……')
+        detail_history(self,'virtual')
 
     def backup(self):
         if self.controller and not self.busy:
@@ -218,8 +212,16 @@ class Desktop:
         try:stake=amount(value) if value.strip() else None
         except ValueError as error:self.messagebox.showerror('输入金额',str(error));return
         if not self.messagebox.askyesno('确认更正','将先保留完整原库和备份，在新副本重算后续资金和回合，通过检查后切换。是否继续？'):return
-        old=self.controller
-        self.submit(lambda:replace_history_controller(old,lambda:old.workspace.correct_event(count,result,stake,'界面手动更正')),self.replaced,'正在保护原历史并重算错口之后的全部记录……')
+        def lookup():
+            row=self.controller.ledger.store.db.execute('SELECT id FROM events WHERE global_count=? AND valid=1',(count,)).fetchone()
+            if not row:raise ValueError('没有找到该口，请核对当前历史编号')
+            return row[0]
+        def found(eid):
+            from desktop_history_ui import begin
+            patch={'a':result}
+            if stake is not None:patch['b']=stake
+            begin(self,{eid:patch},reason='按口号更正（与选中口使用同一安全流程）')
+        self.submit(lookup,found,'正在定位历史记录……')
 
     def query_batch(self):
         if not self.controller:return
@@ -229,15 +231,7 @@ class Desktop:
 
     def rounds(self):
         from desktop_history_ui import detail_history
-        detail_history(self,'rounds');return
-        if not self.controller:return
-        def done(rows):
-            window=self.tk.Toplevel(self.root);window.title('最近100个已结束回合')
-            text=self.tk.Text(window,width=110,height=28);text.pack(fill='both',expand=True)
-            text.insert('end','回合号　盈亏　结束类型　历史口数　回合口数　结算资金\n')
-            for row in rows:text.insert('end','　'.join(str(row[k]) for k in ('W','X','Y','Z','AB','AC'))+'\n')
-            text.configure(state='disabled')
-        self.submit(lambda:self.controller.round_rows(),done,'正在读取历史回合……')
+        detail_history(self,'rounds')
 
     def export(self):
         if not self.controller:return
@@ -273,19 +267,6 @@ class Desktop:
             from chart_render import draw as render_chart
             render_chart(canvas,points,title,self.view['virtual']['initial'] if choices[title] in ('funds','settled_funds') else None,choices[title] in ('current_rate','history_rate'))
             window.last_points=points;window.last_title=title
-            return
-            canvas.delete('all')
-            if not points:canvas.create_text(400,200,text='暂无已记录数据');return
-            width=max(canvas.winfo_width(),800);height=max(canvas.winfo_height(),450)
-            xs=[p[0] for p in points];ys=[float(p[1]) for p in points];xmin,xmax=min(xs),max(xs);ymin,ymax=min(0,min(ys)),max(0,max(ys))
-            if ymin==ymax:ymax=ymin+1
-            coords=[]
-            for x,y in zip(xs,ys):coords.extend([100+(x-xmin)/max(1,xmax-xmin)*(width-130),35+(ymax-y)/(ymax-ymin)*(height-90)])
-            zero_y=35+ymax/(ymax-ymin)*(height-90);canvas.create_line(100,zero_y,width-30,zero_y,fill='#aaaaaa',dash=(4,3))
-            if len(points)>1:canvas.create_line(*coords,fill='#1367b2',width=2)
-            else:canvas.create_oval(coords[0]-3,coords[1]-3,coords[0]+3,coords[1]+3,fill='#1367b2')
-            canvas.create_text(8,35,text=format(ymax,'.2f'),anchor='w');canvas.create_text(8,height-55,text=format(ymin,'.2f'),anchor='w')
-            canvas.create_text(100,height-20,text=str(xmin));canvas.create_text(width-40,height-20,text=str(xmax));canvas.create_text(width//2,15,text=title)
         def load():
             if not window.winfo_exists():return
             if self.busy:self.root.after(150,load);return

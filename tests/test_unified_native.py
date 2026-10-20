@@ -35,7 +35,20 @@ for width,height in ((1366,768),(1600,900),(1920,1080)):
     capture(root,out/('主界面_'+str(width)+'x'+str(height)+'.png'))
 checks.append('three native resolutions and adjustable 1/3+2/3 split')
 root.geometry('1600x900');root.update()
-items=app.tree.get_children();app.tree.selection_set((items[0],items[3],items[8]));assert len(app.tree.selection())==3
+items=app.tree.get_children()
+def click(index,control=False):
+    box=app.tree.bbox(items[index])
+    assert box,'row must be visible for actual mouse selection'
+    x,y,w,h=box
+    app.tree.event_generate('<ButtonPress-1>',x=x+20,y=y+h//2,state=4 if control else 0)
+    app.tree.event_generate('<ButtonRelease-1>',x=x+20,y=y+h//2,state=4 if control else 0);root.update()
+click(0);click(3,True);click(8,True);assert set(app.tree.selection())=={items[0],items[3],items[8]}
+box0=app.tree.bbox(items[0]);box9=app.tree.bbox(items[9])
+app.tree.event_generate('<ButtonPress-1>',x=box0[0]+20,y=box0[1]+box0[3]//2)
+app.tree.event_generate('<B1-Motion>',x=box9[0]+20,y=box9[1]+box9[3]//2)
+app.tree.event_generate('<ButtonRelease-1>',x=box9[0]+20,y=box9[1]+box9[3]//2);root.update()
+assert set(app.tree.selection())==set(items[:10])
+checks.append('actual Ctrl-click discontiguous and drag ten consecutive rows')
 app.select_all();assert len(app.tree.selection())==30
 app.tree.selection_set(items[12])
 def fill_editor():
@@ -50,6 +63,10 @@ root.after(30,fill_editor)
 with patch('desktop_history_ui.review_table',return_value=True):app.edit_selected();pump()
 assert app.view['state']['S']==30 and app.row_by_id[items[12]]['bet']==0 and app.view['virtual']['target']=='210'
 checks.append('selected-row editor changes stake to0 without removing count')
+with patch('tkinter.simpledialog.askinteger',return_value=13),patch('tkinter.simpledialog.askstring',side_effect=['B','5']),patch('tkinter.messagebox.askyesno',return_value=True),patch('desktop_history_ui.review_table',return_value=True):
+    app.correct_history();pump()
+assert app.view['state']['S']==30 and app.row_by_id[items[12]]['bet']==5 and app.view['virtual']['target']=='210'
+checks.append('legacy by-number entry also supports virtual history using the same staged workflow')
 app.tree.selection_set(app.tree.get_children()[12])
 with patch('desktop_history_ui.review_table',return_value=True):app.delete_selected();pump()
 assert app.view['state']['S']==29 and len(app.tree.get_children())==29 and app.view['virtual']['target']=='210'
