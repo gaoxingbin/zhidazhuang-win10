@@ -10,6 +10,7 @@ for path in [root/'installation-test/installer-acceptance.json',root/'cross-vers
     if report(path)['status']!='passed':raise RuntimeError('Required acceptance failed: '+str(path))
 for name in ['unified-3m-replay-windows-server.json','preserved-3m-schema3-migration.json','excel-native-small-cases.json','excel-native-2500.json','excel-formulas-preserved-small.json','excel-formulas-preserved-2500.json','chart-cash-continuity.json','原版辅助统计及最近30局_小样例.json','原版辅助统计及最近30局_2500口.json','原版辅助图表程序测试.json','original-chart-reference-audit.json']:
     if report(source/'delivery_reports'/name)['status']!='passed':raise RuntimeError('Required business evidence missing/failed: '+name)
+if len(report(source/'统一整改原生界面测试.json')['checks'])<17:raise RuntimeError('Manual restart/tie native test evidence required')
 checks=report(source/'候选组合测试执行报告.json')
 if any(r['status']=='failed' for r in checks):raise RuntimeError('Candidate regression failure')
 installer=Path(status['installer'])
@@ -18,7 +19,7 @@ delivery=root/'delivery';delivery.mkdir()
 notes='''只打庄300万口 0.5.0 统一整改实机验收候选版
 
 功能核对标准：《只打庄主版》。容量固定300万口，每2500口自动归档、换页；换批不结束做盘回合。
-本轮包括：选中行修改庄闲及金额、单口/多口删除、撤销最近N口、完整备份后从第一口重算、逐笔虚拟追加归属确认、三账户独立、新回合虚拟资产按初始资金重新起算、实时下注预览、独立注码、紧凑可调界面、历史表格和走势图；补齐原版当前回合归零盈亏、最近30局单线/双线图及长期总览。
+本轮包括：选中行修改庄闲及金额、单口/多口删除、撤销最近N口、完整备份后从第一口重算、逐笔虚拟追加归属确认、三账户独立、新回合虚拟资产按初始资金重新起算、实时下注预览、独立注码、紧凑可调界面、历史表格和走势图；和局不会清除“下一口重开回合”的选择，仅下一口B/P执行并清除；补齐原版当前回合归零盈亏、最近30局单线/双线图及长期总览。
 原表B9旧公式包含以前回合盈利，本程序按用户2026-10-20确认的新规则计算虚拟资产；真实账户连续保留。报告列明此项授权差异。
 
 安装与安全升级

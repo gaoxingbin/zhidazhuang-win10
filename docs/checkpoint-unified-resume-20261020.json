@@ -1,8 +1,8 @@
 {
   "date": "2026-10-20",
   "branch": "unified-remediation-20261020",
-  "status": "original source chart/auxiliary audit complete; final16 native groups passed; ready for unified build regression and installation checks",
-  "last_pushed_source": "62157ac9de944904dbd0806e2f1886a6871bde5f",
+  "status": "17 native groups passed, including tie/manual restart; final unified packaging pending",
+  "last_pushed_source": "0c4b315258261c3a383421296ba382120e9c4806",
   "stable041": "0e5390e7ea28cc85290236cda883f9a7d989d5ca",
   "passed": {
     "windows_generated_3m_replay_and_independent_restore": "delivery_reports/unified-3m-replay-windows-server.json",
@@ -32,9 +32,8 @@
       "groups": 15
     },
     "final_windows_native": {
-      "run": 39510866655,
-      "groups": 16,
-      "forty_rounds_last30_dual_line_screenshot": "reviewed, both distinct30-point lines correct"
+      "run": 39511781081,
+      "groups": 17
     }
   },
   "new_fix": "Cash-only events immediately appear on real funds chart at the same hand count, in chronological event order. Virtual targets remain excluded.",
@@ -57,5 +56,16 @@
   "cancelled_build": {
     "run": 39509961701,
     "reason": "Source chart reference audit found missing original last30 dual-series and current-I chart; cancellation completed, no delivery approved"
-  }
+  },
+  "cancelled_builds": [
+    {
+      "run": 39509961701,
+      "reason": "missing exact original auxiliary chart semantics"
+    },
+    {
+      "run": 39511183049,
+      "reason": "tie cleared pending manual restart; fixed and actual native test passed"
+    }
+  ],
+  "local_execution": "Unavailable after latest connection interruption; all current source modifications saved to GitHub, not only local"
 }

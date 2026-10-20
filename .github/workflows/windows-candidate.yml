@@ -68,6 +68,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          $CurrentHead = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/unified-remediation-20261020 --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $CurrentHead.Trim() -ne $env:GITHUB_SHA) { throw 'Superseded source: do not publish candidate' }
           $Build = @(Get-ChildItem build-output -Directory)
           if ($Build.Count -ne 1) { throw 'Expected one isolated build' }
           python build/package_delivery.py "$($Build[0].FullName)"

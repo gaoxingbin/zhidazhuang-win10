@@ -1,0 +1,141 @@
+{
+  "status": "passed",
+  "checks": [
+    "actual B/P14 bold tags and native table",
+    "three actual native window geometries and adjustable split; virtual geometry is not physical monitor acceptance",
+    "actual Ctrl-click discontiguous and drag ten consecutive rows",
+    "selected-row editor changes stake to0 without removing count",
+    "selected13th B/P and stake change updates actual money while keeping virtual targets",
+    "legacy by-number entry also supports virtual history using the same staged workflow",
+    "selected deletion and confirmed virtual-history replay on actual UI",
+    "two-line live previews react without recording a hand",
+    "independent tier display, history average and history preview averages remain available",
+    "actual contiguous10, discontiguous3 deletion and undo10/20/100 rebuild counts and retain correct cash",
+    "main-window close is held during virtual ownership review",
+    "original auxiliary overview displays real capital, cash, zero returns and round totals",
+    "actual original recent30 chart draws separate round-profit and cumulative-profit series",
+    "actual initial-capital dialog updates an already-open funds chart without adding betting profit",
+    "native zero line and dynamic initial-capital baseline",
+    "tie preserves next-B/P manual-restart selection; following valid hand consumes it and changes round",
+    "forty real synthetic closures produce30 chronological points on each actual native chart line"
+  ],
+  "layouts": [
+    {
+      "requested": [
+        1366,
+        768
+      ],
+      "actual": [
+        1366,
+        768
+      ],
+      "screen": [
+        1920,
+        1080
+      ],
+      "visible_row_capacity": 14
+    },
+    {
+      "requested": [
+        1600,
+        900
+      ],
+      "actual": [
+        1600,
+        900
+      ],
+      "screen": [
+        1920,
+        1080
+      ],
+      "visible_row_capacity": 17
+    },
+    {
+      "requested": [
+        1920,
+        1080
+      ],
+      "actual": [
+        1920,
+        1080
+      ],
+      "screen": [
+        1920,
+        1080
+      ],
+      "visible_row_capacity": 21
+    }
+  ],
+  "display_configuration": {
+    "status": "temporarily_changed",
+    "before": [
+      1024,
+      768
+    ],
+    "after": [
+      1920,
+      1080
+    ],
+    "modes_enumerated": 13,
+    "persisted_to_registry": false
+  },
+  "capture_results": [
+    {
+      "file": "主界面_1366x768.png",
+      "status": "captured",
+      "reason": null
+    },
+    {
+      "file": "主界面_1600x900.png",
+      "status": "captured",
+      "reason": null
+    },
+    {
+      "file": "主界面_1920x1080.png",
+      "status": "not_run",
+      "reason": "window extends beyond physical CI display; no clipped screenshot retained"
+    },
+    {
+      "file": "历史回合表.png",
+      "status": "captured",
+      "reason": null
+    },
+    {
+      "file": "逐笔虚拟追加表.png",
+      "status": "captured",
+      "reason": null
+    },
+    {
+      "file": "长期总览表.png",
+      "status": "captured",
+      "reason": null
+    },
+    {
+      "file": "最近30局双线盈亏图.png",
+      "status": "captured",
+      "reason": null
+    },
+    {
+      "file": "总资金图_初始1500.png",
+      "status": "captured",
+      "reason": null
+    },
+    {
+      "file": "最近30局双线盈亏图_40回合.png",
+      "status": "captured",
+      "reason": null
+    }
+  ],
+  "screenshots": [
+    "主界面_1366x768.png",
+    "主界面_1600x900.png",
+    "历史回合表.png",
+    "逐笔虚拟追加表.png",
+    "长期总览表.png",
+    "最近30局双线盈亏图.png",
+    "总资金图_初始1500.png",
+    "最近30局双线盈亏图_40回合.png"
+  ],
+  "environment": "win32",
+  "windows10_client": false
+}
