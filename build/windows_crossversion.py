@@ -2,13 +2,29 @@
 import argparse,json,os,sqlite3,subprocess,sys,time
 from pathlib import Path
 from windows_acceptance import checked_report,digest,tree_hash,validate_retained
+
+def select_isolated_uninstaller(folder):
+    """Inno Setup may create unins001.exe after an uninstall/reinstall race.
+
+    Select the highest numbered, matching EXE/DAT pair only inside the known
+    isolated test installation, never an uninstaller from another directory.
+    """
+    folder=Path(folder)
+    if not (folder/'ZhiDaZhuang16.exe').is_file():
+        raise RuntimeError('expected isolated test application missing')
+    valid=[]
+    for exe in folder.glob('unins[0-9][0-9][0-9].exe'):
+        if exe.stem[5:].isdigit() and exe.with_suffix('.dat').is_file():
+            valid.append(exe)
+    if not valid:
+        raise RuntimeError('expected isolated test uninstaller missing')
+    return max(valid,key=lambda p:int(p.stem[5:]))
 def run():
     p=argparse.ArgumentParser();p.add_argument('--old',type=Path,required=True);p.add_argument('--new',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--current-test-install',type=Path,required=True);a=p.parse_args()
     a.output.mkdir(parents=True,exist_ok=False);report={'status':'running','windows10_client':False,'actual_user_data':False,'release_approved':False};checks=[]
     def call(args,env=None):subprocess.run(list(map(str,args)),check=True,timeout=900,env=env)
     def uninstall(folder,name):
-        exe=folder/'unins000.exe'
-        if not exe.exists():raise RuntimeError('expected isolated test installation missing')
+        exe=select_isolated_uninstaller(folder)
         call([exe,'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG='+str(a.output/name)])
         deadline=time.monotonic()+60
         while (folder/'ZhiDaZhuang16.exe').exists() and time.monotonic()<deadline:time.sleep(.2)
