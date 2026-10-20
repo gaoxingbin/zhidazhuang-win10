@@ -32,6 +32,8 @@ def database_check(path):
     return {'status':result['status'],'environment':environment(),'verification':result,'sha256':before,'bytes':path.stat().st_size,'seconds':time.perf_counter()-started}
 
 def application_check(parent=None):
+    if parent is not None:
+        parent=Path(parent).resolve();parent.mkdir(parents=True,exist_ok=True)
     directory=Path(tempfile.mkdtemp(prefix='zdb-packaged-check-',dir=parent));checks=[]
     controller=None
     def passed(name,condition):
