@@ -55,5 +55,11 @@ def check_database(path,full=True):
                         target=Decimal(value);virtual_ok=virtual_ok and owner is not None and target.is_finite() and target>0 and target==target.quantize(Decimal('.01'))
                 except Exception:virtual_ok=False
             findings.append({'test':'虚拟流水独立表、金额与历史锚点完整性','passed':bool(virtual_ok)})
+            if connection.execute('PRAGMA user_version').fetchone()[0]>=3:
+                provenance_ok={'virtual_provenance','virtual_entry_anchors'}<=tables
+                if provenance_ok:
+                    provenance_ok=not connection.execute("SELECT 1 FROM virtual_sessions s LEFT JOIN virtual_provenance p ON p.session_id=s.id WHERE p.session_id IS NULL OR p.kind NOT IN ('auto','manual') OR p.origin_round<1 OR p.origin_anchor<0 LIMIT 1").fetchone()
+                    provenance_ok=provenance_ok and not connection.execute('SELECT 1 FROM virtual_entry_anchors a LEFT JOIN virtual_entries v ON v.request_id=a.request_id LEFT JOIN events e ON e.id=a.event_id WHERE v.request_id IS NULL OR a.event_id<0 OR (a.event_id!=0 AND e.id IS NULL) LIMIT 1').fetchone()
+                findings.append({'test':'虚拟追加原始归属和逐笔锚点安全检查','passed':bool(provenance_ok)})
         return {'status':'passed' if all(item['passed'] for item in findings) else 'failed','checks':findings,'valid_count':count,'funds':funds,'record_limit':limit,'seconds':time.perf_counter()-started,'full':full}
     finally:connection.close()

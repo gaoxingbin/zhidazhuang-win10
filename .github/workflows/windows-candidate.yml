@@ -39,6 +39,15 @@ jobs:
         run: |
           python build/windows_build.py --isolated-windows-vm --iscc "$env:ZDB_ISCC"
           exit $LASTEXITCODE
+      - name: Print generated synthetic business reports for recovery
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem 'build-output/*/source/统一整改*.json' | ForEach-Object {
+            Write-Output ("REPORT_BEGIN " + $_.Name)
+            Get-Content -LiteralPath $_.FullName -Raw -Encoding utf8
+            Write-Output ("REPORT_END " + $_.Name)
+          }
       - name: Package and retain private candidate release
         if: github.ref == 'refs/heads/main'
         shell: pwsh

@@ -1,0 +1,74 @@
+{
+  "date": "2026-10-20",
+  "project": "只打庄300万口",
+  "status": "统一整改中；禁止正式交付",
+  "base": "0.4.1 preserved on main 0e5390e7ea28cc85290236cda883f9a7d989d5ca",
+  "saved_work": "3d77a3dda87574cbc70d3264702138cee0a319a1",
+  "branch": "unified-remediation-20261020",
+  "cloud_run": {
+    "id": 39492568946,
+    "conclusion": "success",
+    "environment": "Windows Server 2022, not Windows 10 client",
+    "artifact_id": 12296158476,
+    "artifact_sha256": "f0281e043f1dc71d8a7875847684adb9c6a3e7a66fdb8285b25fe48240af6554",
+    "installer_generated": true,
+    "release_approved": false,
+    "passed_scripts": [
+      "file_stamp",
+      "unified_history",
+      "unified_native",
+      "upgrade",
+      "controller",
+      "profile_restore",
+      "corrections",
+      "correction_crash",
+      "correction_backup_revision",
+      "backup_space_and_validation",
+      "batch_delivery",
+      "desktop_actions",
+      "virtual_integration",
+      "three_assets_example",
+      "windows_delivery"
+    ]
+  },
+  "recovered_uncommitted": {
+    "source": "prior visible tool edits reconstructed; local environment currently unavailable",
+    "files": [
+      "tests/test_unified_boundaries.py",
+      "core/health_check.py"
+    ],
+    "previous_local_result": "8 history checks and 4 boundary groups passed; cloud rerun required for recovered files"
+  },
+  "next": [
+    "Run recovered cross-batch and child-process interruption tests on Windows",
+    "Validate schema2→3 data-safe migration and fault recovery",
+    "Inspect native screenshots visually; test clipping, mouse drag, Ctrl and live reference panels",
+    "Complete full 3m schema3 replay/backup benchmark on synthetic full DB",
+    "Actual main-Excel native recalculation comparison, documenting approved new virtual-assets formula",
+    "Cross-version 0.4.1→new installer upgrade and rollback verification",
+    "Complete all 17 user acceptance business scenarios and final reports/Chinese instructions",
+    "Single final installer only after unified checks; Windows10 client remains separate"
+  ],
+  "scope": [
+    "arbitrary selected B/P and stake edits",
+    "delete/contiguous and Ctrl discontiguous bulk delete/select all/undoN with confirmation",
+    "verified full backup→independent replay→verify→safe activation",
+    "all money/count/round/batch/chart state rebuilt with stable anchors",
+    "ambiguous virtual ownership explicit per-entry confirmation, preserve provenance",
+    "virtual assets=initial+current-session real profit-current-session virtual targets",
+    "real capital/cashflow never counted as betting profit",
+    "compact adjustable top1/3 bottom2/3 and B/P14bold colors",
+    "live two-line win/loss, prominent independent intervals and average",
+    "eight existing plots plus master win-rate statistics and plots, zero/initial baselines",
+    "paged aligned round and virtual-history tables",
+    "natural/manual round rules independent of 2500 batching",
+    "full USB-target backups verify/no-overwrite/portable restore",
+    "3m cap1200batches unchanged; no5m"
+  ],
+  "privacy": "No real DB, private Excel or backups committed. Only source/config/generated tests. Original files and backups untouched.",
+  "limitations": [
+    "local execution environment unavailable at checkpoint",
+    "No physical Win10 client/USB hardware/power-loss verification",
+    "Original incident writer/root cause not established; do not claim resolved root cause"
+  ]
+}
