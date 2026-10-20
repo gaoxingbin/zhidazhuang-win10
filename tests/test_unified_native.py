@@ -133,9 +133,25 @@ safe_capture(windows[0],out/'历史回合表.png')
 app.virtual_history();pump()
 windows=[w for w in root.winfo_children() if isinstance(w,tk.Toplevel) and w.title()=='虚拟利润逐笔追加历史'];assert windows
 safe_capture(windows[0],out/'逐笔虚拟追加表.png')
+app.overview();pump()
+summary=next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel) and w.title()=='长期总览与回合盈亏总览')
+summary_tree=next(w for w in summary.winfo_children() if isinstance(w,ttk.Treeview))
+assert len(summary_tree.get_children())==21 and Decimal(summary_tree.item('funds','values')[1])==Decimal(app.view['funds'])
+assert int(summary_tree.item('zero_returns','values')[1])==app.view['state']['M']
+safe_capture(summary,out/'长期总览表.png')
+checks.append('original auxiliary overview displays real capital, cash, zero returns and round totals')
 app.graph();pump()
 graph_window=next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel) and w.title()=='已记录数据走势图')
 actual_canvas=next(w for w in graph_window.winfo_children() if isinstance(w,tk.Canvas))
+graph_bar=next(w for w in graph_window.winfo_children() if isinstance(w,ttk.Frame))
+selector=next(w for w in graph_bar.winfo_children() if isinstance(w,ttk.Combobox))
+show=next(w for w in graph_bar.winfo_children() if isinstance(w,ttk.Button))
+selector.set('最近30局·历史累计盈亏（双线）');show.invoke();pump()
+assert actual_canvas.find_withtag('series_0') and actual_canvas.find_withtag('series_1') and actual_canvas.find_withtag('zero')
+safe_capture(graph_window,out/'最近30局双线盈亏图.png')
+checks.append('actual original recent30 chart draws separate round-profit and cumulative-profit series')
+selector.set('总资金');show.invoke();pump()
+
 for capital in (3000,1500):
     old_funds=Decimal(app.view['funds']);old_initial=Decimal(app.view['virtual']['initial']);old_profit=app.view['state']['L']
     with patch('tkinter.simpledialog.askstring',return_value=str(capital)):app.initial()

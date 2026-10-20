@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "cases": [
+    {
+      "name": "mixed-2500",
+      "checks": 225,
+      "failures": [],
+      "status": "passed"
+    }
+  ],
+  "scope": "Original five auxiliary pages and actual last30 round/cumulative chart series; original eight chart references inspected read-only",
+  "windows10_client": false
+}

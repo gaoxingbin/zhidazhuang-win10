@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "source_sha256": "9a6eb633ee5be38d5fbdb6bef917e07ed5f187d9db9584a155189aaa4d7ac654",
+  "source_chart_count": 8,
+  "groups": {
+    "charts1and8": "history L -> history_profit",
+    "charts2and7": "original current I resets at zero -> original_round_profit",
+    "chart3": "manual N -> manual_diff",
+    "chart4": "last30 ended round W, profit X and total AD -> recent_settled_history dual series",
+    "chart5": "last30 ended W, X -> recent_settled_profit",
+    "chart6": "historical difference K -> history_diff"
+  },
+  "source_private_file_uploaded": false,
+  "note": "Previous packaging run39509961701 cancelled before delivery because this audit found missing semantics. Existing ten charts preserved; original current-I and last30 charts added. Native UI for new charts pending."
+}

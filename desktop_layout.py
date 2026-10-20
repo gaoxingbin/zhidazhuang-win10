@@ -82,7 +82,7 @@ def build(app,root,directory):
     app.preview_text=tk.StringVar(value='');app.batch=tk.StringVar(value='1')
     bar=ttk.Frame(lower,padding=(6,2));bar.pack(fill='x')
     ttk.Label(bar,text='逐口记录　批次').pack(side='left');entry=ttk.Entry(bar,textvariable=app.batch,width=6);entry.pack(side='left');app.edit_widgets.append((entry,'normal'))
-    for label,fn in [('查询',app.query_batch),('修改选中口',app.edit_selected),('删除选中记录',app.delete_selected),('全选当前批次',app.select_all),('撤销最近N口',app.undo_recent)]:
+    for label,fn in [('查询',app.query_batch),('修改选中口',app.edit_selected),('删除选中记录',app.delete_selected),('全选当前批次',app.select_all),('撤销最近N口',app.undo_recent),('长期总览',app.overview)]:
         b=ttk.Button(bar,text=label,command=fn);b.pack(side='left',padx=2);app.action_widgets.append(b)
     table=ttk.Frame(lower);table.pack(fill='both',expand=True,padx=6,pady=2)
     columns=('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')

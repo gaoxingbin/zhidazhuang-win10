@@ -124,3 +124,27 @@ def detail_history(app,kind):
     app.ttk.Button(bar,text='上一页',command=lambda:load(-1)).pack(side='left');app.ttk.Button(bar,text='下一页',command=lambda:load(1)).pack(side='left',padx=6);app.ttk.Label(bar,textvariable=page_label).pack(side='left',padx=10)
     load()
 
+
+def summary_window(app):
+    if not app.controller or app.busy:return
+    window=app.tk.Toplevel(app.root);window.title('长期总览与回合盈亏总览');window.geometry('820x660')
+    tree=app.ttk.Treeview(window,columns=('label','value'),show='headings',height=22)
+    tree.heading('label',text='统计项目（与主版辅助统计核对）');tree.heading('value',text='当前值')
+    tree.column('label',width=430,anchor='w');tree.column('value',width=300,anchor='e');tree.pack(side='left',fill='both',expand=True,padx=8,pady=8)
+    bar=app.ttk.Scrollbar(window,orient='vertical',command=tree.yview);bar.pack(side='left',fill='y');tree.configure(yscrollcommand=bar.set)
+    labels=[('history_count','历史有效口数'),('banker','历史庄B口数'),('player','历史闲P口数'),('banker_rate','庄百分比'),('player_rate','闲百分比'),('history_diff','历史庄闲差'),('lead','谁领先'),('lead_count','领先口数'),('zero_returns','历史回归零轴次数'),('manual_diff','当前手动区间差'),('round_count','当前回合口数'),('next_round','当前或下一回合号'),('round_profit','本回合真实下注盈亏'),('history_profit','历史所有真实下注盈亏'),('initial','初始账户资产'),('funds','赌场真实账户资产（含存取）'),('round_capital','当前回合本金（真实资金结转）'),('cash_total','累计追加/取出真实资金'),('settled_rounds','历史已结算回合数'),('last_profit','最近已结束回合盈亏'),('last_funds','最后一局结算后资金')]
+    money={'round_profit','history_profit','initial','funds','round_capital','cash_total','last_profit','last_funds'}
+    def load():
+        if not window.winfo_exists():return
+        if app.busy or not app.controller or app.controller.closed:app.root.after(150,load);return
+        def done(data):
+            if not window.winfo_exists():return
+            tree.delete(*tree.get_children())
+            for key,label in labels:
+                value=data[key]
+                if key.endswith('_rate'):value=format(Decimal(value)*100,'.2f')+'%'
+                elif key in money:value=format(Decimal(value),'.2f')
+                tree.insert('','end',iid=key,values=(label,value))
+        app.submit(app.controller.overview,done,'正在核对全部历史、归零次数和真实资金统计……')
+    app.summary_windows=getattr(app,'summary_windows',[])+[(window,load)]
+    load()

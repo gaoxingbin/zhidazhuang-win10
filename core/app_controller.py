@@ -123,13 +123,25 @@ class Controller:
             row['AC']=self.settled_funds(state);output.append(row)
         return output
 
+    def overview(self):
+        state=self.ledger.store.status()['state'] or zero()
+        last=self.ledger.store.db.execute("SELECT state FROM events WHERE json_extract(state,'$.W')!='' ORDER BY id DESC LIMIT 1").fetchone() if state['S'] and (state['R']>1 or state['F']==0) else None
+        last=json.loads(last[0]) if last else None
+        return overview_data(state,self.ledger.initial,last,self.settled_funds(last) if last else None)
+
     def settled_funds(self,state):
         if state['AC']=='':return ''
         return str(Decimal(state['AC'])+Decimal(self.ledger.initial)-Decimal(state.get('_initial',self.initial_origin)))
 
     def chart(self,series,start=None,end=None,buckets=500):
-        mappings={'current_diff':'F','history_diff':'K','round_profit':'T','history_profit':'L','manual_diff':'N','settled_profit':'X','settled_funds':'AC','funds':None,'current_rate':'H','history_rate':'J'}
+        mappings={'current_diff':'F','history_diff':'K','round_profit':'T','history_profit':'L','manual_diff':'N','settled_profit':'X','settled_funds':'AC','funds':None,'current_rate':'H','history_rate':'J','original_round_profit':'I','recent_settled_profit':'X','recent_settled_total':'AD'}
         if series not in mappings:raise ValueError('走势图查询无效')
+        if series.startswith('recent_settled_'):
+            state=self.ledger.store.status()['state'] or zero()
+            if not state['S'] or (state['R']==1 and state['F']!=0):return []
+            rows=self.ledger.store.db.execute("SELECT state FROM events WHERE json_extract(state,'$.W')!='' ORDER BY id DESC LIMIT 30").fetchall()
+            return [(s['W'],str(s[mappings[series]])) for s in reversed([json.loads(r[0]) for r in rows])]
+
         if start is None:start=0 if series=='funds' else 1
         if start<(0 if series=='funds' else 1) or not 1<=buckets<=2000:raise ValueError('走势图查询无效')
         end=self.ledger.store.status()['count'] if end is None else end
@@ -190,3 +202,16 @@ class Controller:
         if make_backup:self.backup_now()
         self.ledger.close();self.closed=True
 
+
+def overview_data(s,initial,last=None,last_funds=None):
+    count=s['S'];banker=s['J'];real=Decimal(str(s['T'])) if count and s['F']!=0 else Decimal(0)
+    balance=Decimal(funds(s,initial))
+    return {'history_count':count,'banker':banker,'player':count-banker,
+            'banker_rate':str(Decimal(banker)/count if count else Decimal(0)),
+            'player_rate':str(Decimal(count-banker)/count if count else Decimal(0)),
+            'history_diff':s['K'],'history_profit':s['L'],'initial':str(initial),'funds':str(balance),
+            'zero_returns':s['M'],'manual_diff':s['N'],'round_count':s['G'],'round_profit':str(real),
+            'next_round':1 if not count else s['R']+int(s['F']==0),
+            'round_capital':str(balance-real),'settled_rounds':last['W'] if last else 0,
+            'last_profit':str(last['X']) if last else '0','last_funds':str(last_funds) if last else str(initial),
+            'cash_total':s['V'],'lead':'庄领先' if s['K']>0 else '闲领先' if s['K']<0 else '相等','lead_count':abs(s['K'])}

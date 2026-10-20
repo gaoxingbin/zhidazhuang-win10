@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "cases": [
+    {
+      "name": "mixed",
+      "checks": 81,
+      "failures": [],
+      "status": "passed"
+    },
+    {
+      "name": "natural-reset",
+      "checks": 51,
+      "failures": [],
+      "status": "passed"
+    },
+    {
+      "name": "zero-and-manual",
+      "checks": 63,
+      "failures": [],
+      "status": "passed"
+    }
+  ],
+  "scope": "Original five auxiliary pages and actual last30 round/cumulative chart series; original eight chart references inspected read-only",
+  "windows10_client": false
+}

@@ -90,6 +90,9 @@ class Desktop:
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
         self.suppress_live=False;self.live_calculation()
+        for window,load in list(getattr(self,'summary_windows',[])):
+            if window.winfo_exists():self.root.after(150,load)
+        self.summary_windows=[(w,fn) for w,fn in getattr(self,'summary_windows',[]) if w.winfo_exists()]
         if getattr(self,'chart_windows',None):
             for window,load in list(self.chart_windows):
                 if window.winfo_exists():self.root.after(150,load)
@@ -230,6 +233,10 @@ class Desktop:
         except ValueError:self.messagebox.showerror('查询','请输入批次数字');return
         self.submit(lambda:self.controller.batch_rows(batch),self.render_rows,'正在查询历史批次……')
 
+    def overview(self):
+        from desktop_history_ui import summary_window
+        summary_window(self)
+
     def rounds(self):
         from desktop_history_ui import detail_history
         detail_history(self,'rounds')
@@ -258,21 +265,22 @@ class Desktop:
     def graph(self):
         if not self.controller:return
         window=self.tk.Toplevel(self.root);window.title('已记录数据走势图');window.geometry('1050x650')
-        choices={'当前回合庄闲差':'current_diff','历史庄闲差':'history_diff','回合真实盈亏':'round_profit','历史累计盈亏':'history_profit','总资金':'funds','手动区间庄闲差':'manual_diff','已结算回合盈亏':'settled_profit','已结算回合资金':'settled_funds','回合庄胜率回归（%）':'current_rate','历史庄胜率回归（%）':'history_rate'}
+        choices={'当前回合庄闲差':'current_diff','历史庄闲差':'history_diff','回合真实盈亏':'round_profit','历史累计盈亏':'history_profit','总资金':'funds','手动区间庄闲差':'manual_diff','已结算回合盈亏':'settled_profit','已结算回合资金':'settled_funds','回合庄胜率回归（%）':'current_rate','历史庄胜率回归（%）':'history_rate','原版当前回合盈亏（归零为0）':'original_round_profit','最近30局·各局结算盈亏':'recent_settled_profit','最近30局·历史累计盈亏（双线）':'recent_settled_history'}
         selected=self.tk.StringVar(value='总资金');bar=self.ttk.Frame(window);bar.pack(fill='x',padx=10,pady=10)
         self.ttk.Combobox(bar,textvariable=selected,values=list(choices),state='readonly',width=24).pack(side='left')
         canvas=self.tk.Canvas(window,bg='white',width=1020,height=540);canvas.pack(fill='both',expand=True,padx=10)
         self.ttk.Label(window,text='使用实际口号；资金存取在同一口号处显示资金跳变，不增加庄闲口数。较多数据保留区间首尾与极值；空白和预览不入账。',wraplength=1000).pack()
-        def draw(points,title):
+        def draw(data,title):
+            points,comparison=data if isinstance(data,tuple) else (data,None)
             if not window.winfo_exists():return
             from chart_render import draw as render_chart
-            render_chart(canvas,points,title,self.view['virtual']['initial'] if choices[title] in ('funds','settled_funds') else None,choices[title] in ('current_rate','history_rate'))
-            window.last_points=points;window.last_title=title
+            render_chart(canvas,points,title,self.view['virtual']['initial'] if choices[title] in ('funds','settled_funds') else None,choices[title] in ('current_rate','history_rate'),comparison)
+            window.last_points=data;window.last_title=title
         def load():
             if not window.winfo_exists():return
             if self.busy:self.root.after(150,load);return
             title=selected.get();series=choices[title]
-            self.submit(lambda:self.controller.chart(series),lambda points:draw(points,title),'正在读取真实曲线数据……')
+            self.submit(lambda:(self.controller.chart('recent_settled_profit'),self.controller.chart('recent_settled_total')) if series=='recent_settled_history' else self.controller.chart(series),lambda points:draw(points,title),'正在读取真实曲线数据……')
         self.chart_windows=getattr(self,'chart_windows',[])+[(window,load)]
         canvas.bind('<Configure>',lambda e:draw(window.last_points,window.last_title) if hasattr(window,'last_points') else None)
         self.ttk.Button(bar,text='显示曲线',command=load).pack(side='left',padx=10);load()

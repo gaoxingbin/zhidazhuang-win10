@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "checks": [
+    "40 settled rounds: original zero-reset I distinct from true-round T; last30 uses round number and X/AD rather than funds",
+    "correction/deletion completely rebuilds original last30/overview; all40 virtual entries and old DB preserved",
+    "initial capital rebases settled funds without changing cumulative betting-profit chart"
+  ],
+  "windows10_client": false
+}
