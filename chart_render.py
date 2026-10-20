@@ -1,0 +1,22 @@
+"""Real-data plots with visible zero, initial-capital and 50% reference lines."""
+def draw(canvas,points,title,initial=None,rate=False):
+    canvas.delete('all');width=max(240,canvas.winfo_width());height=max(180,canvas.winfo_height())
+    references=[(0,'0轴','#293241',(),2)]
+    if initial is not None:references.append((float(initial),'初始资金：'+format(float(initial),'.2f')+'元','#b51d36',(8,4),2))
+    if rate:references=[(50,'50%回归参考','#b51d36',(7,4),2)]
+    if not points:
+        canvas.create_text(width/2,height/2,text='暂无有效记录');return
+    xs=[p[0] for p in points];ys=[float(p[1]) for p in points]
+    xmin,xmax=min(xs),max(xs);values=ys+[r[0] for r in references]
+    low,high=min(values),max(values);span=max(1,high-low);low-=span*.08;high+=span*.14
+    left,right,top,bottom=85,width-25,35,height-45
+    def y(v):return top+(high-v)/(high-low)*(bottom-top)
+    for value,label,color,dash,line_width in references:
+        canvas.create_line(left,y(value),right,y(value),fill=color,dash=dash,width=line_width,tags=('baseline', 'initial' if initial is not None and value==float(initial) else 'zero'))
+        canvas.create_text(left+5,y(value)-9,text=label+('：0' if value==0 else ''),anchor='w',fill=color,font=('Microsoft YaHei',10,'bold'))
+    coords=[]
+    for x,value in zip(xs,ys):coords.extend((left+(x-xmin)/max(1,xmax-xmin)*(right-left),y(value)))
+    if len(coords)>2:canvas.create_line(*coords,fill='#1367b2',width=2,tags=('series',))
+    else:canvas.create_oval(coords[0]-3,coords[1]-3,coords[0]+3,coords[1]+3,fill='#1367b2',tags=('series',))
+    canvas.create_text(8,top,text=format(high,'.2f'),anchor='w');canvas.create_text(8,bottom,text=format(low,'.2f'),anchor='w')
+    canvas.create_text(left,height-18,text=str(xmin));canvas.create_text(right,height-18,text=str(xmax));canvas.create_text(width/2,15,text=title,font=('Microsoft YaHei',11,'bold'))

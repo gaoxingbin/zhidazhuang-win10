@@ -1,7 +1,7 @@
 #ifndef BuildRoot
   #error BuildRoot must identify a completed Windows PyInstaller build
 #endif
-#define AppVersion "0.4.1-dev"
+#define AppVersion "0.5.0-dev"
 [Setup]
 AppId={{26955EEB-F656-4A46-B161-91FB1B6547D0}
 AppName=只打庄300万口

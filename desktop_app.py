@@ -30,76 +30,12 @@ def replace_history_controller(old,operation):
 
 class Desktop:
     def __init__(self,root,directory=None):
-        import tkinter as tk
-        from tkinter import ttk,messagebox,filedialog
-        self.tk=tk;self.ttk=ttk;self.messagebox=messagebox;self.filedialog=filedialog;self.root=root
-        self.executor=ThreadPoolExecutor(max_workers=1);self.controller=None;self.busy=False;self.suppress_live=False
-        self.action_widgets=[];self.edit_widgets=[]
-        root.title(APP_NAME+' — '+APP_VERSION+' 开发验收版');root.geometry('1220x850')
-        self.notice=tk.StringVar(value='正在自动检查和打开个人数据库……')
-        ttk.Label(root,textvariable=self.notice,wraplength=1180,foreground='#994b00').pack(fill='x',padx=12,pady=8)
-        ttk.Label(root,text='功能基准：'+EXCEL_STANDARD+'　每2500口自动分批，换批不结束做盘回合。').pack(fill='x',padx=12)
-        self.sides={};self.tiers={}
-        top=ttk.Frame(root);top.pack(fill='x',padx=12)
-        fields=[('已开口数','count'),('庄 / 闲','bp'),('庄胜率','rate'),('庄闲差','diff'),('盈亏','profit'),('平均差口盈亏','average'),('注码区间','interval')]
-        for column,(side,title) in enumerate([('current','当前回合'),('history','历史总统计')]):
-            frame=ttk.LabelFrame(top,text=title,padding=10);frame.grid(row=0,column=column,sticky='nsew',padx=6);top.columnconfigure(column,weight=1)
-            variables={}
-            for row,(label,key) in enumerate(fields):
-                ttk.Label(frame,text='做盘盈亏' if key=='profit' and side=='current' else label).grid(row=row,column=0,sticky='w')
-                value=tk.StringVar(value='—');variables[key]=value
-                if side=='current' and key=='profit':
-                    self.profit_indicator=tk.Label(frame,textvariable=value,font=('Microsoft YaHei',14,'bold'),background='#fff2cc');self.profit_indicator.grid(row=row,column=1,columnspan=4,sticky='w')
-                else:ttk.Label(frame,textvariable=value,font=('Microsoft YaHei',12)).grid(row=row,column=1,columnspan=4,sticky='w')
-            entries=[]
-            ttk.Label(frame,text='独立四档注码').grid(row=7,column=0,sticky='w')
-            for index in range(4):
-                value=tk.StringVar(value=('30','100','200','300')[index]);entries.append(value)
-                entry=ttk.Entry(frame,textvariable=value,width=10);entry.grid(row=7,column=index+1,padx=3);self.edit_widgets.append((entry,'normal'))
-            self.sides[side]=variables;self.tiers[side]=entries
-        controls=ttk.Frame(root,padding=12);controls.pack(fill='x')
-        save=ttk.Button(controls,text='保存设置',command=self.save_tiers);save.grid(row=0,column=0,padx=3);self.action_widgets.append(save)
-        self.bet=tk.StringVar(value='30');self.manual=tk.BooleanVar(value=False);self.direction=tk.StringVar(value='庄')
-        ttk.Label(controls,text='下注 / 预览金额').grid(row=0,column=1)
-        entry=ttk.Entry(controls,textvariable=self.bet,width=15);entry.grid(row=0,column=2,padx=3);self.edit_widgets.append((entry,'normal'))
-        combo=ttk.Combobox(controls,textvariable=self.direction,values=['庄','闲'],state='readonly',width=5);combo.grid(row=0,column=3);self.edit_widgets.append((combo,'readonly'))
-        preview_button=ttk.Button(controls,text='下注前预览',command=self.preview);preview_button.grid(row=0,column=4,padx=3);self.action_widgets.append(preview_button)
-        manual_button=ttk.Checkbutton(controls,text='下一口重开回合',variable=self.manual);manual_button.grid(row=0,column=5);self.edit_widgets.append((manual_button,'normal'))
-        self.record_buttons=[]
-        for column,(text,result,color) in enumerate([('记录庄 B','B','#c92336'),('记录闲 P','P','#1558bb')],6):
-            button=tk.Button(controls,text=text,fg=color,font=('Microsoft YaHei',14,'bold'),command=lambda r=result:self.record(r))
-            button.grid(row=0,column=column,padx=4);self.record_buttons.append(button)
-        tie=ttk.Button(controls,text='和局（不计口）',command=lambda:self.record('T'));tie.grid(row=0,column=8,padx=3);self.action_widgets.append(tie)
-        self.preview_text=tk.StringVar(value='预览不计入真实资金和真实盈亏')
-        ttk.Label(root,textvariable=self.preview_text,wraplength=1180).pack(fill='x',padx=18)
-        self.fund_text=tk.StringVar(value='资金：—')
-        ttk.Label(root,textvariable=self.fund_text,font=('Microsoft YaHei',12,'bold')).pack(fill='x',padx=18,pady=8)
-        virtual_bar=ttk.Frame(root,padding=4);virtual_bar.pack(fill='x')
-        for text,command in [('逐笔追加虚拟利润',self.append_virtual),('重新做盘（仅虚拟）',self.reset_virtual),('查看虚拟追加历史',self.virtual_history)]:
-            button=ttk.Button(virtual_bar,text=text,command=command);button.pack(side='left',padx=6);self.action_widgets.append(button)
-        bar=ttk.Frame(root,padding=8);bar.pack(fill='x')
-        for text,command in [('资金存取',self.cash),('初始资金',self.initial),('立即备份',self.backup),('恢复备份',self.restore_backup),('修改错口',self.correct_history),('重试备份',self.retry),('自动自检',self.check),('历史回合',self.rounds),('走势图',self.graph),('导出历史',self.export)]:
-            button=ttk.Button(bar,text=text,command=command);button.pack(side='left',padx=3);self.action_widgets.append(button)
-        self.batch=tk.StringVar(value='1')
-        ttk.Label(bar,text='查看批次').pack(side='left',padx=6)
-        entry=ttk.Entry(bar,textvariable=self.batch,width=7);entry.pack(side='left');self.edit_widgets.append((entry,'normal'))
-        query=ttk.Button(bar,text='查询',command=self.query_batch);query.pack(side='left');self.action_widgets.append(query)
-        table=ttk.Frame(root);table.pack(fill='both',expand=True,padx=12,pady=8)
-        columns=['count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end']
-        labels=['全局口数','庄闲','注额','本口盈亏','回合号','回合差','回合盈亏','累计盈亏','总资金','结算类型']
-        self.tree=ttk.Treeview(table,columns=columns,show='headings',height=17)
-        for key,label in zip(columns,labels):self.tree.heading(key,text=label);self.tree.column(key,width=105,anchor='center')
-        self.tree.tag_configure('B',foreground='#c92336');self.tree.tag_configure('P',foreground='#1558bb')
-        self.tree.pack(side='left',fill='both',expand=True)
-        scroll=ttk.Scrollbar(table,orient='vertical',command=self.tree.yview);scroll.pack(side='right',fill='y');self.tree.configure(yscrollcommand=scroll.set)
-        root.protocol('WM_DELETE_WINDOW',self.close)
-        root.bind('<Control-s>',lambda _:self.save_tiers())
-        for variable in [self.bet,self.direction]+self.tiers['current']+self.tiers['history']:variable.trace_add('write',lambda *_:self.live_calculation())
-        self.submit(lambda:boot(directory),self.started,'正在检查数据库和升级备份……')
+        from desktop_layout import build
+        build(self,root,directory)
 
     def set_actions(self):
         if getattr(self,'ui_closed',False):return
-        ready=not self.busy and self.controller is not None
+        ready=not self.busy and self.controller is not None and not getattr(self.controller,'closed',False) and not getattr(self,'history_pending',False)
         for widget in self.action_widgets:widget.configure(state='normal' if ready else 'disabled')
         for widget,normal in self.edit_widgets:widget.configure(state=normal if ready else 'disabled')
         blocked=not ready or (hasattr(self,'view') and (self.view['backup_blocked'] or self.view['state']['S']>=self.view['record_limit']))
@@ -154,6 +90,10 @@ class Desktop:
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
         self.suppress_live=False;self.live_calculation()
+        if getattr(self,'chart_windows',None):
+            for window,load in list(self.chart_windows):
+                if window.winfo_exists():self.root.after(150,load)
+            self.chart_windows=[(w,fn) for w,fn in self.chart_windows if w.winfo_exists()]
 
     def live_calculation(self):
         if self.suppress_live or not hasattr(self,'view'):return
@@ -166,7 +106,12 @@ class Desktop:
                 self.sides[side]['average'].set(str(data['average']));self.sides[side]['interval'].set(data['text'])
             p=preview(state,amount(self.bet.get() if self.bet.get().strip() else 0),self.direction.get())
             self.preview_text.set('预览不计入真实资金：假如赢后历史盈亏 '+str(p['I7'])+'，假如输后 '+str(p['K7'])+'；当前平均差口盈亏：赢 '+str(p['B5'])+'，输 '+str(p['B6']))
-        except ValueError:pass
+            if hasattr(self,'win_preview'):
+                net=p['B9'];stake=amount(self.bet.get() if self.bet.get().strip() else 0)
+                self.win_preview.set('假如赢：做盘 '+str(Decimal(state['I'])+net)+'　平均 '+str(p['B5'])+'　历史 '+str(p['I7']) if net!='' else '假如赢：请输入正数预览金额')
+                self.loss_preview.set('假如输：做盘 '+str(Decimal(state['I'])-Decimal(str(stake)))+'　平均 '+str(p['B6'])+'　历史 '+str(p['K7']) if net!='' else '假如输：请输入正数预览金额')
+        except ValueError:
+            if hasattr(self,'win_preview'):self.win_preview.set('假如赢：输入金额或注码无效');self.loss_preview.set('假如输：请检查输入，尚未记账')
 
     def refresh(self):
         if not self.controller:return
@@ -175,9 +120,13 @@ class Desktop:
         self.submit(task,done,'正在读取已保存统计……')
 
     def render_rows(self,data):
+        self.row_by_id={str(row['id']):row for row in data['rows']}
         self.batch.set(str(data['batch']));self.tree.delete(*self.tree.get_children())
         for row in data['rows']:
-            self.tree.insert('', 'end',values=[row[k] for k in ('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')],tags=(row['result'],))
+            values=[row[k] for k in ('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')]
+            for index in (2,3,6,7,8):
+                if values[index] is not None and values[index]!='':values[index]=format(Decimal(str(values[index])),'.2f')
+            self.tree.insert('', 'end',iid=str(row['id']),values=values,tags=(row['result'],))
         if data['rows']:self.tree.see(self.tree.get_children()[-1])
 
     def record(self,result):
@@ -227,6 +176,8 @@ class Desktop:
             self.submit(lambda:self.controller.reset_virtual(),self.render,'正在备份并重新做盘……')
 
     def virtual_history(self):
+        from desktop_history_ui import detail_history
+        detail_history(self,'virtual');return
         def done(rows):
             window=self.tk.Toplevel(self.root);window.title('最近1000笔虚拟追加（不是真实资金）')
             text=self.tk.Text(window,width=90,height=25);text.pack(fill='both',expand=True)
@@ -235,7 +186,9 @@ class Desktop:
         self.submit(lambda:self.controller.virtual.rows(),done,'正在查询虚拟追加历史……')
 
     def backup(self):
-        if self.controller:self.submit(lambda:self.controller.backup_now(),lambda r:self.notice.set('备份已恢复验证：'+r['path']),'正在备份并自动恢复核对，请稍候……')
+        if self.controller and not self.busy:
+            directory=self.filedialog.askdirectory(title='完整备份：可选择U盘；取消则保存到默认备份目录')
+            self.submit(lambda:self.controller.backup_now(directory or None),lambda r:self.notice.set('备份已恢复验证：'+r['path']),'正在完整备份并解压核对全部历史、设置和虚拟追加……')
 
     def retry(self):
         if not self.controller:return
@@ -275,6 +228,8 @@ class Desktop:
         self.submit(lambda:self.controller.batch_rows(batch),self.render_rows,'正在查询历史批次……')
 
     def rounds(self):
+        from desktop_history_ui import detail_history
+        detail_history(self,'rounds');return
         if not self.controller:return
         def done(rows):
             window=self.tk.Toplevel(self.root);window.title('最近100个已结束回合')
@@ -289,16 +244,36 @@ class Desktop:
         path=self.filedialog.asksaveasfilename(title='导出全部庄闲历史',defaultextension='.csv',filetypes=[('CSV','*.csv')])
         if path:self.submit(lambda:self.controller.export(path),lambda n:self.notice.set('已导出 '+str(n)+' 条历史记录'),'正在导出历史，原始记录保持不变……')
 
+    def select_all(self):
+        if hasattr(self.tree,'selection_set'):self.tree.selection_set(self.tree.get_children())
+        return 'break'
+
+    def edit_selected(self):
+        from desktop_history_ui import edit_selected
+        edit_selected(self)
+
+    def delete_selected(self):
+        from desktop_history_ui import delete_selected
+        delete_selected(self)
+
+    def undo_recent(self):
+        from desktop_history_ui import undo_recent
+        undo_recent(self)
+
     def graph(self):
         if not self.controller:return
         window=self.tk.Toplevel(self.root);window.title('已记录数据走势图');window.geometry('1050x650')
-        choices={'当前回合庄闲差':'current_diff','历史庄闲差':'history_diff','回合真实盈亏':'round_profit','历史累计盈亏':'history_profit','总资金':'funds','手动区间庄闲差':'manual_diff','已结算回合盈亏':'settled_profit','已结算回合资金':'settled_funds'}
+        choices={'当前回合庄闲差':'current_diff','历史庄闲差':'history_diff','回合真实盈亏':'round_profit','历史累计盈亏':'history_profit','总资金':'funds','手动区间庄闲差':'manual_diff','已结算回合盈亏':'settled_profit','已结算回合资金':'settled_funds','回合庄胜率回归（%）':'current_rate','历史庄胜率回归（%）':'history_rate'}
         selected=self.tk.StringVar(value='总资金');bar=self.ttk.Frame(window);bar.pack(fill='x',padx=10,pady=10)
         self.ttk.Combobox(bar,textvariable=selected,values=list(choices),state='readonly',width=24).pack(side='left')
         canvas=self.tk.Canvas(window,bg='white',width=1020,height=540);canvas.pack(fill='both',expand=True,padx=10)
         self.ttk.Label(window,text='使用实际全局口号。较多数据时保留各区间首尾与极值；空白和预览不作为真实记录。').pack()
         def draw(points,title):
             if not window.winfo_exists():return
+            from chart_render import draw as render_chart
+            render_chart(canvas,points,title,self.view['virtual']['initial'] if choices[title] in ('funds','settled_funds') else None,choices[title] in ('current_rate','history_rate'))
+            window.last_points=points;window.last_title=title
+            return
             canvas.delete('all')
             if not points:canvas.create_text(400,200,text='暂无已记录数据');return
             width=max(canvas.winfo_width(),800);height=max(canvas.winfo_height(),450)
@@ -312,8 +287,12 @@ class Desktop:
             canvas.create_text(8,35,text=format(ymax,'.2f'),anchor='w');canvas.create_text(8,height-55,text=format(ymin,'.2f'),anchor='w')
             canvas.create_text(100,height-20,text=str(xmin));canvas.create_text(width-40,height-20,text=str(xmax));canvas.create_text(width//2,15,text=title)
         def load():
+            if not window.winfo_exists():return
+            if self.busy:self.root.after(150,load);return
             title=selected.get();series=choices[title]
             self.submit(lambda:self.controller.chart(series),lambda points:draw(points,title),'正在读取真实曲线数据……')
+        self.chart_windows=getattr(self,'chart_windows',[])+[(window,load)]
+        canvas.bind('<Configure>',lambda e:draw(window.last_points,window.last_title) if hasattr(window,'last_points') else None)
         self.ttk.Button(bar,text='显示曲线',command=load).pack(side='left',padx=10);load()
 
     def close(self):
@@ -391,7 +370,9 @@ def main():
                     from unittest.mock import patch
                     with patch('tkinter.simpledialog.askstring',return_value='50'):app.cash()
                 elif stage[0]==5:
-                    assert app.view['funds']=='2140.00';app.backup()
+                    assert app.view['funds']=='2140.00'
+                    from unittest.mock import patch
+                    with patch('tkinter.filedialog.askdirectory',return_value=str(Path(data)/'portable-backups')):app.backup()
                 elif stage[0]==6:
                     prefix='备份已恢复验证：';assert app.notice.get().startswith(prefix);backup_path[0]=app.notice.get()[len(prefix):]
                     from unittest.mock import patch

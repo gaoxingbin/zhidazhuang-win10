@@ -1,0 +1,124 @@
+"""Selected-row editing, explicit ownership review and paged detail tables."""
+from decimal import Decimal
+from datetime import datetime
+from history_edit import prepare_edit,finish_edit
+
+def selected(app):
+    return [app.row_by_id[str(i)] for i in app.tree.selection() if str(i) in app.row_by_id]
+
+def review_table(app,title,headers,rows,warning):
+    window=app.tk.Toplevel(app.root);window.title(title);window.geometry('980x520');window.transient(app.root)
+    app.ttk.Label(window,text=warning,wraplength=940,foreground='#a52a2a').pack(fill='x',padx=12,pady=10)
+    frame=app.ttk.Frame(window);frame.pack(fill='both',expand=True,padx=10)
+    tree=app.ttk.Treeview(frame,columns=list(range(len(headers))),show='headings',selectmode='none')
+    for i,h in enumerate(headers):tree.heading(str(i),text=h);tree.column(str(i),width=120,anchor='e')
+    for row in rows:tree.insert('','end',values=row)
+    tree.pack(side='left',fill='both',expand=True);bar=app.ttk.Scrollbar(frame,orient='vertical',command=tree.yview);bar.pack(side='right',fill='y');tree.configure(yscrollcommand=bar.set)
+    approved=[False]
+    def finish(value):approved[0]=value;window.destroy()
+    bar=app.ttk.Frame(window,padding=10);bar.pack(fill='x')
+    app.ttk.Button(bar,text='确认并继续',command=lambda:finish(True)).pack(side='right',padx=6)
+    app.ttk.Button(bar,text='取消，保留原历史',command=lambda:finish(False)).pack(side='right')
+    window.grab_set();app.root.wait_window(window);return approved[0]
+
+def begin(app,edits=None,deletes=(),reason='选中记录更正'):
+    if app.busy or not app.controller or app.controller.closed:return
+    old=app.controller;app.history_pending=True
+    def reload(workspace,error=None):
+        from desktop_app import desktop_controller
+        try:
+            c=desktop_controller(workspace.root);return c,c.snapshot(),c.batch_rows(),error
+        except Exception as problem:return None,None,None,str(error or '')+'；'+str(problem)
+    def prepare():
+        try:
+            old.close(False)
+            return old.workspace,prepare_edit(old.workspace,edits,deletes,reason),None
+        except Exception as error:return old.workspace,None,str(error)
+    def completed(data):app.history_pending=False;app.replaced(data)
+    def prepared(result):
+        workspace,plan,error=result
+        if error:app.submit(lambda:reload(workspace,error),completed,'正在保留原历史并重新打开……');return
+        approve=True
+        if plan['requires_confirmation']:
+            records=plan['virtual_entry_mapping']
+            rows=[(r['request_id'][:12],r['amount'],r['old_round'],r['new_round'],r['old_session'],r['new_session'],'旧版缺逐笔锚点' if r['legacy_missing_anchor'] else str(r['anchor_event'])) for r in records]
+            approve=review_table(app,'虚拟追加归属变更确认',['追加编号','金额','原回合','重算回合','原会话','重算会话','原始锚点'],rows,'历史更正改变了回合边界。以下逐笔追加全部保留，但候选归属可能改变。旧版缺逐笔锚点的追加按原会话起点提出归属；不能确认时请选择取消。确认后才会切换数据库。')
+        def commit():
+            try:
+                finish_edit(workspace,plan['ticket'],approve,confirm_virtual=approve and plan['requires_confirmation'])
+                return reload(workspace)
+            except Exception as error:return reload(workspace,str(error))
+        app.submit(commit,completed,'正在校验候选库并安全切换，原库与完整备份保留……')
+    app.submit(prepare,prepared,'正在完整备份并从第一口重算全部有效记录，完成前请勿关闭……')
+
+def edit_selected(app):
+    if app.busy or not app.controller:return
+    rows=selected(app)
+    if len(rows)!=1:app.messagebox.showinfo('修改选中口','请先在下方单击选中一口记录。');return
+    row=rows[0];window=app.tk.Toplevel(app.root);window.title('修改第'+str(row['count'])+'口');window.transient(app.root)
+    direction=app.tk.StringVar(value=row['result']);stake=app.tk.StringVar(value=str(row['bet'] or 0))
+    app.ttk.Label(window,text='结果 B/P').grid(row=0,column=0,padx=12,pady=8)
+    app.ttk.Combobox(window,textvariable=direction,values=('B','P'),state='readonly',width=12).grid(row=0,column=1,padx=12)
+    app.ttk.Label(window,text='下注金额（0仍计口）').grid(row=1,column=0,padx=12,pady=8)
+    app.ttk.Entry(window,textvariable=stake,width=16).grid(row=1,column=1,padx=12)
+    patch=[None]
+    def accept():
+        from app_controller import amount
+        try:
+            value=amount(stake.get() or 0)
+            if value<0:raise ValueError('金额不能为负数')
+        except ValueError as e:app.messagebox.showerror('请检查金额',str(e),parent=window);return
+        patch[0]={'a':direction.get(),'b':value};window.destroy()
+    app.ttk.Button(window,text='备份并更正',command=accept).grid(row=2,column=0,padx=12,pady=12)
+    app.ttk.Button(window,text='取消',command=window.destroy).grid(row=2,column=1,pady=12)
+    window.grab_set();app.root.wait_window(window)
+    if patch[0] is not None:begin(app,{row['id']:patch[0]},reason='修改选中口')
+
+def delete_rows(app,rows):
+    if not rows:app.messagebox.showinfo('删除选中记录','请先选择需要删除的记录。');return
+    if review_table(app,'确认删除 '+str(len(rows))+' 口',['全局口数','庄闲','注额','本口盈亏'],[(r['count'],r['result'],r['bet'],r['profit']) for r in rows],'共选中 '+str(len(rows))+' 口。删除后这些口不再计数，后续自动连续编号；原始记录可从更正前完整备份恢复。关联资金存取流水保留。'):
+        begin(app,deletes=[r['id'] for r in rows],reason='删除选中记录')
+
+def delete_selected(app):
+    if not app.busy and app.controller:delete_rows(app,selected(app))
+
+def undo_recent(app):
+    if app.busy or not app.controller:return
+    from tkinter.simpledialog import askinteger
+    n=askinteger('撤销最近N口','撤销最近多少口？删除前会展示完整选择并备份。',parent=app.root,minvalue=1,maxvalue=app.view['state']['S'])
+    if n is None:return
+    def fetch():
+        import json
+        return [{'id':eid,'count':json.loads(state)['S'],'result':json.loads(payload).get('a'),'bet':json.loads(payload).get('b'),'profit':json.loads(state)['D']} for eid,payload,state in app.controller.ledger.store.db.execute('SELECT id,payload,state FROM events WHERE valid=1 ORDER BY id DESC LIMIT ?',(n,))]
+    app.submit(fetch,lambda rows:delete_rows(app,rows),'正在读取最近记录供删除确认……')
+
+def detail_history(app,kind):
+    if not app.controller:return
+    window=app.tk.Toplevel(app.root);window.title('历史回合' if kind=='rounds' else '虚拟利润逐笔追加历史');window.geometry('1020x600')
+    columns=('W','X','Y','Z','AB','AC') if kind=='rounds' else ('request_id','round','original_round','session','amount','created_ns')
+    headers=('回合号','回合真实盈亏','结束类型','历史口数','回合口数','结算资金') if kind=='rounds' else ('追加编号','当前归属回合','原始回合','会话','追加金额','登记时间')
+    frame=app.ttk.Frame(window);frame.pack(fill='both',expand=True,padx=8,pady=8)
+    tree=app.ttk.Treeview(frame,columns=columns,show='headings')
+    for key,label in zip(columns,headers):tree.heading(key,text=label);tree.column(key,width=155,anchor='e' if key not in ('Y','request_id','created_ns') else 'w')
+    tree.tag_configure('gain',foreground='#b51d36');tree.tag_configure('loss',foreground='#1767aa');tree.pack(side='left',fill='both',expand=True)
+    scroll=app.ttk.Scrollbar(frame,orient='vertical',command=tree.yview);scroll.pack(side='right',fill='y');tree.configure(yscrollcommand=scroll.set)
+    page=[0];page_label=app.tk.StringVar();bar=app.ttk.Frame(window,padding=8);bar.pack(fill='x')
+    def load(delta=0):
+        if app.busy or not window.winfo_exists():return
+        page[0]=max(0,page[0]+delta)
+        def done(rows):
+            if not window.winfo_exists():return
+            tree.delete(*tree.get_children())
+            for row in rows:
+                values=[]
+                for key in columns:
+                    value=row[key]
+                    if key in ('X','AC','amount'):value=format(Decimal(str(value)),'.2f')
+                    if key=='created_ns':value=datetime.fromtimestamp(value/1000000000).strftime('%Y-%m-%d %H:%M:%S')
+                    values.append(value)
+                profit=Decimal(str(row['X'])) if kind=='rounds' else Decimal(str(row['amount']))
+                tree.insert('','end',values=values,tags=('gain' if profit>=0 else 'loss',))
+            page_label.set('第'+str(page[0]+1)+'页　每页200条　可持续查询全部历史')
+        app.submit(lambda:app.controller.round_rows(200,page[0]*200) if kind=='rounds' else app.controller.virtual.rows(200,page[0]*200),done,'正在查询完整历史明细……')
+    app.ttk.Button(bar,text='上一页',command=lambda:load(-1)).pack(side='left');app.ttk.Button(bar,text='下一页',command=lambda:load(1)).pack(side='left',padx=6);app.ttk.Label(bar,textvariable=page_label).pack(side='left',padx=10)
+    load()

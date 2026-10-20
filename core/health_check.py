@@ -45,7 +45,7 @@ def check_database(path,full=True):
                 findings.append({'test':'资金存取累计','passed':cash==Decimal(state['V'])})
             funds=str(Decimal(config.get('initial','2000'))+Decimal(state['L'])+Decimal(state['V']))
         else:count=0;funds=config.get('initial','2000');state=None
-        if connection.execute('PRAGMA user_version').fetchone()[0]==2:
+        if connection.execute('PRAGMA user_version').fetchone()[0]>=2:
             tables={r[0] for r in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             virtual_ok={'virtual_sessions','virtual_entries','virtual_metadata'}<=tables
             if virtual_ok:

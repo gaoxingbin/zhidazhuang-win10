@@ -121,7 +121,7 @@ class Workspace:
             with WriterLock(source):
                 schema=integrity(source)
                 if schema>SUPPORTED_SCHEMA:raise ValueError('不支持较新数据库的降级写入')
-                if schema in (1,SUPPORTED_SCHEMA):return {'status':'already_current','database':str(source)}
+                if schema in (1,2,SUPPORTED_SCHEMA):return {'status':'already_current','database':str(source)}
                 if schema!=0:raise ValueError('没有经过验证的迁移路径')
                 operation=str(time.time_ns())+'-'+uuid.uuid4().hex
                 folder=self.root/'upgrades'/operation;folder.mkdir(parents=True)

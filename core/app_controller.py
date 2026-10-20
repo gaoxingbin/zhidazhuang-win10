@@ -114,9 +114,9 @@ class Controller:
             data.append({'id':eid,'count':s['S'],'result':s['E'],'bet':p.get('b'),'profit':s['D'],'round':s['R'],'round_diff':s['F'],'round_profit':s['I'],'history_profit':s['L'],'funds':funds(s,self.ledger.initial),'end':s['Y']})
         return {'batch':batch,'first_count':first,'last_count':last,'rows':data}
 
-    def round_rows(self,limit=100):
-        if not 1<=limit<=2500:raise ValueError('查询数量无效')
-        rows=self.ledger.store.db.execute("SELECT state FROM events WHERE json_extract(state,'$.W')!='' ORDER BY id DESC LIMIT ?",(limit,))
+    def round_rows(self,limit=100,offset=0):
+        if not 1<=limit<=2500 or type(offset)!=int or offset<0:raise ValueError('查询数量无效')
+        rows=self.ledger.store.db.execute("SELECT state FROM events WHERE json_extract(state,'$.W')!='' ORDER BY id DESC LIMIT ? OFFSET ?",(limit,offset))
         output=[]
         for raw, in rows:
             state=json.loads(raw);row={k:state[k] for k in 'W X Y Z AB AC AD'.split()}
@@ -128,7 +128,7 @@ class Controller:
         return str(Decimal(state['AC'])+Decimal(self.ledger.initial)-Decimal(state.get('_initial',self.initial_origin)))
 
     def chart(self,series,start=1,end=None,buckets=500):
-        mappings={'current_diff':'F','history_diff':'K','round_profit':'T','history_profit':'L','manual_diff':'N','settled_profit':'X','settled_funds':'AC','funds':None}
+        mappings={'current_diff':'F','history_diff':'K','round_profit':'T','history_profit':'L','manual_diff':'N','settled_profit':'X','settled_funds':'AC','funds':None,'current_rate':'H','history_rate':'J'}
         if series not in mappings or start<1 or not 1<=buckets<=2000:raise ValueError('走势图查询无效')
         end=self.ledger.store.status()['count'] if end is None else end
         if end<start:return []
@@ -141,6 +141,10 @@ class Controller:
         query='SELECT global_count,state FROM events WHERE valid=1 AND global_count BETWEEN ? AND ? ORDER BY global_count,id'
         for count,raw in self.ledger.store.db.execute(query,(start,end)):
             state=json.loads(raw);value=funds(state,self.ledger.initial) if series=='funds' else self.settled_funds(state) if series=='settled_funds' else state[mappings[series]]
+            if series in ('current_rate','history_rate'):
+                denominator=state['G'] if series=='current_rate' else state['S']
+                if not denominator:continue
+                value=Decimal(value)*100/denominator
             if value=='':continue
             number=Decimal(str(value));group=(count-start)//width
             if bucket!=group:

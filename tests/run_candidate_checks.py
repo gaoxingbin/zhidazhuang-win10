@@ -2,7 +2,7 @@ from pathlib import Path
 import json,subprocess,sys,time
 ROOT=Path(__file__).resolve().parents[1]
 results=[]
-commands=[['tests/test_upgrade.py'],['tests/test_controller.py'],['tests/test_profile_restore.py'],['tests/test_corrections.py'],['tests/test_correction_crash.py'],['tests/test_correction_backup_revision.py'],['tests/test_backup_space_and_validation.py'],['core/run_regressions.py','core/原版只读测试资料/庄16左右注码区改动(1).xlsx']]
+commands=[['tests/test_unified_history.py'],['tests/test_unified_native.py'],['tests/test_upgrade.py'],['tests/test_controller.py'],['tests/test_profile_restore.py'],['tests/test_corrections.py'],['tests/test_correction_crash.py'],['tests/test_correction_backup_revision.py'],['tests/test_backup_space_and_validation.py'],['core/run_regressions.py','core/原版只读测试资料/庄16左右注码区改动(1).xlsx']]
 source_fixture=ROOT/'core/原版只读测试资料/庄16左右注码区改动(1).xlsx'
 if not source_fixture.exists():
     commands=[c for c in commands if c[0]!='core/run_regressions.py']

@@ -2,7 +2,7 @@ name: Windows candidate build and installation checks
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, unified-remediation-20261020]
 permissions:
   contents: write
 jobs:
@@ -40,6 +40,7 @@ jobs:
           python build/windows_build.py --isolated-windows-vm --iscc "$env:ZDB_ISCC"
           exit $LASTEXITCODE
       - name: Package and retain private candidate release
+        if: github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,5 +70,7 @@ jobs:
             build-output/*/exe-application.json
             build-output/*/exe-ui.json
             build-output/*/source/候选组合测试执行报告.json
+            build-output/*/source/统一整改*.json
+            build-output/*/source/统一整改界面证据/*.png
             build-output/*/installation-test/*.json
             build-output/*/installation-test/*.log

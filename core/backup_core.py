@@ -79,7 +79,15 @@ def publish_new(temp, target, audit=None, guard=None):
         _verify_copy(staged,copied,digest.hexdigest())
         audit.record('staged_verified',staged,sha256=digest.hexdigest(),source=str(Path(temp).resolve()),copied_bytes=copied)
         if guard is not None:guard()
-        os.link(staged,target)
+        if os.name=='nt':
+            # Same-volume, no-replace rename supports exFAT/FAT removable media.
+            # Do not use REPLACE_EXISTING or COPY_ALLOWED.
+            import ctypes
+            from ctypes import wintypes
+            move=ctypes.WinDLL('kernel32',use_last_error=True).MoveFileExW
+            move.argtypes=[wintypes.LPCWSTR,wintypes.LPCWSTR,wintypes.DWORD];move.restype=wintypes.BOOL
+            if not move(str(staged),str(target),0x8):raise ctypes.WinError(ctypes.get_last_error())
+        else:os.link(staged,target)
         published=True
         try:directory_synced=_sync_directory(target.parent)
         except OSError as error:raise RuntimeError('完整文件已发布，但目录同步失败；保留文件并停止报告保存成功') from error

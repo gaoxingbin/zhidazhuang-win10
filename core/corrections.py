@@ -11,6 +11,19 @@ def correct_event(workspace,count,result,bet=None,reason='',hook=None):
     result=str(result).strip().upper()
     if result not in ('B','P'):raise ValueError('修改后的结果须为B或P；本版本不删除有效记录')
     if bet is not None and (not numeric(bet) or decimal(bet)<0):raise ValueError('注额须为有效非负数')
+    if integrity(workspace.active_path())>=3:
+        from history_edit import prepare_edit,finish_edit
+        connection=sqlite3.connect(workspace.active_path())
+        try:row=connection.execute('SELECT id FROM events WHERE global_count=? AND valid=1',(count,)).fetchone()
+        finally:connection.close()
+        if row is None:raise ValueError('该口不存在')
+        patch={'a':result}
+        if bet is not None:patch['b']=bet
+        plan=prepare_edit(workspace,{row[0]:patch},reason=reason,hook=hook)
+        if plan['requires_confirmation']:
+            finish_edit(workspace,plan['ticket'],approve=False)
+            raise ValueError('回合归属将变化，请使用选中口更正并确认虚拟追加归属预览')
+        return finish_edit(workspace,plan['ticket'],hook=hook)
     hook=hook or (lambda phase:None)
     with workspace.profile_lock():
         source=workspace.active_path()
