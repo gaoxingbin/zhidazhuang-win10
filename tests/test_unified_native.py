@@ -19,6 +19,7 @@ def pump():
     root.update()
     if errors:raise AssertionError(errors)
 pump();checks=[]
+root.maxsize(2400,1600);layouts=[]
 def seed():
     for n in range(30):app.controller.record('P' if n%5==4 else 'B',10,manual=n==20)
     app.controller.append_virtual(60);app.controller.append_virtual(50);app.controller.append_virtual(100)
@@ -30,10 +31,12 @@ assert font.Font(root,font=app.tree.tag_configure('P')['font']).actual('weight')
 checks.append('actual B/P14 bold tags and native table')
 for width,height in ((1366,768),(1600,900),(1920,1080)):
     root.geometry(str(width)+'x'+str(height));root.update();app.panes.sashpos(0,int(app.panes.winfo_height()/3));root.update()
+    assert (root.winfo_width(),root.winfo_height())==(width,height),'requested geometry was clamped by window manager'
+    layouts.append({'requested':[width,height],'actual':[root.winfo_width(),root.winfo_height()],'screen':[root.winfo_screenwidth(),root.winfo_screenheight()],'visible_row_capacity':max(0,(app.tree.winfo_height()-30)//28)})
     assert app.tree.winfo_height()>app.panes.winfo_height()*.55
     assert app.tree.winfo_width()>600 and app.panes.sashpos(0)<root.winfo_height()*.4
     capture(root,out/('主界面_'+str(width)+'x'+str(height)+'.png'))
-checks.append('three native resolutions and adjustable 1/3+2/3 split')
+checks.append('three actual native window geometries and adjustable split; virtual geometry is not physical monitor acceptance')
 root.geometry('1600x900');root.update()
 items=app.tree.get_children()
 def click(index,control=False):
@@ -97,5 +100,5 @@ draw(canvas,[(1,'-10'),(2,'20')],'盈亏');assert canvas.find_withtag('zero')
 checks.append('native zero line and dynamic initial-capital baseline')
 canvas.destroy()
 app.executor.submit(app.controller.close,False).result();app.executor.shutdown();root.destroy()
-(ROOT/'统一整改原生界面测试.json').write_text(json.dumps({'status':'passed','checks':checks,'screenshots':[str(p.name) for p in out.glob('*.png')],'environment':sys.platform,'windows10_client':False},ensure_ascii=False,indent=2),encoding='utf-8')
+(ROOT/'统一整改原生界面测试.json').write_text(json.dumps({'status':'passed','checks':checks,'layouts':layouts,'screenshots':[str(p.name) for p in out.glob('*.png')],'environment':sys.platform,'windows10_client':False},ensure_ascii=False,indent=2),encoding='utf-8')
 print('unified native UI passed',len(checks))

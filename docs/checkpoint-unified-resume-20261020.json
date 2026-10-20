@@ -1,34 +1,51 @@
 {
   "date": "2026-10-20",
-  "status": "unified remediation incomplete",
-  "branch": "unified-remediation-20261020",
-  "previous_source": "b097d9f97a2ebdb63c869f7d0871dbeaf846f610",
-  "original_041_main": "0e5390e7ea28cc85290236cda883f9a7d989d5ca",
-  "confirmed_native_validation": {
-    "run": 39502246511,
-    "checks": 8,
-    "status": "passed",
-    "platform": "Windows Server 2022"
-  },
-  "full_capacity_test": {
+  "status": "unified remediation incomplete; no installer generation",
+  "base": "52afb6dde1bcc6de60be2de2d5afa72d728c493b",
+  "full_capacity": {
     "run": 39502529872,
-    "status": "in_progress at checkpoint",
-    "fixture": "newly generated synthetic records only; preserved original DB not used"
+    "status": "passed",
+    "report": "delivery_reports/unified-3m-replay-windows-server.json",
+    "scope": "generated 3m fixture, not preserved original archive"
   },
-  "ui_changes_pending_validation": [
-    "Restore historical average-difference figure in statistics panel",
-    "Clearly display editable four-tier ranges separately from dynamic recommendation on both sides",
-    "Retain historical win/loss average figures in live previews"
-  ],
-  "master_status": "Original private main workbook resolved again in Library. Current read route returned metadata but no formula text; extracted reference copy shows separate tier range and dynamic recommendation. Full native formula comparison remains pending local environment. Do not claim complete parity.",
-  "environment": "Local execution remains unavailable; all known visible edits submitted through private GitHub branch. Temporary files not re-inventoried.",
-  "packaging": "No installer build in work branch. UI-only validation must not cancel or repeat running 3m stress workload.",
+  "native_last_pass": {
+    "run": 39502907323,
+    "status": "passed",
+    "correction": "Prior test windows were actually clamped to1028x749 despite requested1366/1600/1920. Three-size acceptance claim withdrawn. Actual-dimension assertion and explicit virtual-screen reporting added; pending rerun."
+  },
+  "excel": {
+    "source": "只打庄主版; original filename only renamed",
+    "completed": [
+      "Original dynamic-sheet formulas read directly from XLSX; fixed1.5/0.85/10 and independent tiers confirmed",
+      "Three generated input fixture builder executed with artifact tool; private Excel not submitted",
+      "Initial native LibreOffice mixed-case recalculation: true funds11554.65, valid10, banker6, cumulative profit9504.65 and selected preview outputs matched program"
+    ],
+    "pending": [
+      "Recalculate final mixed fixture with active210 targets",
+      "Automated comparison of every event field, source formula preservation and all header outputs",
+      "Natural-reset/zero/manual complete native comparisons",
+      "Document approved source virtualB9 difference: new assets initial+session profit-target, old formula true funds-target"
+    ]
+  },
+  "preserved_archive": {
+    "bytes": 206284182,
+    "sha256": "a819bbad1c6e895940463ff358f4c5abbfeafa9186a6df3166cc2a6cc6d046bf",
+    "scope": "preserved synthetic schema2 3m archive unchanged; restored to /tmp isolated directory",
+    "observed": {
+      "schema": 2,
+      "count": 3000000,
+      "virtual_session_anchor": 0,
+      "target": 100
+    },
+    "pending": "schema3 migration/full consistency validation not started before environment disconnect"
+  },
+  "environment": "Execution returned, then exec-server disconnected mid-work. All known source changes recovered below and committed. No original file overwritten. Temporary fixture/report bytes cannot currently be reconfirmed.",
   "remaining": [
-    "full3m replay result",
-    "full private Excel native formula comparison",
-    "visual screenshot review",
-    "unified final source/EXE/Setup and installed cross-version validation",
-    "Windows10 physical client and removable-drive limits"
+    "full Excel parity",
+    "actual geometry/screenshot validation",
+    "preserved original 3m archive migration validation",
+    "complete final regression and old-to-new installed upgrade",
+    "Windows10 client/removable hardware acceptance"
   ],
-  "safety": "No actual casino DB or private backups uploaded; original versions/releases retained."
+  "safety": "No actual casino DB, private Excel or complete private archive committed. Only code, generated-data test report and checkpoint."
 }
