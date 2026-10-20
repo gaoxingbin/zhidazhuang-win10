@@ -140,7 +140,9 @@ class Desktop:
         def task():
             self.controller.set_tiers(current,history)
             return self.controller.record(result,bet,manual),self.controller.batch_rows()
-        def done(data):self.manual.set(False);self.render(data[0]);self.render_rows(data[1])
+        def done(data):
+            if result in ('B','P'):self.manual.set(False)
+            self.render(data[0]);self.render_rows(data[1])
         self.submit(task,done,'正在保存该口，并检查批次备份……')
 
     def preview(self):

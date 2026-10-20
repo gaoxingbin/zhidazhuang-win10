@@ -169,6 +169,12 @@ draw(canvas,[(1,'2198.40')],'总资金','3000');texts=[canvas.itemcget(i,'text')
 draw(canvas,[(1,'-10'),(2,'20')],'盈亏');assert canvas.find_withtag('zero')
 checks.append('native zero line and dynamic initial-capital baseline')
 canvas.destroy()
+app.manual.set(True);before_manual=dict(app.view['state']);before_funds=app.view['funds']
+app.record('T');pump()
+assert app.manual.get() and app.view['state']==before_manual and app.view['funds']==before_funds
+app.record('B');pump()
+assert not app.manual.get() and app.view['state']['S']==before_manual['S']+1 and app.view['state']['R']==before_manual['R']+1
+checks.append('tie preserves next-B/P manual-restart selection; following valid hand consumes it and changes round')
 def seed_closed_rounds():
     while app.controller.snapshot()['state']['F']!=0:app.controller.record('P' if app.controller.snapshot()['state']['F']>0 else 'B',0)
     for _ in range(40):app.controller.record('B',100);app.controller.record('P',100)
