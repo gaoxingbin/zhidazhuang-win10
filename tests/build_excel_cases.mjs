@@ -1,8 +1,10 @@
 import fs from 'node:fs/promises';
 import {FileBlob,SpreadsheetFile} from '@oai/artifact-tool';
-const source=process.argv[2],out=process.argv[3];
-if(!source||!out)throw new Error('Usage: runtime-node build_excel_cases.mjs PRIVATE_MAIN_XLSX OUTPUT_DIRECTORY');
-const cases=JSON.parse(await fs.readFile(out+'/cases.json','utf8'));
+const source=process.argv[2],out=process.argv[3],caseName=process.argv[4];
+if(!source||!out||!caseName)throw new Error('Usage: runtime-node build_excel_cases.mjs PRIVATE_MAIN_XLSX OUTPUT_DIRECTORY CASE_NAME');
+const cases=JSON.parse(await fs.readFile(out+'/cases.json','utf8')).filter(test=>test.name===caseName);
+if(cases.length!==1)throw new Error('Unknown generated case');
+// Run each case in a separate process to bound workbook/WASM lifetimes.
 for(const [index,test] of cases.entries()){
  const wb=await SpreadsheetFile.importXlsx(await FileBlob.load(source));
  const main=wb.worksheets.getItem('Sheet1'),virtual=wb.worksheets.getItem('虚拟做盘与逐笔追加');
