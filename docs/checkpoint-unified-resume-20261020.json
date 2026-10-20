@@ -1,51 +1,36 @@
 {
   "date": "2026-10-20",
-  "status": "unified remediation incomplete; no installer generation",
-  "base": "52afb6dde1bcc6de60be2de2d5afa72d728c493b",
-  "full_capacity": {
-    "run": 39502529872,
-    "status": "passed",
-    "report": "delivery_reports/unified-3m-replay-windows-server.json",
-    "scope": "generated 3m fixture, not preserved original archive"
+  "branch": "unified-remediation-20261020",
+  "status": "unified remediation incomplete; no final installer",
+  "last_pushed_source": "1b8c5d5ffe691f9f1e5cb9e82b87a6042a24226d",
+  "stable041": "0e5390e7ea28cc85290236cda883f9a7d989d5ca",
+  "passed": {
+    "windows_generated_3m_replay_and_independent_restore": "delivery_reports/unified-3m-replay-windows-server.json",
+    "preserved_3m_schema2_to3_all_old_tables_identical": "delivery_reports/preserved-3m-schema3-migration.json",
+    "native_excel_focused_checks": 668,
+    "native_excel_2500_checks": 60174,
+    "formulas_preserved_each_fixture": 84374,
+    "latest_local_boundary_groups": 4,
+    "latest_local_history_groups": 8,
+    "latest_local_integration_checks": 26,
+    "cash_chart_groups": 4
   },
-  "native_last_pass": {
-    "run": 39502907323,
-    "status": "passed",
-    "correction": "Prior test windows were actually clamped to1028x749 despite requested1366/1600/1920. Three-size acceptance claim withdrawn. Actual-dimension assertion and explicit virtual-screen reporting added; pending rerun."
+  "new_fix": "Cash-only events immediately appear on real funds chart at the same hand count, in chronological event order. Virtual targets remain excluded.",
+  "failed_retained": {
+    "run39507772083": "compact upper panel still hid record controls at1366x768; this was not accepted",
+    "excel_2500_early_run": "comparison invoked before native export existed; harness timing error retained, completed rerun passed"
   },
-  "excel": {
-    "source": "只打庄主版; original filename only renamed",
-    "completed": [
-      "Original dynamic-sheet formulas read directly from XLSX; fixed1.5/0.85/10 and independent tiers confirmed",
-      "Three generated input fixture builder executed with artifact tool; private Excel not submitted",
-      "Initial native LibreOffice mixed-case recalculation: true funds11554.65, valid10, banker6, cumulative profit9504.65 and selected preview outputs matched program"
-    ],
-    "pending": [
-      "Recalculate final mixed fixture with active210 targets",
-      "Automated comparison of every event field, source formula preservation and all header outputs",
-      "Natural-reset/zero/manual complete native comparisons",
-      "Document approved source virtualB9 difference: new assets initial+session profit-target, old formula true funds-target"
-    ]
-  },
-  "preserved_archive": {
-    "bytes": 206284182,
-    "sha256": "a819bbad1c6e895940463ff358f4c5abbfeafa9186a6df3166cc2a6cc6d046bf",
-    "scope": "preserved synthetic schema2 3m archive unchanged; restored to /tmp isolated directory",
-    "observed": {
-      "schema": 2,
-      "count": 3000000,
-      "virtual_session_anchor": 0,
-      "target": 100
-    },
-    "pending": "schema3 migration/full consistency validation not started before environment disconnect"
-  },
-  "environment": "Execution returned, then exec-server disconnected mid-work. All known source changes recovered below and committed. No original file overwritten. Temporary fixture/report bytes cannot currently be reconfirmed.",
-  "remaining": [
-    "full Excel parity",
-    "actual geometry/screenshot validation",
-    "preserved original 3m archive migration validation",
-    "complete final regression and old-to-new installed upgrade",
-    "Windows10 client/removable hardware acceptance"
+  "pending_native_run": 39509031937,
+  "unverified": [
+    "expanded native selected edit/delete/undo and live baseline checks",
+    "complete unclipped visual screenshots",
+    "final unified candidate regression and crossversion installer",
+    "Windows10 actual user screen/physical USB/power loss/long soak"
   ],
-  "safety": "No actual casino DB, private Excel or complete private archive committed. Only code, generated-data test report and checkpoint."
+  "new_candidate_backup": {
+    "path": "outputs/schema3_unified_20261020/只打庄300万口_schema3_已核验模拟库_未交付.zip",
+    "bytes": 206284021,
+    "persistent_save": "not yet confirmed; original preserved archive remains safe"
+  },
+  "privacy": "No user casino records, Excel originals or full DB uploaded to GitHub. Main/0.4.1/old releases unchanged."
 }

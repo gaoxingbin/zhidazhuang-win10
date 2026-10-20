@@ -12,11 +12,13 @@ def draw(canvas,points,title,initial=None,rate=False):
     left,right,top,bottom=85,width-25,35,height-45
     def y(v):return top+(high-v)/(high-low)*(bottom-top)
     for value,label,color,dash,line_width in references:
-        canvas.create_line(left,y(value),right,y(value),fill=color,dash=dash,width=line_width,tags=('baseline', 'initial' if initial is not None and value==float(initial) else 'zero'))
-        canvas.create_text(left+5,y(value)-9,text=label+('：0' if value==0 else ''),anchor='w',fill=color,font=('Microsoft YaHei',10,'bold'))
+        kind='initial' if label.startswith('初始资金') else 'rate_reference' if rate else 'zero'
+        canvas.create_line(left,y(value),right,y(value),fill=color,dash=dash,width=line_width,tags=('baseline',kind))
+        canvas.create_text(left+5,y(value)-9,text=label+('：0' if value==0 else ''),anchor='w',fill=color,font=('Microsoft YaHei',10,'bold'),tags=('baseline_label',kind))
     coords=[]
     for x,value in zip(xs,ys):coords.extend((left+(x-xmin)/max(1,xmax-xmin)*(right-left),y(value)))
     if len(coords)>2:canvas.create_line(*coords,fill='#1367b2',width=2,tags=('series',))
     else:canvas.create_oval(coords[0]-3,coords[1]-3,coords[0]+3,coords[1]+3,fill='#1367b2',tags=('series',))
     canvas.create_text(8,top,text=format(high,'.2f'),anchor='w');canvas.create_text(8,bottom,text=format(low,'.2f'),anchor='w')
     canvas.create_text(left,height-18,text=str(xmin));canvas.create_text(right,height-18,text=str(xmax));canvas.create_text(width/2,15,text=title,font=('Microsoft YaHei',11,'bold'))
+
