@@ -104,12 +104,13 @@ class Desktop:
                 values=[amount(value.get()) for value in self.tiers[side]]
                 data=interval(state,values,side=='current')
                 self.sides[side]['average'].set(str(data['average']));self.sides[side]['interval'].set(data['text'])
+                if hasattr(self,'tier_text'):self.tier_text[side].set('－'.join(str(v) for v in values[:3])+' // '+str(values[3]))
             p=preview(state,amount(self.bet.get() if self.bet.get().strip() else 0),self.direction.get())
             self.preview_text.set('预览不计入真实资金：假如赢后历史盈亏 '+str(p['I7'])+'，假如输后 '+str(p['K7'])+'；当前平均差口盈亏：赢 '+str(p['B5'])+'，输 '+str(p['B6']))
             if hasattr(self,'win_preview'):
                 net=p['B9'];stake=amount(self.bet.get() if self.bet.get().strip() else 0)
-                self.win_preview.set('假如赢：做盘 '+str(Decimal(state['I'])+net)+'　平均 '+str(p['B5'])+'　历史 '+str(p['I7']) if net!='' else '假如赢：请输入正数预览金额')
-                self.loss_preview.set('假如输：做盘 '+str(Decimal(state['I'])-Decimal(str(stake)))+'　平均 '+str(p['B6'])+'　历史 '+str(p['K7']) if net!='' else '假如输：请输入正数预览金额')
+                self.win_preview.set('假如赢：做盘 '+str(Decimal(state['I'])+net)+'　平均 '+str(p['B5'])+'　历史盈亏 '+str(p['I7'])+'　历史平均 '+str(p['I9']) if net!='' else '假如赢：请输入正数预览金额')
+                self.loss_preview.set('假如输：做盘 '+str(Decimal(state['I'])-Decimal(str(stake)))+'　平均 '+str(p['B6'])+'　历史盈亏 '+str(p['K7'])+'　历史平均 '+str(p['K9']) if net!='' else '假如输：请输入正数预览金额')
         except ValueError:
             if hasattr(self,'win_preview'):self.win_preview.set('假如赢：输入金额或注码无效');self.loss_preview.set('假如输：请检查输入，尚未记账')
 

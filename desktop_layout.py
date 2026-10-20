@@ -30,13 +30,13 @@ def build(app,root,directory):
     for col,(side,title) in enumerate((('current','当前回合'),('history','历史总统计'))):
         frame=ttk.LabelFrame(stats,text=title,padding=3);frame.grid(row=0,column=col,sticky='nsew',padx=2);stats.columnconfigure(col,weight=1)
         variables={key:tk.StringVar(value='—') for key in ('count','bp','rate','diff','profit','average','interval')};app.sides[side]=variables
-        fields=[('已开','count'),('庄 / 闲','bp'),('庄胜率','rate'),('庄闲差','diff'),('做盘盈亏' if side=='current' else '真实累计盈亏','profit')]
+        fields=[('已开','count'),('庄 / 闲','bp'),('庄胜率','rate'),('庄闲差','diff'),('做盘盈亏' if side=='current' else '真实累计盈亏','profit'),('平均差口盈亏','average')]
         for i,(label,key) in enumerate(fields):
             ttk.Label(frame,text=label).grid(row=i,column=0,sticky='w')
             w=ttk.Label(frame,textvariable=variables[key],font=('Microsoft YaHei',10,'bold'),anchor='e');w.grid(row=i,column=1,sticky='ew',padx=4)
             if side=='current' and key=='profit':app.profit_indicator=w
         frame.columnconfigure(1,weight=1)
-        tierbox=ttk.Frame(frame);tierbox.grid(row=5,column=0,columnspan=2,sticky='ew')
+        tierbox=ttk.Frame(frame);tierbox.grid(row=6,column=0,columnspan=2,sticky='ew')
         app.tiers[side]=[]
         for i in range(4):
             var=tk.StringVar(value=('30','100','200','300')[i]);app.tiers[side].append(var)
@@ -46,9 +46,10 @@ def build(app,root,directory):
     win=ttk.Label(core,textvariable=app.win_preview,font=('Microsoft YaHei',12,'bold'),foreground='#111111',wraplength=520);win.grid(row=0,column=0,columnspan=2,sticky='w')
     loss=ttk.Label(core,textvariable=app.loss_preview,font=('Microsoft YaHei',12,'bold'),foreground='#111111',wraplength=520);loss.grid(row=1,column=0,columnspan=2,sticky='w')
     core.bind('<Configure>',lambda e:[w.configure(wraplength=max(200,e.width-16)) for w in (win,loss)])
-    for row,side,label in ((2,'current','本回合平均差口盈亏'),(3,'current','本回合注码区间'),(4,'history','历史注码区间')):
+    app.tier_text={side:tk.StringVar(value='—') for side in ('current','history')}
+    for row,side,label,variable in ((2,'current','本回合平均差口盈亏',app.sides['current']['average']),(3,'current','本回合注码区间',app.tier_text['current']),(4,'current','本回合动态下注',app.sides['current']['interval']),(5,'history','历史注码区间',app.tier_text['history']),(6,'history','历史动态下注',app.sides['history']['interval'])):
         ttk.Label(core,text=label).grid(row=row,column=0,sticky='w')
-        ttk.Label(core,textvariable=app.sides[side]['average' if row==2 else 'interval'],style='Core.TLabel').grid(row=row,column=1,sticky='w',padx=8)
+        ttk.Label(core,textvariable=variable,style='Core.TLabel').grid(row=row,column=1,sticky='w',padx=8)
     app.fund_text=tk.StringVar(value='账户检查中……')
     ttk.Label(top,textvariable=app.fund_text,font=('Microsoft YaHei',10,'bold'),anchor='w').grid(row=1,column=0,columnspan=2,sticky='ew',padx=4,pady=3)
     controls=ttk.Frame(top);controls.grid(row=2,column=0,columnspan=2,sticky='w')

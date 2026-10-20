@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: unified-validation-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   native-business:
     runs-on: windows-2022
@@ -50,6 +50,7 @@ jobs:
             统一整改原生界面测试.json
             统一整改界面证据/*.png
   full-capacity-replay:
+    if: ${{ !contains(github.event.head_commit.message, '[ui-only]') }}
     runs-on: windows-2022
     timeout-minutes: 90
     steps:

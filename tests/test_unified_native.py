@@ -77,6 +77,12 @@ app.bet.set('100');root.update();win=app.win_preview.get();app.bet.set('200');ro
 app.direction.set('闲');root.update();assert app.loss_preview.get().startswith('假如输')
 assert app.view['state']['S']==29
 checks.append('two-line live previews react without recording a hand')
+before_history=app.tier_text['history'].get();app.tiers['current'][0].set('55');root.update()
+assert app.tier_text['current'].get().startswith('55－') and app.tier_text['history'].get()==before_history
+assert app.sides['history']['average'].get()==str(app.view['display']['history']['average'])
+assert '历史平均' in app.win_preview.get() and '历史平均' in app.loss_preview.get()
+checks.append('independent tier display, history average and history preview averages remain available')
+
 app.rounds();pump()
 windows=[w for w in root.winfo_children() if isinstance(w,tk.Toplevel) and w.title()=='历史回合'];assert windows
 capture(windows[0],out/'历史回合表.png')

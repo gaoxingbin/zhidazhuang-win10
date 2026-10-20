@@ -1,29 +1,34 @@
 {
   "date": "2026-10-20",
   "status": "unified remediation incomplete",
-  "resumed_from": "cad04f27f783dc4eb7e199bf66398ce727f784f4",
-  "saved_source": "c899687a52a4b2555f317aa951d1461a42aad80a",
-  "native_validation": {
+  "branch": "unified-remediation-20261020",
+  "previous_source": "b097d9f97a2ebdb63c869f7d0871dbeaf846f610",
+  "original_041_main": "0e5390e7ea28cc85290236cda883f9a7d989d5ca",
+  "confirmed_native_validation": {
     "run": 39502246511,
-    "status": "passed",
-    "environment": "Windows Server 2022",
     "checks": 8,
-    "includes": [
-      "actual Ctrl and drag selection",
-      "selected and by-number corrections with virtual history",
-      "selected deletion and zero-stake counting",
-      "live preview and chart zero/capital baselines"
-    ]
+    "status": "passed",
+    "platform": "Windows Server 2022"
   },
-  "next_test": "tests/test_unified_3m_replay.py; generated fixture only, no preserved original database opened",
-  "remaining": [
-    "New full-capacity replay/backup/independent-process result pending",
-    "Native recalculation comparison against private main Excel pending local execution environment",
-    "Visual review of screenshots pending",
-    "Full installer cross-version verification prepared, not run",
-    "Physical Windows10 and USB acceptance not claimed"
+  "full_capacity_test": {
+    "run": 39502529872,
+    "status": "in_progress at checkpoint",
+    "fixture": "newly generated synthetic records only; preserved original DB not used"
+  },
+  "ui_changes_pending_validation": [
+    "Restore historical average-difference figure in statistics panel",
+    "Clearly display editable four-tier ranges separately from dynamic recommendation on both sides",
+    "Retain historical win/loss average figures in live previews"
   ],
-  "packaging": "No installer generation on work branch; final unified package held",
-  "local_only": "No known unsaved source edits in visible session. Local temporary files inaccessible while environment unavailable.",
-  "originals": "main0.4.1 checkpoint and releases unmodified; no user DB/private backups uploaded"
+  "master_status": "Original private main workbook resolved again in Library. Current read route returned metadata but no formula text; extracted reference copy shows separate tier range and dynamic recommendation. Full native formula comparison remains pending local environment. Do not claim complete parity.",
+  "environment": "Local execution remains unavailable; all known visible edits submitted through private GitHub branch. Temporary files not re-inventoried.",
+  "packaging": "No installer build in work branch. UI-only validation must not cancel or repeat running 3m stress workload.",
+  "remaining": [
+    "full3m replay result",
+    "full private Excel native formula comparison",
+    "visual screenshot review",
+    "unified final source/EXE/Setup and installed cross-version validation",
+    "Windows10 physical client and removable-drive limits"
+  ],
+  "safety": "No actual casino DB or private backups uploaded; original versions/releases retained."
 }
