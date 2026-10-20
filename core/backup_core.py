@@ -10,6 +10,7 @@ import time
 from audit_log import AuditLog
 from file_guard import WriterLock
 from storage_space import require_backup_space
+from file_stamp import file_stamp
 
 def _verify_copy(path, expected_size, expected_hash):
     if path.stat().st_size != expected_size or file_sha256(path) != expected_hash:
@@ -60,7 +61,7 @@ def publish_new(temp, target, audit=None, guard=None):
         with tempfile.NamedTemporaryFile(dir=stage_root,delete=False) as destination:
             staged=Path(destination.name)
             with open(temp,'rb') as source:
-                initial=os.fstat(source.fileno())
+                initial=file_stamp(source)
                 audit.record('source_read_begin',temp)
                 while True:
                     block=source.read(1024*1024)
@@ -68,11 +69,11 @@ def publish_new(temp, target, audit=None, guard=None):
                     destination.write(block)
                     digest.update(block)
                     copied+=len(block)
-                final=os.fstat(source.fileno())
-                current=Path(temp).stat()
-                identity=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
-                if copied!=initial.st_size or identity(initial)!=identity(final) or identity(initial)!=identity(current):
-                    audit.record('source_changed_rejected',temp,expected_bytes=initial.st_size,copied_bytes=copied)
+                final=file_stamp(source)
+                with open(temp,'rb') as current_handle:
+                    current=file_stamp(current_handle)
+                if copied!=initial[2] or initial!=final or initial!=current:
+                    audit.record('source_changed_rejected',temp,expected_bytes=initial[2],copied_bytes=copied,initial_stamp=initial,final_stamp=final,path_stamp=current)
                     raise ValueError('发布来源在复制期间变化或变短，停止发布')
             destination.flush();os.fsync(destination.fileno())
         _verify_copy(staged,copied,digest.hexdigest())

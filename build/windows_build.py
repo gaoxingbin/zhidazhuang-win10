@@ -15,7 +15,7 @@ def main():
         if not a.isolated_windows_vm:raise RuntimeError('Designate a clean isolated Windows VM')
         if a.probe_only:r['status']='prerequisites_available';return 0
         source=out/'source';source.mkdir()
-        for name in ('core','tests'):shutil.copytree(root/name,source/name,ignore=shutil.ignore_patterns('__pycache__','*_audit','*.sqlite','*.zip','*.zdb-lock'))
+        for name in ('core','tests','build'):shutil.copytree(root/name,source/name,ignore=shutil.ignore_patterns('__pycache__','*_audit','*.sqlite','*.zip','*.zdb-lock'))
         for name in ('desktop_app.py','desktop_acceptance.py'):shutil.copy2(root/name,source/name)
         r['source_sha256']={str(f.relative_to(source)):digest(f) for f in source.rglob('*') if f.is_file()}
         run([sys.executable,'-m','venv',out/'venv']);python=out/'venv/Scripts/python.exe'
