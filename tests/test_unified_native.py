@@ -66,18 +66,24 @@ assert set(app.tree.selection())==set(items[:10])
 checks.append('actual Ctrl-click discontiguous and drag ten consecutive rows')
 app.select_all();assert len(app.tree.selection())==30
 app.tree.selection_set(items[12])
+editor_values={'stake':'0','result':None}
 def fill_editor():
     windows=[w for w in root.winfo_children() if isinstance(w,tk.Toplevel) and w.title().startswith('修改第')]
     if not windows:root.after(30,fill_editor);return
     w=windows[0]
     for child in w.winfo_children():
-        if isinstance(child,ttk.Entry) and not isinstance(child,ttk.Combobox):child.delete(0,'end');child.insert(0,'0')
+        if isinstance(child,ttk.Entry) and not isinstance(child,ttk.Combobox):child.delete(0,'end');child.insert(0,editor_values['stake'])
+        if isinstance(child,ttk.Combobox) and editor_values['result'] is not None:child.set(editor_values['result'])
     for child in w.winfo_children():
         if isinstance(child,ttk.Button) and child.cget('text')=='备份并更正':child.invoke();return
 root.after(30,fill_editor)
 with patch('desktop_history_ui.review_table',return_value=True):app.edit_selected();pump()
 assert app.view['state']['S']==30 and app.row_by_id[items[12]]['bet']==0 and app.view['virtual']['target']=='210'
 checks.append('selected-row editor changes stake to0 without removing count')
+editor_values.update(stake='12.34',result='P');root.after(30,fill_editor)
+with patch('desktop_history_ui.review_table',return_value=True):app.edit_selected();pump()
+assert app.row_by_id[items[12]]['result']=='P' and app.row_by_id[items[12]]['bet']==12.34 and Decimal(app.view['funds'])==Decimal('2146.16') and app.view['virtual']['target']=='210'
+checks.append('selected13th B/P and stake change updates actual money while keeping virtual targets')
 with patch('tkinter.simpledialog.askinteger',return_value=13),patch('tkinter.simpledialog.askstring',side_effect=['B','5']),patch('tkinter.messagebox.askyesno',return_value=True),patch('desktop_history_ui.review_table',return_value=True):
     app.correct_history();pump()
 assert app.view['state']['S']==30 and app.row_by_id[items[12]]['bet']==5 and app.view['virtual']['target']=='210'
@@ -96,12 +102,45 @@ assert app.sides['history']['average'].get()==str(app.view['display']['history']
 assert '历史平均' in app.win_preview.get() and '历史平均' in app.loss_preview.get()
 checks.append('independent tier display, history average and history preview averages remain available')
 
+app.tree.selection_set(app.tree.get_children()[:10])
+with patch('desktop_history_ui.review_table',return_value=True) as confirm:app.delete_selected();pump();assert len(confirm.call_args_list[0].args[3])==10
+assert app.view['state']['S']==19
+ids=app.tree.get_children();app.tree.selection_set([ids[0],ids[2],ids[4]])
+with patch('desktop_history_ui.review_table',return_value=True):app.delete_selected();pump()
+assert app.view['state']['S']==16
+with patch('tkinter.simpledialog.askinteger',return_value=10),patch('desktop_history_ui.review_table',return_value=True):app.undo_recent();pump()
+assert app.view['state']['S']==6
+def extend_zero_hands():
+    for _ in range(120):app.controller.record('B',0)
+    return app.controller.snapshot(),app.controller.batch_rows()
+app.submit(extend_zero_hands,lambda result:(app.render(result[0]),app.render_rows(result[1])),'seed undo20/100');pump()
+for number,expected_count in [(20,106),(100,6)]:
+    with patch('tkinter.simpledialog.askinteger',return_value=number),patch('desktop_history_ui.review_table',return_value=True):app.undo_recent();pump()
+    assert app.view['state']['S']==expected_count
+assert Decimal(app.view['funds'])==2018
+checks.append('actual contiguous10, discontiguous3 deletion and undo10/20/100 rebuild counts and retain correct cash')
+app.history_pending=True;app.close();assert root.winfo_exists();app.history_pending=False;app.render(app.view)
+checks.append('main-window close is held during virtual ownership review')
+
 app.rounds();pump()
 windows=[w for w in root.winfo_children() if isinstance(w,tk.Toplevel) and w.title()=='历史回合'];assert windows
 safe_capture(windows[0],out/'历史回合表.png')
 app.virtual_history();pump()
 windows=[w for w in root.winfo_children() if isinstance(w,tk.Toplevel) and w.title()=='虚拟利润逐笔追加历史'];assert windows
 safe_capture(windows[0],out/'逐笔虚拟追加表.png')
+app.graph();pump()
+graph_window=next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel) and w.title()=='已记录数据走势图')
+actual_canvas=next(w for w in graph_window.winfo_children() if isinstance(w,tk.Canvas))
+for capital in (3000,1500):
+    old_funds=Decimal(app.view['funds']);old_initial=Decimal(app.view['virtual']['initial']);old_profit=app.view['state']['L']
+    with patch('tkinter.simpledialog.askstring',return_value=str(capital)):app.initial()
+    pump();deadline=time.monotonic()+30
+    while not any(str(capital)+'.00' in actual_canvas.itemcget(i,'text') for i in actual_canvas.find_withtag('initial') if actual_canvas.type(i)=='text'):
+        root.update();time.sleep(.02)
+        if time.monotonic()>deadline:raise AssertionError('actual chart baseline did not update')
+    assert app.view['state']['L']==old_profit and Decimal(app.view['funds'])==old_funds+capital-old_initial
+checks.append('actual initial-capital dialog updates an already-open funds chart without adding betting profit')
+safe_capture(graph_window,out/'总资金图_初始1500.png')
 canvas=tk.Canvas(root,width=800,height=400);canvas.place(x=50,y=300,width=800,height=400);root.update()
 draw(canvas,[(1,'2198.40'),(2,'2200')],'总资金','2000')
 assert canvas.find_withtag('initial') and canvas.find_withtag('zero')
@@ -110,6 +149,6 @@ draw(canvas,[(1,'-10'),(2,'20')],'盈亏');assert canvas.find_withtag('zero')
 checks.append('native zero line and dynamic initial-capital baseline')
 canvas.destroy()
 app.executor.submit(app.controller.close,False).result();app.executor.shutdown();root.destroy()
-(ROOT/'统一整改原生界面测试.json').write_text(json.dumps({'status':'passed','checks':checks,'layouts':layouts,'display_configuration':display_configuration,'capture_results':capture_results,'screenshots':[str(p.name) for p in out.glob('*.png')],'environment':sys.platform,'windows10_client':False},ensure_ascii=False,indent=2),encoding='utf-8')
+(ROOT/'统一整改原生界面测试.json').write_text(json.dumps({'status':'passed','checks':checks,'layouts':layouts,'display_configuration':display_configuration,'capture_results':capture_results,'screenshots':[r['file'] for r in capture_results if r['status']=='captured'],'environment':sys.platform,'windows10_client':False},ensure_ascii=False,indent=2),encoding='utf-8')
 print('unified native UI passed',len(checks))
 

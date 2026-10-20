@@ -85,7 +85,7 @@ class Desktop:
             for variable,value in zip(self.tiers[side],view['tiers'][side]):variable.set(str(value))
         v=view['virtual']
         if hasattr(self,'profit_indicator'):self.profit_indicator.configure(foreground='#c92336' if Decimal(v['profit'])<0 else '#111111')
-        self.fund_text.set('本回合账户资产（真实） '+view['funds']+'　初始账户资产 '+v['initial']+'　虚拟做盘资产 '+v['assets']+'\n本回合虚拟追加 '+v['target']+'　真实做盘期间盈亏 '+v['real_round_profit']+'　历史庄闲差 '+str(s['K'])+'　有效口数 '+str(s['S'])+' / '+str(view['record_limit']))
+        self.fund_text.set('真实账户 '+view['funds']+'\n初始资金 '+v['initial']+'\n虚拟资产 '+v['assets']+'\n本回合追加 '+v['target']+'\n本回合实盈亏 '+v['real_round_profit']+'\n有效口数 '+str(s['S'])+' / '+str(view['record_limit']))
         self.batch.set(str(view['input_batch']))
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
@@ -262,7 +262,7 @@ class Desktop:
         selected=self.tk.StringVar(value='总资金');bar=self.ttk.Frame(window);bar.pack(fill='x',padx=10,pady=10)
         self.ttk.Combobox(bar,textvariable=selected,values=list(choices),state='readonly',width=24).pack(side='left')
         canvas=self.tk.Canvas(window,bg='white',width=1020,height=540);canvas.pack(fill='both',expand=True,padx=10)
-        self.ttk.Label(window,text='使用实际全局口号。较多数据时保留各区间首尾与极值；空白和预览不作为真实记录。').pack()
+        self.ttk.Label(window,text='使用实际口号；资金存取在同一口号处显示资金跳变，不增加庄闲口数。较多数据保留区间首尾与极值；空白和预览不入账。',wraplength=1000).pack()
         def draw(points,title):
             if not window.winfo_exists():return
             from chart_render import draw as render_chart
@@ -278,7 +278,7 @@ class Desktop:
         self.ttk.Button(bar,text='显示曲线',command=load).pack(side='left',padx=10);load()
 
     def close(self):
-        if self.busy:self.notice.set('正在保存或核对，请等待当前操作完成后再退出。');return
+        if self.busy or getattr(self,'history_pending',False):self.notice.set('正在保存或核对，请等待当前操作完成后再退出。');return
         if not self.controller:self.ui_closed=True;self.executor.shutdown(wait=False);self.root.destroy();return
         def done(_):self.ui_closed=True;self.executor.shutdown(wait=False);self.root.destroy()
         current=[v.get() for v in self.tiers['current']];history=[v.get() for v in self.tiers['history']]
@@ -375,3 +375,4 @@ def main():
     Desktop(root,args.data_directory);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())
+

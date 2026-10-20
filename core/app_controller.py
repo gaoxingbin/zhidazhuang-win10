@@ -127,9 +127,11 @@ class Controller:
         if state['AC']=='':return ''
         return str(Decimal(state['AC'])+Decimal(self.ledger.initial)-Decimal(state.get('_initial',self.initial_origin)))
 
-    def chart(self,series,start=1,end=None,buckets=500):
+    def chart(self,series,start=None,end=None,buckets=500):
         mappings={'current_diff':'F','history_diff':'K','round_profit':'T','history_profit':'L','manual_diff':'N','settled_profit':'X','settled_funds':'AC','funds':None,'current_rate':'H','history_rate':'J'}
-        if series not in mappings or start<1 or not 1<=buckets<=2000:raise ValueError('走势图查询无效')
+        if series not in mappings:raise ValueError('走势图查询无效')
+        if start is None:start=0 if series=='funds' else 1
+        if start<(0 if series=='funds' else 1) or not 1<=buckets<=2000:raise ValueError('走势图查询无效')
         end=self.ledger.store.status()['count'] if end is None else end
         if end<start:return []
         width=max(1,(end-start+1+buckets-1)//buckets)
@@ -137,9 +139,10 @@ class Controller:
         def finish():
             if not selected:return
             candidates=[selected[0],min(selected,key=lambda x:x[1]),max(selected,key=lambda x:x[1]),selected[-1]]
-            output.extend(sorted(set(candidates)))
-        query='SELECT global_count,state FROM events WHERE valid=1 AND global_count BETWEEN ? AND ? ORDER BY global_count,id'
-        for count,raw in self.ledger.store.db.execute(query,(start,end)):
+            output.extend((point[0],point[1]) for point in sorted(set(candidates),key=lambda point:point[2]))
+        included="(valid=1 OR (json_type(payload,'$.u') IN ('integer','real') AND json_extract(payload,'$.u')!=0))" if series=='funds' else 'valid=1'
+        query='SELECT id,global_count,state FROM events WHERE '+included+' AND global_count BETWEEN ? AND ? ORDER BY global_count,id'
+        for event_id,count,raw in self.ledger.store.db.execute(query,(start,end)):
             state=json.loads(raw);value=funds(state,self.ledger.initial) if series=='funds' else self.settled_funds(state) if series=='settled_funds' else state[mappings[series]]
             if series in ('current_rate','history_rate'):
                 denominator=state['G'] if series=='current_rate' else state['S']
@@ -150,7 +153,7 @@ class Controller:
             if bucket!=group:
                 finish();selected=[];bucket=group
             # Keep bounded memory even for millions of rows in a single bucket.
-            point=(count,number)
+            point=(count,number,event_id)
             if not selected:selected=[point]
             else:
                 first=selected[0];minimum=min(selected+[point],key=lambda x:x[1]);maximum=max(selected+[point],key=lambda x:x[1]);selected=[first,minimum,maximum,point]
@@ -186,3 +189,4 @@ class Controller:
         if self.closed:return
         if make_backup:self.backup_now()
         self.ledger.close();self.closed=True
+

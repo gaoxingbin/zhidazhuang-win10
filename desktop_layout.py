@@ -24,7 +24,7 @@ def build(app,root,directory):
     top=ttk.Frame(scroll,padding=(6,2));item=scroll.create_window((0,0),window=top,anchor='nw')
     top.bind('<Configure>',lambda e:scroll.configure(scrollregion=scroll.bbox('all')))
     scroll.bind('<Configure>',lambda e:scroll.itemconfigure(item,width=e.width))
-    top.columnconfigure(0,weight=2);top.columnconfigure(1,weight=3)
+    top.columnconfigure(0,weight=3);top.columnconfigure(1,weight=5);top.columnconfigure(2,weight=2)
     stats=ttk.Frame(top);stats.grid(row=0,column=0,sticky='nsew',padx=3)
     app.sides={};app.tiers={}
     for col,(side,title) in enumerate((('current','当前回合'),('history','历史总统计'))):
@@ -54,8 +54,9 @@ def build(app,root,directory):
             ttk.Label(core,text=prefix+label).grid(row=row,column=column,sticky='w')
             ttk.Label(core,textvariable=variable,style='Core.TLabel').grid(row=row,column=column+1,sticky='w',padx=5)
     app.fund_text=tk.StringVar(value='账户检查中……')
-    ttk.Label(top,textvariable=app.fund_text,font=('Microsoft YaHei',10,'bold'),anchor='w').grid(row=1,column=0,columnspan=2,sticky='ew',padx=4,pady=3)
-    controls=ttk.Frame(top);controls.grid(row=2,column=0,columnspan=2,sticky='w')
+    assets=ttk.LabelFrame(top,text='账户资产与进度',padding=3);assets.grid(row=0,column=2,sticky='nsew',padx=3)
+    ttk.Label(assets,textvariable=app.fund_text,font=('Microsoft YaHei',10,'bold'),anchor='w').pack(fill='both',expand=True)
+    controls=ttk.Frame(top);controls.grid(row=1,column=0,columnspan=3,sticky='w')
     app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
     ttk.Label(controls,text='下一注').pack(side='left');entry=ttk.Entry(controls,textvariable=app.bet,width=9);entry.pack(side='left',padx=3);app.edit_widgets.append((entry,'normal'))
     entry=ttk.Combobox(controls,textvariable=app.direction,values=('庄','闲'),state='readonly',width=4);entry.pack(side='left');app.edit_widgets.append((entry,'readonly'))
@@ -65,7 +66,7 @@ def build(app,root,directory):
     checkbox=ttk.Checkbutton(controls,text='下一口重开回合',variable=app.manual);checkbox.pack(side='left',padx=4);app.edit_widgets.append((checkbox,'normal'))
     for label,fn in [('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]:
         b=ttk.Button(controls,text=label,command=fn);b.pack(side='left',padx=2);app.action_widgets.append(b)
-    tools=ttk.Frame(top);tools.grid(row=3,column=0,columnspan=2,sticky='ew',pady=2)
+    tools=ttk.Frame(top);tools.grid(row=2,column=0,columnspan=3,sticky='ew',pady=2)
     operations=[('逐笔追加虚拟利润',app.append_virtual),('重新做盘（仅虚拟）',app.reset_virtual),('虚拟追加历史',app.virtual_history),('资金存取',app.cash),('初始资金',app.initial),('完整备份/U盘',app.backup),('恢复备份',app.restore_backup),('按口号更正',app.correct_history),('重试备份',app.retry),('自动自检',app.check),('历史回合',app.rounds),('走势图',app.graph),('导出历史',app.export)]
     buttons=[]
     for label,fn in operations:

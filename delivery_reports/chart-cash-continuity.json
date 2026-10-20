@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "checks": [
+    "pre-hand cash and multiple same-hand deposits/withdrawals are ordered by stable event id; no extra B/P count",
+    "virtual targets never enter real money curves",
+    "initial capital moves funds and settled-funds reference consistently without betting profit",
+    "all ten original and rate series stay available"
+  ],
+  "rule": "Cash-only events use the same global hand count, preserving chronological money jumps; they never become hands."
+}
