@@ -7,7 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent/'core'))
 from app_controller import Controller,amount
 from upgrade_core import Workspace
 from health_check import check_database
-from version_policy import APP_VERSION,RELEASE_RECORD_LIMIT
+from version_policy import APP_VERSION,RELEASE_RECORD_LIMIT,APP_NAME,EXCEL_STANDARD
 
 def desktop_controller(directory):
     controller=Controller(directory)
@@ -35,9 +35,10 @@ class Desktop:
         self.tk=tk;self.ttk=ttk;self.messagebox=messagebox;self.filedialog=filedialog;self.root=root
         self.executor=ThreadPoolExecutor(max_workers=1);self.controller=None;self.busy=False;self.suppress_live=False
         self.action_widgets=[];self.edit_widgets=[]
-        root.title('只打庄扩容 '+str(RELEASE_RECORD_LIMIT//10000)+'万口 开发验收版 '+APP_VERSION);root.geometry('1220x850')
+        root.title(APP_NAME+' — '+APP_VERSION+' 开发验收版');root.geometry('1220x850')
         self.notice=tk.StringVar(value='正在自动检查和打开个人数据库……')
         ttk.Label(root,textvariable=self.notice,wraplength=1180,foreground='#994b00').pack(fill='x',padx=12,pady=8)
+        ttk.Label(root,text='功能基准：'+EXCEL_STANDARD+'　每2500口自动分批，换批不结束做盘回合。').pack(fill='x',padx=12)
         self.sides={};self.tiers={}
         top=ttk.Frame(root);top.pack(fill='x',padx=12)
         fields=[('已开口数','count'),('庄 / 闲','bp'),('庄胜率','rate'),('庄闲差','diff'),('盈亏','profit'),('平均差口盈亏','average'),('注码区间','interval')]
@@ -138,7 +139,7 @@ class Desktop:
         if data[3]:self.messagebox.showerror('操作未完成，原历史已保留',data[3])
 
     def render(self,view):
-        self.suppress_live=True;self.view=view;s=view['state'];self.notice.set(view.get('warning') or '记录已自动保存。开发验收版：Windows实机及安装验收尚未完成。')
+        self.suppress_live=True;self.view=view;s=view['state'];self.notice.set(view.get('warning') or ('本口已保存，但本批归档/校验未成功；当前记录保留，已停止继续录入。请重试备份：'+view['backup'].get('error','') if view['backup_blocked'] else '记录已自动保存。开发验收版：Windows 10实机验收尚未完成。'))
         for side in ('current','history'):
             current=side=='current';count=s['G'] if current else s['S'];banker=s['H'] if current else s['J']
             values={'count':count,'bp':str(banker)+' / '+str(count-banker),'rate':format(Decimal(banker)/count*100,'.2f')+'%' if count else '—',
@@ -149,7 +150,7 @@ class Desktop:
         v=view['virtual']
         if hasattr(self,'profit_indicator'):self.profit_indicator.configure(foreground='#c92336' if Decimal(v['profit'])<0 else '#111111')
         self.fund_text.set('本回合账户资产（真实） '+view['funds']+'　初始账户资产 '+v['initial']+'　虚拟做盘资产 '+v['assets']+'\n本回合虚拟追加 '+v['target']+'　真实做盘期间盈亏 '+v['real_round_profit']+'　历史庄闲差 '+str(s['K'])+'　有效口数 '+str(s['S'])+' / '+str(view['record_limit']))
-        self.batch.set(str(min(s['S']//2500+1,(view['record_limit']+2499)//2500)))
+        self.batch.set(str(view['input_batch']))
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
         self.suppress_live=False;self.live_calculation()
@@ -366,14 +367,16 @@ def main():
         def finish(status,reason=None):
             if finished[0]:return
             finished[0]=True
-            output.write_text(json.dumps({'status':status,'reason':reason,'platform':sys.platform,'tk_version':str(root.tk.call('info','patchlevel')),'isolated_data_directory':data,'automatic_steps':['启动升级','点击B/P录入','注码独立修改','手动下一口重开','预览不记账','资金存取','完整备份','错口修改','恢复备份','曲线实际绘制','表格行数核对','正常关闭前验证备份'],'windows_verified':sys.platform=='win32' and status=='passed','scope':'原生Tk功能烟雾测试；不代替完整Windows10交付验收'},ensure_ascii=False,indent=2),encoding='utf-8')
+            output.write_text(json.dumps({'status':status,'reason':reason,'application_name':APP_NAME,'window_title':root.title(),'platform':sys.platform,'tk_version':str(root.tk.call('info','patchlevel')),'isolated_data_directory':data,'automatic_steps':['启动升级','点击B/P录入','注码独立修改','手动下一口重开','预览不记账','资金存取','完整备份','错口修改','恢复备份','曲线实际绘制','表格行数核对','正常关闭前验证备份'],'windows_verified':sys.platform=='win32' and status=='passed','scope':'原生Tk功能烟雾测试；不代替完整Windows10交付验收'},ensure_ascii=False,indent=2),encoding='utf-8')
             exitcode[0]=0 if status=='passed' else 1;app.ui_closed=True;app.executor.shutdown(wait=False);original_destroy()
         def drive():
             if errors:finish('failed','; '.join(errors));return
             if time.monotonic()>deadline:finish('failed','UI smoke deadline exceeded');return
             if app.busy or not app.controller or not hasattr(app,'view'):root.after(100,drive);return
             try:
-                if stage[0]==0:app.bet.set('100');app.record_buttons[0].invoke()
+                if stage[0]==0:
+                    assert root.title().startswith(APP_NAME)
+                    app.bet.set('100');app.record_buttons[0].invoke()
                 elif stage[0]==1:
                     assert app.view['state']['S']==1;app.record_buttons[1].invoke()
                 elif stage[0]==2:

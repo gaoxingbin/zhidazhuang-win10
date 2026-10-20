@@ -47,7 +47,9 @@ class AutomaticLedger:
         try:
             self.directory.mkdir(parents=True,exist_ok=True)
             if target.exists():self.verify_existing(target,count,event_id)
-            else:backup(self.path,target,audit=self.ledger.store.audit)
+            else:
+                backup(self.path,target,audit=self.ledger.store.audit)
+                self.verify_existing(target,count,event_id)
             self.last_backup={'status':'saved','count':count,'file':str(target)}
         except Exception as exc:
             self.last_backup={'status':'failed','count':count,'error':str(exc),

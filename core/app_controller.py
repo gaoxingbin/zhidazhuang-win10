@@ -35,6 +35,13 @@ class Controller:
         directory=Path(setting[0]) if setting and owner and owner[0]==self.workspace.installation_id else self.workspace.root/'backups'
         self.auto=AutomaticLedger.attach(self.ledger,directory)
         self.blocked=False;self.closed=False;self.storage_error=False;self.warning=''
+        # A committed boundary hand can survive a crash before archiving.
+        self.blocked=self.auto.ensure_due_backup()['status']=='failed'
+
+    def active_batch(self):
+        count=self.ledger.store.status()['count']
+        if self.blocked and count and count%2500==0:return count//2500
+        return min(count//2500+1,(self.ledger.store.limit+2499)//2500)
 
     def snapshot(self,preview_amount=None,direction='庄'):
         status=self.ledger.store.status();state=status['state'] or zero()
@@ -43,7 +50,7 @@ class Controller:
         return {'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,
                 'virtual':virtual,'strategy_state':strategy,
                 'tiers':{side:self.controls.tiers(side) for side in ('current','history')},
-                'record_limit':self.ledger.store.limit,'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning}
+                'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning}
 
     def record(self,result,bet=None,manual=False,cash=None,request_id=None):
         if self.blocked:raise ValueError('上一批备份未完成，请先点“重试备份”或选择其他备份目录')
@@ -97,8 +104,8 @@ class Controller:
 
     def batch_rows(self,batch=None):
         count=self.ledger.store.status()['count']
-        if batch is None:batch=min((count//2500)+1,max(1,(self.ledger.store.limit+2499)//2500))
-        allowed=min((self.ledger.store.limit+2499)//2500,max(1,count//2500+1))
+        if batch is None:batch=self.active_batch()
+        allowed=self.active_batch()
         if isinstance(batch,bool) or not isinstance(batch,int) or batch<1 or batch>allowed:raise ValueError('批次不存在')
         first=(batch-1)*2500+1;last=batch*2500
         data=[]

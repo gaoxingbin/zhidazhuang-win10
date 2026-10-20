@@ -7,7 +7,7 @@ source_fixture=ROOT/'core/原版只读测试资料/庄16左右注码区改动(1)
 if not source_fixture.exists():
     commands=[c for c in commands if c[0]!='core/run_regressions.py']
     results.append({'command':['core/run_regressions.py'],'status':'not_run','reason':'私有构建包不含个人Excel；原始文件导入回归须在本地授权副本另验'})
-for command in [['tests/test_file_stamp.py']]+commands+[['tests/test_desktop_actions.py'],['tests/test_virtual_integration.py'],['tests/test_three_assets_example.py'],['tests/test_windows_delivery.py']]:
+for command in [['tests/test_file_stamp.py']]+commands+[['tests/test_batch_delivery.py']]+[['tests/test_desktop_actions.py'],['tests/test_virtual_integration.py'],['tests/test_three_assets_example.py'],['tests/test_windows_delivery.py']]:
     started=time.perf_counter();result=subprocess.run([sys.executable]+command,cwd=ROOT,text=True,capture_output=True)
     results.append({'command':command,'status':'passed' if result.returncode==0 else 'failed','seconds':time.perf_counter()-started,'stdout':result.stdout[-3000:],'stderr':result.stderr[-3000:]})
     print(command[0],results[-1]['status'],flush=True)
