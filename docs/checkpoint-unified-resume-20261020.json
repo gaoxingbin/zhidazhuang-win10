@@ -1,8 +1,8 @@
 {
   "date": "2026-10-20",
   "branch": "unified-remediation-20261020",
-  "status": "business/native/Excel/full-capacity evidence passed; final unified build and installed upgrade pending",
-  "last_pushed_source": "885213a369ff1a2dac10e2a00baa49e44986eb98",
+  "status": "original auxiliary semantics now implemented and15 native groups passed; final build not ready until final visual check",
+  "last_pushed_source": "204ce537b6d61b0b881c94bbf66ab633e5188b7c",
   "stable041": "0e5390e7ea28cc85290236cda883f9a7d989d5ca",
   "passed": {
     "windows_generated_3m_replay_and_independent_restore": "delivery_reports/unified-3m-replay-windows-server.json",
@@ -24,6 +24,12 @@
         "virtual entries",
         "funds baseline1500"
       ]
+    },
+    "original_auxiliary_excel_checks": 420,
+    "original_auxiliary_program_groups": 3,
+    "expanded_native_auxiliary": {
+      "run": 39510665322,
+      "groups": 15
     }
   },
   "new_fix": "Cash-only events immediately appear on real funds chart at the same hand count, in chronological event order. Virtual targets remain excluded.",
@@ -40,7 +46,12 @@
   "new_candidate_backup": {
     "path": "outputs/schema3_unified_20261020/只打庄300万口_schema3_已核验模拟库_未交付.zip",
     "bytes": 206284021,
-    "persistent_save": "not yet confirmed; original preserved archive remains safe"
+    "persistent_save": "not yet confirmed; original preserved archive remains safe",
+    "sha256": "7ac1ab219fedd72bc778460213907c4af3cac0d6e6f36e45013b19c7800e9f5c"
   },
-  "privacy": "No user casino records, Excel originals or full DB uploaded to GitHub. Main/0.4.1/old releases unchanged."
+  "privacy": "No user casino records, Excel originals or full DB uploaded to GitHub. Main/0.4.1/old releases unchanged.",
+  "cancelled_build": {
+    "run": 39509961701,
+    "reason": "Source chart reference audit found missing original last30 dual-series and current-I chart; cancellation completed, no delivery approved"
+  }
 }
