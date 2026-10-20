@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "checks": [
+    "cross-batch deletion/re-archive: continuous count, all virtual targets retained",
+    "natural-boundary merge preserves virtual entries; cancel leaves source byte-identical",
+    "legacy missing anchors require explicit review",
+    "six independent-process terminations recover untouched source"
+  ],
+  "limits": [
+    "synthetic records",
+    "process termination, not physical power loss"
+  ]
+}

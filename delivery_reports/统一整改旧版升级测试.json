@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "checks": [
+    "schema2 source unchanged; real history, settings, targets and manual virtual sessions preserved",
+    "three migration fault points preserve schema2 source and allow safe retry"
+  ],
+  "limits": [
+    "generated schema2 fixture; installer cross-version test separate"
+  ]
+}

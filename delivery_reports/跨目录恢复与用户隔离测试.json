@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "results": [
+    {
+      "test": "跨独立目录恢复保留资金、历史、个人设置并使用本机备份目录",
+      "status": "passed",
+      "safety_backup": "/tmp/zdb-profile-restore-emv4q7e_/b/backups/before-restore-1792535731558697832-0cfbb89da2e046eb84b8e8e0ccd2276a.zip"
+    },
+    {
+      "test": "恢复切换后失败自动回退，不覆盖原数据库",
+      "status": "passed"
+    },
+    {
+      "test": "每个数据目录本机标识独立",
+      "status": "passed"
+    }
+  ],
+  "limits": [
+    "同一Linux主机的独立目录模拟，不冒充真实两台电脑"
+  ]
+}

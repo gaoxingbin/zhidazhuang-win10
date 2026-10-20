@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "checks": [
+    "natural/manual virtual reset uses initial base; real assets and all 210 targets retained",
+    "13th stake becomes zero and B/P still counts with virtual history",
+    "13th B/P and decimal-string stake correction with explicit virtual ownership review",
+    "13th deletion renumbers all following hands; cash retained",
+    "delete ten contiguous hands",
+    "delete discontiguous selected hands",
+    "undo last N hands",
+    "backup/replay/activation faults preserve original database"
+  ],
+  "scope": "generated data; not Windows physical power loss"
+}

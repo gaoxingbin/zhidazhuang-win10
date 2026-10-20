@@ -14,6 +14,7 @@ from native_display_fixture import configure
 display_configuration=configure();capture_results=[]
 out=ROOT/'统一整改界面证据';out.mkdir(exist_ok=True)
 root=tk.Tk();app=Desktop(root,tempfile.mkdtemp(prefix='zdb-unified-ui-'));errors=[];app.messagebox.showerror=lambda title,message,**kw:errors.append(str(message))
+app.messagebox.showinfo=lambda title,message,**kw:errors.append('Unexpected informational dialog: '+str(message))
 def safe_capture(window,path):
     root.update();x,y=window.winfo_rootx(),window.winfo_rooty()
     fits=x>=0 and y>=0 and x+window.winfo_width()<=window.winfo_screenwidth() and y+window.winfo_height()<=window.winfo_screenheight()
@@ -84,7 +85,7 @@ root.after(30,fill_editor)
 with patch('desktop_history_ui.review_table',return_value=True):app.edit_selected();pump()
 assert app.view['state']['S']==30 and app.row_by_id[items[12]]['bet']==0 and app.view['virtual']['target']=='210'
 checks.append('selected-row editor changes stake to0 without removing count')
-editor_values.update(stake='12.34',result='P');root.after(30,fill_editor)
+app.tree.selection_set(items[12]);editor_values.update(stake='12.34',result='P');root.after(30,fill_editor)
 with patch('desktop_history_ui.review_table',return_value=True):app.edit_selected();pump()
 assert app.row_by_id[items[12]]['result']=='P' and app.row_by_id[items[12]]['bet']==12.34 and Decimal(app.view['funds'])==Decimal('2146.16') and app.view['virtual']['target']=='210'
 checks.append('selected13th B/P and stake change updates actual money while keeping virtual targets')

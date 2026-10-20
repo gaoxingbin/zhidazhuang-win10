@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "tests": [
+    "空间不足在创建新备份前停止，原库不变",
+    "优化验证仍完整解压、核对SHA及资金",
+    "坏备份拒绝验证和发布_hash",
+    "坏备份拒绝验证和发布_size",
+    "坏备份拒绝验证和发布_extra",
+    "坏备份拒绝验证和发布_truncated",
+    "财务累计错误被新全量检查发现"
+  ],
+  "directory": "/tmp/zdb-backup-faults-5nnnpbmn"
+}
