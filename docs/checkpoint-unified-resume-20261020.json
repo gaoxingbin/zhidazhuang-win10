@@ -1,34 +1,29 @@
 {
   "date": "2026-10-20",
   "status": "unified remediation incomplete",
-  "verified_remote_checkpoint": "cad04f27f783dc4eb7e199bf66398ce727f784f4",
-  "remote_branch": "unified-remediation-20261020",
-  "main_preserved": "0e5390e7ea28cc85290236cda883f9a7d989d5ca",
-  "local_environment": "unavailable; no current temporary-directory inventory possible",
-  "local_only_changes": "No known outstanding edits from the visible session: recovered boundary/health edits are committed. Unseen temporary files cannot be certified.",
-  "latest_validation": {
-    "run": 39501002370,
-    "passed": [
-      "schema2-to3 preservation and fault retry",
-      "cross-batch deletion/rearchive and six child-process interruptions",
-      "history editing, virtual target and decimal input tests",
-      "existing regression scripts"
-    ],
-    "failed": {
-      "test": "native mouse selection",
-      "error": "row must be visible",
-      "investigation": "render_rows intentionally scrolls to the final hand; new mouse test attempted the first row without scrolling",
-      "change": "Scroll requested row into view before native mouse events; keep visibility assertion"
-    },
-    "not_tested": [
-      "fixed mouse event test",
-      "full3m new-replay workload",
-      "native Excel recalculation parity",
-      "visual screenshot review",
-      "cross-version installer test",
-      "Windows10 physical client"
+  "resumed_from": "cad04f27f783dc4eb7e199bf66398ce727f784f4",
+  "saved_source": "c899687a52a4b2555f317aa951d1461a42aad80a",
+  "native_validation": {
+    "run": 39502246511,
+    "status": "passed",
+    "environment": "Windows Server 2022",
+    "checks": 8,
+    "includes": [
+      "actual Ctrl and drag selection",
+      "selected and by-number corrections with virtual history",
+      "selected deletion and zero-stake counting",
+      "live preview and chart zero/capital baselines"
     ]
   },
-  "packaging_policy": "Work branch now runs validation-only workflow; no new Setup build until unified remediation is complete. Existing packages retained.",
-  "no_private_data_uploaded": true
+  "next_test": "tests/test_unified_3m_replay.py; generated fixture only, no preserved original database opened",
+  "remaining": [
+    "New full-capacity replay/backup/independent-process result pending",
+    "Native recalculation comparison against private main Excel pending local execution environment",
+    "Visual review of screenshots pending",
+    "Full installer cross-version verification prepared, not run",
+    "Physical Windows10 and USB acceptance not claimed"
+  ],
+  "packaging": "No installer generation on work branch; final unified package held",
+  "local_only": "No known unsaved source edits in visible session. Local temporary files inaccessible while environment unavailable.",
+  "originals": "main0.4.1 checkpoint and releases unmodified; no user DB/private backups uploaded"
 }
