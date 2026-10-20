@@ -1,0 +1,15 @@
+from pathlib import Path
+import json,subprocess,sys,time
+ROOT=Path(__file__).resolve().parents[1]
+results=[]
+commands=[['tests/test_upgrade.py'],['tests/test_controller.py'],['tests/test_profile_restore.py'],['tests/test_corrections.py'],['tests/test_correction_crash.py'],['tests/test_correction_backup_revision.py'],['tests/test_backup_space_and_validation.py'],['core/run_regressions.py','core/原版只读测试资料/庄16左右注码区改动(1).xlsx']]
+source_fixture=ROOT/'core/原版只读测试资料/庄16左右注码区改动(1).xlsx'
+if not source_fixture.exists():
+    commands=[c for c in commands if c[0]!='core/run_regressions.py']
+    results.append({'command':['core/run_regressions.py'],'status':'not_run','reason':'私有构建包不含个人Excel；原始文件导入回归须在本地授权副本另验'})
+for command in commands+[['tests/test_desktop_actions.py'],['tests/test_virtual_integration.py'],['tests/test_windows_delivery.py']]:
+    started=time.perf_counter();result=subprocess.run([sys.executable]+command,cwd=ROOT,text=True,capture_output=True)
+    results.append({'command':command,'status':'passed' if result.returncode==0 else 'failed','seconds':time.perf_counter()-started,'stdout':result.stdout[-3000:],'stderr':result.stderr[-3000:]})
+    (ROOT/'候选组合测试执行报告.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
+if any(item['status']=='failed' for item in results):sys.exit(1)
+print('candidate automated checks passed; UI/native Windows/3m separately required')

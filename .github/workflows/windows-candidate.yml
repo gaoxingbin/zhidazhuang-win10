@@ -1,0 +1,57 @@
+name: Windows candidate build and installation checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - name: Require the authorized private repository
+        shell: pwsh
+        env:
+          ZDB_PRIVATE: ${{ github.event.repository.private }}
+          ZDB_REPOSITORY: ${{ github.repository }}
+        run: |
+          if ($env:ZDB_PRIVATE -ne 'true' -or $env:ZDB_REPOSITORY -ne 'gaoxingbin/zhidazhuang-win10') {
+            throw 'Build stopped: authorized private repository required.'
+          }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Locate trusted Inno Setup installation
+        shell: pwsh
+        run: |
+          $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $Compiler)) {
+            throw 'Inno Setup 6 missing. Provision official compiler on the build image before retrying.'
+          }
+          "ZDB_ISCC=$Compiler" >> $env:GITHUB_ENV
+      - name: Build and automatically test candidate
+        shell: pwsh
+        run: |
+          python build/windows_build.py --isolated-windows-vm --iscc "$env:ZDB_ISCC"
+          exit $LASTEXITCODE
+      - name: Retain installer and diagnostic reports, never databases
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: windows-server-candidate-not-win10-approved
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            build-output/*/installer/*.exe
+            build-output/*/build-status.json
+            build-output/*/source-ui.json
+            build-output/*/exe-application.json
+            build-output/*/exe-ui.json
+            build-output/*/source/候选组合测试执行报告.json
+            build-output/*/installation-test/*.json
+            build-output/*/installation-test/*.log
