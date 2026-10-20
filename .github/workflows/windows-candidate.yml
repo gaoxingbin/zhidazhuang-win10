@@ -2,7 +2,7 @@ name: Windows candidate build and installation checks
 on:
   workflow_dispatch:
   push:
-    branches: [main, unified-remediation-20261020]
+    branches: [main]
 permissions:
   contents: write
 jobs:

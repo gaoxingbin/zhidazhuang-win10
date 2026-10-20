@@ -37,12 +37,14 @@ checks.append('three native resolutions and adjustable 1/3+2/3 split')
 root.geometry('1600x900');root.update()
 items=app.tree.get_children()
 def click(index,control=False):
+    app.tree.see(items[index]);root.update()
     box=app.tree.bbox(items[index])
     assert box,'row must be visible for actual mouse selection'
     x,y,w,h=box
     app.tree.event_generate('<ButtonPress-1>',x=x+20,y=y+h//2,state=4 if control else 0)
     app.tree.event_generate('<ButtonRelease-1>',x=x+20,y=y+h//2,state=4 if control else 0);root.update()
 click(0);click(3,True);click(8,True);assert set(app.tree.selection())=={items[0],items[3],items[8]}
+app.tree.see(items[0]);root.update()
 box0=app.tree.bbox(items[0]);box9=app.tree.bbox(items[9])
 app.tree.event_generate('<ButtonPress-1>',x=box0[0]+20,y=box0[1]+box0[3]//2)
 app.tree.event_generate('<B1-Motion>',x=box9[0]+20,y=box9[1]+box9[3]//2)

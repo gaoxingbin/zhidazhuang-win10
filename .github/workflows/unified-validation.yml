@@ -1,0 +1,51 @@
+name: Unified remediation validation only - no installer
+on:
+  push:
+    branches: [unified-remediation-20261020]
+    paths-ignore: ['docs/**', 'delivery_reports/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: unified-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-business:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - name: Require authorized private repository
+        shell: pwsh
+        env:
+          ZDB_PRIVATE: ${{ github.event.repository.private }}
+          ZDB_REPOSITORY: ${{ github.repository }}
+        run: |
+          if ($env:ZDB_PRIVATE -ne 'true' -or $env:ZDB_REPOSITORY -ne 'gaoxingbin/zhidazhuang-win10') { throw 'Private authorized repository required' }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Actual native mouse selection and accounting handlers
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python tests/test_unified_native.py
+          exit $LASTEXITCODE
+      - name: Print synthetic report
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path '统一整改原生界面测试.json') { Get-Content '统一整改原生界面测试.json' -Raw -Encoding utf8 }
+      - name: Retain synthetic UI evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: unified-native-evidence-no-installer
+          retention-days: 90
+          path: |
+            统一整改原生界面测试.json
+            统一整改界面证据/*.png
