@@ -110,7 +110,9 @@ def detail_history(app,kind):
         def done(rows):
             if not window.winfo_exists():return
             tree.delete(*tree.get_children())
+            if kind=='virtual':records.clear()
             for row in rows:
+                if kind=='virtual':records[row['request_id']]=row
                 values=[]
                 for key in columns:
                     value=row[key]
@@ -118,10 +120,41 @@ def detail_history(app,kind):
                     if key=='created_ns':value=datetime.fromtimestamp(value/1000000000).strftime('%Y-%m-%d %H:%M:%S')
                     values.append(value)
                 profit=Decimal(str(row['X'])) if kind=='rounds' else Decimal(str(row['amount']))
-                tree.insert('','end',values=values,tags=('gain' if profit>=0 else 'loss',))
+                tree.insert('','end',iid=row['request_id'] if kind=='virtual' else None,values=values,tags=('gain' if profit>=0 else 'loss',))
             page_label.set('第'+str(page[0]+1)+'页　每页200条　可持续查询全部历史')
         app.submit(lambda:app.controller.round_rows(200,page[0]*200) if kind=='rounds' else app.controller.virtual.rows(200,page[0]*200),done,'正在查询完整历史明细……')
     app.ttk.Button(bar,text='上一页',command=lambda:load(-1)).pack(side='left');app.ttk.Button(bar,text='下一页',command=lambda:load(1)).pack(side='left',padx=6);app.ttk.Label(bar,textvariable=page_label).pack(side='left',padx=10)
+    if kind=='virtual':
+        # Stable request IDs identify entries across pages, edit and deletion.
+        tree.configure(selectmode='extended')
+        records={}
+        def virtual_selection():
+            return [records[rid] for rid in tree.selection() if rid in records]
+        def finished(view):
+            app.render(view)
+            if window.winfo_exists():window.after(120,lambda:load(0))
+        def edit_virtual():
+            chosen=virtual_selection()
+            if len(chosen)!=1:app.messagebox.showinfo('修改虚拟追加','先选中一笔虚拟利润记录。',parent=window);return
+            row=chosen[0]
+            from tkinter.simpledialog import askstring
+            new=askstring('修改本笔虚拟追加','原金额 '+str(row['amount'])+' 元；输入新金额（删除请用删除按钮）：',initialvalue=str(row['amount']),parent=window)
+            if new is None:return
+            from app_controller import amount
+            try:
+                value=amount(new,positive=True)
+            except ValueError as exc:app.messagebox.showerror('金额有误',str(exc),parent=window);return
+            if not app.messagebox.askyesno('确认修改单笔虚拟追加','将所选 '+str(row['request_id'])[:12]+'… 从 '+str(row['amount'])+' 元改为 '+str(value)+' 元；将先备份并重新计算全部做盘数据。真实下注不变。确认？',parent=window):return
+            app.submit(lambda:app.controller.revise_virtual(row['request_id'],value),finished,'正在备份并更新单笔虚拟追加……')
+        def delete_virtual():
+            chosen=virtual_selection()
+            if not chosen:app.messagebox.showinfo('删除虚拟追加','请先选中一笔或多笔虚拟追加记录。',parent=window);return
+            total=sum((Decimal(str(row['amount'])) for row in chosen),Decimal(0))
+            preview='、'.join(str(row['amount'])+'元' for row in chosen[:5])
+            if not app.messagebox.askyesno('删除虚拟追加确认','将撤销所选'+str(len(chosen))+'笔虚拟追加（'+preview+'），共'+str(total)+'元。先备份；实际账户与真实下注不变，做盘参考自动重算。确认删除？',parent=window):return
+            app.submit(lambda:app.controller.remove_virtual_entries([row['request_id'] for row in chosen]),finished,'正在备份并删除所选虚拟追加……')
+        app.ttk.Button(bar,text='修改选中追加',command=edit_virtual).pack(side='right',padx=4)
+        app.ttk.Button(bar,text='删除选中追加',command=delete_virtual).pack(side='right',padx=4)
     load()
 
 
