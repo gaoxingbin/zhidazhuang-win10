@@ -100,7 +100,7 @@ jobs:
           $Content = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Report))
           $Payload = @{ message = 'Save automated layout-check outcome [skip ci]'; content = $Content; branch = 'v0522-golden-vertical-ui-20261021' }
           $ReportPath = 'delivery_reports/v0522-two-axis-ci-result.json'
-          $Existing = gh api "repos/gaoxingbin/zhidazhuang-win10/contents/$ReportPath" -f ref=v0522-golden-vertical-ui-20261021 --jq .sha 2>$null
+          $Existing = gh api --method GET "repos/gaoxingbin/zhidazhuang-win10/contents/$ReportPath" -f ref=v0522-golden-vertical-ui-20261021 --jq .sha 2>$null
           if ($LASTEXITCODE -eq 0 -and $Existing) { $Payload.sha = $Existing.Trim() }
           $Temp = Join-Path $env:RUNNER_TEMP 'v0522-result-payload.json'
           $Payload | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 $Temp
