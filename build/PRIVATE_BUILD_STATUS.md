@@ -7,3 +7,5 @@
 仓库仅用于源码、配置、非敏感测试和报告。私人Excel、赌场历史、300万口完整技术模拟数据库及私人备份均不上传。
 
 Windows Server云端结果与Windows10物理电脑验收分开报告。
+
+2026-10-21 v0.5.2 compact candidate (separate branch): cloned from the exact v0.5.1 release commit. No core/ financial-calculation files changed. v0.5.2 has a distinct installer identity, installation folder and default data directory, displays six original row fields, and provides history and tools on demand. First CI run passed native Windows UI/business tests but stopped on a test assertion hardcoded to the old installer AppId. Test and installer-verification assertions now updated for v0.5.2; candidate remains unapproved until new CI passes and user performs Windows 10 acceptance. v0.5.1 release tag, setup asset, installed data and original branch are unchanged.
