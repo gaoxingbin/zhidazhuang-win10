@@ -18,7 +18,7 @@ Build under verification: https://github.com/gaoxingbin/zhidazhuang-win10/action
 
 ## Final automated candidate result
 
-Run 39619910557 PASSED. Installer, installed EXE, full regression suite, native UI, reinstall/uninstall/data retention and preserved 0.4.1 cross-version checks passed. New v0.511 migration separately tested with the unchanged v0.5.1 engine, whole-table fingerprints and synthetic source profiles. 24 regression commands passed; the personal Excel fixture is not included in the build and its optional original-file import test was not rerun. The original accounting core remains byte-identical to the preserved v0.5.1 baseline.
+Run 39619910557 PASSED. Installer, installed EXE, full regression suite, native UI, reinstall/uninstall/data retention and preserved 0.4.1 cross-version checks passed. New v0.511 migration separately tested with the unchanged v0.5.1 engine, whole-table fingerprints and synthetic source profiles. 23 regression commands passed; the personal Excel fixture is not included in the build and its optional original-file import test was not rerun. The original accounting core remains byte-identical to the preserved v0.5.1 baseline.
 
 Release: https://github.com/gaoxingbin/zhidazhuang-win10/releases/tag/v0.511-complete-transfer-candidate
 Installer SHA256: 3514be01056543f247ebd09268a4718ae07673dd6258374f9a27c61e096794ca
