@@ -5,6 +5,8 @@ on:
     paths:
       - desktop_layout.py
       - build/installer.iss
+      - build/windows_acceptance.py
+      - build/windows_crossversion.py
       - tests/test_two_column_ui.py
       - tests/test_batch_delivery.py
       - .github/workflows/v0522-two-axis-release.yml
