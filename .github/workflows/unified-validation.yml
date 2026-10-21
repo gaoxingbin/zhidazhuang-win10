@@ -1,7 +1,7 @@
 name: Unified remediation validation only - no installer
 on:
   push:
-    branches: [unified-remediation-20261020, asset-labels-ui-correction-20261020, v051-record-table-55pct-20261021]
+    branches: [unified-remediation-20261020, asset-labels-ui-correction-20261020]
     paths-ignore: ['docs/**', 'delivery_reports/**']
   workflow_dispatch:
 permissions:
