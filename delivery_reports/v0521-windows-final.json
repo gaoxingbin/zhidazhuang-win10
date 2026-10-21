@@ -1,0 +1,63 @@
+{
+  "version": "0.521",
+  "status": "windows_server_candidate_passed",
+  "windows10_client_verified": false,
+  "code_commit": "2854e69fb20f14aae179c7f40be887a74467b188",
+  "source_052_commit": "136c415075ea244b7d01ae742d2f0cdc92f7cf7c",
+  "workflow_run": 39623520881,
+  "installer_sha256": "092c80a9efc7c00e0590d851fa34b0c5d0264664006e8826dccb9a123853b54d",
+  "regressions_passed": 24,
+  "not_run": [
+    {
+      "command": [
+        "core/run_regressions.py"
+      ],
+      "status": "not_run",
+      "reason": "私有构建包不含个人Excel；原始文件导入回归须在本地授权副本另验"
+    }
+  ],
+  "actual_peer_transfer_directions": [
+    {
+      "source": "0.521",
+      "target": "0.521",
+      "status": "passed"
+    },
+    {
+      "source": "0.521",
+      "target": "0.511",
+      "status": "passed"
+    },
+    {
+      "source": "0.51",
+      "target": "0.521",
+      "status": "passed"
+    },
+    {
+      "source": "0.51",
+      "target": "0.511",
+      "status": "passed"
+    },
+    {
+      "source": "0.52",
+      "target": "0.521",
+      "status": "passed"
+    },
+    {
+      "source": "0.52",
+      "target": "0.511",
+      "status": "passed"
+    },
+    {
+      "source": "0.511",
+      "target": "0.521",
+      "status": "passed"
+    },
+    {
+      "source": "0.511",
+      "target": "0.511",
+      "status": "passed"
+    }
+  ],
+  "layout_preservation": "Exact original desktop_layout except transfer action entries; original fonts, columns, popup and positions preserved",
+  "visual_review": "1366x768 native screenshot inspected; original compact structure retained; original vertical scrolling retained"
+}

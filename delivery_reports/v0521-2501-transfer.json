@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "source": "original0.52",
+  "target": "0.521",
+  "source_count": 2501,
+  "continued_count": 2502,
+  "all_tables_and_settings_retained": true,
+  "real_virtual_funds_and_five_charts_retained": true,
+  "source_unchanged": true,
+  "platform": "linux",
+  "seconds": 5.563
+}

@@ -1,0 +1,60 @@
+{
+  "status": "passed",
+  "platform": "win32",
+  "actual_peer_sources": true,
+  "checks": [
+    {
+      "source": "0.521",
+      "target": "0.521",
+      "status": "passed"
+    },
+    {
+      "source": "0.521",
+      "target": "0.511",
+      "status": "passed"
+    },
+    {
+      "source": "0.51",
+      "target": "0.521",
+      "status": "passed"
+    },
+    {
+      "source": "0.51",
+      "target": "0.511",
+      "status": "passed"
+    },
+    {
+      "source": "0.52",
+      "target": "0.521",
+      "status": "passed"
+    },
+    {
+      "source": "0.52",
+      "target": "0.511",
+      "status": "passed"
+    },
+    {
+      "source": "0.511",
+      "target": "0.521",
+      "status": "passed"
+    },
+    {
+      "source": "0.511",
+      "target": "0.511",
+      "status": "passed"
+    }
+  ],
+  "preserved": [
+    "all tables and schema",
+    "B/P and zero stake records",
+    "cash",
+    "real and virtual funds",
+    "round history",
+    "independent tiers",
+    "preview settings",
+    "five chart series",
+    "source bytes",
+    "target safety backup",
+    "next global hand"
+  ]
+}
