@@ -8,12 +8,12 @@ sys.path.insert(0,str(ROOT/'core'))
 from app_controller import Controller
 
 source=(ROOT/'desktop_app.py').read_text(encoding='utf-8')
-assert "'本回合账户资产 '+view['funds']" in source
-assert "'初始账户资产 '+v['initial']" in source
-assert "'虚拟做盘资产 '+v['assets']" in source
-assert "'本回合虚拟追加 '+v['target']" in source
-assert "'账户回合实盈亏 '+str(s['I'])" in source
-assert "'做盘虚拟盈亏 '+v['profit']" in source
+assert "'本回合账户资产：'+view['funds']" in source
+assert "'初始账户资产：'+v['initial']" in source
+assert "'虚拟做盘资产：'+v['assets']" in source
+assert "'本回合虚拟追加：'+v['target']" in source
+assert "'账户回合实盈亏：'+str(s['I'])" in source
+assert "'做盘虚拟盈亏：'+v['profit']" in source
 assert "\\n做盘实盈亏 " not in source
 
 with tempfile.TemporaryDirectory(prefix='zdb-3accounts-new-labels-') as t:
