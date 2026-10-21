@@ -7,3 +7,5 @@ Independent installer: separate AppId A27B2BF4-491E-47B7-B9C8-A49BCE1EED61, inst
 The editions share user data stored in LOCALAPPDATA/ZhiDaZhuang16. NEVER launch both concurrently. Back up real user data before client installation.
 Validation: Windows native workflow 39556996183 passed (includes deterministic synthetic last30 chart run).
 No Windows10 physical computer approval yet.
+
+Build continuation: changed ONLY the legacy installer identity assertion in the synthetic 5001-hand test; the original identity must remain unused by this independent installer.
