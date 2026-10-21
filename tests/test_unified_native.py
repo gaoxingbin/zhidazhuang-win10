@@ -40,6 +40,9 @@ app.submit(seed,lambda result:(app.render(result[0]),app.render_rows(result[1]))
 assert len(app.tree.get_children())==30
 assert font.Font(root,font=app.tree.tag_configure('B')['font']).actual('size')==14
 assert font.Font(root,font=app.tree.tag_configure('P')['font']).actual('weight')=='bold'
+assert font.Font(root,font=ttk.Style(root).lookup('PreviewLabel.TLabel','font')).actual('weight')=='normal'
+assert font.Font(root,font=ttk.Style(root).lookup('PreviewValue.TLabel','font')).actual('size')==10
+assert font.Font(root,font=ttk.Style(root).lookup('CoreValue.TLabel','font')).actual('weight')=='bold'
 checks.append('actual B/P14 bold tags and native table')
 for width,height in ((1366,768),(1600,900),(1920,1080)):
     root.geometry(str(width)+'x'+str(height));root.update();app.panes.sashpos(0,max(225,int(app.panes.winfo_height()/3)));root.update()
