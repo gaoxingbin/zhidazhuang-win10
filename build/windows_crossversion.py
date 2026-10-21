@@ -46,8 +46,15 @@ def run():
         with db:db.execute('INSERT INTO virtual_entries VALUES(?,?,?,?)',('cross-version-generated',sid,'50',time.time_ns()))
         db.close()
         validate_retained(checked_report([oldexe,'--profile-check',a.output/'old-profile.json','--data-directory',profile],a.output/'old-profile.json',env))
-        old_hash=digest(old_db);before_install=tree_hash(data)
+        old_hash=digest(old_db);old_program_hash=digest(oldexe);before_install=tree_hash(data)
         install(a.new,newdir,'upgrade-install.log')
+        if not oldexe.is_file() or digest(oldexe)!=old_program_hash:
+            raise RuntimeError('Independent installer altered previous 0.4.1 program')
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{26955EEB-F656-4A46-B161-91FB1B6547D0}_is1'):
+            pass
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A27B2BF4-491E-47B7-B9C8-A49BCE1EED61}_is1'):
+            pass
         if tree_hash(data)!=before_install:raise RuntimeError('installer changed databases before application startup')
         exe=newdir/'ZhiDaZhuang16.exe'
         validate_retained(checked_report([exe,'--profile-check',a.output/'new-profile.json','--data-directory',profile],a.output/'new-profile.json',env))
@@ -63,11 +70,14 @@ def run():
         before=tree_hash(data);install(a.new,newdir,'reinstall-new.log')
         if tree_hash(data)!=before:raise RuntimeError('new reinstall changed private profile')
         uninstall(newdir,'uninstall-new.log')
+        if not oldexe.is_file() or digest(oldexe)!=old_program_hash:
+            raise RuntimeError('Uninstall of independent edition removed or altered old 0.4.1')
         if tree_hash(data)!=before:raise RuntimeError('new uninstall changed retained profile')
         install(a.new,newdir,'reinstall-after-uninstall.log')
         if tree_hash(data)!=before:raise RuntimeError('new reinstall after uninstall changed retained profile')
         validate_retained(checked_report([newdir/'ZhiDaZhuang16.exe','--profile-check',a.output/'reopened-profile.json','--data-directory',profile],a.output/'reopened-profile.json',env))
         assert digest(old_db)==old_hash
+        checks.append('distinct installer IDs coexist; previous program unchanged during install and independent uninstall')
         checks.append('new-version reinstall/uninstall/reinstall preserves all profile bytes; retained migrated profile reopens')
         report.update(status='passed',checks=checks,original_schema2_sha256=old_hash)
         return 0
