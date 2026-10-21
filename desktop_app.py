@@ -116,12 +116,10 @@ class Desktop:
                     # The left column is explicitly the current round and the
                     # right column is explicitly historical. Avoid calling
                     # both actual and virtual balances the same "做盘" value.
-                    win_round=Decimal(state['I'])+Decimal(str(net))
-                    lose_round=Decimal(state['I'])-Decimal(str(stake))
-                    self.win_preview.set('假如赢：盈亏 '+format(win_round,'.2f')+'　平均 '+str(p['B5']))
-                    self.loss_preview.set('假如输：盈亏 '+format(lose_round,'.2f')+'　平均 '+str(p['B6']))
-                    self.win_history_preview.set('假如赢：盈亏 '+str(p['I7'])+'　平均 '+str(p['I9']))
-                    self.loss_history_preview.set('假如输：盈亏 '+str(p['K7'])+'　平均 '+str(p['K9']))
+                    self.win_preview.set('假如赢：平均差 '+str(p['B5']))
+                    self.loss_preview.set('假如输：平均差 '+str(p['B6']))
+                    self.win_history_preview.set('假如赢：历史盈亏 '+str(p['I7'])+'　历史平均 '+str(p['I9']))
+                    self.loss_history_preview.set('假如输：历史盈亏 '+str(p['K7'])+'　历史平均 '+str(p['K9']))
                 else:
                     self.win_preview.set('假如赢：请输入正数预览金额')
                     self.loss_preview.set('假如输：请输入正数预览金额')
