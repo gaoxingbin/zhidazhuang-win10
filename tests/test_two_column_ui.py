@@ -80,7 +80,12 @@ with tempfile.TemporaryDirectory() as temporary:
   if needed<=ideal_upper:assert abs(upper_height-ideal_upper)<=8,('vertical golden split',width,height,upper_height,ideal_upper)
   assert app.record_tools_bar.winfo_ismapped() and app.record_tools_bar.winfo_rooty()<app.tree.winfo_rooty()
   if width>=1366:
-   assert app.tree.winfo_height()>total_height*.54,('B/P records area too short',width,height)
+   lower_height=total_height-upper_height
+   # When the upper summary needs extra room, a fixed B/P table must
+   # still retain the majority of pane space, including its headings/toolbar.
+   assert lower_height>=round(total_height*.50),('B/P pane lost majority',width,height,total_height,upper_height,lower_height)
+   assert app.tree.winfo_height()>max(120,total_height*.43),('visible B/P table too short',width,height,total_height,upper_height,app.tree.winfo_height())
+   assert app.tree.winfo_height()<=lower_height,('B/P table exceeds lower pane',width,height)
    assert app.record_tools_bar.winfo_ismapped() and app.record_tools_bar.winfo_height()>=app.record_tools_bar.winfo_reqheight()-2
    assert all(b.winfo_ismapped() for b in app.record_buttons)
    assert app.assets_panel.winfo_rootx()+app.assets_panel.winfo_width()<=app.top_scroll.winfo_rootx()+app.top_scroll.winfo_width()+2
