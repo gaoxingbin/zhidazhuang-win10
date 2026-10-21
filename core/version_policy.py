@@ -1,6 +1,6 @@
 """Current release policy. Higher limits require a future tested release."""
 # 0.5.1 Windows 10 test installation candidate; approval still requires Dell checks.
-APP_VERSION='0.521'
+APP_VERSION='0.522'
 APP_NAME='只打庄300万口'
 EXCEL_STANDARD='只打庄主版'
 SUPPORTED_SCHEMA=3

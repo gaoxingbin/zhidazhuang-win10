@@ -102,6 +102,6 @@ import_complete(Workspace(sys.argv[1]),sys.argv[2],hook)
         bad=self.root/'active.json';bad.write_text(json.dumps({'format':1,'database':'../escape.sqlite'}))
         with self.assertRaises(ValueError):import_complete(self.workspace,bad)
         self.assertEqual(self.workspace.active_path(),self.target_db)
-    def test_separate_default(self):self.assertEqual(edition_directory().name,'ZhiDaZhuang16-Compact-v0521')
+    def test_separate_default(self):self.assertEqual(edition_directory().name,'ZhiDaZhuang16-Compact-v0522')
 
 if __name__=='__main__':unittest.main(verbosity=2)

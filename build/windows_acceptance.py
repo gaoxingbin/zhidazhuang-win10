@@ -26,7 +26,7 @@ def assert_pe_x64(path):
         if f.read(6)!=b'PE\x00\x00\x64\x86':raise ValueError('Not AMD64 PE')
 def preflight():
     import winreg
-    key=r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{29B660E0-32CC-4664-B9DD-BE749E114F9E}_is1'
+    key=r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{EBBF9809-C5E0-4C80-9279-6AF597F68DB2}_is1'
     for hive in (winreg.HKEY_CURRENT_USER,winreg.HKEY_LOCAL_MACHINE):
         for view in (winreg.KEY_WOW64_32KEY,winreg.KEY_WOW64_64KEY):
             try:
@@ -36,7 +36,7 @@ def preflight():
     for folder_id in (0x10,0x02):
         buffer=ctypes.create_unicode_buffer(32768)
         if ctypes.windll.shell32.SHGetFolderPathW(None,folder_id,None,0,buffer)!=0:raise RuntimeError('Shortcut folder unresolved')
-        if any((Path(buffer.value)/name).exists() for name in ('只打庄300万口（紧凑独立版 v0.521）.lnk',)):raise RuntimeError('Existing shortcut')
+        if any((Path(buffer.value)/name).exists() for name in ('只打庄300万口（紧凑独立版 v0.522）.lnk',)):raise RuntimeError('Existing shortcut')
 def main():
     p=argparse.ArgumentParser();p.add_argument('--installer',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--isolated-windows-vm',action='store_true');a=p.parse_args()
     a.output.mkdir(parents=True,exist_ok=False)
@@ -47,7 +47,7 @@ def main():
         def setup(log):subprocess.run([str(a.installer.resolve()),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',f'/DIR={install}',f'/LOG={a.output/log}'],check=True,timeout=900)
         setup('install.log')
         import winreg
-        key=r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{29B660E0-32CC-4664-B9DD-BE749E114F9E}_is1'
+        key=r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{EBBF9809-C5E0-4C80-9279-6AF597F68DB2}_is1'
         display_names=[]
         for view in (winreg.KEY_WOW64_32KEY,winreg.KEY_WOW64_64KEY):
             try:
@@ -58,7 +58,7 @@ def main():
         r['installed_display_name']=display_names
         for folder_id in (0x10,0x02):
             buffer=ctypes.create_unicode_buffer(32768)
-            if ctypes.windll.shell32.SHGetFolderPathW(None,folder_id,None,0,buffer)!=0 or not (Path(buffer.value)/'只打庄300万口（紧凑独立版 v0.521）.lnk').exists():raise RuntimeError('New named shortcut missing')
+            if ctypes.windll.shell32.SHGetFolderPathW(None,folder_id,None,0,buffer)!=0 or not (Path(buffer.value)/'只打庄300万口（紧凑独立版 v0.522）.lnk').exists():raise RuntimeError('New named shortcut missing')
         exe=install/'ZhiDaZhuang16.exe';assert_pe_x64(exe)
         checked_report([exe,'--profile-check',a.output/'profile.json'],a.output/'profile.json',env)
         application=checked_report([exe,'--application-check',a.output/'application.json','--acceptance-root',data/'模拟验收'],a.output/'application.json',env)

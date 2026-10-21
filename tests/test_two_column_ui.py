@@ -1,0 +1,82 @@
+"""Native two-column visibility, history refresh, preserved data and large text."""
+from pathlib import Path
+import json,sys,tempfile,time
+ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT),str(ROOT/'core')]
+import tkinter as tk
+from tkinter import ttk
+from desktop_app import Desktop
+from complete_transfer import complete_fingerprint
+from native_capture import capture
+from native_display_fixture import configure
+configuration=configure();checks=[];screenshots=[]
+with tempfile.TemporaryDirectory() as temporary:
+ root=tk.Tk();app=Desktop(root,Path(temporary)/'profile');errors=[]
+ app.messagebox.showerror=lambda title,message,**kwargs:errors.append(message)
+ def pump():
+  deadline=time.monotonic()+120
+  while app.busy or app.controller is None or not hasattr(app,'view'):
+   root.update();time.sleep(.01)
+   assert time.monotonic()<deadline,'operation timed out'
+  root.update();assert not errors,errors
+ def snapshot():
+  return app.executor.submit(lambda:complete_fingerprint(app.controller.ledger.path)).result(timeout=30)
+ def seed():
+  for n in range(20):app.controller.record('P' if n%3==0 else 'B',0 if n%4==0 else 30)
+  app.controller.append_virtual(125)
+  return app.controller.snapshot(),app.controller.batch_rows()
+ pump();assert app.default_window_width==round(root.winfo_screenwidth()/3)
+ app.zoom_button.invoke();root.update();assert '还原' in app.zoom_button.cget('text')
+ app.zoom_button.invoke();root.update();assert '放大' in app.zoom_button.cget('text')
+ checks.append('default window is one third of screen width; optional maximize/restore and native resize enabled')
+ app.submit(seed,lambda result:(app.render(result[0]),app.render_rows(result[1])),'seed');pump()
+ root.maxsize(2600,1800);root.geometry('720x850+0+0')
+ deadline=time.monotonic()+.3
+ while time.monotonic()<deadline:root.update();time.sleep(.01)
+ assert app.history_popup.state()=='withdrawn'
+ assert app.current_panel.winfo_ismapped() and app.assets_panel.winfo_ismapped()
+ assert app.current_panel.winfo_rootx()<app.summary_divider.winfo_rootx()<app.assets_panel.winfo_rootx()
+ assert abs(app.current_panel.winfo_rooty()-app.assets_panel.winfo_rooty())<=2
+ assert app.summary_divider.winfo_height()>100
+ assert app.ui_fonts['fund'].actual('size')>=10 and app.ui_fonts['stats'].actual('size')>=11
+ assert app.ui_fonts['record_button'].actual('size')>=12
+ checks.append('two visible side-by-side cards with vertical divider and larger assets/statistics/BP fonts')
+ before=snapshot()
+ app.history_toggle.invoke();root.update();assert app.history_popup.state()=='normal'
+ assert app.sides['history']['count'].get()==str(app.view['state']['S'])
+ app.history_toggle.invoke();root.update();assert app.history_popup.state()=='withdrawn'
+ app.bet.set('30');app.record('P');pump()
+ assert app.sides['history']['count'].get()=='21' and app.history_popup.state()=='withdrawn'
+ before=snapshot();app.history_toggle.invoke();root.update();assert app.history_popup.state()=='normal'
+ assert app.sides['history']['count'].get()=='21'
+ root.tk.call(app.history_popup.protocol('WM_DELETE_WINDOW'));root.update()
+ assert app.history_popup.state()=='withdrawn' and snapshot()==before
+ checks.append('history opens/closes, updates on new hand while hidden, closing history leaves database unchanged')
+ out=ROOT/'统一整改界面证据';out.mkdir(exist_ok=True)
+ for width,height in [(620,768),(720,850),(1100,850),(390,700)]:
+  root.geometry(f'{width}x{height}+0+0');app.top_scroll.xview_moveto(0);app.top_scroll.yview_moveto(0)
+  deadline=time.monotonic()+.25
+  while time.monotonic()<deadline:root.update();time.sleep(.01)
+  assert app.record_buttons[0].winfo_ismapped() and app.record_buttons[1].winfo_ismapped()
+  assert all(b.winfo_rooty()+b.winfo_height()<=app.top_scroll.winfo_rooty()+app.top_scroll.winfo_height() for b in app.record_buttons)
+  assert app.current_panel.winfo_rootx()<app.assets_panel.winfo_rootx()
+  # Fonts and values never shrink/disappear in the narrow-window fallback.
+  assert app.ui_fonts['fund'].actual('size')>=10 and app.sides['history']['count'].get()=='21'
+  if width>=720:
+   assert app.assets_panel.winfo_rootx()+app.assets_panel.winfo_width()<=app.top_scroll.winfo_rootx()+app.top_scroll.winfo_width()+2,'normal width clips asset card'
+  if width==390:
+   app.top_scroll.xview_moveto(1);root.update()
+   assert app.assets_panel.winfo_rootx()+app.assets_panel.winfo_width()<=app.top_scroll.winfo_rootx()+app.top_scroll.winfo_width()+2,'cannot reach rightmost values'
+   app.top_scroll.xview_moveto(0);root.update()
+  if width<=root.winfo_screenwidth() and height<=root.winfo_screenheight():
+   file=out/f'两栏主界面_{width}x{height}.png';capture(root,file);screenshots.append(file.name)
+ checks.append('620/720/1100/390 widths keep BP accessible and both cards in two columns; horizontal fallback retains large text')
+ assert snapshot()==before,'layout and history viewing changed stored values'
+ checks.append('layout changes and history viewing preserve full database fingerprint')
+ app.close();deadline=time.monotonic()+120
+ while not getattr(app,'ui_closed',False):
+  root.update();time.sleep(.01);assert time.monotonic()<deadline
+ app.executor.shutdown(wait=True);app.controller.workspace.audit.close()
+ import gc;gc.collect()
+report={'status':'passed','checks':checks,'screenshots':screenshots,'display_configuration':configuration,'platform':sys.platform,'windows10_client':False}
+(ROOT/'delivery_reports/v0522-two-column-ui.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+print(json.dumps(report,ensure_ascii=False),flush=True)

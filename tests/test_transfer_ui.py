@@ -47,5 +47,5 @@ with tempfile.TemporaryDirectory() as temporary:
     app.controller.workspace.audit.close()
     import gc
     gc.collect()
-(ROOT/'delivery_reports'/'v0521-transfer-ui.json').write_text(json.dumps({'status':'passed','checks':['compact original columns and history popup','import button in existing More Functions popup','real import handler','all table fingerprint equality','money and virtual target','preview preferences','export handler','source unchanged'],'scope':sys.platform+' native Tk with synthetic data only'},ensure_ascii=False,indent=2),encoding='utf-8')
+(ROOT/'delivery_reports'/'v0522-transfer-ui.json').write_text(json.dumps({'status':'passed','checks':['compact original columns and history popup','import button in existing More Functions popup','real import handler','all table fingerprint equality','money and virtual target','preview preferences','export handler','source unchanged'],'scope':sys.platform+' native Tk with synthetic data only'},ensure_ascii=False,indent=2),encoding='utf-8')
 print('complete transfer UI passed')

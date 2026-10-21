@@ -37,19 +37,24 @@ else:
 '''
 def main():
  p=argparse.ArgumentParser();p.add_argument('--peer-root',type=Path);args=p.parse_args();checks=[]
- sources={'0.521':ROOT/'core'}
- targets={'0.521':ROOT/'core'}
+ sources={'0.522':ROOT/'core'}
+ targets={'0.522':ROOT/'core'}
  if args.peer_root:
-  for name,folder in [('0.51','peer051'),('0.52','peer052'),('0.511','peer0511')]:
+  for name,folder in [('0.51','peer051'),('0.52','peer052'),('0.511','peer0511'),('0.521','peer0521')]:
    core=args.peer_root/folder/'core'
    if not (core/'app_controller.py').is_file():raise ValueError('Missing peer source: '+str(core))
    sources[name]=core
   targets['0.511']=sources['0.511']
   for name in ['ledger_engine.py','app_controller.py','dynamic_controls.py','virtual_accounts.py','storage_core.py','automatic_batches.py']:
    assert (ROOT/'core'/name).read_bytes()==(sources['0.52']/name).read_bytes(),name
-  original=(sources['0.52'].parent/'desktop_layout.py').read_text(encoding='utf-8')
-  expected=original.replace("('完整备份/U盘',app.backup)","('完整导出/备份',app.backup),('自动导入旧版',app.import_complete),('选择文件导入',lambda:app.import_complete(True))")
-  assert (ROOT/'desktop_layout.py').read_text(encoding='utf-8')==expected,'Compact layout has changes beyond transfer actions'
+  # User authorized a display-only redesign: keep every accounting/storage
+  # module byte-identical to actual 0.521, except version/profile identity.
+  for old in (sources['0.521']).glob('*.py'):
+   if old.name in ('version_policy.py','complete_transfer.py'):continue
+   assert (ROOT/'core'/old.name).read_bytes()==old.read_bytes(),old.name
+  before=(sources['0.521'].parent/'desktop_app.py').read_text(encoding='utf-8')
+  after=(ROOT/'desktop_app.py').read_text(encoding='utf-8')
+  assert after==before.replace('ZhiDaZhuang16-Compact-v0521','ZhiDaZhuang16-Compact-v0522'),'Business and render handlers changed'
 
  def call(core,profile,mode,extra):
   result=subprocess.run([sys.executable,'-c',WORKER,str(core.resolve()),str(profile),mode,str(extra)],capture_output=True,text=True,timeout=180)
@@ -63,5 +68,5 @@ def main():
     checks.append({'source':source,'target':target,'status':'passed'})
     print(source+' -> '+target+' complete import/export passed',flush=True)
  report={'status':'passed','platform':sys.platform,'actual_peer_sources':bool(args.peer_root),'checks':checks,'preserved':['all tables and schema','B/P and zero stake records','cash','real and virtual funds','round history','independent tiers','preview settings','five chart series','source bytes','target safety backup','next global hand']}
- (ROOT/'delivery_reports/v0521-compatibility.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+ (ROOT/'delivery_reports/v0522-compatibility.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
 if __name__=='__main__':main()

@@ -87,8 +87,8 @@ passed('native Tk table clears only displayed rows and shows correct first globa
 assert APP_NAME=='只打庄300万口' and EXCEL_STANDARD=='只打庄主版' and RELEASE_RECORD_LIMIT==3000000
 iss=(ROOT/'build/installer.iss').read_text(encoding='utf-8')
 assert 'AppName=只打庄300万口' in iss and 'DefaultGroupName=只打庄300万口' in iss
-assert '29B660E0-32CC-4664-B9DD-BE749E114F9E' in iss and '26955EEB-F656-4A46-B161-91FB1B6547D0' not in iss
-assert 'ZhiDaZhuang16-Compact-Independent-v0521' in iss # New standalone install directory; default user data separate.
+assert 'EBBF9809-C5E0-4C80-9279-6AF597F68DB2' in iss and '26955EEB-F656-4A46-B161-91FB1B6547D0' not in iss
+assert 'ZhiDaZhuang16-Compact-Independent-v0522' in iss # New standalone install directory; default user data separate.
 passed('independent installer identity and unchanged original engine/3m capacity')
 c.close(False)
 (ROOT/'批次切换最终验收.json').write_text(json.dumps({'status':'passed','checks':checks,'scope':'Windows native Tk and synthetic 5001 hands; not Windows10 client acceptance','directory':str(directory)},ensure_ascii=False,indent=2),encoding='utf-8')

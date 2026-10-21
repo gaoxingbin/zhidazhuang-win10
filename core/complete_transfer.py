@@ -11,14 +11,14 @@ from upgrade_core import logical_fingerprint, atomic_json
 
 def edition_directory():
     # A separate profile protects the still-in-use 0.5.1 database.
-    return local_data_directory().with_name('ZhiDaZhuang16-Compact-v0521')
+    return local_data_directory().with_name('ZhiDaZhuang16-Compact-v0522')
 
 
 def legacy_source():
     base = local_data_directory()
     # This derivative upgrades the compact edition: prefer its own old data.
     # Other editions can always be chosen explicitly via the file-import entry.
-    roots = [base.with_name('ZhiDaZhuang16-Compact-v052'), base, base.with_name('ZhiDaZhuang16-Import0511')]
+    roots = [base.with_name('ZhiDaZhuang16-Compact-v0521'), base.with_name('ZhiDaZhuang16-Compact-v052'), base, base.with_name('ZhiDaZhuang16-Import0511')]
     compact = roots[0]
     for path in (compact / 'active.json', compact / 'records.sqlite'):
         if path.is_file():return path

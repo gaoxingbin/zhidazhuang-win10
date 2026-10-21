@@ -53,7 +53,7 @@ def run():
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{26955EEB-F656-4A46-B161-91FB1B6547D0}_is1'):
             pass
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{29B660E0-32CC-4664-B9DD-BE749E114F9E}_is1'):
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{EBBF9809-C5E0-4C80-9279-6AF597F68DB2}_is1'):
             pass
         if tree_hash(data)!=before_install:raise RuntimeError('installer changed databases before application startup')
         exe=newdir/'ZhiDaZhuang16.exe'
