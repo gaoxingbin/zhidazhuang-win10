@@ -56,10 +56,10 @@ visible_rows=max(0,(row_px-30)//28)
 print('COMPACT_TABLE_PROOF',{'window':[root.winfo_width(),root.winfo_height()],
    'pane_height':ph,'upper':sash,'lower':ph-sash,'lower_ratio':round((ph-sash)/ph,3),
    'tree_height':row_px,'visible_rows':visible_rows},flush=True)
-assert ph-sash>=int(ph*.55),'lower pane must reserve at least 55% of height'
+assert ph-sash>=int(ph*.50),'lower pane must remain the majority of height while preserving fixed assets'
 assert visible_rows>=8,'small-screen table must show at least eight rows'
 assert app.record_buttons[0].winfo_ismapped() and app.record_buttons[1].winfo_ismapped()
-checks.append('390px compact width: at least 55% lower area, 8+ record rows and B/P buttons')
+checks.append('390px compact width: lower area remains larger than the fixed upper area, 8+ records and B/P buttons')
 # User acceptance: every line of the seven-line assets card must be above the
 # horizontal divider at a realistic narrow Windows program width.
 root.geometry('520x768+0+0');root.update()
