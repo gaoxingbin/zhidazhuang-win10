@@ -112,14 +112,14 @@ with tempfile.TemporaryDirectory(prefix='zdb-81858-virtual-linkage-') as folder:
         archive=c.backup_now()
         assert archive['verification']['status']=='passed'
         expected={k:s[k] for k in ('funds','virtual','display','tiers','state')}
-        c.close(False)
+        c.close(False);c.workspace.audit.close()
         c=Controller(Path(folder)/'loss-plus-virtual')
         after=c.snapshot()
         assert {k:after[k] for k in expected}==expected,'restart changed saved virtual or tiers'
         val('post-restart dynamic lower',after['display']['current']['lower'],945)
         checks.append('backup and actual close/reopen retain virtual target, both tiers, real funds, current/historical averages and dynamic ranges')
     finally:
-        c.close(False)
+        c.close(False);c.workspace.audit.close()
 
     d=Controller(Path(folder)/'positive-profit')
     try:
@@ -157,7 +157,7 @@ with tempfile.TemporaryDirectory(prefix='zdb-81858-virtual-linkage-') as folder:
         val('cash-in average unchanged',s['display']['current']['average'],10)
         val('cash-in history average unchanged',s['display']['history']['average'],50)
         checks.append('positive-profit example: initial30k, virtual100, real wins100, true30,100 virtual30,000; target80 -> left avg10/lower15; changing initial and cash only affects appropriate asset fields')
-    finally:d.close(False)
+    finally:d.close(False);d.workspace.audit.close()
 
     e=Controller(Path(folder)/'round-reset')
     try:
@@ -186,7 +186,7 @@ with tempfile.TemporaryDirectory(prefix='zdb-81858-virtual-linkage-') as folder:
         val('virtual-only reset strategy profit',s['virtual']['profit'],0)
         val('virtual-only reset current lower',s['display']['current']['lower'],0)
         checks.append('natural B/P equal-count closure archives old target; newly opened real round starts fresh, independent virtual reset only resets virtual strategy and left lower')
-    finally:e.close(False)
+    finally:e.close(False);e.workspace.audit.close()
 
     # 120 additive iterations check changing targets without touching real funds or historical state.
     f=Controller(Path(folder)/'random-additions')
@@ -207,7 +207,7 @@ with tempfile.TemporaryDirectory(prefix='zdb-81858-virtual-linkage-') as folder:
             assert (view['funds'],view['state']['L'],view['state']['K'],view['state']['S'],view['display']['history'])==immutable
         val('120 additions sum',target,D('72.60'))
         checks.append('120 incremental virtual additions with precise cents dynamically update current assets, average and range on every step, never change real funds/history')
-    finally:f.close(False)
+    finally:f.close(False);f.workspace.audit.close()
 
     # Verify actual Tk text and unsaved tier edits, not just underlying calculations.
     import tkinter as tk
@@ -251,6 +251,7 @@ with tempfile.TemporaryDirectory(prefix='zdb-81858-virtual-linkage-') as folder:
         checks.append('real Windows Tk 640x1000 main UI: true/initial/virtual assets and both average/interval fields refresh; changing left/right tiers and hypothetical previews also update')
     finally:
         app.executor.submit(app.controller.close,False).result(timeout=45)
+        app.executor.submit(app.controller.workspace.audit.close).result(timeout=45)
         app.executor.shutdown(wait=True)
         root.destroy()
 
