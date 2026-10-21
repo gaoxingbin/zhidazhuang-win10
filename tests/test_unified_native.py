@@ -31,6 +31,26 @@ class Progress(list):
     def append(self,value):
         print('PASS:',value,flush=True);super().append(value)
 pump();checks=Progress()
+# Temporary UI-specific acceptance for the 0.5.1 narrow/right-side layout.
+initial_screen_width=root.winfo_screenwidth()
+initial_width=root.winfo_width()
+initial_height=root.winfo_height()
+assert .35 <= initial_width/initial_screen_width <= .42,('default width not 35-40%',initial_width,initial_screen_width)
+assert root.winfo_x() >= initial_screen_width*.50,('window should open on right',root.winfo_x())
+assert app.ui_fonts['core_label'].actual('size')==11
+root.geometry('390x'+str(initial_height)+'+'+str(max(0,initial_screen_width-400))+'+20')
+root.update()
+assert root.winfo_width()==390
+assert app.ui_fonts['core_label'].actual('size')==11
+assert app.record_buttons[0].winfo_ismapped() and app.record_buttons[1].winfo_ismapped()
+assert all(b.winfo_rooty()>=app.top_scroll.winfo_rooty() and b.winfo_rooty()+b.winfo_height()<=app.top_scroll.winfo_rooty()+app.top_scroll.winfo_height() for b in app.record_buttons),'compact record buttons must be visible'
+root.geometry(str(min(1600,initial_screen_width-20))+'x'+str(initial_height)+'+0+0')
+root.update()
+assert app.ui_fonts['core_label'].actual('size')>11,'expanded mode should enlarge core font'
+root.geometry(str(initial_width)+'x'+str(initial_height)+'+'+str(max(0,initial_screen_width-initial_width-8))+'+20')
+root.update()
+assert app.ui_fonts['core_label'].actual('size')==11,'compact font should restore'
+checks.append('0.38 right-side default; 390px compact B/P; maximize-like enlargement and restore')
 root.maxsize(2400,1600);layouts=[]
 def seed():
     for n in range(30):app.controller.record('P' if n%5==4 else 'B',10,manual=n==20)
