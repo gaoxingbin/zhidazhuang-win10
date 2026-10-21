@@ -219,7 +219,13 @@ def seed_closed_rounds():
     # B then P does not necessarily settle, and made the old fixture intermittent.
     for _ in range(40):app.controller.record('P',100);app.controller.record('B',100)
     return app.controller.snapshot(),app.controller.batch_rows()
-app.submit(seed_closed_rounds,lambda result:(app.render(result[0]),app.render_rows(result[1])),'seed40 closed rounds for chart visual');pump()
+# A pending graph repaint must not silently drop the synthetic seed.
+deadline=time.monotonic()+30
+while app.busy and time.monotonic()<deadline:
+    root.update();time.sleep(.01)
+assert not app.busy,'graph repaint did not finish before fixture seeding'
+assert app.submit(seed_closed_rounds,lambda result:(app.render(result[0]),app.render_rows(result[1])),'seed40 closed rounds for chart visual'),'fixture seeding was not scheduled'
+pump()
 selector.set('最近30局·历史累计盈亏（双线）');show.invoke();pump()
 chart_verify=app.executor.submit(lambda:(len(app.controller.chart('recent_settled_profit')),len(app.controller.chart('recent_settled_total')),app.controller.overview()['settled_rounds'],app.controller.snapshot()['state']['F'],app.controller.snapshot()['state']['R'])).result(timeout=30)
 print('CHART_LAST30',{'last_title':getattr(graph_window,'last_title',None),'render_lengths':[len(p) for p in graph_window.last_points] if isinstance(getattr(graph_window,'last_points',None),tuple) else None,'direct':chart_verify},flush=True)
