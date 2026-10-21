@@ -2,7 +2,7 @@ name: Windows candidate build and installation checks
 on:
   workflow_dispatch:
   push:
-    branches: [main, unified-remediation-20261020, assistant-takeover-20261020, asset-labels-ui-correction-20261020, v051-responsive-layout-only-20261021]
+    branches: [main, unified-remediation-20261020, assistant-takeover-20261020, asset-labels-ui-correction-20261020]
 permissions:
   contents: write
 jobs:
@@ -63,12 +63,12 @@ jobs:
             Write-Output ("REPORT_END " + $_.Name)
           }
       - name: Package and retain private candidate release
-        if: github.ref == 'refs/heads/v051-responsive-layout-only-20261021'
+        if: github.ref == 'refs/heads/asset-labels-ui-correction-20261020'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $CurrentHead = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/v051-responsive-layout-only-20261021 --jq .object.sha
+          $CurrentHead = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/asset-labels-ui-correction-20261020 --jq .object.sha
           if ($LASTEXITCODE -ne 0 -or $CurrentHead.Trim() -ne $env:GITHUB_SHA) { throw 'Superseded source: do not publish candidate' }
           $Build = @(Get-ChildItem build-output -Directory)
           if ($Build.Count -ne 1) { throw 'Expected one isolated build' }
@@ -77,7 +77,7 @@ jobs:
           $Installer = @(Get-ChildItem "$($Build[0].FullName)/installer/*.exe")
           $Report = Join-Path $Build[0].FullName 'delivery/只打庄300万口_自动测试报告与检查点.zip'
           $Notes = Join-Path $Build[0].FullName 'delivery/只打庄300万口_实机验收说明.txt'
-          gh release create "v0.5.1-responsive-ui-candidate" "$($Installer[0].FullName)" "$Report" "$Notes" --target "$env:GITHUB_SHA" --prerelease --title "只打庄300万口 v0.5.1 35-40%窗口可缩放界面候选版" --notes-file "$Notes"
+          gh release create "v0.5.1-dell-asset-labels-candidate" "$($Installer[0].FullName)" "$Report" "$Notes" --target "$env:GITHUB_SHA" --prerelease --title "只打庄300万口 0.5.1 戴尔三账户显示修正实机验收候选版" --notes-file "$Notes"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Retain installer and diagnostic reports, never databases
         if: always()
