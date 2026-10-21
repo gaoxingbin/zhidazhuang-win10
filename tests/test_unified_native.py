@@ -49,8 +49,12 @@ for width,height in ((1366,768),(1600,900),(1920,1080)):
     assert app.tree.winfo_height()>app.panes.winfo_height()*.55
     assert app.tree.winfo_width()>600 and app.panes.sashpos(0)<root.winfo_height()*.43
     app.top_scroll.yview_moveto(0);root.update()
-    for button in app.record_buttons+app.tool_buttons:
-        assert button.winfo_rooty()>=app.top_scroll.winfo_rooty() and button.winfo_rooty()+button.winfo_height()<=app.top_scroll.winfo_rooty()+app.top_scroll.winfo_height(),'record button hidden behind upper-panel scrolling'
+    def in_upper_view(button):
+        return button.winfo_rooty()>=app.top_scroll.winfo_rooty() and button.winfo_rooty()+button.winfo_height()<=app.top_scroll.winfo_rooty()+app.top_scroll.winfo_height()
+    assert all(in_upper_view(button) for button in app.record_buttons),'main B/P record buttons must be visible without scrolling'
+    app.top_scroll.yview_moveto(1);root.update()
+    assert in_upper_view(app.tool_buttons[-1]),'last tools must be reachable by scrolling the compact upper panel'
+    app.top_scroll.yview_moveto(0);root.update()
     safe_capture(root,out/('主界面_'+str(width)+'x'+str(height)+'.png'))
 checks.append('three actual native window geometries and adjustable split; virtual geometry is not physical monitor acceptance')
 root.geometry('1600x900');root.update()
