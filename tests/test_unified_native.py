@@ -45,7 +45,7 @@ assert font.Font(root,font=ttk.Style(root).lookup('PreviewValue.TLabel','font'))
 assert font.Font(root,font=ttk.Style(root).lookup('CoreValue.TLabel','font')).actual('weight')=='bold'
 checks.append('actual B/P14 bold tags and native table')
 for width,height in ((1366,768),(1600,900),(1920,1080)):
-    root.geometry(str(width)+'x'+str(height));root.update();app.panes.sashpos(0,max(225,int(app.panes.winfo_height()/3),app.core_reference.winfo_reqheight()+12));root.update()
+    root.geometry(str(width)+'x'+str(height));root.update();app.panes.sashpos(0,max(225,int(app.panes.winfo_height()/3),app.core_reference.winfo_reqheight()+4));root.update()
     assert (root.winfo_width(),root.winfo_height())==(width,height),'requested geometry was clamped by window manager'
     layouts.append({'requested':[width,height],'actual':[root.winfo_width(),root.winfo_height()],'screen':[root.winfo_screenwidth(),root.winfo_screenheight()],'visible_row_capacity':max(0,(app.tree.winfo_height()-30)//28)})
     print('NATIVE_GEOMETRY',{'requested':(width,height),'window':(root.winfo_width(),root.winfo_height()),'panes':app.panes.winfo_height(),'sash':app.panes.sashpos(0),'table':app.tree.winfo_height(),'scroll':app.top_scroll.winfo_height()},flush=True)
