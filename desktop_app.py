@@ -85,7 +85,7 @@ class Desktop:
             for variable,value in zip(self.tiers[side],view['tiers'][side]):variable.set(str(value))
         v=view['virtual']
         if hasattr(self,'profit_indicator'):self.profit_indicator.configure(foreground='#c92336' if Decimal(v['profit'])<0 else '#111111')
-        self.fund_text.set('真实账户 '+view['funds']+'\n初始资金 '+v['initial']+'\n虚拟资产 '+v['assets']+'\n本回合追加 '+v['target']+'\n回合实盈亏 '+str(s['I'])+'\n做盘实盈亏 '+v['real_round_profit']+'\n有效口数 '+str(s['S'])+' / '+str(view['record_limit']))
+        self.fund_text.set('本回合账户资产 '+view['funds']+'\n初始账户资产 '+v['initial']+'\n虚拟做盘资产 '+v['assets']+'\n本回合追加 '+v['target']+'\n回合实盈亏 '+str(s['I'])+'\n有效口数 '+str(s['S'])+' / '+str(view['record_limit']))
         self.batch.set(str(view['input_batch']))
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
