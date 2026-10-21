@@ -201,15 +201,24 @@ def build(app,root,directory):
         app.ui_fonts[key].configure(size=value)
     style.configure('Records.Treeview',rowheight=28)
     # Extra width can reveal longer numbers; do not reparent or magnify cards.
+    def fit_top():
+        # Use the ACTUAL native height needed by the fixed data cards.
+        # Keep the lower record area larger, with 23px rows for more hands.
+        if not panes.winfo_exists():return
+        height=panes.winfo_height()
+        if height<200:return
+        needed=top.winfo_reqheight()+6
+        split=max(int(height*.38),min(int(height*.49),needed))
+        panes.sashpos(0,split)
     def keep_table_visible(event):
-        # Only outer pane resizing resets the default 40/60 split. Dragging the
-        # separator manually does not resize the outer pane and remains allowed.
+        # Only an outer window resize restores the content-aware initial split.
+        # A user dragging the horizontal splitter is always respected.
         size=(event.width,event.height)
         if event.widget is not panes or event.height<200 or last_pane_size[0]==size:return
         last_pane_size[0]=size
-        root.after_idle(lambda:panes.sashpos(0,int(panes.winfo_height()*.42)) if panes.winfo_exists() else None)
+        root.after_idle(fit_top)
     panes.bind('<Configure>',keep_table_visible,add='+')
-    root.after(150,lambda:panes.sashpos(0,int(panes.winfo_height()*.42)))
+    root.after(150,fit_top)
 
     # Display-only derivative of v0.5.1. No ledger or financial engine changes.
     # Keep all ten underlying table fields for row edit/delete and accounting.
