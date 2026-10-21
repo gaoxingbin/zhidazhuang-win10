@@ -1,0 +1,72 @@
+{
+  "platform": "linux",
+  "results": [
+    {
+      "test": "test_complete_transfer",
+      "passed": true,
+      "seconds": 1.953,
+      "output": "test_active_source_rejected (__main__.TransferTests.test_active_source_rejected) ... ok\ntest_bad_archive (__main__.TransferTests.test_bad_archive) ... ok\ntest_database (__main__.TransferTests.test_database) ... ok\ntest_duplicate (__main__.TransferTests.test_duplicate) ... ok\ntest_nonledger (__main__.TransferTests.test_nonledger) ... ok\ntest_profile (__main__.TransferTests.test_profile) ... ok\ntest_profile_escape (__main__.TransferTests.test_profile_escape) ... ok\ntest_rollback (__main__.TransferTests.test_rollback) ... ok\ntest_separate_default (__main__.TransferTests.test_separate_default) ... ok\ntest_zip (__main__.TransferTests.test_zip) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 1.893s\n\nOK\n"
+    },
+    {
+      "test": "test_profile_restore",
+      "passed": true,
+      "seconds": 0.217,
+      "output": "profile restore tests passed 3\n"
+    },
+    {
+      "test": "test_controller",
+      "passed": true,
+      "seconds": 0.61,
+      "output": "controller tests passed 9\n"
+    },
+    {
+      "test": "test_unified_boundaries",
+      "passed": true,
+      "seconds": 10.338,
+      "output": "unified boundaries passed 4\n"
+    },
+    {
+      "test": "test_unified_history",
+      "passed": true,
+      "seconds": 0.535,
+      "output": "unified history passed 8\n"
+    },
+    {
+      "test": "test_virtual_integration",
+      "passed": true,
+      "seconds": 9.743,
+      "output": "latest workbook integration passed 26\n"
+    },
+    {
+      "test": "test_three_assets_example",
+      "passed": true,
+      "seconds": 0.101,
+      "output": "{\"status\": \"passed\", \"real_assets\": \"30100.00\", \"initial_assets\": \"30000\", \"virtual_assets\": \"30000.00\", \"real_profit\": \"100.00\", \"virtual_target\": \"100\", \"windows_verified\": false}\n"
+    },
+    {
+      "test": "test_corrections",
+      "passed": true,
+      "seconds": 17.134,
+      "output": "correction checks passed 8\n"
+    },
+    {
+      "test": "test_correction_crash",
+      "passed": true,
+      "seconds": 0.925,
+      "output": "correction crash recovery passed 3 repetitions\n"
+    },
+    {
+      "test": "test_correction_backup_revision",
+      "passed": true,
+      "seconds": 5.094,
+      "output": "correction backup revision passed 3\n"
+    },
+    {
+      "test": "test_backup_space_and_validation",
+      "passed": true,
+      "seconds": 0.113,
+      "output": "backup fault validation passed 7\n"
+    }
+  ],
+  "windows_ui": "not_run_no_display"
+}

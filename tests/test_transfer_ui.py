@@ -10,7 +10,7 @@ from desktop_app import Desktop
 import tkinter as tk
 with tempfile.TemporaryDirectory() as temporary:
     home=Path(temporary);old=Controller(home/'old');old.record('P',25);old.append_virtual(75);old.save_preview(123,'闲')
-    source=old.ledger.path;archive=Path(old.backup_now()['path']);old.close(False);expected=complete_fingerprint(source);digest=file_sha256(source)
+    source=old.ledger.path;archive=Path(old.backup_now()['path']);old.close(False);old.workspace.audit.close();expected=complete_fingerprint(source);digest=file_sha256(source)
     root=tk.Tk();app=Desktop(root,home/'new');errors=[];messages=[]
     app.messagebox.showerror=lambda title,message,**kwargs:errors.append(message)
     app.messagebox.showinfo=lambda title,message,**kwargs:messages.append(message)
@@ -40,5 +40,8 @@ with tempfile.TemporaryDirectory() as temporary:
         root.update();time.sleep(.01)
         assert time.monotonic()<deadline
     app.executor.shutdown(wait=True)
+    app.controller.workspace.audit.close()
+    import gc
+    gc.collect()
 (ROOT/'delivery_reports'/'v0511-transfer-ui.json').write_text(json.dumps({'status':'passed','checks':['current-assets-history positions','record buttons below center assets','real import handler','all table fingerprint equality','money and virtual target','preview preferences','export handler','source unchanged'],'scope':sys.platform+' native Tk with synthetic data only'},ensure_ascii=False,indent=2),encoding='utf-8')
 print('complete transfer UI passed')

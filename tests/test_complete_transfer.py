@@ -1,6 +1,7 @@
 """Synthetic cross-version transfers; no user database is accessed."""
 from pathlib import Path
-import json, sqlite3, sys, tempfile, unittest
+import json, sqlite3, sys, tempfile, unittest, subprocess, threading, queue
+from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'core'))
 from app_controller import Controller
 from upgrade_core import Workspace
@@ -22,7 +23,11 @@ class TransferTests(unittest.TestCase):
         self.fingerprint=complete_fingerprint(self.old_db);self.old_hash=file_sha256(self.old_db)
         b=Controller(self.root/'new');b.record('B',12);self.target_db=b.ledger.path;b.close(False)
         self.target_hash=file_sha256(self.target_db);self.workspace=Workspace(self.root/'new')
-    def tearDown(self):self.temp.cleanup()
+    def tearDown(self):
+        self.workspace.audit.close()
+        import gc
+        gc.collect()
+        self.temp.cleanup()
     def assert_import(self,outcome):
         self.assertEqual(complete_fingerprint(self.workspace.active_path()),self.fingerprint)
         self.assertEqual(file_sha256(self.old_db),self.old_hash)
@@ -58,6 +63,33 @@ class TransferTests(unittest.TestCase):
             with self.assertRaises(OSError):import_complete(self.workspace,self.archive,fail)
             self.assertEqual(self.workspace.active_path(),self.target_db)
             self.assertEqual(file_sha256(self.target_db),self.target_hash)
+    def test_backup_failure(self):
+        with patch('upgrade_core.backup',side_effect=OSError('injected disk full')):
+            with self.assertRaises(OSError):import_complete(self.workspace,self.archive)
+        self.assertEqual(self.workspace.active_path(),self.target_db)
+        self.assertEqual(file_sha256(self.target_db),self.target_hash)
+    def test_process_crash_recovery(self):
+        code="""import sys
+from upgrade_core import Workspace
+from complete_transfer import import_complete
+def hook(phase):
+    if phase=='after_activation':
+        print('READY',flush=True)
+        sys.stdin.buffer.read(1)
+import_complete(Workspace(sys.argv[1]),sys.argv[2],hook)
+"""
+        import os
+        child=subprocess.Popen([sys.executable,'-c',code,str(self.workspace.root),str(self.archive)],env=dict(os.environ,PYTHONPATH=str(ROOT/'core')),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+        messages=queue.Queue();threading.Thread(target=lambda:messages.put(child.stdout.readline()),daemon=True).start()
+        try:
+            self.assertEqual(messages.get(timeout=30).strip(),'READY')
+        finally:
+            child.kill();child.wait(timeout=30)
+            child.stdin.close();child.stdout.close();child.stderr.close()
+        recovered=Workspace(self.workspace.root)
+        self.assertEqual(recovered.active_path(),self.target_db)
+        self.assertEqual(file_sha256(self.target_db),self.target_hash)
+        self.assertEqual(file_sha256(self.old_db),self.old_hash)
     def test_bad_archive(self):
         bad=self.root/'broken.zip';bad.write_bytes(b'bad data')
         with self.assertRaises(Exception):import_complete(self.workspace,bad)
