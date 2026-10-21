@@ -28,7 +28,9 @@ def build(app,root,directory):
     app.notice=tk.StringVar(value='正在检查和打开数据库……')
     ttk.Label(root,textvariable=app.notice,foreground='#744219',anchor='w').pack(fill='x',padx=8,pady=2)
     panes=ttk.Panedwindow(root,orient='vertical');panes.pack(fill='both',expand=True);app.panes=panes
-    upper=ttk.Frame(panes);lower=ttk.Frame(panes);panes.add(upper,weight=1);panes.add(lower,weight=2)
+    upper=ttk.Frame(panes);lower=ttk.Frame(panes);panes.add(upper,weight=382);panes.add(lower,weight=618)
+    # The upper controls target 38.2%, and the bottom B/P records target 61.8%.
+    # The existing two-column cards retain their independent 61.8/38.2 split.
     scroll=tk.Canvas(upper,highlightthickness=0,height=100);scroll.grid(row=0,column=0,sticky='nsew');app.top_scroll=scroll
     upper.columnconfigure(0,weight=1);upper.rowconfigure(0,weight=1)
     v=ttk.Scrollbar(upper,orient='vertical',command=scroll.yview);v.grid(row=0,column=1,sticky='ns')
@@ -153,7 +155,9 @@ def build(app,root,directory):
             used+=width;column+=1
     controls.bind('<Configure>',lambda e:wrap_buttons(control_widgets,e.width))
     app.preview_text=tk.StringVar(value='');app.batch=tk.StringVar(value='1')
-    bar=ttk.Frame(lower,padding=(6,2));bar.pack(fill='x')
+    bar=ttk.Frame(upper,padding=(6,2));bar.grid(row=2,column=0,sticky='ew');app.record_tools_bar=bar
+    # Keep record actions fixed with the upper controls, outside the B/P table.
+    # The upper dashboard alone scrolls if the screen is too short.
     batch_label=ttk.Label(bar,text='逐口记录　批次',font=('Microsoft YaHei',8))
     entry=ttk.Entry(bar,textvariable=app.batch,width=6,font=('Microsoft YaHei',8));app.edit_widgets.append((entry,'normal'))
     record_tools=[batch_label,entry]
@@ -252,8 +256,15 @@ def build(app,root,directory):
     for name,width in [('count',83),('result',49),('bet',71),('profit',91),('round',63),('end',88)]:app.tree.column(name,width=width,minwidth=40,stretch=True)
     def fit_top():
         if not panes.winfo_exists() or panes.winfo_height()<200:return
-        height=panes.winfo_height();needed=top.winfo_reqheight()+8
-        panes.sashpos(0,max(int(height*.38),min(int(height*.49),needed)))
+        height=panes.winfo_height()
+        target=round(height*.382)
+        # At normal full-window heights keep the 38.2/61.8 vertical split.
+        # Permit up to 49% for the upper controls only when their native
+        # requested height demands it. Remaining overflow is scrollable above
+        # the fixed record-action row: no buttons or values are discarded.
+        needed=top.winfo_reqheight()+bar.winfo_reqheight()+8
+        ceiling=max(target,min(round(height*.49),height-210))
+        panes.sashpos(0,min(max(target,needed),ceiling))
     last_size=[None]
     def resized(event):
         size=(event.width,event.height)
