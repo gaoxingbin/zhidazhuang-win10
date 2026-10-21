@@ -120,7 +120,9 @@ class VirtualAccounts:
         self.ledger.store.audit.record('virtual_target_correction_start',self.ledger.path,changes=rows)
         with self.db:
             for rid,old,new in rows:
-                if new is None:self.db.execute('DELETE FROM virtual_entries WHERE request_id=?',(rid,))
+                if new is None:
+                    self.db.execute('DELETE FROM virtual_entry_anchors WHERE request_id=?',(rid,))
+                    self.db.execute('DELETE FROM virtual_entries WHERE request_id=?',(rid,))
                 else:self.db.execute('UPDATE virtual_entries SET amount=? WHERE request_id=?',(new,rid))
             self.db.execute("INSERT OR REPLACE INTO configuration VALUES('virtual.revision',?)",(uuid.uuid4().hex,))
         self.ledger.store.audit.record('virtual_target_correction_finished',self.ledger.path,changes=rows)
