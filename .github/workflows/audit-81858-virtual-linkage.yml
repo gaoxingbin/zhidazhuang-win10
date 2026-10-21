@@ -1,0 +1,44 @@
+name: 81858 virtual addition, assets, dynamic averages and tiers audit
+on:
+  push:
+    branches: [audit-81858-virtual-linkage-20261021]
+    paths:
+      - tests/audit_81858_virtual_linkage.py
+      - .github/workflows/audit-81858-virtual-linkage.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Independent virtual addition and dynamic UI accounting audit
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/audit_81858_virtual_linkage.py
+      - name: Original virtual integration regressions
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/test_virtual_integration.py
+      - name: Original three-asset user scenarios
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/test_asset_labels_user_scenario.py
+      - name: Save audit and regression evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: zhidazhuang81858-virtual-linkage-checks
+          retention-days: 90
+          if-no-files-found: warn
+          path: |
+            delivery_reports/81858_虚拟追加资金平均数注码联动复核.json
+            delivery_reports/最新主版本接入测试.json
