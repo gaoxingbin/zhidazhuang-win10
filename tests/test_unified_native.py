@@ -70,9 +70,13 @@ for width,height in ((1366,768),(1600,900),(1920,1080)):
     def in_upper_view(button):
         return button.winfo_rooty()>=app.top_scroll.winfo_rooty() and button.winfo_rooty()+button.winfo_height()<=app.top_scroll.winfo_rooty()+app.top_scroll.winfo_height()
     assert all(in_upper_view(button) for button in app.record_buttons),'main B/P record buttons must be visible without scrolling'
+    assert not app.tool_buttons[-1].winfo_ismapped(),'extra tools must start collapsed'
+    app.more_button.invoke();root.update()
     app.top_scroll.yview_moveto(1);root.update()
-    assert in_upper_view(app.tool_buttons[-1]),'last tools must be reachable by scrolling the compact upper panel'
+    assert in_upper_view(app.tool_buttons[-1]),'expanded tools must be reachable by scrolling'
     app.top_scroll.yview_moveto(0);root.update()
+    app.more_button.invoke();root.update()
+    assert app.tree['displaycolumns'] in (('count','result','bet','profit','round','end'),'count result bet profit round end'), 'six visible record columns'
     safe_capture(root,out/('主界面_'+str(width)+'x'+str(height)+'.png'))
 checks.append('three actual native window geometries and adjustable split; virtual geometry is not physical monitor acceptance')
 root.geometry('1600x900');root.update()
