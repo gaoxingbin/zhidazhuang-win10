@@ -1,5 +1,7 @@
 """Native two-column visibility, history refresh, preserved data and large text."""
 from pathlib import Path
+import faulthandler
+faulthandler.dump_traceback_later(90,repeat=True)
 import json,sys,tempfile,time
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT),str(ROOT/'core')]
 import tkinter as tk
@@ -40,6 +42,9 @@ with tempfile.TemporaryDirectory() as temporary:
  assert app.ui_fonts['fund'].actual('size')>=10 and app.ui_fonts['stats'].actual('size')>=11
  assert app.ui_fonts['record_button'].actual('size')>=12
  checks.append('two visible side-by-side cards with vertical divider and larger assets/statistics/BP fonts')
+ assert len({value.winfo_rootx()+value.winfo_width() for _,__,label,value in app.asset_rows})==1,'asset numbers not right aligned'
+ assert [''.join((title.get(),value.get())) for title,value,_,__ in app.asset_rows]==app.fund_text.get().splitlines(),'account display contents changed'
+ checks.append('seven unchanged asset lines use aligned labels and a common numeric right edge')
  before=snapshot()
  app.history_toggle.invoke();root.update();assert app.history_popup.state()=='normal'
  assert app.sides['history']['count'].get()==str(app.view['state']['S'])

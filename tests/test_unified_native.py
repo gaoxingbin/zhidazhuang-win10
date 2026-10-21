@@ -69,11 +69,11 @@ def descendants(widget):
     for child in widget.winfo_children():
         yield child
         yield from descendants(child)
-assets_label=next(w for w in descendants(root) if isinstance(w,ttk.Label)
-                  and str(w.cget('textvariable'))==str(app.fund_text))
 bottom=app.top_scroll.winfo_rooty()+app.top_scroll.winfo_height()
-assert assets_label.winfo_height()>=assets_label.winfo_reqheight()-2, 'seven asset lines were compressed'
-assert assets_label.winfo_rooty()+assets_label.winfo_height()<=bottom+2, 'seven asset lines require scrolling'
+for _,__,label,value in app.asset_rows:
+    for widget in (label,value):
+        assert widget.winfo_height()>=widget.winfo_reqheight()-2,'asset line compressed'
+        assert widget.winfo_rooty()+widget.winfo_height()<=bottom+2,'asset line requires vertical scrolling'
 checks.append('520x768 actual compact program width: all account lines remain fixed in view')
 hist_button=next(w for w in descendants(root) if isinstance(w,ttk.Button) and str(w.cget('text')).startswith('展开历史'))
 assert app.history_popup.state()=='withdrawn'

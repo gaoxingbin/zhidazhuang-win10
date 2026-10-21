@@ -22,6 +22,7 @@ def build(app,root,directory):
     style.configure('TLabelframe.Label',font=app.ui_fonts['core_title'])
     style.configure('Records.Treeview',font=app.ui_fonts['rows'],rowheight=23)
     style.configure('Treeview.Heading',font=app.ui_fonts['head'])
+    style.configure('RecordTools.TButton',font=('Microsoft YaHei',8))
     for name,key in [('CoreLabel.TLabel','core_label'),('CoreValue.TLabel','core_value'),('PreviewLabel.TLabel','preview_label'),('PreviewValue.TLabel','preview_value')]:
         style.configure(name,font=app.ui_fonts[key],foreground='#b71932' if name=='CoreValue.TLabel' else '#222222')
     app.notice=tk.StringVar(value='正在检查和打开数据库……')
@@ -35,6 +36,8 @@ def build(app,root,directory):
     scroll.configure(yscrollcommand=v.set,xscrollcommand=horizontal.set)
     top=ttk.Frame(scroll,padding=(3,2));item=scroll.create_window((0,0),window=top,anchor='nw');app.dashboard=top
     top.columnconfigure(0,weight=1)
+    # Equal-width cards, aligned values and a neutral divider make the
+    # frequently used current-round figures easy to scan.
     # A narrow window can scroll horizontally instead of truncating numbers or
     # shrinking the requested larger fonts. The dashboard always stays two columns.
     def size_content(event=None):
@@ -101,12 +104,30 @@ def build(app,root,directory):
     app.win_history_preview=tk.StringVar(value='历史盈亏 —');app.loss_history_preview=tk.StringVar(value='历史盈亏 —')
     for row,kind,title in [(0,'win','假如赢：'),(1,'loss','假如输：')]:
         for column,text,var in [(0,title,None),(1,None,app.preview_totals[kind]),(2,'平均：',None),(3,None,app.preview_averages[kind])]:
-            ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='w',padx=(0,2),pady=1)
+            ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='e' if var is not None else 'w',padx=(0,2),pady=1)
     for row,label,value in [(2,'平均差：',app.sides['current']['average']),(3,'注码区间：',app.tier_text['current']),(4,'动态下注：',app.sides['current']['interval'])]:
         ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=row,column=0,columnspan=2,sticky='w',pady=2)
-        ttk.Label(compact,textvariable=value,style='CoreValue.TLabel').grid(row=row,column=2,columnspan=2,sticky='w')
+        ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=row,column=2,columnspan=2,sticky='ew')
     app.fund_text=tk.StringVar(value='账户检查中……')
-    ttk.Label(assets,textvariable=app.fund_text,font=app.ui_fonts['fund'],anchor='nw').pack(fill='both',expand=True)
+    # Render the unchanged seven-line account text as aligned label/value rows.
+    # This is presentation only: values still come from Desktop.render verbatim.
+    asset_grid=ttk.Frame(assets);asset_grid.pack(fill='both',expand=True)
+    asset_grid.columnconfigure(1,weight=1)
+    app.asset_rows=[]
+    for i in range(7):
+        caption=tk.StringVar(value='');value=tk.StringVar(value='—')
+        label=ttk.Label(asset_grid,textvariable=caption,anchor='w')
+        number=ttk.Label(asset_grid,textvariable=value,font=app.ui_fonts['fund'],anchor='e')
+        label.grid(row=i,column=0,sticky='w',padx=(0,6),pady=3)
+        number.grid(row=i,column=1,sticky='ew',pady=3)
+        app.asset_rows.append((caption,value,label,number))
+    def align_assets(*_):
+        lines=app.fund_text.get().splitlines()
+        for i,(caption,value,_,__) in enumerate(app.asset_rows):
+            text=lines[i] if i<len(lines) else ''
+            title,separator,number=text.partition('：')
+            caption.set(title+'：' if separator else title);value.set(number if separator else '')
+    app.fund_text.trace_add('write',align_assets);align_assets()
     virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=(4,0))
     for text,command in [('修改虚拟追加',app.edit_virtual_total),('追加归零',app.zero_virtual_total)]:
         b=ttk.Button(virtual_edit_bar,text=text,command=command);b.pack(side='left',padx=1);app.action_widgets.append(b)
@@ -131,11 +152,11 @@ def build(app,root,directory):
     controls.bind('<Configure>',lambda e:wrap_buttons(control_widgets,e.width))
     app.preview_text=tk.StringVar(value='');app.batch=tk.StringVar(value='1')
     bar=ttk.Frame(lower,padding=(6,2));bar.pack(fill='x')
-    batch_label=ttk.Label(bar,text='逐口记录　批次')
-    entry=ttk.Entry(bar,textvariable=app.batch,width=6);app.edit_widgets.append((entry,'normal'))
+    batch_label=ttk.Label(bar,text='逐口记录　批次',font=('Microsoft YaHei',8))
+    entry=ttk.Entry(bar,textvariable=app.batch,width=6,font=('Microsoft YaHei',8));app.edit_widgets.append((entry,'normal'))
     record_tools=[batch_label,entry]
     for label,fn in [('查询',app.query_batch),('修改选中口',app.edit_selected),('删除选中记录',app.delete_selected),('全选当前批次',app.select_all),('撤销最近N口',app.undo_recent),('长期总览',app.overview)]:
-        b=ttk.Button(bar,text=label,command=fn);record_tools.append(b);app.action_widgets.append(b)
+        b=ttk.Button(bar,text=label,command=fn,style='RecordTools.TButton');record_tools.append(b);app.action_widgets.append(b)
     bar.bind('<Configure>',lambda e:wrap_buttons(record_tools,e.width))
     table=ttk.Frame(lower);table.pack(fill='both',expand=True,padx=1,pady=1)
     columns=('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')

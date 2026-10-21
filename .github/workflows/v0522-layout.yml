@@ -46,6 +46,7 @@ jobs:
           path: _peer/peer0521
           persist-credentials: false
       - name: Transfer and native layout checks
+        timeout-minutes: 8
         shell: pwsh
         env:
           PYTHONUTF8: '1'
