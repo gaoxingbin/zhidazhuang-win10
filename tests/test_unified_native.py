@@ -104,7 +104,10 @@ checks.append('two-line live previews react without recording a hand')
 before_history=app.tier_text['history'].get();app.tiers['current'][0].set('55');root.update()
 assert app.tier_text['current'].get().startswith('55－') and app.tier_text['history'].get()==before_history
 assert app.sides['history']['average'].get()==str(app.view['display']['history']['average'])
-assert '历史平均' in app.win_preview.get() and '历史平均' in app.loss_preview.get()
+assert '盈亏 ' in app.win_preview.get() and '盈亏 ' in app.loss_preview.get()
+assert '盈亏 ' in app.win_history_preview.get() and '盈亏 ' in app.loss_history_preview.get()
+assert app.bet_controls.master is app.core_reference
+assert all(button.master is app.bet_controls for button in app.record_buttons)
 checks.append('independent tier display, history average and history preview averages remain available')
 
 app.tree.selection_set(app.tree.get_children()[:10])
