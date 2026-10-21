@@ -1,0 +1,14 @@
+{
+  "tests": {
+    "native_interactions": "success",
+    "proportions_and_database": "failure",
+    "syntax": "success",
+    "accounting": "success"
+  },
+  "scope": "layout only; no user database or real funds accessed",
+  "source_commit": "baf5257542b25cacbe75d707ac6fb215525d03b9",
+  "environment": "windows-2022 automated CI, not Windows 10 hardware",
+  "overall": "failed",
+  "installer_delivered": false,
+  "windows10_client_verified": false
+}
