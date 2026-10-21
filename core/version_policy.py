@@ -1,5 +1,5 @@
 """Current release policy. Higher limits require a future tested release."""
-# Latest Windows 10 user-installable candidate; production approval requires Dell checks.
+# 0.5.1 Windows 10 test installation candidate; approval still requires Dell checks.
 APP_VERSION='0.5.1'
 APP_NAME='只打庄300万口'
 EXCEL_STANDARD='只打庄主版'
