@@ -10,7 +10,7 @@ from desktop_app import Desktop
 from complete_transfer import complete_fingerprint
 from native_capture import capture
 from native_display_fixture import configure
-configuration=configure();checks=[];screenshots=[];ratios=[]
+configuration=configure();checks=[];screenshots=[];ratios=[];vertical_ratios=[]
 with tempfile.TemporaryDirectory() as temporary:
  root=tk.Tk();app=Desktop(root,Path(temporary)/'profile');errors=[]
  app.messagebox.showerror=lambda title,message,**kwargs:errors.append(message)
@@ -39,6 +39,10 @@ with tempfile.TemporaryDirectory() as temporary:
  assert app.current_panel.winfo_rootx()<app.summary_divider.winfo_rootx()<app.assets_panel.winfo_rootx()
  assert abs(app.current_panel.winfo_rooty()-app.assets_panel.winfo_rooty())<=2
  assert app.summary_divider.winfo_height()>100
+ assert app.record_tools_bar.master is app.top_scroll.master
+ assert app.record_tools_bar.winfo_ismapped()
+ assert app.record_tools_bar.winfo_rooty() < app.tree.winfo_rooty()
+ checks.append('record query/edit/undo controls stay together above the independent B/P table')
  assert app.ui_fonts['fund'].actual('size')>=10 and app.ui_fonts['stats'].actual('size')>=11
  assert app.ui_fonts['record_button'].actual('size')>=12
  checks.append('two visible side-by-side cards with vertical divider and larger assets/statistics/BP fonts')
@@ -69,6 +73,13 @@ with tempfile.TemporaryDirectory() as temporary:
   left=app.current_panel.winfo_width();right=app.assets_panel.winfo_width();ratio=left/(left+right)
   assert abs(left-(left+right)*.618)<=2,('golden ratio not retained on resize',width,left,right,ratio)
   ratios.append({'window_width':width,'left_width':left,'right_width':right,'left_fraction':ratio})
+  total_height=app.panes.winfo_height();upper_height=app.panes.sashpos(0)
+  ideal_upper=round(total_height*.382)
+  assert ideal_upper-8<=upper_height<=max(ideal_upper,round(total_height*.49))+8,(width,height,total_height,upper_height)
+  needed=app.dashboard.winfo_reqheight()+app.record_tools_bar.winfo_reqheight()+8
+  if needed<=ideal_upper:assert abs(upper_height-ideal_upper)<=8,('vertical golden split',width,height,upper_height,ideal_upper)
+  assert app.record_tools_bar.winfo_ismapped() and app.record_tools_bar.winfo_rooty()<app.tree.winfo_rooty()
+  vertical_ratios.append({'window':f'{width}x{height}','upper_height':upper_height,'lower_height':total_height-upper_height,'upper_fraction':upper_height/total_height,'ideal_upper_fraction':.382,'content_required':needed})
   # Fonts and values never shrink/disappear in the narrow-window fallback.
   assert app.ui_fonts['fund'].actual('size')>=10 and app.sides['history']['count'].get()=='21'
   if width>=720:
@@ -83,11 +94,12 @@ with tempfile.TemporaryDirectory() as temporary:
  assert snapshot()==before,'layout and history viewing changed stored values'
  checks.append('layout changes and history viewing preserve full database fingerprint')
  checks.append('61.8/38.2 actual native card widths remain proportional at every tested window size')
+ checks.append('upper dashboard/record controls target 38.2%, B/P table targets 61.8%, with responsive upper accommodation')
  app.close();deadline=time.monotonic()+120
  while not getattr(app,'ui_closed',False):
   root.update();time.sleep(.01);assert time.monotonic()<deadline
  app.executor.shutdown(wait=True);app.controller.workspace.audit.close()
  import gc;gc.collect()
-report={'status':'passed','checks':checks,'screenshots':screenshots,'display_configuration':configuration,'platform':sys.platform,'windows10_client':False,'golden_ratio_measurements':ratios}
+report={'status':'passed','checks':checks,'screenshots':screenshots,'display_configuration':configuration,'platform':sys.platform,'windows10_client':False,'golden_ratio_measurements':ratios,'vertical_ratio_measurements':vertical_ratios}
 (ROOT/'delivery_reports/v0522-two-column-ui.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
 print(json.dumps(report,ensure_ascii=False),flush=True)
