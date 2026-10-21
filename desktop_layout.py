@@ -32,7 +32,7 @@ def build(app,root,directory):
         variables={key:tk.StringVar(value='—') for key in ('count','bp','rate','diff','profit','average','interval')};app.sides[side]=variables
         fields=[(0,0,'已开','count'),(0,2,'庄 / 闲','bp'),(1,0,'庄胜率','rate'),(1,2,'庄闲差','diff'),(2,0,'做盘盈亏' if side=='current' else '真实累计盈亏','profit')]
         for row,column,label,key in fields:
-            ttk.Label(frame,text=label).grid(row=row,column=column,sticky='w')
+            ttk.Label(frame,text=label+'：').grid(row=row,column=column,sticky='w')
             w=ttk.Label(frame,textvariable=variables[key],font=('Microsoft YaHei',10,'bold'),anchor='e');w.grid(row=row,column=column+1,columnspan=3 if key=='profit' else 1,sticky='ew',padx=4)
             if side=='current' and key=='profit':app.profit_indicator=w
         frame.columnconfigure(1,weight=1)
@@ -61,18 +61,18 @@ def build(app,root,directory):
     app.history_totals={kind:tk.StringVar(value='—') for kind in ('win','loss')}
     app.history_averages={kind:tk.StringVar(value='—') for kind in ('win','loss')}
     for row,kind,verb in ((1,'win','假如赢'),(2,'loss','假如输')):
-        ttk.Label(current_ref,text=verb,style='CoreLabel.TLabel').grid(row=row,column=0,sticky='w')
+        ttk.Label(current_ref,text=verb+'：',style='CoreLabel.TLabel').grid(row=row,column=0,sticky='w')
         ttk.Label(current_ref,textvariable=app.preview_totals[kind],style='CoreValue.TLabel').grid(row=row,column=1,sticky='w',padx=(4,10))
-        ttk.Label(current_ref,text='平均',style='CoreLabel.TLabel').grid(row=row,column=2,sticky='w')
+        ttk.Label(current_ref,text='平均：',style='CoreLabel.TLabel').grid(row=row,column=2,sticky='w')
         ttk.Label(current_ref,textvariable=app.preview_averages[kind],style='CoreValue.TLabel').grid(row=row,column=3,sticky='w',padx=4)
-        ttk.Label(history_ref,text='历史盈亏',style='CoreLabel.TLabel').grid(row=row,column=0,sticky='w')
+        ttk.Label(history_ref,text='历史盈亏：',style='CoreLabel.TLabel').grid(row=row,column=0,sticky='w')
         ttk.Label(history_ref,textvariable=app.history_totals[kind],style='CoreValue.TLabel').grid(row=row,column=1,sticky='w',padx=(4,10))
-        ttk.Label(history_ref,text='历史平均',style='CoreLabel.TLabel').grid(row=row,column=2,sticky='w')
+        ttk.Label(history_ref,text='历史平均：',style='CoreLabel.TLabel').grid(row=row,column=2,sticky='w')
         ttk.Label(history_ref,textvariable=app.history_averages[kind],style='CoreValue.TLabel').grid(row=row,column=3,sticky='w',padx=4)
     app.tier_text={side:tk.StringVar(value='—') for side in ('current','history')}
     for side,frame,prefix in [('current',current_ref,'本回合'),('history',history_ref,'历史')]:
         for row,label,variable in [(3,'平均差',app.sides[side]['average']),(4,'注码区间',app.tier_text[side]),(5,'动态下注',app.sides[side]['interval'])]:
-            ttk.Label(frame,text=prefix+label,style='CoreLabel.TLabel').grid(row=row,column=0,columnspan=2,sticky='w')
+            ttk.Label(frame,text=prefix+label+'：',style='CoreLabel.TLabel').grid(row=row,column=0,columnspan=2,sticky='w')
             ttk.Label(frame,textvariable=variable,style='CoreValue.TLabel').grid(row=row,column=2,columnspan=2,sticky='w',padx=4)
     # Keep one actual stake field and both record buttons beside the what-if
     # values. The same StringVars still drive the live preview; no duplicate
@@ -81,7 +81,7 @@ def build(app,root,directory):
     app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
     bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,columnspan=3,pady=(4,0))
     app.bet_controls=bet_controls
-    ttk.Label(bet_controls,text='下一注',style='CoreLabel.TLabel').pack(side='left')
+    ttk.Label(bet_controls,text='下一注：',style='CoreLabel.TLabel').pack(side='left')
     entry=ttk.Entry(bet_controls,textvariable=app.bet,width=9);entry.pack(side='left',padx=3);app.edit_widgets.append((entry,'normal'))
     entry=ttk.Combobox(bet_controls,textvariable=app.direction,values=('庄','闲'),state='readonly',width=4);entry.pack(side='left');app.edit_widgets.append((entry,'readonly'))
     app.record_buttons=[]
