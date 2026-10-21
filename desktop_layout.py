@@ -45,9 +45,11 @@ def build(app,root,directory):
     top.bind('<Configure>',lambda e:scroll.configure(scrollregion=scroll.bbox('all')))
     scroll.bind('<Configure>',lambda e:scroll.itemconfigure(item,width=e.width))
     top.columnconfigure(0,weight=1);top.columnconfigure(1,weight=1);top.columnconfigure(2,weight=1)
+    summary_panels=ttk.Panedwindow(top,orient='horizontal')
+    app.summary_panels=summary_panels
     app.sides={};app.tiers={};summary_frames={};compact_stat_labels=[]
     for side,title in (('current','当前回合'),('history','历史总统计')):
-        frame=ttk.LabelFrame(top,text=title,padding=1)
+        frame=ttk.LabelFrame(summary_panels,text=title,padding=1)
         summary_frames[side]=frame
         variables={key:tk.StringVar(value='—') for key in ('count','bp','rate','diff','profit','average','interval')};app.sides[side]=variables
         fields=[(0,0,'已开','count'),(0,2,'庄 / 闲','bp'),(1,0,'庄胜率','rate'),(1,2,'庄闲差','diff'),(2,0,'做盘盈亏' if side=='current' else '真实累计盈亏','profit')]
@@ -114,12 +116,14 @@ def build(app,root,directory):
         button=tk.Button(bet_controls,text=text,fg=color,font=app.ui_fonts['record_button'],command=lambda r=result:app.record(r))
         app.record_buttons.append(button)
     app.fund_text=tk.StringVar(value='账户检查中……')
-    assets=ttk.LabelFrame(top,text='账户资产与进度',padding=1)
+    assets=ttk.LabelFrame(summary_panels,text='账户资产与进度',padding=1)
     ttk.Label(assets,textvariable=app.fund_text,font=app.ui_fonts['fund'],anchor='w').pack(fill='both',expand=True)
     virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=(1,0))
     edit_target=ttk.Button(virtual_edit_bar,text='修改虚拟追加',command=app.edit_virtual_total);edit_target.pack(side='left',padx=2)
     zero_target=ttk.Button(virtual_edit_bar,text='追加归零',command=app.zero_virtual_total);zero_target.pack(side='left',padx=2)
     app.action_widgets.extend((edit_target,zero_target))
+    for section in (summary_frames['current'],assets,summary_frames['history']):
+        summary_panels.add(section,weight=1)
     controls=ttk.Frame(top)
     checkbox=ttk.Checkbutton(controls,text='下一口重开回合',variable=app.manual);app.edit_widgets.append((checkbox,'normal'))
     control_widgets=[checkbox]
@@ -171,64 +175,32 @@ def build(app,root,directory):
     app.tree.bind('<ButtonPress-1>',press,add='+');app.tree.bind('<B1-Motion>',drag)
     root.protocol('WM_DELETE_WINDOW',app.close);root.bind('<Control-s>',lambda e:app.save_tiers())
     for var in [app.bet,app.direction]+app.tiers['current']+app.tiers['history']:var.trace_add('write',lambda *_:app.live_calculation())
-    # The three requested top cards read current / accounts / history.
-    # Compact mode stacks them without hiding core betting or altering the controller.
-    last_mode=[None];last_magnification=[None];last_pane_size=[None]
-    def arrange_bet(narrow):
-        widgets=[bet_caption,bet_entry,direction_entry]+app.record_buttons
-        for widget in widgets:widget.grid_forget()
-        if narrow:
-            bet_caption.grid(row=0,column=0,sticky='w')
-            bet_entry.grid(row=0,column=1,padx=1,sticky='ew')
-            direction_entry.grid(row=0,column=2,padx=1)
-            app.record_buttons[0].grid(row=1,column=0,columnspan=2,pady=1,padx=1,sticky='ew')
-            app.record_buttons[1].grid(row=1,column=2,pady=1,padx=1,sticky='ew')
-        else:
-            for i,widget in enumerate(widgets):widget.grid(row=0,column=i,padx=1,sticky='w')
-    def arrange_top(narrow):
-        for widget in (summary_frames['current'],assets,summary_frames['history'],core,controls,tools):
-            widget.grid_forget()
-        for col in range(3):top.columnconfigure(col,weight=(1 if narrow and col==0 else 0 if narrow else 1))
-        if narrow:
-            for i,widget in enumerate((core,summary_frames['current'],assets,summary_frames['history'],controls,tools)):
-                widget.grid(row=i,column=0,sticky='nsew',padx=1,pady=0)
-            core_divider.grid_remove()
-            current_ref.grid(row=1,column=0,sticky='nsew',padx=1)
-            history_ref.grid(row=2,column=0,sticky='nsew',padx=1)
-            bet_controls.grid_configure(row=0)
-            core.columnconfigure(0,weight=1);core.columnconfigure(2,weight=0)
-        else:
-            core.grid(row=0,column=0,columnspan=3,sticky='ew',padx=1,pady=0)
-            for i,widget in enumerate((summary_frames['current'],assets,summary_frames['history'])):
-                widget.grid(row=1,column=i,sticky='nsew',padx=1)
-            for i,widget in enumerate((controls,tools),2):
-                widget.grid(row=i,column=0,columnspan=3,sticky='ew',padx=1,pady=0)
-            current_ref.grid(row=1,column=0,sticky='nsew',padx=(3,9))
-            core_divider.grid(row=1,column=1,sticky='ns',padx=4)
-            history_ref.grid(row=1,column=2,sticky='nsew',padx=(9,3))
-            bet_controls.grid_configure(row=0)
-            core.columnconfigure(0,weight=1);core.columnconfigure(2,weight=1)
-        arrange_bet(narrow)
-    def adapt_window(event=None):
-        if event is not None and event.widget is not root:return
-        width=root.winfo_width()
-        narrow=width<780
-        if last_mode[0]!=narrow:
-            last_mode[0]=narrow
-            arrange_top(narrow)
-            for label,full,short in compact_stat_labels+compact_core_labels:
-                label.configure(text=short if narrow else full)
-            # Reserve at least 55% for the record section. The upper panel scrolls.
-            root.after_idle(lambda:panes.sashpos(0,int(panes.winfo_height()*.40)))
-        # Restore original type sizes when compact; enlarge proportionately on expansion.
-        ratio=width/max(1,root.winfo_screenwidth())
-        magnification=0 if ratio<.65 else 2 if ratio<.90 else 3
-        if last_magnification[0]!=magnification:
-            last_magnification[0]=magnification
-            baseline={'base':9,'stats':9,'fund':9,'rows':11,'head':9,'core_title':11,
-                      'core_label':10,'core_value':10,'preview_label':10,'preview_value':10,'record_button':11}
-            for key,value in baseline.items():app.ui_fonts[key].configure(size=value+magnification)
-            style.configure('Records.Treeview',rowheight=28+magnification*2)
+    # Stable 0.5.1 dashboard structure: same zones at every window width,
+    # without switching their order or changing font sizes as the window resizes.
+    # The three summary columns have draggable separators; all record columns
+    # retain the original independently draggable Treeview headings.
+    last_pane_size=[None]
+    core.grid(row=0,column=0,columnspan=3,sticky='ew',padx=1,pady=0)
+    summary_panels.grid(row=1,column=0,columnspan=3,sticky='ew',padx=1,pady=0)
+    controls.grid(row=2,column=0,columnspan=3,sticky='ew',padx=1,pady=0)
+    tools.grid(row=3,column=0,columnspan=3,sticky='ew',padx=1,pady=0)
+    for column in range(3):top.columnconfigure(column,weight=1)
+    # Always use the same compact wording, avoiding distracting layout jumps.
+    for label,full,short in compact_stat_labels+compact_core_labels:
+        label.configure(text=short)
+    # Trim presentation only: same numerical StringVars, formulas and actions.
+    bet_caption.grid(row=0,column=0,sticky='w')
+    bet_entry.grid(row=0,column=1,padx=1,sticky='w')
+    direction_entry.grid(row=0,column=2,padx=1,sticky='w')
+    app.record_buttons[0].grid(row=1,column=0,columnspan=2,pady=1,padx=1,sticky='w')
+    app.record_buttons[1].grid(row=1,column=2,pady=1,padx=1,sticky='w')
+    # Record controls remain first in view; never stack/hide the top cards.
+    baseline={'base':9,'stats':9,'fund':9,'rows':11,'head':9,'core_title':11,
+              'core_label':10,'core_value':10,'preview_label':10,'preview_value':10,'record_button':11}
+    for key,value in baseline.items():
+        app.ui_fonts[key].configure(size=value)
+    style.configure('Records.Treeview',rowheight=28)
+    # Extra width can reveal longer numbers; do not reparent or magnify cards.
     def keep_table_visible(event):
         # Only outer pane resizing resets the default 40/60 split. Dragging the
         # separator manually does not resize the outer pane and remains allowed.
@@ -237,8 +209,7 @@ def build(app,root,directory):
         last_pane_size[0]=size
         root.after_idle(lambda:panes.sashpos(0,int(panes.winfo_height()*.40)) if panes.winfo_exists() else None)
     panes.bind('<Configure>',keep_table_visible,add='+')
-    root.bind('<Configure>',adapt_window,add='+')
-    root.after(150,adapt_window)
+    root.after(150,lambda:panes.sashpos(0,int(panes.winfo_height()*.40)))
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
 
