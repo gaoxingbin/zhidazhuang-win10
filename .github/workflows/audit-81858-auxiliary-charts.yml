@@ -1,0 +1,52 @@
+name: 81858 supplementary chart and auxiliary accounting audit
+on:
+  push:
+    branches: [audit-81858-aux-charts-20261021]
+    paths:
+      - tests/audit_81858_auxiliary_charts.py
+      - .github/workflows/audit-81858-auxiliary-charts.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Independently audit chart and auxiliary financial calculations
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/audit_81858_auxiliary_charts.py
+      - name: Original cash/chart test
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/test_chart_cash_continuity.py
+      - name: Original 40 rounds/recent30/history edit test
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/test_original_auxiliary.py
+      - name: Native windows charts and auxiliary controls
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/test_unified_native.py
+      - name: Save synthetic verification report and screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: zhidazhuang81858-auxiliary-audit-evidence
+          retention-days: 90
+          if-no-files-found: warn
+          path: |
+            delivery_reports/81858_附加功能图表独立验算.json
+            统一整改资金曲线联动测试.json
+            统一整改原版辅助图表测试.json
+            统一整改原生界面测试.json
+            统一整改界面证据/*图*.png
+            统一整改界面证据/长期总览表.png
