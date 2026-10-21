@@ -86,10 +86,10 @@ root.destroy()
 passed('native Tk table clears only displayed rows and shows correct first global hand')
 assert APP_NAME=='只打庄300万口' and EXCEL_STANDARD=='只打庄主版' and RELEASE_RECORD_LIMIT==3000000
 iss=(ROOT/'build/installer.iss').read_text(encoding='utf-8')
-assert 'AppName=只打庄300万口' in iss and 'DefaultGroupName=只打庄300万口' in iss
-assert 'F08CFB58-B4A3-4D5F-AD6E-CAB277221031' in iss
-assert 'DB67190E-8224-57A1-A64B-F8305D60D522' not in iss and 'EBBF9809-C5E0-4C80-9279-6AF597F68DB2' not in iss and '26955EEB-F656-4A46-B161-91FB1B6547D0' not in iss
-assert 'ZhiDaZhuang16-Compact33-v0522' in iss # Independent program directory, original v0.522 executable retained.
+assert 'AppName=只打庄300万主版' in iss and 'DefaultGroupName=只打庄300万主版' in iss
+assert '42817BDF-AF3D-479F-8D30-346020260522' in iss
+assert 'F08CFB58-B4A3-4D5F-AD6E-CAB277221031' not in iss and 'DB67190E-8224-57A1-A64B-F8305D60D522' not in iss and 'EBBF9809-C5E0-4C80-9279-6AF597F68DB2' not in iss and '26955EEB-F656-4A46-B161-91FB1B6547D0' not in iss
+assert 'ZhiDaZhuang300Wan-MainBoard-v0522' in iss # Independent program directory, original v0.522 executable retained.
 passed('independent installer identity and unchanged original engine/3m capacity')
 c.close(False)
 (ROOT/'批次切换最终验收.json').write_text(json.dumps({'status':'passed','checks':checks,'scope':'Windows native Tk and synthetic 5001 hands; not Windows10 client acceptance','directory':str(directory)},ensure_ascii=False,indent=2),encoding='utf-8')
