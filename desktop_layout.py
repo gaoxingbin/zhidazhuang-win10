@@ -193,6 +193,7 @@ def build(app,root,directory):
             core_divider.grid_remove()
             current_ref.grid(row=0,column=0,sticky='nsew',padx=3)
             history_ref.grid(row=1,column=0,sticky='nsew',padx=3)
+            bet_controls.grid_configure(row=2)
             core.columnconfigure(0,weight=1);core.columnconfigure(2,weight=0)
         else:
             for i,widget in enumerate((summary_frames['current'],assets,summary_frames['history'])):
@@ -202,6 +203,7 @@ def build(app,root,directory):
             current_ref.grid(row=0,column=0,sticky='nsew',padx=(3,9))
             core_divider.grid(row=0,column=1,sticky='ns',padx=4)
             history_ref.grid(row=0,column=2,sticky='nsew',padx=(9,3))
+            bet_controls.grid_configure(row=1)
             core.columnconfigure(0,weight=1);core.columnconfigure(2,weight=1)
         arrange_bet(narrow)
     def adapt_window(event=None):
