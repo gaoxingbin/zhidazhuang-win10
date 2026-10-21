@@ -2,7 +2,7 @@ from pathlib import Path
 import json,subprocess,sys,time
 ROOT=Path(__file__).resolve().parents[1]
 results=[]
-commands=[['tests/test_asset_labels_user_scenario.py'],['tests/test_original_auxiliary.py'],['tests/test_chart_cash_continuity.py'],['tests/test_unified_boundaries.py'],['tests/test_schema3_migration.py'],['tests/test_unified_history.py'],['tests/test_unified_native.py'],['tests/test_upgrade.py'],['tests/test_controller.py'],['tests/test_profile_restore.py'],['tests/test_corrections.py'],['tests/test_correction_crash.py'],['tests/test_correction_backup_revision.py'],['tests/test_backup_space_and_validation.py'],['core/run_regressions.py','core/原版只读测试资料/庄16左右注码区改动(1).xlsx']]
+commands=[['tests/test_complete_transfer.py'],['tests/test_transfer_compatibility.py'],['tests/test_transfer_ui.py'],['tests/test_asset_labels_user_scenario.py'],['tests/test_original_auxiliary.py'],['tests/test_chart_cash_continuity.py'],['tests/test_unified_boundaries.py'],['tests/test_schema3_migration.py'],['tests/test_unified_history.py'],['tests/test_unified_native.py'],['tests/test_upgrade.py'],['tests/test_controller.py'],['tests/test_profile_restore.py'],['tests/test_corrections.py'],['tests/test_correction_crash.py'],['tests/test_correction_backup_revision.py'],['tests/test_backup_space_and_validation.py'],['core/run_regressions.py','core/原版只读测试资料/庄16左右注码区改动(1).xlsx']]
 source_fixture=ROOT/'core/原版只读测试资料/庄16左右注码区改动(1).xlsx'
 if not source_fixture.exists():
     commands=[c for c in commands if c[0]!='core/run_regressions.py']
@@ -11,7 +11,7 @@ for command in [['tests/test_file_stamp.py'],['tests/test_windows_uninstaller_di
     started=time.perf_counter();result=subprocess.run([sys.executable]+command,cwd=ROOT,text=True,capture_output=True)
     results.append({'command':command,'status':'passed' if result.returncode==0 else 'failed','seconds':time.perf_counter()-started,'stdout':result.stdout[-3000:],'stderr':result.stderr[-3000:]})
     print(command[0],results[-1]['status'],flush=True)
-    if result.returncode:print(result.stderr,flush=True)
+    if result.returncode:print(result.stdout,flush=True);print(result.stderr,flush=True)
     (ROOT/'候选组合测试执行报告.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
     if result.returncode:
         print('STOP: candidate regression failed; do not waste resources on further packaging',flush=True)
