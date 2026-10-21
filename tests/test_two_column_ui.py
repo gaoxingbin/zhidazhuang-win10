@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory() as temporary:
  assert app.history_popup.state()=='withdrawn' and snapshot()==before
  checks.append('history opens/closes, updates on new hand while hidden, closing history leaves database unchanged')
  out=ROOT/'统一整改界面证据';out.mkdir(exist_ok=True)
- for width,height in [(390,700),(520,768),(620,768),(640,900),(720,850),(1100,850),(1366,768),(1600,900),(1920,1080)]:
+ for width,height in [(390,700),(520,768),(620,768),(640,900),(640,1000),(720,850),(1100,850),(1366,768),(1600,900),(1920,1080)]:
   root.geometry(f'{width}x{height}+0+0');app.top_scroll.xview_moveto(0);app.top_scroll.yview_moveto(0)
   deadline=time.monotonic()+.25
   while time.monotonic()<deadline:root.update();time.sleep(.01)
@@ -81,7 +81,11 @@ with tempfile.TemporaryDirectory() as temporary:
   assert app.record_tools_bar.winfo_ismapped() and app.record_tools_bar.winfo_rooty()<app.tree.winfo_rooty()
   assert total_height-upper_height>=round(total_height*(.51 if width<=540 else .56)),('B/P pane should remain dominant',width,height,upper_height,total_height)
   if width==640:
-   assert height==900 and app.tree.winfo_height()>420,('one-third-screen B/P table not prominent',width,height,app.tree.winfo_height())
+   assert app.tree.winfo_height()>420,('one-third-screen B/P table not prominent',width,height,app.tree.winfo_height())
+   tool_buttons=[w for w in app.record_tools_bar.winfo_children() if isinstance(w,ttk.Button)]
+   assert all(w.grid_info()['row']==0 for w in tool_buttons),('record tools unexpectedly wrap',width,height,[(w.cget('text'),w.grid_info()['row']) for w in tool_buttons])
+   if height==1000:
+    assert upper_height<=round(total_height*.37),('one-third-screen 1080p window too top-heavy',upper_height,total_height)
   if width>=1366:
    lower_height=total_height-upper_height
    # When the upper summary needs extra room, a fixed B/P table must
