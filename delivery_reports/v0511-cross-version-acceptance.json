@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "windows10_client": false,
+  "actual_user_data": false,
+  "release_approved": false,
+  "checks": [
+    "real installed 0.4.1 synthetic profile upgraded; original DB byte-identical; virtual target and independent settings retained",
+    "new-version reinstall/uninstall/reinstall preserves all profile bytes; retained migrated profile reopens"
+  ],
+  "original_schema2_sha256": "c6a639a5bfbcffae3473118a5691553238a79c3a32e88f6fc2a2d4ed9ee6d7e4"
+}

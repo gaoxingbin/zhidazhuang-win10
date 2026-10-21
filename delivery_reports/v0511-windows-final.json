@@ -1,0 +1,24 @@
+{
+  "version": "0.511",
+  "status": "windows_server_candidate_passed",
+  "windows10_client_verified": false,
+  "code_commit": "bcd370c133edf39deb0dfa39c6321cb20281b82d",
+  "workflow_run": 39619910557,
+  "installer_sha256": "3514be01056543f247ebd09268a4718ae07673dd6258374f9a27c61e096794ca",
+  "regressions_passed": 23,
+  "not_run": [
+    {
+      "command": [
+        "core/run_regressions.py"
+      ],
+      "status": "not_run",
+      "reason": "私有构建包不含个人Excel；原始文件导入回归须在本地授权副本另验"
+    }
+  ],
+  "visual_review": "1366x768 screenshot inspected: current reference, center assets, right history; original fonts and controls retained",
+  "source": "preserved v0.5.1 f10b027d2bbb3d99c7de1264f410a822bbe1e8ad",
+  "preserved_versions": [
+    "0.5.1",
+    "existing 0.5.2"
+  ]
+}

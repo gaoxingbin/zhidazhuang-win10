@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "source_count": 2501,
+  "continued_count": 2502,
+  "all_tables_identical": true,
+  "source_unchanged": true,
+  "chart_series_identical": [
+    "funds",
+    "history_diff",
+    "current_diff",
+    "history_profit",
+    "round_profit"
+  ],
+  "tiers_virtual_funds_retained": true,
+  "platform": "linux",
+  "seconds": 4.968
+}
