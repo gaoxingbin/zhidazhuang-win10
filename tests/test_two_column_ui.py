@@ -62,6 +62,8 @@ with tempfile.TemporaryDirectory() as temporary:
   deadline=time.monotonic()+.25
   while time.monotonic()<deadline:root.update();time.sleep(.01)
   assert app.record_buttons[0].winfo_ismapped() and app.record_buttons[1].winfo_ismapped()
+  assert app.zoom_button.winfo_rootx()+app.zoom_button.winfo_width()<=root.winfo_rootx()+root.winfo_width(),'zoom control outside viewport'
+  assert app.history_toggle.winfo_rootx()+app.history_toggle.winfo_width()<=root.winfo_rootx()+root.winfo_width(),'history control outside viewport'
   assert all(b.winfo_rooty()+b.winfo_height()<=app.top_scroll.winfo_rooty()+app.top_scroll.winfo_height() for b in app.record_buttons)
   assert app.current_panel.winfo_rootx()<app.assets_panel.winfo_rootx()
   # Fonts and values never shrink/disappear in the narrow-window fallback.

@@ -49,8 +49,8 @@ def build(app,root,directory):
     top.bind('<Configure>',size_content);scroll.bind('<Configure>',size_content)
     core=ttk.Frame(top);core.grid(row=0,column=0,sticky='ew');core.columnconfigure(0,weight=1)
     app.core_reference=core
-    header_tools=ttk.Frame(core);header_tools.grid(row=0,column=0,sticky='ew')
-    ttk.Label(header_tools,text='本回合记录',font=app.ui_fonts['core_title']).pack(side='left',padx=3)
+    header_tools=ttk.Frame(root,padding=(4,0));header_tools.pack(before=panes,fill='x')
+    ttk.Label(header_tools,text='本回合',font=app.ui_fonts['core_title']).pack(side='left',padx=3)
     app.default_window_width=width
     normal_geometry=[None]
     def toggle_zoom():
@@ -227,7 +227,13 @@ def build(app,root,directory):
         b.grid(row=i//2,column=i%2,padx=2,pady=3,sticky='ew')
         app.action_widgets.append(b)
     body.columnconfigure(0,weight=1);body.columnconfigure(1,weight=1)
-    ttk.Button(body,text='关闭',command=tools_popup.withdraw).grid(row=8,column=0,columnspan=2,sticky='e')
+    extra=ttk.LabelFrame(body,text='回合与预览',padding=3)
+    extra.grid(row=8,column=0,columnspan=2,sticky='ew',pady=3)
+    next_round=ttk.Checkbutton(extra,text='下一口重开回合',variable=app.manual)
+    next_round.grid(row=0,column=0,columnspan=3,sticky='w');app.edit_widgets.append((next_round,'normal'))
+    for i,(text,handler) in enumerate([('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]):
+        b=ttk.Button(extra,text=text,command=handler);b.grid(row=1,column=i,padx=1);app.action_widgets.append(b)
+    ttk.Button(body,text='关闭',command=tools_popup.withdraw).grid(row=9,column=0,columnspan=2,sticky='e')
     def toggle_tools():
         if tools_popup.state()!='withdrawn':
             tools_popup.withdraw();return
@@ -239,7 +245,7 @@ def build(app,root,directory):
     wrap_buttons(control_widgets,max(200,assets.winfo_reqwidth()-12))
 
     tools.grid_remove()
-    controls.pack(in_=assets,fill='x',pady=(3,1))
+    controls.grid_remove()
     app.tree.configure(displaycolumns=('count','result','bet','profit','round','end'))
     for name,width in [('count',83),('result',49),('bet',71),('profit',91),('round',63),('end',88)]:app.tree.column(name,width=width,minwidth=40,stretch=True)
     def fit_top():

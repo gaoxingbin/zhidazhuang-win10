@@ -52,7 +52,8 @@ root.geometry(f'390x{small_height}+0+0')
 root.update();root.update_idletasks();root.update()
 ph=app.panes.winfo_height();sash=app.panes.sashpos(0)
 row_px=app.tree.winfo_height()
-visible_rows=max(0,(row_px-30)//28)
+row_height=int(ttk.Style(root).lookup('Records.Treeview','rowheight'))
+visible_rows=max(0,(row_px-30)//row_height)
 print('COMPACT_TABLE_PROOF',{'window':[root.winfo_width(),root.winfo_height()],
    'pane_height':ph,'upper':sash,'lower':ph-sash,'lower_ratio':round((ph-sash)/ph,3),
    'tree_height':row_px,'visible_rows':visible_rows},flush=True)
