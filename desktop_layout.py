@@ -52,6 +52,9 @@ def build(app,root,directory):
     # This aligns the average heading on win/loss rows and on the history side.
     style.configure('CoreLabel.TLabel',font=('Microsoft YaHei',11,'bold'))
     style.configure('CoreValue.TLabel',font=('Microsoft YaHei',11,'bold'),foreground='#b71932')
+    # What-if numbers are quieter than actionable average/interval references.
+    style.configure('PreviewLabel.TLabel',font=('Microsoft YaHei',10))
+    style.configure('PreviewValue.TLabel',font=('Microsoft YaHei',10),foreground='#222222')
     ttk.Label(current_ref,text='本回合',style='CoreLabel.TLabel').grid(row=0,column=0,columnspan=4,sticky='w')
     ttk.Label(history_ref,text='历史统计',style='CoreLabel.TLabel').grid(row=0,column=0,columnspan=4,sticky='w')
     app.win_preview=tk.StringVar(value='假如赢：—');app.loss_preview=tk.StringVar(value='假如输：—')
@@ -61,14 +64,14 @@ def build(app,root,directory):
     app.history_totals={kind:tk.StringVar(value='—') for kind in ('win','loss')}
     app.history_averages={kind:tk.StringVar(value='—') for kind in ('win','loss')}
     for row,kind,verb in ((1,'win','假如赢'),(2,'loss','假如输')):
-        ttk.Label(current_ref,text=verb+'：',style='CoreLabel.TLabel').grid(row=row,column=0,sticky='w')
-        ttk.Label(current_ref,textvariable=app.preview_totals[kind],style='CoreValue.TLabel').grid(row=row,column=1,sticky='w',padx=(4,10))
-        ttk.Label(current_ref,text='平均：',style='CoreLabel.TLabel').grid(row=row,column=2,sticky='w')
-        ttk.Label(current_ref,textvariable=app.preview_averages[kind],style='CoreValue.TLabel').grid(row=row,column=3,sticky='w',padx=4)
-        ttk.Label(history_ref,text='历史盈亏：',style='CoreLabel.TLabel').grid(row=row,column=0,sticky='w')
-        ttk.Label(history_ref,textvariable=app.history_totals[kind],style='CoreValue.TLabel').grid(row=row,column=1,sticky='w',padx=(4,10))
-        ttk.Label(history_ref,text='历史平均：',style='CoreLabel.TLabel').grid(row=row,column=2,sticky='w')
-        ttk.Label(history_ref,textvariable=app.history_averages[kind],style='CoreValue.TLabel').grid(row=row,column=3,sticky='w',padx=4)
+        ttk.Label(current_ref,text=verb+'：',style='PreviewLabel.TLabel').grid(row=row,column=0,sticky='w')
+        ttk.Label(current_ref,textvariable=app.preview_totals[kind],style='PreviewValue.TLabel').grid(row=row,column=1,sticky='w',padx=(4,10))
+        ttk.Label(current_ref,text='平均：',style='PreviewLabel.TLabel').grid(row=row,column=2,sticky='w')
+        ttk.Label(current_ref,textvariable=app.preview_averages[kind],style='PreviewValue.TLabel').grid(row=row,column=3,sticky='w',padx=4)
+        ttk.Label(history_ref,text='历史盈亏：',style='PreviewLabel.TLabel').grid(row=row,column=0,sticky='w')
+        ttk.Label(history_ref,textvariable=app.history_totals[kind],style='PreviewValue.TLabel').grid(row=row,column=1,sticky='w',padx=(4,10))
+        ttk.Label(history_ref,text='历史平均：',style='PreviewLabel.TLabel').grid(row=row,column=2,sticky='w')
+        ttk.Label(history_ref,textvariable=app.history_averages[kind],style='PreviewValue.TLabel').grid(row=row,column=3,sticky='w',padx=4)
     app.tier_text={side:tk.StringVar(value='—') for side in ('current','history')}
     for side,frame,prefix in [('current',current_ref,'本回合'),('history',history_ref,'历史')]:
         for row,label,variable in [(3,'平均差',app.sides[side]['average']),(4,'注码区间',app.tier_text[side]),(5,'动态下注',app.sides[side]['interval'])]:
