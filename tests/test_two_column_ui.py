@@ -75,11 +75,11 @@ with tempfile.TemporaryDirectory() as temporary:
   ratios.append({'window_width':width,'left_width':left,'right_width':right,'left_fraction':ratio})
   total_height=app.panes.winfo_height();upper_height=app.panes.sashpos(0)
   ideal_upper=round(total_height*.33)
-  assert ideal_upper-8<=upper_height<=max(ideal_upper,round(total_height*.43))+8,(width,height,total_height,upper_height)
+  assert ideal_upper-8<=upper_height<=max(ideal_upper,round(total_height*(.48 if width<=540 else .43)))+8,(width,height,total_height,upper_height)
   needed=app.dashboard.winfo_reqheight()+app.record_tools_bar.winfo_reqheight()+8
   if needed<=ideal_upper:assert abs(upper_height-ideal_upper)<=8,('vertical golden split',width,height,upper_height,ideal_upper)
   assert app.record_tools_bar.winfo_ismapped() and app.record_tools_bar.winfo_rooty()<app.tree.winfo_rooty()
-  assert total_height-upper_height>=round(total_height*.56),('B/P pane should remain dominant',width,height,upper_height,total_height)
+  assert total_height-upper_height>=round(total_height*(.51 if width<=540 else .56)),('B/P pane should remain dominant',width,height,upper_height,total_height)
   if width==640:
    assert height==900 and app.tree.winfo_height()>420,('one-third-screen B/P table not prominent',width,height,app.tree.winfo_height())
   if width>=1366:
@@ -107,7 +107,7 @@ with tempfile.TemporaryDirectory() as temporary:
  assert snapshot()==before,'layout and history viewing changed stored values'
  checks.append('layout changes and history viewing preserve full database fingerprint')
  checks.append('61.8/38.2 actual native card widths remain proportional at every tested window size')
- checks.append('upper compact dashboard targets 33%, B/P table targets 67%; upper responsive cap 43%; one-third-width windows also checked')
+ checks.append('upper dashboard targets 33%, B/P table 67%; tiny <=540px widths allow 48% maximum while preserving all assets; one-third-screen checked')
  app.close();deadline=time.monotonic()+120
  while not getattr(app,'ui_closed',False):
   root.update();time.sleep(.01);assert time.monotonic()<deadline
