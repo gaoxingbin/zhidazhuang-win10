@@ -194,6 +194,7 @@ def build(app,root,directory):
             more_button.configure(text='收起更多功能 ▴')
     more_button=ttk.Button(controls,text='展开更多功能 ▾',command=toggle_tools)
     control_widgets.append(more_button)
+    app.more_button=more_button
     tools=ttk.Frame(top)
     operations=[('逐笔追加虚拟利润',app.append_virtual),('重新做盘（仅虚拟）',app.reset_virtual),('虚拟追加历史',app.virtual_history),('资金存取',app.cash),('初始资金',app.initial),('完整备份/U盘',app.backup),('恢复备份',app.restore_backup),('按口号更正',app.correct_history),('重试备份',app.retry),('自动自检',app.check),('历史回合',app.rounds),('走势图',app.graph),('导出历史',app.export)]
     buttons=[]
