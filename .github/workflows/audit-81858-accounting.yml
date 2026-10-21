@@ -1,0 +1,34 @@
+name: Independent 81858 accounting formula audit (test-only)
+on:
+  push:
+    branches: [audit-81858-accounting-20261021]
+    paths:
+      - tests/audit_81858_accounting_oracle.py
+      - .github/workflows/audit-81858-accounting.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent-oracle:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Independently audit 10000 B/P and original Excel preview formulas
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/audit_81858_accounting_oracle.py
+      - name: Preserve synthetic audit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: zhidazhuang-81858-independent-accounting-audit
+          retention-days: 90
+          if-no-files-found: warn
+          path: delivery_reports/只打庄81858_独立计算复核.json
