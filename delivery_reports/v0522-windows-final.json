@@ -1,0 +1,129 @@
+{
+  "status": "passed",
+  "tested_code_commit": "d35a1ccd68c30f6e0429fbffdbea21a986a81346",
+  "workflow_run": 39651662556,
+  "job": 119401288385,
+  "artifact": 12370468005,
+  "platform": "Windows Server 2022 automated runner",
+  "windows10_client": false,
+  "actual_user_data": false,
+  "regression_commands_passed": 25,
+  "not_run": [
+    {
+      "command": [
+        "core/run_regressions.py"
+      ],
+      "status": "not_run",
+      "reason": "私有构建包不含个人Excel；原始文件导入回归须在本地授权副本另验"
+    }
+  ],
+  "transfer_cases": 12,
+  "actual_peer_matrix": {
+    "status": "passed",
+    "platform": "win32",
+    "actual_peer_sources": true,
+    "checks": [
+      {
+        "source": "0.522",
+        "target": "0.522",
+        "status": "passed"
+      },
+      {
+        "source": "0.522",
+        "target": "0.511",
+        "status": "passed"
+      },
+      {
+        "source": "0.51",
+        "target": "0.522",
+        "status": "passed"
+      },
+      {
+        "source": "0.51",
+        "target": "0.511",
+        "status": "passed"
+      },
+      {
+        "source": "0.52",
+        "target": "0.522",
+        "status": "passed"
+      },
+      {
+        "source": "0.52",
+        "target": "0.511",
+        "status": "passed"
+      },
+      {
+        "source": "0.511",
+        "target": "0.522",
+        "status": "passed"
+      },
+      {
+        "source": "0.511",
+        "target": "0.511",
+        "status": "passed"
+      },
+      {
+        "source": "0.521",
+        "target": "0.522",
+        "status": "passed"
+      },
+      {
+        "source": "0.521",
+        "target": "0.511",
+        "status": "passed"
+      }
+    ],
+    "preserved": [
+      "all tables and schema",
+      "B/P and zero stake records",
+      "cash",
+      "real and virtual funds",
+      "round history",
+      "independent tiers",
+      "preview settings",
+      "five chart series",
+      "source bytes",
+      "target safety backup",
+      "next global hand"
+    ]
+  },
+  "native_original_checks": 20,
+  "two_column_ui": {
+    "status": "passed",
+    "checks": [
+      "default window is one third of screen width; optional maximize/restore and native resize enabled",
+      "two visible side-by-side cards with vertical divider and larger assets/statistics/BP fonts",
+      "seven unchanged asset lines use aligned labels and a common numeric right edge",
+      "history opens/closes, updates on new hand while hidden, closing history leaves database unchanged",
+      "620/720/1100/390 widths keep BP accessible and both cards in two columns; horizontal fallback retains large text",
+      "layout changes and history viewing preserve full database fingerprint"
+    ],
+    "screenshots": [
+      "两栏主界面_620x768.png",
+      "两栏主界面_720x850.png",
+      "两栏主界面_1100x850.png",
+      "两栏主界面_390x700.png"
+    ],
+    "display_configuration": {
+      "status": "temporarily_changed",
+      "before": [
+        1024,
+        768
+      ],
+      "after": [
+        1920,
+        1080
+      ],
+      "modes_enumerated": 13,
+      "persisted_to_registry": false
+    },
+    "platform": "win32",
+    "windows10_client": false
+  },
+  "installer_sha256": "0cc2243c6a7fde2f22caacee7f0d356dc0600979e99d11c83fe68ed0941cd6d6",
+  "installer_size": 12310742,
+  "installer_filename": "ZhiDaZhuang-v0522-Compact-Independent-Setup.exe",
+  "installation_and_data_retention": "passed",
+  "release": "https://github.com/gaoxingbin/zhidazhuang-win10/releases/tag/v0.522-complete-transfer-candidate"
+}
