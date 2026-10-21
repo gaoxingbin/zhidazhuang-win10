@@ -1,0 +1,34 @@
+name: 81858 three-million mixed B/P full real database audit
+on:
+  push:
+    branches: [audit-81858-3b-random-20261021]
+    paths:
+      - tests/audit_81858_3m_mixed_database.py
+      - .github/workflows/audit-81858-three-million-mixed.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mixed_database_windows:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Generate and verify 3 million actual mixed SQLite B/P events and full restore
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/audit_81858_3m_mixed_database.py
+      - name: Preserve mixed hands synthetic run evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: zhidazhuang81858-3m-mixed-real-database-audit
+          retention-days: 30
+          if-no-files-found: warn
+          path: delivery_reports/81858_真实数据库300万混合口核算.json
