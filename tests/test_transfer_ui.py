@@ -2,6 +2,7 @@
 from pathlib import Path
 from unittest.mock import patch
 import json,sys,tempfile,time
+from decimal import Decimal
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT),str(ROOT/'core')]
 from app_controller import Controller
 from backup_core import file_sha256
@@ -26,7 +27,7 @@ with tempfile.TemporaryDirectory() as temporary:
     assert app.bet_controls.grid_info()['column']==app.asset_panel.grid_info()['column']
     assert app.bet_controls.winfo_rooty()>=app.asset_panel.winfo_rooty()+app.asset_panel.winfo_height()
     with patch('complete_transfer.legacy_source',return_value=home/'old'/'active.json'),patch('tkinter.messagebox.askyesno',return_value=True):app.import_complete();pump()
-    assert app.view['state']['S']==1 and app.view['funds']=='1975.00' and app.view['virtual']['target']=='75'
+    assert app.view['state']['S']==1 and Decimal(app.view['funds'])==Decimal('1975.00') and app.view['virtual']['target']=='75'
     assert app.bet.get()=='123' and app.direction.get()=='闲'
     assert file_sha256(source)==digest
     # Calls are submitted on the single controller thread.
