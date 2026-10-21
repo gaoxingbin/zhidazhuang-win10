@@ -85,7 +85,7 @@ class Desktop:
             for variable,value in zip(self.tiers[side],view['tiers'][side]):variable.set(str(value))
         v=view['virtual']
         if hasattr(self,'profit_indicator'):self.profit_indicator.configure(foreground='#c92336' if Decimal(v['profit'])<0 else '#111111')
-        self.fund_text.set('本回合账户资产 '+view['funds']+'\n初始账户资产 '+v['initial']+'\n做盘虚拟资产 '+v['assets']+'\n本回合追加 '+v['target']+'\n账户实盈亏 '+str(s['I'])+'\n虚拟实盈亏 '+v['profit']+'\n有效口数 '+str(s['S'])+' / '+str(view['record_limit']))
+        self.fund_text.set('本回合账户资产 '+view['funds']+'\n初始账户资产 '+v['initial']+'\n虚拟做盘资产 '+v['assets']+'\n本回合虚拟追加 '+v['target']+'\n账户回合实盈亏 '+str(s['I'])+'\n做盘虚拟盈亏 '+v['profit']+'\n有效口数 '+str(s['S'])+' / '+str(view['record_limit']))
         self.batch.set(str(view['input_batch']))
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
@@ -127,17 +127,31 @@ class Desktop:
                     # in rows aligned with the two left current-round outcomes.
                     self.win_history_preview.set('历史盈亏 '+str(p['I7'])+'　历史平均 '+str(p['I9']))
                     self.loss_history_preview.set('历史盈亏 '+str(p['K7'])+'　历史平均 '+str(p['K9']))
+                    for kind,total,avg,htotal,havg in (
+                        ('win',format(win_round,'.2f'),str(p['B5']),str(p['I7']),str(p['I9'])),
+                        ('loss',format(loss_round,'.2f'),str(p['B6']),str(p['K7']),str(p['K9']))
+                    ):
+                        self.preview_totals[kind].set(total)
+                        self.preview_averages[kind].set(avg)
+                        self.history_totals[kind].set(htotal)
+                        self.history_averages[kind].set(havg)
                 else:
                     self.win_preview.set('假如赢：请输入正数预览金额')
                     self.loss_preview.set('假如输：请输入正数预览金额')
                     self.win_history_preview.set('假如赢：—')
                     self.loss_history_preview.set('假如输：—')
+                    for kind in ('win','loss'):
+                        for group in (self.preview_totals,self.preview_averages,self.history_totals,self.history_averages):
+                            group[kind].set('—')
         except ValueError:
             if hasattr(self,'win_preview'):
                 self.win_preview.set('假如赢：输入金额或注码无效')
                 self.loss_preview.set('假如输：请检查输入，尚未记账')
                 self.win_history_preview.set('假如赢：—')
                 self.loss_history_preview.set('假如输：—')
+                for kind in ('win','loss'):
+                    for group in (self.preview_totals,self.preview_averages,self.history_totals,self.history_averages):
+                        group[kind].set('—')
 
     def refresh(self):
         if not self.controller:return
@@ -198,6 +212,26 @@ class Desktop:
         from tkinter.simpledialog import askstring
         value=askstring('虚拟利润目标逐笔追加','本笔追加金额（不进入真实资金和盈亏）：',parent=self.root)
         if value is not None:self.submit(lambda:self.controller.append_virtual(value),self.render,'正在登记虚拟目标并更新动态计算……')
+
+    def edit_virtual_total(self):
+        if not self.controller or self.busy:return
+        from tkinter.simpledialog import askstring
+        value=self.view['virtual']['target'] if hasattr(self,'view') else '0'
+        new=askstring('修改本回合虚拟追加','修改当前有效追加总额（不是另追加）。旧总额 '+str(value)+' 元。填0可清零；更改前将完整备份。',initialvalue=str(value),parent=self.root)
+        if new is None:return
+        try:
+            requested=amount(new)
+            if requested<0:raise ValueError('虚拟追加总额不能小于0')
+        except ValueError as error:self.messagebox.showerror('请检查金额',str(error));return
+        if not self.messagebox.askyesno('确认修改虚拟追加','将本回合当前合计从 '+str(value)+' 元改成 '+str(requested)+' 元，原来多笔追加可能按最新顺序调整。真实下注和账户余额不变。确认后先备份并重新计算全部参考？',parent=self.root):return
+        self.submit(lambda:self.controller.set_virtual_total(requested),self.render,'正在备份并更正本回合虚拟追加……')
+
+    def zero_virtual_total(self):
+        if not self.controller or self.busy:return
+        target=self.view['virtual']['target'] if hasattr(self,'view') else '0'
+        if Decimal(str(target))==0:self.messagebox.showinfo('虚拟追加','本回合追加已经是0元');return
+        if not self.messagebox.askyesno('清零本回合虚拟追加','确认把本回合有效虚拟追加总额 '+str(target)+' 元改成0吗？这是撤销本回合全部有效虚拟利润，真实下注不变；操作前会备份。',parent=self.root):return
+        self.submit(lambda:self.controller.set_virtual_total(0),self.render,'正在备份并清零本回合虚拟追加……')
 
     def reset_virtual(self):
         if self.messagebox.askyesno('重新做盘','仅重开虚拟做盘，保留真实资金、庄闲差和全部历史。继续？'):
