@@ -2,13 +2,20 @@ name: v0.522 two-axis layout-only verification
 on:
   push:
     branches: [v0522-golden-vertical-ui-20261021]
+    paths:
+      - desktop_layout.py
+      - tests/**
+      - .github/workflows/v0522-two-axis-layout-checks.yml
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: v0522-two-axis-ui-test
+  cancel-in-progress: true
 jobs:
   native-ui-and-data:
     runs-on: windows-2022
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -17,15 +24,27 @@ jobs:
         with:
           python-version: '3.12'
           architecture: x64
-      - name: Check horizontal/vertical ratios and database identity
+      - name: Compile changed layout and test scripts
+        id: compile
+        continue-on-error: true
+        env:
+          PYTHONUTF8: '1'
+        run: python -m py_compile desktop_layout.py tests/test_two_column_ui.py
+      - name: Check horizontal and vertical ratios plus database fingerprint
+        id: ratio
+        continue-on-error: true
         env:
           PYTHONUTF8: '1'
         run: python tests/test_two_column_ui.py
       - name: Original native interaction regression
+        id: native
+        continue-on-error: true
         env:
           PYTHONUTF8: '1'
         run: python tests/test_unified_native.py
-      - name: Existing accounting and actions remain unchanged
+      - name: Check existing accounting/actions unchanged
+        id: accounting
+        continue-on-error: true
         env:
           PYTHONUTF8: '1'
         shell: pwsh
@@ -36,7 +55,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_three_assets_example.py
           exit $LASTEXITCODE
-      - name: Save native layout screenshots and measured proportions
+      - name: Retain native screenshots and measured proportions
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -46,3 +65,55 @@ jobs:
           path: |
             统一整改界面证据/*.png
             delivery_reports/v0522-two-column-ui.json
+      - name: Save test outcome to independent development branch
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMPILE_RESULT: ${{ steps.compile.outcome }}
+          RATIO_RESULT: ${{ steps.ratio.outcome }}
+          NATIVE_RESULT: ${{ steps.native.outcome }}
+          ACCOUNTING_RESULT: ${{ steps.accounting.outcome }}
+        run: |
+          $Head = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/v0522-golden-vertical-ui-20261021 --jq .object.sha
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot read branch head' }
+          if ($Head.Trim() -ne $env:GITHUB_SHA) {
+            Write-Output 'A newer source commit exists; do not overwrite its test result.'
+            exit 0
+          }
+          $States = @{
+            syntax = $env:COMPILE_RESULT
+            proportions_and_database = $env:RATIO_RESULT
+            native_interactions = $env:NATIVE_RESULT
+            accounting = $env:ACCOUNTING_RESULT
+          }
+          $Passed = @($States.Values | Where-Object { $_ -ne 'success' }).Count -eq 0
+          $Report = @{
+            source_commit = $env:GITHUB_SHA
+            environment = 'windows-2022 automated CI, not Windows 10 hardware'
+            overall = $(if ($Passed) { 'passed' } else { 'failed' })
+            tests = $States
+            scope = 'layout only; no user database or real funds accessed'
+            windows10_client_verified = $false
+            installer_delivered = $false
+          } | ConvertTo-Json -Depth 5
+          $Content = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Report))
+          $Payload = @{ message = 'Save automated layout-check outcome [skip ci]'; content = $Content; branch = 'v0522-golden-vertical-ui-20261021' }
+          $ReportPath = 'delivery_reports/v0522-two-axis-ci-result.json'
+          $Existing = gh api "repos/gaoxingbin/zhidazhuang-win10/contents/$ReportPath" -f ref=v0522-golden-vertical-ui-20261021 --jq .sha 2>$null
+          if ($LASTEXITCODE -eq 0 -and $Existing) { $Payload.sha = $Existing.Trim() }
+          $Temp = Join-Path $env:RUNNER_TEMP 'v0522-result-payload.json'
+          $Payload | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 $Temp
+          gh api --method PUT "repos/gaoxingbin/zhidazhuang-win10/contents/$ReportPath" --input "$Temp" --silent
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot publish CI status file' }
+          Write-Output $Report
+      - name: Fail required validation if a check failed
+        if: always()
+        env:
+          COMPILE_RESULT: ${{ steps.compile.outcome }}
+          RATIO_RESULT: ${{ steps.ratio.outcome }}
+          NATIVE_RESULT: ${{ steps.native.outcome }}
+          ACCOUNTING_RESULT: ${{ steps.accounting.outcome }}
+        shell: pwsh
+        run: |
+          if ($env:COMPILE_RESULT -ne 'success' -or $env:RATIO_RESULT -ne 'success' -or $env:NATIVE_RESULT -ne 'success' -or $env:ACCOUNTING_RESULT -ne 'success') { exit 1 }
