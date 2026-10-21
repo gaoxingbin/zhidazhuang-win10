@@ -35,7 +35,12 @@ jobs:
         continue-on-error: true
         env:
           PYTHONUTF8: '1'
-        run: python tests/test_two_column_ui.py
+        shell: pwsh
+        run: |
+          python tests/test_two_column_ui.py *> "$env:RUNNER_TEMP/v0522-ratio-diagnostics.txt"
+          $Code = $LASTEXITCODE
+          Get-Content "$env:RUNNER_TEMP/v0522-ratio-diagnostics.txt" -Tail 120
+          exit $Code
       - name: Original native interaction regression
         id: native
         continue-on-error: true
@@ -88,7 +93,10 @@ jobs:
             accounting = $env:ACCOUNTING_RESULT
           }
           $Passed = @($States.Values | Where-Object { $_ -ne 'success' }).Count -eq 0
+          $RatioLogPath = Join-Path $env:RUNNER_TEMP 'v0522-ratio-diagnostics.txt'
+          $RatioDetails = if (Test-Path $RatioLogPath) { ((Get-Content $RatioLogPath -Tail 100) -join "`n") } else { 'No ratio test log file was written' }
           $Report = @{
+            ratio_diagnostics = $RatioDetails
             source_commit = $env:GITHUB_SHA
             environment = 'windows-2022 automated CI, not Windows 10 hardware'
             overall = $(if ($Passed) { 'passed' } else { 'failed' })
