@@ -75,6 +75,19 @@ bottom=app.top_scroll.winfo_rooty()+app.top_scroll.winfo_height()
 assert assets_label.winfo_height()>=assets_label.winfo_reqheight()-2, 'seven asset lines were compressed'
 assert assets_label.winfo_rooty()+assets_label.winfo_height()<=bottom+2, 'seven asset lines require scrolling'
 checks.append('520x768 actual compact program width: all account lines remain fixed in view')
+hist_button=next(w for w in descendants(root) if isinstance(w,ttk.Button) and str(w.cget('text')).startswith('展开历史'))
+assert app.history_popup.state()=='withdrawn'
+hist_button.invoke();root.update()
+assert app.history_popup.state()=='normal' and str(hist_button.cget('text')).startswith('收起历史'), 'history button failed to open'
+hist_button.invoke();root.update()
+assert app.history_popup.state()=='withdrawn', 'history button failed to close'
+more_button=next(w for w in descendants(root) if isinstance(w,ttk.Button) and str(w.cget('text')).startswith('更多功能'))
+more_button.invoke();root.update()
+assert app.tools_popup.state()=='normal' and len(app.tools_popup.winfo_children())>0, 'auxiliary functions failed to open'
+more_button.invoke();root.update()
+assert app.tools_popup.state()=='withdrawn', 'auxiliary functions failed to close'
+checks.append('history and additional functions both open and close on click')
+
 
 
 for width,height in ((1366,768),(1600,900),(1920,1080)):
