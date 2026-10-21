@@ -22,7 +22,7 @@ def build(app,root,directory):
     style.configure('TLabelframe.Label',font=app.ui_fonts['core_title'])
     style.configure('Records.Treeview',font=app.ui_fonts['rows'],rowheight=23)
     style.configure('Treeview.Heading',font=app.ui_fonts['head'])
-    style.configure('RecordTools.TButton',font=('Microsoft YaHei',8))
+    style.configure('RecordTools.TButton',font=('Microsoft YaHei',8),padding=(1,1))
     for name,key in [('CoreLabel.TLabel','core_label'),('CoreValue.TLabel','core_value'),('PreviewLabel.TLabel','preview_label'),('PreviewValue.TLabel','preview_value')]:
         style.configure(name,font=app.ui_fonts[key],foreground='#b71932' if name=='CoreValue.TLabel' else '#222222')
     app.notice=tk.StringVar(value='正在检查和打开数据库……')
@@ -162,7 +162,7 @@ def build(app,root,directory):
     bar=ttk.Frame(upper,padding=(4,0));bar.grid(row=2,column=0,sticky='ew');app.record_tools_bar=bar
     # Keep record actions fixed with the upper controls, outside the B/P table.
     # The upper dashboard alone scrolls if the screen is too short.
-    batch_label=ttk.Label(bar,text='逐口记录　批次',font=('Microsoft YaHei',8))
+    batch_label=ttk.Label(bar,text='批次',font=('Microsoft YaHei',8))
     entry=ttk.Entry(bar,textvariable=app.batch,width=6,font=('Microsoft YaHei',8));app.edit_widgets.append((entry,'normal'))
     record_tools=[batch_label,entry]
     for label,fn in [('查询',app.query_batch),('修改',app.edit_selected),('删除',app.delete_selected),('全选',app.select_all),('撤销N口',app.undo_recent),('总览',app.overview)]:
