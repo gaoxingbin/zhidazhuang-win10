@@ -37,6 +37,8 @@ def seed():
     app.controller.append_virtual(60);app.controller.append_virtual(50);app.controller.append_virtual(100)
     return app.controller.snapshot(),app.controller.batch_rows()
 app.submit(seed,lambda result:(app.render(result[0]),app.render_rows(result[1])),'seed');pump()
+assert tuple(app.tree['displaycolumns'])==('count','result','bet','profit','round','end')
+assert len(app.tree['columns'])==10
 assert len(app.tree.get_children())==30
 assert font.Font(root,font=app.tree.tag_configure('B')['font']).actual('size')==14
 assert font.Font(root,font=app.tree.tag_configure('P')['font']).actual('weight')=='bold'
@@ -70,8 +72,12 @@ for width,height in ((1366,768),(1600,900),(1920,1080)):
     def in_upper_view(button):
         return button.winfo_rooty()>=app.top_scroll.winfo_rooty() and button.winfo_rooty()+button.winfo_height()<=app.top_scroll.winfo_rooty()+app.top_scroll.winfo_height()
     assert all(in_upper_view(button) for button in app.record_buttons),'main B/P record buttons must be visible without scrolling'
-    app.top_scroll.yview_moveto(1);root.update()
-    assert in_upper_view(app.tool_buttons[-1]),'last tools must be reachable by scrolling the compact upper panel'
+    # Compact v0.5.2 keeps all auxiliary actions behind a visible popup,
+    # not permanently occupying the upper fixed reference area.
+    assert hasattr(app,'tools_popup') and hasattr(app,'history_popup')
+    assert app.tools_popup.state()=='withdrawn'
+    menu=[w for w in app.root.winfo_children() if isinstance(w,tk.Toplevel) and w is app.tools_popup]
+    assert len(menu)==1
     app.top_scroll.yview_moveto(0);root.update()
     safe_capture(root,out/('主界面_'+str(width)+'x'+str(height)+'.png'))
 checks.append('three actual native window geometries and adjustable split; virtual geometry is not physical monitor acceptance')
