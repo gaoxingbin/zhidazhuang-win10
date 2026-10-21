@@ -13,6 +13,9 @@ for command in [['tests/test_file_stamp.py'],['tests/test_windows_uninstaller_di
     print(command[0],results[-1]['status'],flush=True)
     if result.returncode:print(result.stderr,flush=True)
     (ROOT/'候选组合测试执行报告.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
+    if result.returncode:
+        print('STOP: candidate regression failed; do not waste resources on further packaging',flush=True)
+        sys.exit(1)
 if any(item['status']=='failed' for item in results):sys.exit(1)
 print('candidate automated checks passed; UI/native Windows/3m separately required')
 
