@@ -204,9 +204,9 @@ def seed_closed_rounds():
     return app.controller.snapshot(),app.controller.batch_rows()
 app.submit(seed_closed_rounds,lambda result:(app.render(result[0]),app.render_rows(result[1])),'seed40 closed rounds for chart visual');pump()
 selector.set('最近30局·历史累计盈亏（双线）');show.invoke();pump()
-chart_verify=app.executor.submit(lambda:(len(app.controller.chart('recent_settled_profit')),len(app.controller.chart('recent_settled_total')),app.controller.overview()['settled_rounds'])).result(timeout=30)
+chart_verify=app.executor.submit(lambda:(len(app.controller.chart('recent_settled_profit')),len(app.controller.chart('recent_settled_total')),app.controller.overview()['settled_rounds'],app.controller.snapshot()['state']['F'],app.controller.snapshot()['state']['R'])).result(timeout=30)
 print('CHART_LAST30',{'last_title':getattr(graph_window,'last_title',None),'render_lengths':[len(p) for p in graph_window.last_points] if isinstance(getattr(graph_window,'last_points',None),tuple) else None,'direct':chart_verify},flush=True)
-assert chart_verify[0:2]==(30,30),'backend must return exactly thirty distinct settled rounds'
+assert chart_verify[0:2]==(30,30),'backend must return exactly thirty distinct settled rounds; got '+repr(chart_verify)+' / last chart '+repr(getattr(graph_window,'last_title',None))
 chart_deadline=time.monotonic()+12
 while (getattr(graph_window,'last_title',None)!=selector.get() or not isinstance(getattr(graph_window,'last_points',None),tuple) or len(graph_window.last_points[0])!=30 or len(graph_window.last_points[1])!=30) and time.monotonic()<chart_deadline:
     root.update();time.sleep(.03)
