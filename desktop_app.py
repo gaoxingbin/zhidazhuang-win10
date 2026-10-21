@@ -112,10 +112,27 @@ class Desktop:
             self.preview_text.set('预览不计入真实资金：假如赢后历史盈亏 '+str(p['I7'])+'，假如输后 '+str(p['K7'])+'；当前平均差口盈亏：赢 '+str(p['B5'])+'，输 '+str(p['B6']))
             if hasattr(self,'win_preview'):
                 net=p['B9'];stake=amount(self.bet.get() if self.bet.get().strip() else 0)
-                self.win_preview.set('假如赢：做盘 '+str(Decimal(state['I'])+net)+'　平均 '+str(p['B5'])+'　历史盈亏 '+str(p['I7'])+'　历史平均 '+str(p['I9']) if net!='' else '假如赢：请输入正数预览金额')
-                self.loss_preview.set('假如输：做盘 '+str(Decimal(state['I'])-Decimal(str(stake)))+'　平均 '+str(p['B6'])+'　历史盈亏 '+str(p['K7'])+'　历史平均 '+str(p['K9']) if net!='' else '假如输：请输入正数预览金额')
+                if net!='':
+                    # The left column is explicitly the current round and the
+                    # right column is explicitly historical. Avoid calling
+                    # both actual and virtual balances the same "做盘" value.
+                    win_round=Decimal(state['I'])+Decimal(str(net))
+                    lose_round=Decimal(state['I'])-Decimal(str(stake))
+                    self.win_preview.set('假如赢：盈亏 '+format(win_round,'.2f')+'　平均 '+str(p['B5']))
+                    self.loss_preview.set('假如输：盈亏 '+format(lose_round,'.2f')+'　平均 '+str(p['B6']))
+                    self.win_history_preview.set('假如赢：盈亏 '+str(p['I7'])+'　平均 '+str(p['I9']))
+                    self.loss_history_preview.set('假如输：盈亏 '+str(p['K7'])+'　平均 '+str(p['K9']))
+                else:
+                    self.win_preview.set('假如赢：请输入正数预览金额')
+                    self.loss_preview.set('假如输：请输入正数预览金额')
+                    self.win_history_preview.set('假如赢：—')
+                    self.loss_history_preview.set('假如输：—')
         except ValueError:
-            if hasattr(self,'win_preview'):self.win_preview.set('假如赢：输入金额或注码无效');self.loss_preview.set('假如输：请检查输入，尚未记账')
+            if hasattr(self,'win_preview'):
+                self.win_preview.set('假如赢：输入金额或注码无效')
+                self.loss_preview.set('假如输：请检查输入，尚未记账')
+                self.win_history_preview.set('假如赢：—')
+                self.loss_history_preview.set('假如输：—')
 
     def refresh(self):
         if not self.controller:return
