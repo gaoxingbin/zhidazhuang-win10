@@ -9,11 +9,31 @@ def build(app,root,directory):
     app.executor=ThreadPoolExecutor(max_workers=1);app.controller=None;app.busy=False;app.suppress_live=False
     app.action_widgets=[];app.edit_widgets=[];app.history_pending=False
     root.title(APP_NAME+' — '+APP_VERSION+' 统一整改验收版')
-    root.geometry(str(min(1440,root.winfo_screenwidth()-40))+'x'+str(min(960,root.winfo_screenheight()-80)));root.minsize(920,620)
+    # Open at 38% of the screen on the right, but remain freely resizable/maximizable.
+    screen_width=root.winfo_screenwidth();screen_height=root.winfo_screenheight()
+    initial_width=max(350,round(screen_width*.38));initial_height=max(500,screen_height-80)
+    root.geometry(f'{initial_width}x{initial_height}+{max(0,screen_width-initial_width-8)}+20')
+    root.minsize(340,500)
+    from tkinter import font as tkfont
+    app.ui_fonts={
+        'base':tkfont.Font(root,family='Microsoft YaHei',size=10),
+        'stats':tkfont.Font(root,family='Microsoft YaHei',size=10,weight='bold'),
+        'fund':tkfont.Font(root,family='Microsoft YaHei',size=10,weight='bold'),
+        'rows':tkfont.Font(root,family='Microsoft YaHei',size=11),
+        'head':tkfont.Font(root,family='Microsoft YaHei',size=10,weight='bold'),
+        'core_title':tkfont.Font(root,family='Microsoft YaHei',size=12,weight='bold'),
+        'core_label':tkfont.Font(root,family='Microsoft YaHei',size=11,weight='bold'),
+        'core_value':tkfont.Font(root,family='Microsoft YaHei',size=11,weight='bold'),
+        'preview_label':tkfont.Font(root,family='Microsoft YaHei',size=10),
+        'preview_value':tkfont.Font(root,family='Microsoft YaHei',size=10),
+        'record_button':tkfont.Font(root,family='Microsoft YaHei',size=12,weight='bold')
+    }
     style=ttk.Style(root);style.theme_use('clam')
-    style.configure('Records.Treeview',font=('Microsoft YaHei',11),rowheight=28)
-    style.configure('Treeview.Heading',font=('Microsoft YaHei',10,'bold'))
-    style.configure('Core.TLabel',font=('Microsoft YaHei',12,'bold'),foreground='#b71932')
+    for kind in ('TLabel','TButton','TCheckbutton','TEntry','TCombobox'):
+        style.configure(kind,font=app.ui_fonts['base'])
+    style.configure('Records.Treeview',font=app.ui_fonts['rows'],rowheight=28)
+    style.configure('Treeview.Heading',font=app.ui_fonts['head'])
+    style.configure('Core.TLabel',font=app.ui_fonts['core_title'],foreground='#b71932')
     app.notice=tk.StringVar(value='正在检查和打开数据库……')
     ttk.Label(root,textvariable=app.notice,foreground='#744219',anchor='w').pack(fill='x',padx=8,pady=2)
     panes=ttk.Panedwindow(root,orient='vertical');panes.pack(fill='both',expand=True);app.panes=panes
@@ -24,16 +44,16 @@ def build(app,root,directory):
     top=ttk.Frame(scroll,padding=(6,2));item=scroll.create_window((0,0),window=top,anchor='nw')
     top.bind('<Configure>',lambda e:scroll.configure(scrollregion=scroll.bbox('all')))
     scroll.bind('<Configure>',lambda e:scroll.itemconfigure(item,width=e.width))
-    top.columnconfigure(0,weight=3);top.columnconfigure(1,weight=5);top.columnconfigure(2,weight=2)
-    stats=ttk.Frame(top);stats.grid(row=0,column=0,sticky='nsew',padx=3)
-    app.sides={};app.tiers={}
-    for col,(side,title) in enumerate((('current','当前回合'),('history','历史总统计'))):
-        frame=ttk.LabelFrame(stats,text=title,padding=3);frame.grid(row=0,column=col,sticky='nsew',padx=2);stats.columnconfigure(col,weight=1)
+    top.columnconfigure(0,weight=1);top.columnconfigure(1,weight=1);top.columnconfigure(2,weight=1)
+    app.sides={};app.tiers={};summary_frames={}
+    for side,title in (('current','当前回合'),('history','历史总统计')):
+        frame=ttk.LabelFrame(top,text=title,padding=3)
+        summary_frames[side]=frame
         variables={key:tk.StringVar(value='—') for key in ('count','bp','rate','diff','profit','average','interval')};app.sides[side]=variables
         fields=[(0,0,'已开','count'),(0,2,'庄 / 闲','bp'),(1,0,'庄胜率','rate'),(1,2,'庄闲差','diff'),(2,0,'做盘盈亏' if side=='current' else '真实累计盈亏','profit')]
         for row,column,label,key in fields:
             ttk.Label(frame,text=label+'：').grid(row=row,column=column,sticky='w')
-            w=ttk.Label(frame,textvariable=variables[key],font=('Microsoft YaHei',10,'bold'),anchor='e');w.grid(row=row,column=column+1,columnspan=3 if key=='profit' else 1,sticky='ew',padx=4)
+            w=ttk.Label(frame,textvariable=variables[key],font=app.ui_fonts['stats'],anchor='e');w.grid(row=row,column=column+1,columnspan=3 if key=='profit' else 1,sticky='ew',padx=4)
             if side=='current' and key=='profit':app.profit_indicator=w
         frame.columnconfigure(1,weight=1)
         frame.columnconfigure(3,weight=1)
@@ -42,19 +62,19 @@ def build(app,root,directory):
         for i in range(4):
             var=tk.StringVar(value=('30','100','200','300')[i]);app.tiers[side].append(var)
             entry=ttk.Entry(tierbox,textvariable=var,width=5,justify='right');entry.grid(row=0,column=i,padx=1);app.edit_widgets.append((entry,'normal'))
-    core=ttk.LabelFrame(top,text='下注核心参考区（预览不入账）',padding=4);core.grid(row=0,column=1,sticky='nsew',padx=3)
+    core=ttk.LabelFrame(top,text='下注核心参考区（预览不入账）',padding=4)
     core.columnconfigure(0,weight=1);core.columnconfigure(2,weight=1)
     current_ref=ttk.Frame(core);current_ref.grid(row=0,column=0,sticky='nsew',padx=(3,9))
-    tk.Frame(core,bg='#c92336',width=2).grid(row=0,column=1,sticky='ns',padx=4)
+    core_divider=tk.Frame(core,bg='#c92336',width=2);core_divider.grid(row=0,column=1,sticky='ns',padx=4)
     history_ref=ttk.Frame(core);history_ref.grid(row=0,column=2,sticky='nsew',padx=(9,3))
     app.core_current=current_ref;app.core_history=history_ref
     # Every outcome is a four-column grid rather than an uneven text string.
     # This aligns the average heading on win/loss rows and on the history side.
-    style.configure('CoreLabel.TLabel',font=('Microsoft YaHei',11,'bold'))
-    style.configure('CoreValue.TLabel',font=('Microsoft YaHei',11,'bold'),foreground='#b71932')
+    style.configure('CoreLabel.TLabel',font=app.ui_fonts['core_label'])
+    style.configure('CoreValue.TLabel',font=app.ui_fonts['core_value'],foreground='#b71932')
     # What-if numbers are quieter than actionable average/interval references.
-    style.configure('PreviewLabel.TLabel',font=('Microsoft YaHei',10))
-    style.configure('PreviewValue.TLabel',font=('Microsoft YaHei',10),foreground='#222222')
+    style.configure('PreviewLabel.TLabel',font=app.ui_fonts['preview_label'])
+    style.configure('PreviewValue.TLabel',font=app.ui_fonts['preview_value'],foreground='#222222')
     ttk.Label(current_ref,text='本回合',style='CoreLabel.TLabel').grid(row=0,column=0,columnspan=4,sticky='w')
     ttk.Label(history_ref,text='历史统计',style='CoreLabel.TLabel').grid(row=0,column=0,columnspan=4,sticky='w')
     app.win_preview=tk.StringVar(value='假如赢：—');app.loss_preview=tk.StringVar(value='假如输：—')
@@ -84,47 +104,57 @@ def build(app,root,directory):
     app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
     bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,columnspan=3,pady=(4,0))
     app.bet_controls=bet_controls
-    ttk.Label(bet_controls,text='下一注：',style='CoreLabel.TLabel').pack(side='left')
-    entry=ttk.Entry(bet_controls,textvariable=app.bet,width=9);entry.pack(side='left',padx=3);app.edit_widgets.append((entry,'normal'))
-    entry=ttk.Combobox(bet_controls,textvariable=app.direction,values=('庄','闲'),state='readonly',width=4);entry.pack(side='left');app.edit_widgets.append((entry,'readonly'))
+    bet_caption=ttk.Label(bet_controls,text='下一注：',style='CoreLabel.TLabel')
+    bet_entry=ttk.Entry(bet_controls,textvariable=app.bet,width=9);app.edit_widgets.append((bet_entry,'normal'))
+    direction_entry=ttk.Combobox(bet_controls,textvariable=app.direction,values=('庄','闲'),state='readonly',width=4);app.edit_widgets.append((direction_entry,'readonly'))
     app.record_buttons=[]
     for text,result,color in [('记录庄 B','B','#c92336'),('记录闲 P','P','#1558bb')]:
-        button=tk.Button(bet_controls,text=text,fg=color,font=('Microsoft YaHei',12,'bold'),command=lambda r=result:app.record(r));button.pack(side='left',padx=3);app.record_buttons.append(button)
+        button=tk.Button(bet_controls,text=text,fg=color,font=app.ui_fonts['record_button'],command=lambda r=result:app.record(r))
+        app.record_buttons.append(button)
     app.fund_text=tk.StringVar(value='账户检查中……')
-    assets=ttk.LabelFrame(top,text='账户资产与进度',padding=3);assets.grid(row=0,column=2,sticky='nsew',padx=3)
-    ttk.Label(assets,textvariable=app.fund_text,font=('Microsoft YaHei',10,'bold'),anchor='w').pack(fill='both',expand=True)
+    assets=ttk.LabelFrame(top,text='账户资产与进度',padding=3)
+    ttk.Label(assets,textvariable=app.fund_text,font=app.ui_fonts['fund'],anchor='w').pack(fill='both',expand=True)
     virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=(3,0))
     edit_target=ttk.Button(virtual_edit_bar,text='修改虚拟追加',command=app.edit_virtual_total);edit_target.pack(side='left',padx=2)
     zero_target=ttk.Button(virtual_edit_bar,text='追加归零',command=app.zero_virtual_total);zero_target.pack(side='left',padx=2)
     app.action_widgets.extend((edit_target,zero_target))
-    controls=ttk.Frame(top);controls.grid(row=1,column=0,columnspan=3,sticky='w')
-    checkbox=ttk.Checkbutton(controls,text='下一口重开回合',variable=app.manual);checkbox.pack(side='left',padx=4);app.edit_widgets.append((checkbox,'normal'))
+    controls=ttk.Frame(top)
+    checkbox=ttk.Checkbutton(controls,text='下一口重开回合',variable=app.manual);app.edit_widgets.append((checkbox,'normal'))
+    control_widgets=[checkbox]
     for label,fn in [('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]:
-        b=ttk.Button(controls,text=label,command=fn);b.pack(side='left',padx=2);app.action_widgets.append(b)
-    tools=ttk.Frame(top);tools.grid(row=2,column=0,columnspan=3,sticky='ew',pady=2)
+        b=ttk.Button(controls,text=label,command=fn);control_widgets.append(b);app.action_widgets.append(b)
+    tools=ttk.Frame(top)
     operations=[('逐笔追加虚拟利润',app.append_virtual),('重新做盘（仅虚拟）',app.reset_virtual),('虚拟追加历史',app.virtual_history),('资金存取',app.cash),('初始资金',app.initial),('完整备份/U盘',app.backup),('恢复备份',app.restore_backup),('按口号更正',app.correct_history),('重试备份',app.retry),('自动自检',app.check),('历史回合',app.rounds),('走势图',app.graph),('导出历史',app.export)]
     buttons=[]
     for label,fn in operations:
         b=ttk.Button(tools,text=label,command=fn);buttons.append(b);app.action_widgets.append(b)
     app.tool_buttons=buttons
-    def flow(event):
-        available=max(500,event.width);x=0;row=0;col=0
-        for b in buttons:
-            width=b.winfo_reqwidth()+4
-            if x+width>available:row+=1;col=0;x=0
-            b.grid(row=row,column=col,padx=2,pady=1,sticky='w');x+=width;col+=1
-    tools.bind('<Configure>',flow)
+    def wrap_buttons(widgets,available):
+        available=max(230,available-4);used=0;row=0;column=0
+        for widget in widgets:
+            width=widget.winfo_reqwidth()+6
+            if used and used+width>available:
+                row+=1;column=0;used=0
+            widget.grid(row=row,column=column,padx=2,pady=1,sticky='w')
+            used+=width;column+=1
+    tools.bind('<Configure>',lambda e:wrap_buttons(buttons,e.width))
+    controls.bind('<Configure>',lambda e:wrap_buttons(control_widgets,e.width))
     app.preview_text=tk.StringVar(value='');app.batch=tk.StringVar(value='1')
     bar=ttk.Frame(lower,padding=(6,2));bar.pack(fill='x')
-    ttk.Label(bar,text='逐口记录　批次').pack(side='left');entry=ttk.Entry(bar,textvariable=app.batch,width=6);entry.pack(side='left');app.edit_widgets.append((entry,'normal'))
+    batch_label=ttk.Label(bar,text='逐口记录　批次')
+    entry=ttk.Entry(bar,textvariable=app.batch,width=6);app.edit_widgets.append((entry,'normal'))
+    record_tools=[batch_label,entry]
     for label,fn in [('查询',app.query_batch),('修改选中口',app.edit_selected),('删除选中记录',app.delete_selected),('全选当前批次',app.select_all),('撤销最近N口',app.undo_recent),('长期总览',app.overview)]:
-        b=ttk.Button(bar,text=label,command=fn);b.pack(side='left',padx=2);app.action_widgets.append(b)
+        b=ttk.Button(bar,text=label,command=fn);record_tools.append(b);app.action_widgets.append(b)
+    bar.bind('<Configure>',lambda e:wrap_buttons(record_tools,e.width))
     table=ttk.Frame(lower);table.pack(fill='both',expand=True,padx=6,pady=2)
     columns=('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')
     labels=('全局口数','庄闲','注额','本口盈亏','回合号','回合差','回合真实盈亏','累计真实盈亏','真实总资金','结算类型')
     app.tree=ttk.Treeview(table,columns=columns,show='headings',height=26,selectmode='extended',style='Records.Treeview')
     for key,label in zip(columns,labels):
-        app.tree.heading(key,text=label);app.tree.column(key,width=110 if key!='result' else 55,minwidth=55,anchor='center' if key in ('result','end') else 'e',stretch=True)
+        # Preserve all ten columns and horizontal scrolling; front-load narrow-window essentials.
+        preferred={'count':67,'result':49,'bet':75,'profit':95}
+        app.tree.heading(key,text=label);app.tree.column(key,width=preferred.get(key,110),minwidth=45,anchor='center' if key in ('result','end') else 'e',stretch=True)
     for result,color in [('B','#c92336'),('P','#1558bb')]:app.tree.tag_configure(result,foreground=color,font=('Microsoft YaHei',14,'bold'))
     app.tree.grid(row=0,column=0,sticky='nsew');table.columnconfigure(0,weight=1);table.rowconfigure(0,weight=1)
     sy=ttk.Scrollbar(table,orient='vertical',command=app.tree.yview);sy.grid(row=0,column=1,sticky='ns');sx=ttk.Scrollbar(table,orient='horizontal',command=app.tree.xview);sx.grid(row=1,column=0,sticky='ew');app.tree.configure(yscrollcommand=sy.set,xscrollcommand=sx.set)
@@ -139,7 +169,60 @@ def build(app,root,directory):
     app.tree.bind('<ButtonPress-1>',press,add='+');app.tree.bind('<B1-Motion>',drag)
     root.protocol('WM_DELETE_WINDOW',app.close);root.bind('<Control-s>',lambda e:app.save_tiers())
     for var in [app.bet,app.direction]+app.tiers['current']+app.tiers['history']:var.trace_add('write',lambda *_:app.live_calculation())
-    root.after(150,lambda:panes.sashpos(0,max(225,int(panes.winfo_height()/3))))
+    # The three requested top cards read current / accounts / history.
+    # Compact mode stacks them without hiding core betting or altering the controller.
+    last_mode=[None];last_magnification=[None]
+    def arrange_bet(narrow):
+        widgets=[bet_caption,bet_entry,direction_entry]+app.record_buttons
+        for widget in widgets:widget.grid_forget()
+        if narrow:
+            bet_caption.grid(row=0,column=0,sticky='w')
+            bet_entry.grid(row=0,column=1,padx=2,sticky='ew')
+            direction_entry.grid(row=0,column=2,padx=2)
+            app.record_buttons[0].grid(row=1,column=0,columnspan=2,pady=3,padx=2,sticky='ew')
+            app.record_buttons[1].grid(row=1,column=2,pady=3,padx=2,sticky='ew')
+        else:
+            for i,widget in enumerate(widgets):widget.grid(row=0,column=i,padx=3,sticky='w')
+    def arrange_top(narrow):
+        for widget in (summary_frames['current'],assets,summary_frames['history'],core,controls,tools):
+            widget.grid_forget()
+        for col in range(3):top.columnconfigure(col,weight=(1 if narrow and col==0 else 0 if narrow else 1))
+        if narrow:
+            for i,widget in enumerate((summary_frames['current'],assets,summary_frames['history'],core,controls,tools)):
+                widget.grid(row=i,column=0,sticky='nsew',padx=3,pady=1)
+            core_divider.grid_remove()
+            current_ref.grid(row=0,column=0,sticky='nsew',padx=3)
+            history_ref.grid(row=1,column=0,sticky='nsew',padx=3)
+            core.columnconfigure(0,weight=1);core.columnconfigure(2,weight=0)
+        else:
+            for i,widget in enumerate((summary_frames['current'],assets,summary_frames['history'])):
+                widget.grid(row=0,column=i,sticky='nsew',padx=3)
+            for i,widget in enumerate((core,controls,tools),1):
+                widget.grid(row=i,column=0,columnspan=3,sticky='ew',padx=3,pady=1)
+            current_ref.grid(row=0,column=0,sticky='nsew',padx=(3,9))
+            core_divider.grid(row=0,column=1,sticky='ns',padx=4)
+            history_ref.grid(row=0,column=2,sticky='nsew',padx=(9,3))
+            core.columnconfigure(0,weight=1);core.columnconfigure(2,weight=1)
+        arrange_bet(narrow)
+    def adapt_window(event=None):
+        if event is not None and event.widget is not root:return
+        width=root.winfo_width()
+        narrow=width<780
+        if last_mode[0]!=narrow:
+            last_mode[0]=narrow
+            arrange_top(narrow)
+            root.after_idle(lambda:panes.sashpos(0,max(225,int(panes.winfo_height()*(.69 if narrow else .42)))))
+        # Restore original type sizes when compact; enlarge proportionately on expansion.
+        ratio=width/max(1,root.winfo_screenwidth())
+        magnification=0 if ratio<.65 else 2 if ratio<.90 else 3
+        if last_magnification[0]!=magnification:
+            last_magnification[0]=magnification
+            baseline={'base':10,'stats':10,'fund':10,'rows':11,'head':10,'core_title':12,
+                      'core_label':11,'core_value':11,'preview_label':10,'preview_value':10,'record_button':12}
+            for key,value in baseline.items():app.ui_fonts[key].configure(size=value+magnification)
+            style.configure('Records.Treeview',rowheight=28+magnification*2)
+    root.bind('<Configure>',adapt_window,add='+')
+    root.after(150,adapt_window)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
 
