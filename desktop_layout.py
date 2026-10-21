@@ -44,32 +44,44 @@ def build(app,root,directory):
             entry=ttk.Entry(tierbox,textvariable=var,width=5,justify='right');entry.grid(row=0,column=i,padx=1);app.edit_widgets.append((entry,'normal'))
     core=ttk.LabelFrame(top,text='下注核心参考区（预览不入账）',padding=4);core.grid(row=0,column=1,sticky='nsew',padx=3)
     core.columnconfigure(0,weight=1);core.columnconfigure(2,weight=1)
-    current_ref=ttk.Frame(core);current_ref.grid(row=0,column=0,sticky='nsew',padx=(2,8))
-    # A narrow colored vertical rule keeps the live round separate from history.
-    tk.Frame(core,bg='#c92336',width=2).grid(row=0,column=1,sticky='ns',padx=3)
-    history_ref=ttk.Frame(core);history_ref.grid(row=0,column=2,sticky='nsew',padx=(8,2))
-    ttk.Label(current_ref,text='本回合',font=('Microsoft YaHei',10,'bold')).grid(row=0,column=0,columnspan=2,sticky='w')
-    ttk.Label(history_ref,text='历史统计',font=('Microsoft YaHei',10,'bold')).grid(row=0,column=0,columnspan=2,sticky='w')
-    # Hypothetical lines use normal-size text; important average/tier guidance
-    # remains bold. The two preview rows do not record any hand.
+    current_ref=ttk.Frame(core);current_ref.grid(row=0,column=0,sticky='nsew',padx=(3,9))
+    tk.Frame(core,bg='#c92336',width=2).grid(row=0,column=1,sticky='ns',padx=4)
+    history_ref=ttk.Frame(core);history_ref.grid(row=0,column=2,sticky='nsew',padx=(9,3))
+    app.core_current=current_ref;app.core_history=history_ref
+    # Every outcome is a four-column grid rather than an uneven text string.
+    # This aligns the average heading on win/loss rows and on the history side.
+    style.configure('CoreLabel.TLabel',font=('Microsoft YaHei',11,'bold'))
+    style.configure('CoreValue.TLabel',font=('Microsoft YaHei',11,'bold'),foreground='#b71932')
+    ttk.Label(current_ref,text='本回合',style='CoreLabel.TLabel').grid(row=0,column=0,columnspan=4,sticky='w')
+    ttk.Label(history_ref,text='历史统计',style='CoreLabel.TLabel').grid(row=0,column=0,columnspan=4,sticky='w')
     app.win_preview=tk.StringVar(value='假如赢：—');app.loss_preview=tk.StringVar(value='假如输：—')
-    app.win_history_preview=tk.StringVar(value='假如赢：—');app.loss_history_preview=tk.StringVar(value='假如输：—')
-    for frame,var_win,var_loss in [(current_ref,app.win_preview,app.loss_preview),(history_ref,app.win_history_preview,app.loss_history_preview)]:
-        for row,variable in [(1,var_win),(2,var_loss)]:
-            ttk.Label(frame,textvariable=variable,font=('Microsoft YaHei',10),foreground='#333333',wraplength=300).grid(row=row,column=0,columnspan=2,sticky='w')
+    app.win_history_preview=tk.StringVar(value='历史盈亏 —');app.loss_history_preview=tk.StringVar(value='历史盈亏 —')
+    app.preview_totals={kind:tk.StringVar(value='—') for kind in ('win','loss')}
+    app.preview_averages={kind:tk.StringVar(value='—') for kind in ('win','loss')}
+    app.history_totals={kind:tk.StringVar(value='—') for kind in ('win','loss')}
+    app.history_averages={kind:tk.StringVar(value='—') for kind in ('win','loss')}
+    for row,kind,verb in ((1,'win','假如赢'),(2,'loss','假如输')):
+        ttk.Label(current_ref,text=verb,style='CoreLabel.TLabel').grid(row=row,column=0,sticky='w')
+        ttk.Label(current_ref,textvariable=app.preview_totals[kind],style='CoreValue.TLabel').grid(row=row,column=1,sticky='w',padx=(4,10))
+        ttk.Label(current_ref,text='平均',style='CoreLabel.TLabel').grid(row=row,column=2,sticky='w')
+        ttk.Label(current_ref,textvariable=app.preview_averages[kind],style='CoreValue.TLabel').grid(row=row,column=3,sticky='w',padx=4)
+        ttk.Label(history_ref,text='历史盈亏',style='CoreLabel.TLabel').grid(row=row,column=0,sticky='w')
+        ttk.Label(history_ref,textvariable=app.history_totals[kind],style='CoreValue.TLabel').grid(row=row,column=1,sticky='w',padx=(4,10))
+        ttk.Label(history_ref,text='历史平均',style='CoreLabel.TLabel').grid(row=row,column=2,sticky='w')
+        ttk.Label(history_ref,textvariable=app.history_averages[kind],style='CoreValue.TLabel').grid(row=row,column=3,sticky='w',padx=4)
     app.tier_text={side:tk.StringVar(value='—') for side in ('current','history')}
     for side,frame,prefix in [('current',current_ref,'本回合'),('history',history_ref,'历史')]:
         for row,label,variable in [(3,'平均差',app.sides[side]['average']),(4,'注码区间',app.tier_text[side]),(5,'动态下注',app.sides[side]['interval'])]:
-            ttk.Label(frame,text=prefix+label,font=('Microsoft YaHei',10)).grid(row=row,column=0,sticky='w')
-            ttk.Label(frame,textvariable=variable,style='Core.TLabel').grid(row=row,column=1,sticky='w',padx=4)
+            ttk.Label(frame,text=prefix+label,style='CoreLabel.TLabel').grid(row=row,column=0,columnspan=2,sticky='w')
+            ttk.Label(frame,textvariable=variable,style='CoreValue.TLabel').grid(row=row,column=2,columnspan=2,sticky='w',padx=4)
     # Keep one actual stake field and both record buttons beside the what-if
     # values. The same StringVars still drive the live preview; no duplicate
     # betting inputs or duplicate record handlers are created.
     app.core_reference=core
     app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
-    bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,columnspan=3,sticky='w',pady=(4,0))
+    bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,columnspan=3,pady=(4,0))
     app.bet_controls=bet_controls
-    ttk.Label(bet_controls,text='下一注').pack(side='left')
+    ttk.Label(bet_controls,text='下一注',style='CoreLabel.TLabel').pack(side='left')
     entry=ttk.Entry(bet_controls,textvariable=app.bet,width=9);entry.pack(side='left',padx=3);app.edit_widgets.append((entry,'normal'))
     entry=ttk.Combobox(bet_controls,textvariable=app.direction,values=('庄','闲'),state='readonly',width=4);entry.pack(side='left');app.edit_widgets.append((entry,'readonly'))
     app.record_buttons=[]
@@ -78,6 +90,10 @@ def build(app,root,directory):
     app.fund_text=tk.StringVar(value='账户检查中……')
     assets=ttk.LabelFrame(top,text='账户资产与进度',padding=3);assets.grid(row=0,column=2,sticky='nsew',padx=3)
     ttk.Label(assets,textvariable=app.fund_text,font=('Microsoft YaHei',10,'bold'),anchor='w').pack(fill='both',expand=True)
+    virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=(3,0))
+    edit_target=ttk.Button(virtual_edit_bar,text='修改虚拟追加',command=app.edit_virtual_total);edit_target.pack(side='left',padx=2)
+    zero_target=ttk.Button(virtual_edit_bar,text='追加归零',command=app.zero_virtual_total);zero_target.pack(side='left',padx=2)
+    app.action_widgets.extend((edit_target,zero_target))
     controls=ttk.Frame(top);controls.grid(row=1,column=0,columnspan=3,sticky='w')
     checkbox=ttk.Checkbutton(controls,text='下一口重开回合',variable=app.manual);checkbox.pack(side='left',padx=4);app.edit_widgets.append((checkbox,'normal'))
     for label,fn in [('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]:
