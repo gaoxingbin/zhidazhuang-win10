@@ -85,7 +85,7 @@ class Desktop:
             for variable,value in zip(self.tiers[side],view['tiers'][side]):variable.set(str(value))
         v=view['virtual']
         if hasattr(self,'profit_indicator'):self.profit_indicator.configure(foreground='#c92336' if Decimal(v['profit'])<0 else '#111111')
-        self.fund_text.set('本回合账户资产 '+view['funds']+'\n初始账户资产 '+v['initial']+'\n虚拟做盘资产 '+v['assets']+'\n本回合虚拟追加 '+v['target']+'\n账户回合实盈亏 '+str(s['I'])+'\n做盘虚拟盈亏 '+v['profit']+'\n有效口数 '+str(s['S'])+' / '+str(view['record_limit']))
+        self.fund_text.set('本回合账户资产：'+view['funds']+'\n初始账户资产：'+v['initial']+'\n虚拟做盘资产：'+v['assets']+'\n本回合虚拟追加：'+v['target']+'\n账户回合实盈亏：'+str(s['I'])+'\n做盘虚拟盈亏：'+v['profit']+'\n有效口数：'+str(s['S'])+' / '+str(view['record_limit']))
         self.batch.set(str(view['input_batch']))
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
@@ -121,12 +121,12 @@ class Desktop:
                     # previews, not ledger entries or actual cash balances.
                     win_round=Decimal(state['I'])+Decimal(str(net))
                     loss_round=Decimal(state['I'])-Decimal(str(stake))
-                    self.win_preview.set('假如赢：'+format(win_round,'.2f')+'　平均 '+str(p['B5']))
-                    self.loss_preview.set('假如输：'+format(loss_round,'.2f')+'　平均 '+str(p['B6']))
+                    self.win_preview.set('假如赢：'+format(win_round,'.2f')+'　平均：'+str(p['B5']))
+                    self.loss_preview.set('假如输：'+format(loss_round,'.2f')+'　平均：'+str(p['B6']))
                     # Keep historical what-if profit and average on the right
                     # in rows aligned with the two left current-round outcomes.
-                    self.win_history_preview.set('历史盈亏 '+str(p['I7'])+'　历史平均 '+str(p['I9']))
-                    self.loss_history_preview.set('历史盈亏 '+str(p['K7'])+'　历史平均 '+str(p['K9']))
+                    self.win_history_preview.set('历史盈亏：'+str(p['I7'])+'　历史平均：'+str(p['I9']))
+                    self.loss_history_preview.set('历史盈亏：'+str(p['K7'])+'　历史平均：'+str(p['K9']))
                     for kind,total,avg,htotal,havg in (
                         ('win',format(win_round,'.2f'),str(p['B5']),str(p['I7']),str(p['I9'])),
                         ('loss',format(loss_round,'.2f'),str(p['B6']),str(p['K7']),str(p['K9']))
