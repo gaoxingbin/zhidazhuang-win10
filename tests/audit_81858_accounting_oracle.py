@@ -35,8 +35,8 @@ for n in range(10000):
     delta=1 if outcome=='B' else -1
     net=rnd(stake*D('.95')) if outcome=='B' else -stake
     begin=manual or priorF==0
-    event={'a':outcome.lower() if n%2 else outcome,'b':str(stake),'c':1 if manual else 0,
-           'u':str(cash),'_rules':'20261020'}
+    event={'a':outcome.lower() if n%2 else outcome,'b':stake,'c':1 if manual else 0,
+           'u':cash,'_rules':'20261020'}
     state,valid=step(state,event,n+11)
     assert valid
     ref['count']+=1
