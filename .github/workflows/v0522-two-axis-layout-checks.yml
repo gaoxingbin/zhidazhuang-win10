@@ -1,0 +1,48 @@
+name: v0.522 two-axis layout-only verification
+on:
+  push:
+    branches: [v0522-golden-vertical-ui-20261021]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-ui-and-data:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Check horizontal/vertical ratios and database identity
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/test_two_column_ui.py
+      - name: Original native interaction regression
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/test_unified_native.py
+      - name: Existing accounting and actions remain unchanged
+        env:
+          PYTHONUTF8: '1'
+        shell: pwsh
+        run: |
+          python tests/test_desktop_actions.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_virtual_integration.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_three_assets_example.py
+          exit $LASTEXITCODE
+      - name: Save native layout screenshots and measured proportions
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: v0522-two-axis-layout-native-review
+          retention-days: 90
+          if-no-files-found: warn
+          path: |
+            统一整改界面证据/*.png
+            delivery_reports/v0522-two-column-ui.json
