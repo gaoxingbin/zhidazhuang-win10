@@ -118,7 +118,7 @@ assert app.loss_history_preview.get().startswith('历史盈亏：') and '历史�
 # the displayed what-if total and its average must change together with stake.
 preview_state=app.view['strategy_state']
 from dynamic_controls import preview as calc_preview
-p=calc_preview(preview_state,app.bet.get(),app.direction.get())
+p=calc_preview(preview_state,Decimal(app.bet.get()),app.direction.get())
 expected_win=Decimal(str(preview_state['I']))+Decimal(str(p['B9']))
 expected_loss=Decimal(str(preview_state['I']))-Decimal(app.bet.get())
 assert app.win_preview.get()=='假如赢：'+format(expected_win,'.2f')+'　平均：'+str(p['B5'])
