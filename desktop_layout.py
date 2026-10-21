@@ -53,16 +53,23 @@ def build(app,root,directory):
         for row,label,variable in [(2,'平均差口盈亏',app.sides[side]['average']),(3,'注码区间',app.tier_text[side]),(4,'动态下注',app.sides[side]['interval'])]:
             ttk.Label(core,text=prefix+label).grid(row=row,column=column,sticky='w')
             ttk.Label(core,textvariable=variable,style='Core.TLabel').grid(row=row,column=column+1,sticky='w',padx=5)
+    # Keep one actual stake field and both record buttons beside the what-if
+    # values. The same StringVars still drive the live preview; no duplicate
+    # betting inputs or duplicate record handlers are created.
+    app.core_reference=core
+    app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
+    bet_controls=ttk.Frame(core);bet_controls.grid(row=5,column=0,columnspan=4,sticky='w',pady=(4,0))
+    app.bet_controls=bet_controls
+    ttk.Label(bet_controls,text='下一注').pack(side='left')
+    entry=ttk.Entry(bet_controls,textvariable=app.bet,width=9);entry.pack(side='left',padx=3);app.edit_widgets.append((entry,'normal'))
+    entry=ttk.Combobox(bet_controls,textvariable=app.direction,values=('庄','闲'),state='readonly',width=4);entry.pack(side='left');app.edit_widgets.append((entry,'readonly'))
+    app.record_buttons=[]
+    for text,result,color in [('记录庄 B','B','#c92336'),('记录闲 P','P','#1558bb')]:
+        button=tk.Button(bet_controls,text=text,fg=color,font=('Microsoft YaHei',12,'bold'),command=lambda r=result:app.record(r));button.pack(side='left',padx=3);app.record_buttons.append(button)
     app.fund_text=tk.StringVar(value='账户检查中……')
     assets=ttk.LabelFrame(top,text='账户资产与进度',padding=3);assets.grid(row=0,column=2,sticky='nsew',padx=3)
     ttk.Label(assets,textvariable=app.fund_text,font=('Microsoft YaHei',10,'bold'),anchor='w').pack(fill='both',expand=True)
     controls=ttk.Frame(top);controls.grid(row=1,column=0,columnspan=3,sticky='w')
-    app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
-    ttk.Label(controls,text='下一注').pack(side='left');entry=ttk.Entry(controls,textvariable=app.bet,width=9);entry.pack(side='left',padx=3);app.edit_widgets.append((entry,'normal'))
-    entry=ttk.Combobox(controls,textvariable=app.direction,values=('庄','闲'),state='readonly',width=4);entry.pack(side='left');app.edit_widgets.append((entry,'readonly'))
-    app.record_buttons=[]
-    for text,result,color in [('记录庄 B','B','#c92336'),('记录闲 P','P','#1558bb')]:
-        button=tk.Button(controls,text=text,fg=color,font=('Microsoft YaHei',12,'bold'),command=lambda r=result:app.record(r));button.pack(side='left',padx=3);app.record_buttons.append(button)
     checkbox=ttk.Checkbutton(controls,text='下一口重开回合',variable=app.manual);checkbox.pack(side='left',padx=4);app.edit_widgets.append((checkbox,'normal'))
     for label,fn in [('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]:
         b=ttk.Button(controls,text=label,command=fn);b.pack(side='left',padx=2);app.action_widgets.append(b)
