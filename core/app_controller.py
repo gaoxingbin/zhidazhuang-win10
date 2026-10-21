@@ -90,6 +90,14 @@ class Controller:
         self.virtual.revise(request_id,value)
         return self.snapshot()
 
+    def remove_virtual_entries(self,request_ids):
+        if self.blocked:raise ValueError('请先完成备份恢复检查')
+        ids=list(dict.fromkeys(request_ids))
+        if not ids:raise ValueError('请选择要删除的追加记录')
+        self.backup_now()
+        self.virtual._edit_rows([(rid,None) for rid in ids])
+        return self.snapshot()
+
     def set_virtual_total(self,value):
         if self.blocked:raise ValueError('请先完成备份恢复检查')
         target=amount(value)
