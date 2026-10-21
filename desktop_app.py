@@ -438,7 +438,11 @@ def main():
                 stage[0]+=1;root.after(100,drive)
             except Exception as error:finish('failed',repr(error))
         root.after(100,drive);root.mainloop();return exitcode[0]
-    Desktop(root,args.data_directory);root.mainloop();return 0
+    # The v0.5.2 derivative MUST NOT open or modify v0.5.1's live records.
+    # Only the startup data directory differs; all financial algorithms are unchanged.
+    import os
+    isolated=args.data_directory or str(Path(os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData'/'Local')))/'ZhiDaZhuang16-Compact-v052')
+    Desktop(root,isolated);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())
 
