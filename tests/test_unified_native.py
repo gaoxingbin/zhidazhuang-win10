@@ -44,6 +44,21 @@ assert font.Font(root,font=ttk.Style(root).lookup('PreviewLabel.TLabel','font'))
 assert font.Font(root,font=ttk.Style(root).lookup('PreviewValue.TLabel','font')).actual('size')==10
 assert font.Font(root,font=ttk.Style(root).lookup('CoreValue.TLabel','font')).actual('weight')=='bold'
 checks.append('actual B/P14 bold tags and native table')
+# Exact small-window geometry where user reported only 4 visible records.
+small_height=min(700,root.winfo_screenheight()-85)
+root.geometry(f'390x{small_height}+0+0')
+root.update();root.update_idletasks();root.update()
+ph=app.panes.winfo_height();sash=app.panes.sashpos(0)
+row_px=app.tree.winfo_height()
+visible_rows=max(0,(row_px-30)//28)
+print('COMPACT_TABLE_PROOF',{'window':[root.winfo_width(),root.winfo_height()],
+   'pane_height':ph,'upper':sash,'lower':ph-sash,'lower_ratio':round((ph-sash)/ph,3),
+   'tree_height':row_px,'visible_rows':visible_rows},flush=True)
+assert ph-sash>=int(ph*.55),'lower pane must reserve at least 55% of height'
+assert visible_rows>=8,'small-screen table must show at least eight rows'
+assert app.record_buttons[0].winfo_ismapped() and app.record_buttons[1].winfo_ismapped()
+checks.append('390px compact width: at least 55% lower area, 8+ record rows and B/P buttons')
+
 for width,height in ((1366,768),(1600,900),(1920,1080)):
     root.geometry(str(width)+'x'+str(height));root.update();app.panes.sashpos(0,max(225,int(app.panes.winfo_height()/3)));root.update()
     assert (root.winfo_width(),root.winfo_height())==(width,height),'requested geometry was clamped by window manager'
