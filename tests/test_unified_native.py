@@ -60,6 +60,22 @@ assert ph-sash>=int(ph*.55),'lower pane must reserve at least 55% of height'
 assert visible_rows>=8,'small-screen table must show at least eight rows'
 assert app.record_buttons[0].winfo_ismapped() and app.record_buttons[1].winfo_ismapped()
 checks.append('390px compact width: at least 55% lower area, 8+ record rows and B/P buttons')
+# User acceptance: every line of the seven-line assets card must be above the
+# horizontal divider at a realistic narrow Windows program width.
+root.geometry('520x768+0+0');root.update()
+deadline=time.monotonic()+0.25
+while time.monotonic()<deadline:root.update();time.sleep(.01)
+def descendants(widget):
+    for child in widget.winfo_children():
+        yield child
+        yield from descendants(child)
+assets_label=next(w for w in descendants(root) if isinstance(w,ttk.Label)
+                  and str(w.cget('textvariable'))==str(app.fund_text))
+bottom=app.top_scroll.winfo_rooty()+app.top_scroll.winfo_height()
+assert assets_label.winfo_height()>=assets_label.winfo_reqheight()-2, 'seven asset lines were compressed'
+assert assets_label.winfo_rooty()+assets_label.winfo_height()<=bottom+2, 'seven asset lines require scrolling'
+checks.append('520x768 actual compact program width: all account lines remain fixed in view')
+
 
 for width,height in ((1366,768),(1600,900),(1920,1080)):
     root.geometry(str(width)+'x'+str(height));root.update();app.panes.sashpos(0,max(225,int(app.panes.winfo_height()/3)));root.update()
