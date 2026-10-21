@@ -6,6 +6,7 @@ on:
       - desktop_layout.py
       - build/installer.iss
       - tests/test_two_column_ui.py
+      - tests/test_batch_delivery.py
       - .github/workflows/v0522-two-axis-release.yml
       - docs/v0522-two-axis-layout-user-guide.txt
   workflow_dispatch:
