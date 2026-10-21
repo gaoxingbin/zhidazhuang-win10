@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory() as temporary:
  assert app.history_popup.state()=='withdrawn' and snapshot()==before
  checks.append('history opens/closes, updates on new hand while hidden, closing history leaves database unchanged')
  out=ROOT/'统一整改界面证据';out.mkdir(exist_ok=True)
- for width,height in [(620,768),(720,850),(1100,850),(390,700)]:
+ for width,height in [(620,768),(720,850),(1100,850),(1366,768),(1600,900),(1920,1080),(390,700)]:
   root.geometry(f'{width}x{height}+0+0');app.top_scroll.xview_moveto(0);app.top_scroll.yview_moveto(0)
   deadline=time.monotonic()+.25
   while time.monotonic()<deadline:root.update();time.sleep(.01)
@@ -79,6 +79,11 @@ with tempfile.TemporaryDirectory() as temporary:
   needed=app.dashboard.winfo_reqheight()+app.record_tools_bar.winfo_reqheight()+8
   if needed<=ideal_upper:assert abs(upper_height-ideal_upper)<=8,('vertical golden split',width,height,upper_height,ideal_upper)
   assert app.record_tools_bar.winfo_ismapped() and app.record_tools_bar.winfo_rooty()<app.tree.winfo_rooty()
+  if width>=1366:
+   assert app.tree.winfo_height()>total_height*.54,('B/P records area too short',width,height)
+   assert app.record_tools_bar.winfo_ismapped() and app.record_tools_bar.winfo_height()>=app.record_tools_bar.winfo_reqheight()-2
+   assert all(b.winfo_ismapped() for b in app.record_buttons)
+   assert app.assets_panel.winfo_rootx()+app.assets_panel.winfo_width()<=app.top_scroll.winfo_rootx()+app.top_scroll.winfo_width()+2
   vertical_ratios.append({'window':f'{width}x{height}','upper_height':upper_height,'lower_height':total_height-upper_height,'upper_fraction':upper_height/total_height,'ideal_upper_fraction':.382,'content_required':needed})
   # Fonts and values never shrink/disappear in the narrow-window fallback.
   assert app.ui_fonts['fund'].actual('size')>=10 and app.sides['history']['count'].get()=='21'
@@ -94,7 +99,7 @@ with tempfile.TemporaryDirectory() as temporary:
  assert snapshot()==before,'layout and history viewing changed stored values'
  checks.append('layout changes and history viewing preserve full database fingerprint')
  checks.append('61.8/38.2 actual native card widths remain proportional at every tested window size')
- checks.append('upper dashboard/record controls target 38.2%, B/P table targets 61.8%, with responsive upper accommodation')
+ checks.append('upper dashboard/record controls target 38.2%, B/P table targets 61.8%; actual 1366/1600/1920 desktop geometries checked')
  app.close();deadline=time.monotonic()+120
  while not getattr(app,'ui_closed',False):
   root.update();time.sleep(.01);assert time.monotonic()<deadline
