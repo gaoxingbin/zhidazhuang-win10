@@ -219,7 +219,7 @@ def build(app,root,directory):
     style.configure('Records.Treeview',rowheight=23)
     for name,size in [('base',8),('stats',9),('fund',8),('rows',10),('head',9),
                       ('core_title',9),('core_label',9),('core_value',9),
-                      ('preview_label',9),('preview_value',9),('record_button',9)]:
+                      ('preview_label',9),('preview_value',10),('record_button',9)]:
         app.ui_fonts[name].configure(size=size)
     summary_panels.forget(summary_frames['history'])
     current_ref.grid_remove()
