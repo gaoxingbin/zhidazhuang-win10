@@ -188,7 +188,7 @@ def build(app,root,directory):
             widget.grid_forget()
         for col in range(3):top.columnconfigure(col,weight=(1 if narrow and col==0 else 0 if narrow else 1))
         if narrow:
-            for i,widget in enumerate((summary_frames['current'],core,assets,summary_frames['history'],controls,tools)):
+            for i,widget in enumerate((core,summary_frames['current'],assets,summary_frames['history'],controls,tools)):
                 widget.grid(row=i,column=0,sticky='nsew',padx=3,pady=1)
             core_divider.grid_remove()
             current_ref.grid(row=1,column=0,sticky='nsew',padx=3)
@@ -196,9 +196,10 @@ def build(app,root,directory):
             bet_controls.grid_configure(row=0)
             core.columnconfigure(0,weight=1);core.columnconfigure(2,weight=0)
         else:
+            core.grid(row=0,column=0,columnspan=3,sticky='ew',padx=3,pady=1)
             for i,widget in enumerate((summary_frames['current'],assets,summary_frames['history'])):
-                widget.grid(row=0,column=i,sticky='nsew',padx=3)
-            for i,widget in enumerate((core,controls,tools),1):
+                widget.grid(row=1,column=i,sticky='nsew',padx=3)
+            for i,widget in enumerate((controls,tools),2):
                 widget.grid(row=i,column=0,columnspan=3,sticky='ew',padx=3,pady=1)
             current_ref.grid(row=1,column=0,sticky='nsew',padx=(3,9))
             core_divider.grid(row=1,column=1,sticky='ns',padx=4)
