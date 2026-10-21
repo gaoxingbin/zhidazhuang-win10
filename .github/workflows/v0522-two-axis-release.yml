@@ -3,7 +3,10 @@ on:
   push:
     branches: [v0522-golden-vertical-ui-20261021]
     paths:
+      - desktop_layout.py
+      - tests/test_two_column_ui.py
       - .github/workflows/v0522-two-axis-release.yml
+      - docs/v0522-two-axis-layout-user-guide.txt
   workflow_dispatch:
 permissions:
   contents: write
