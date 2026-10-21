@@ -87,9 +87,9 @@ passed('native Tk table clears only displayed rows and shows correct first globa
 assert APP_NAME=='只打庄300万口' and EXCEL_STANDARD=='只打庄主版' and RELEASE_RECORD_LIMIT==3000000
 iss=(ROOT/'build/installer.iss').read_text(encoding='utf-8')
 assert 'AppName=只打庄300万口' in iss and 'DefaultGroupName=只打庄300万口' in iss
-assert '26955EEB-F656-4A46-B161-91FB1B6547D0' in iss
-assert 'ZhiDaZhuang16' in iss # Existing installation/data identity preserved.
-passed('unified display names, unchanged upgrade identity and 3m capacity')
+assert 'A27B2BF4-491E-47B7-B9C8-A49BCE1EED61' in iss and '26955EEB-F656-4A46-B161-91FB1B6547D0' not in iss
+assert 'ZhiDaZhuang16-Independent-Table55' in iss # Separate app directory; shared user data remains unchanged.
+passed('independent installer identity and unchanged original engine/3m capacity')
 c.close(False)
 (ROOT/'批次切换最终验收.json').write_text(json.dumps({'status':'passed','checks':checks,'scope':'Windows native Tk and synthetic 5001 hands; not Windows10 client acceptance','directory':str(directory)},ensure_ascii=False,indent=2),encoding='utf-8')
 print('batch delivery checks passed',len(checks))
