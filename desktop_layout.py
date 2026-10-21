@@ -191,7 +191,6 @@ def build(app,root,directory):
             tools.grid_remove();more_button.configure(text='展开更多功能 ▾')
         else:
             tools.grid(row=3,column=0,columnspan=3,sticky='ew',padx=1,pady=0)
-    tools.grid_remove()
             more_button.configure(text='收起更多功能 ▴')
     more_button=ttk.Button(controls,text='展开更多功能 ▾',command=toggle_tools)
     control_widgets.append(more_button)
@@ -252,6 +251,7 @@ def build(app,root,directory):
     summary_panels.grid(row=1,column=0,columnspan=3,sticky='ew',padx=1,pady=0)
     controls.grid(row=2,column=0,columnspan=3,sticky='ew',padx=1,pady=0)
     tools.grid(row=3,column=0,columnspan=3,sticky='ew',padx=1,pady=0)
+    tools.grid_remove()
     for column in range(3):top.columnconfigure(column,weight=1)
     # Always use the same compact wording, avoiding distracting layout jumps.
     for label,full,short in compact_stat_labels+compact_core_labels:
