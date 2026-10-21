@@ -207,9 +207,9 @@ def build(app,root,directory):
         size=(event.width,event.height)
         if event.widget is not panes or event.height<200 or last_pane_size[0]==size:return
         last_pane_size[0]=size
-        root.after_idle(lambda:panes.sashpos(0,int(panes.winfo_height()*.34)) if panes.winfo_exists() else None)
+        root.after_idle(lambda:panes.sashpos(0,int(panes.winfo_height()*.42)) if panes.winfo_exists() else None)
     panes.bind('<Configure>',keep_table_visible,add='+')
-    root.after(150,lambda:panes.sashpos(0,int(panes.winfo_height()*.34)))
+    root.after(150,lambda:panes.sashpos(0,int(panes.winfo_height()*.42)))
 
     # Display-only derivative of v0.5.1. No ledger or financial engine changes.
     # Keep all ten underlying table fields for row edit/delete and accounting.
@@ -275,7 +275,7 @@ def build(app,root,directory):
             hide_history();return
         root.update_idletasks()
         x=max(0,root.winfo_rootx()+root.winfo_width()-425)
-        y=root.winfo_rooty()+min(root.winfo_height()-340,max(140,int(root.winfo_height()*.34)))
+        y=root.winfo_rooty()+min(root.winfo_height()-340,max(140,int(root.winfo_height()*.42)))
         history_popup.geometry(f'420x340+{x}+{y}')
         history_popup.deiconify();history_popup.lift()
         hist_btn.configure(text='收起历史 ▴')
