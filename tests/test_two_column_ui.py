@@ -10,7 +10,7 @@ from desktop_app import Desktop
 from complete_transfer import complete_fingerprint
 from native_capture import capture
 from native_display_fixture import configure
-configuration=configure();checks=[];screenshots=[]
+configuration=configure();checks=[];screenshots=[];ratios=[]
 with tempfile.TemporaryDirectory() as temporary:
  root=tk.Tk();app=Desktop(root,Path(temporary)/'profile');errors=[]
  app.messagebox.showerror=lambda title,message,**kwargs:errors.append(message)
@@ -66,6 +66,9 @@ with tempfile.TemporaryDirectory() as temporary:
   assert app.history_toggle.winfo_rootx()+app.history_toggle.winfo_width()<=root.winfo_rootx()+root.winfo_width(),'history control outside viewport'
   assert all(b.winfo_rooty()+b.winfo_height()<=app.top_scroll.winfo_rooty()+app.top_scroll.winfo_height() for b in app.record_buttons)
   assert app.current_panel.winfo_rootx()<app.assets_panel.winfo_rootx()
+  left=app.current_panel.winfo_width();right=app.assets_panel.winfo_width();ratio=left/(left+right)
+  assert abs(left-(left+right)*.618)<=2,('golden ratio not retained on resize',width,left,right,ratio)
+  ratios.append({'window_width':width,'left_width':left,'right_width':right,'left_fraction':ratio})
   # Fonts and values never shrink/disappear in the narrow-window fallback.
   assert app.ui_fonts['fund'].actual('size')>=10 and app.sides['history']['count'].get()=='21'
   if width>=720:
@@ -79,11 +82,12 @@ with tempfile.TemporaryDirectory() as temporary:
  checks.append('620/720/1100/390 widths keep BP accessible and both cards in two columns; horizontal fallback retains large text')
  assert snapshot()==before,'layout and history viewing changed stored values'
  checks.append('layout changes and history viewing preserve full database fingerprint')
+ checks.append('61.8/38.2 actual native card widths remain proportional at every tested window size')
  app.close();deadline=time.monotonic()+120
  while not getattr(app,'ui_closed',False):
   root.update();time.sleep(.01);assert time.monotonic()<deadline
  app.executor.shutdown(wait=True);app.controller.workspace.audit.close()
  import gc;gc.collect()
-report={'status':'passed','checks':checks,'screenshots':screenshots,'display_configuration':configuration,'platform':sys.platform,'windows10_client':False}
+report={'status':'passed','checks':checks,'screenshots':screenshots,'display_configuration':configuration,'platform':sys.platform,'windows10_client':False,'golden_ratio_measurements':ratios}
 (ROOT/'delivery_reports/v0522-two-column-ui.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
 print(json.dumps(report,ensure_ascii=False),flush=True)

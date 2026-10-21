@@ -36,7 +36,7 @@ def build(app,root,directory):
     scroll.configure(yscrollcommand=v.set,xscrollcommand=horizontal.set)
     top=ttk.Frame(scroll,padding=(3,2));item=scroll.create_window((0,0),window=top,anchor='nw');app.dashboard=top
     top.columnconfigure(0,weight=1)
-    # Equal-width cards, aligned values and a neutral divider make the
+    # Golden-ratio cards, aligned values and a neutral divider make the
     # frequently used current-round figures easy to scan.
     # A narrow window can scroll horizontally instead of truncating numbers or
     # shrinking the requested larger fonts. The dashboard always stays two columns.
@@ -76,10 +76,12 @@ def build(app,root,directory):
         button=tk.Button(bet_controls,text=text,fg=color,font=app.ui_fonts['record_button'],padx=8,pady=2,command=lambda r=result:app.record(r))
         button.grid(row=0,column=column,padx=3,sticky='ew');app.record_buttons.append(button)
     summary_panels=ttk.Frame(core);summary_panels.grid(row=2,column=0,sticky='ew');app.summary_panels=summary_panels
-    summary_panels.columnconfigure(0,weight=1,uniform='summary');summary_panels.columnconfigure(2,weight=1,uniform='summary')
-    current=ttk.LabelFrame(summary_panels,text='当前回合',padding=(5,3));current.grid(row=0,column=0,sticky='nsew',padx=(0,5))
-    divider=tk.Frame(summary_panels,bg='#8e969f',width=2);divider.grid(row=0,column=1,sticky='ns',pady=4);app.summary_divider=divider
-    assets=ttk.LabelFrame(summary_panels,text='本回合资产',padding=(5,3));assets.grid(row=0,column=2,sticky='nsew',padx=(5,0))
+    # 55:34 rounds to 61.8:38.2 at screen-pixel precision, without
+    # forcing a 1000-pixel minimum for Tk's integer uniform-group units.
+    summary_panels.columnconfigure(0,weight=55,uniform='summary');summary_panels.columnconfigure(2,weight=34,uniform='summary')
+    current=ttk.LabelFrame(summary_panels,text='当前回合',padding=(5,3));current.grid(row=0,column=0,sticky='nsew')
+    divider=tk.Frame(summary_panels,bg='#8e969f',width=2);divider.grid(row=0,column=1,sticky='ns',padx=5,pady=4);app.summary_divider=divider
+    assets=ttk.LabelFrame(summary_panels,text='本回合资产',padding=(5,3));assets.grid(row=0,column=2,sticky='nsew')
     app.current_panel=current;app.assets_panel=assets
     app.sides={side:{key:tk.StringVar(value='—') for key in ('count','bp','rate','diff','profit','average','interval')} for side in ('current','history')}
     app.tiers={side:[tk.StringVar(value=value) for value in ('30','100','200','300')] for side in ('current','history')}

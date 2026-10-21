@@ -1,0 +1,122 @@
+{
+  "status": "passed",
+  "base": "987bd77684bf15b68bbb890e29dc475148f93040",
+  "unchanged_core_files": [
+    {
+      "path": "core/app_controller.py",
+      "sha256": "58a43521edc8412ee29677f7c08b78b66aaf113c3688642964ae7f38481fed29"
+    },
+    {
+      "path": "core/application_core.py",
+      "sha256": "67f97f867486982fac77ef8ac0ab1d535c77c7a1927501489c838ba74af89835"
+    },
+    {
+      "path": "core/audit_log.py",
+      "sha256": "0ce41ec40b737921091e8c005eb4c4bd665d698b3a207408ab288175499a6f59"
+    },
+    {
+      "path": "core/audit_safety.py",
+      "sha256": "470e29648683d0f2afc7954a1decb836dde9f7b21fd0fc297dcba2c00bd80cac"
+    },
+    {
+      "path": "core/automatic_batches.py",
+      "sha256": "f2c5e74173b1b667957d5e76f07fd117851af826bd10dee8d882a6a0d96ddccb"
+    },
+    {
+      "path": "core/backup_core.py",
+      "sha256": "81ae5d7aef7de28535af9d0889863eb998b493656c65aefce758487e5c864b60"
+    },
+    {
+      "path": "core/complete_transfer.py",
+      "sha256": "a50ceffe67d0e6e93dee11a0419799a3874e5f6794575f345160697841288d0b"
+    },
+    {
+      "path": "core/corrections.py",
+      "sha256": "2987033a0f724a022958331eb4610af23f5a7e7c379d7a1618e88100a7867423"
+    },
+    {
+      "path": "core/dynamic_controls.py",
+      "sha256": "e73e37e9f1c9575fcdbe4e657dcc9905a491626e53927b7b32ec757107b980bc"
+    },
+    {
+      "path": "core/file_guard.py",
+      "sha256": "ebf07e78adbba77be397e9b10b0b48140f9ee088e22ae04ff1fe405fe0030c8b"
+    },
+    {
+      "path": "core/file_stamp.py",
+      "sha256": "14647daff4b6b7d68a166bc02bee9584823fc0a177b9577c7e20bdb59bbc7099"
+    },
+    {
+      "path": "core/health_check.py",
+      "sha256": "8274083a3bbdeea1fb8d5bdefb9c5b754aa80ea69fd155cb47a1c7c2b92a453b"
+    },
+    {
+      "path": "core/history_edit.py",
+      "sha256": "7b2d61f0621aa0ec2878edfb92309b1e925e6cb39914bcb216fe63b660707944"
+    },
+    {
+      "path": "core/history_export.py",
+      "sha256": "2c670d281ca88e5abdb1e2af2e5bd86d440b00b4c3d0bb5ace7b6a2eeaa10733"
+    },
+    {
+      "path": "core/import_original.py",
+      "sha256": "df87a9d4642bcf0d71d1751a394e9ee2678ddef19cd738e96422cb9c72b84b0e"
+    },
+    {
+      "path": "core/ledger_engine.py",
+      "sha256": "6f3468fe2ceb8be489dbe75c8fba1b1ec5ec86528099cc100527498401cd6b38"
+    },
+    {
+      "path": "core/reproduce_partial_publication.py",
+      "sha256": "be3d81e525f7724f0850448acca647fe48170381f319e914f5565e9427c72776"
+    },
+    {
+      "path": "core/run_regressions.py",
+      "sha256": "8e772582d296d86f599acee4cd39304e4f9170141d08759a52650501ce164111"
+    },
+    {
+      "path": "core/storage_core.py",
+      "sha256": "ec8571b734a22e619c1b99321888ffefb301f874e6b2525d2681676bc26dc1f8"
+    },
+    {
+      "path": "core/storage_policy.py",
+      "sha256": "a9df307b6a4dbea4ee2733d4d3507a6872e211684a151c68722ec515a0e92c59"
+    },
+    {
+      "path": "core/storage_space.py",
+      "sha256": "e7094b9014898f55b5b42f5f6a4d10f31ccfd0ec59b848c6cc059284329968df"
+    },
+    {
+      "path": "core/test_atomic_publication.py",
+      "sha256": "20f9c2ee8660fb65be4432357203b02f968f6f9ca87ac70d6a3b79ee8cff7373"
+    },
+    {
+      "path": "core/test_private_staging.py",
+      "sha256": "23656e2f13f0f3f8c35094387ec526b92417685fbc7982ed89a5b33b90f5b8f9"
+    },
+    {
+      "path": "core/test_reject_corrupt_start.py",
+      "sha256": "6c97a4648807d6ee0a10f9be467456de27c67401d1b344a986f2a65f3183b0e0"
+    },
+    {
+      "path": "core/upgrade_core.py",
+      "sha256": "cadc2d1486c593a3d128c9a4b191f7f1222770c2edef280d3ca34afdf3d773de"
+    },
+    {
+      "path": "core/version_policy.py",
+      "sha256": "e20df2ce7ee0d1bd1c33356f816c196208eadaf335d1ab6a8ac31f9d36ab7256"
+    },
+    {
+      "path": "core/virtual_accounts.py",
+      "sha256": "c199f73afc637c6e7ec17a7071ddfd631892d02d5e055cb3ff72f3364f000d7c"
+    },
+    {
+      "path": "core/xlsx_readonly.py",
+      "sha256": "edb80678c9744909be006811bcd82bd68e085eb38b82d8ae57940636acfc1b7d"
+    }
+  ],
+  "desktop_app": "byte-identical",
+  "profile_directory": "unchanged",
+  "installer_identity": "unchanged",
+  "change": "summary grid weights 618:382 and divider gutter only"
+}
