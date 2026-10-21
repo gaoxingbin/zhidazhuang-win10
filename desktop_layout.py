@@ -26,17 +26,17 @@ def build(app,root,directory):
     for name,key in [('CoreLabel.TLabel','core_label'),('CoreValue.TLabel','core_value'),('PreviewLabel.TLabel','preview_label'),('PreviewValue.TLabel','preview_value')]:
         style.configure(name,font=app.ui_fonts[key],foreground='#b71932' if name=='CoreValue.TLabel' else '#222222')
     app.notice=tk.StringVar(value='正在检查和打开数据库……')
-    ttk.Label(root,textvariable=app.notice,foreground='#744219',anchor='w').pack(fill='x',padx=8,pady=2)
+    ttk.Label(root,textvariable=app.notice,foreground='#744219',anchor='w').pack(fill='x',padx=6,pady=(1,0))
     panes=ttk.Panedwindow(root,orient='vertical');panes.pack(fill='both',expand=True);app.panes=panes
-    upper=ttk.Frame(panes);lower=ttk.Frame(panes);panes.add(upper,weight=382);panes.add(lower,weight=618)
-    # The upper controls target 38.2%, and the bottom B/P records target 61.8%.
+    upper=ttk.Frame(panes);lower=ttk.Frame(panes);panes.add(upper,weight=33);panes.add(lower,weight=67)
+    # The upper controls target 33%, and the bottom B/P records target 67%.
     # The existing two-column cards retain their independent 61.8/38.2 split.
     scroll=tk.Canvas(upper,highlightthickness=0,height=100);scroll.grid(row=0,column=0,sticky='nsew');app.top_scroll=scroll
     upper.columnconfigure(0,weight=1);upper.rowconfigure(0,weight=1)
     v=ttk.Scrollbar(upper,orient='vertical',command=scroll.yview);v.grid(row=0,column=1,sticky='ns')
     horizontal=ttk.Scrollbar(upper,orient='horizontal',command=scroll.xview)
     scroll.configure(yscrollcommand=v.set,xscrollcommand=horizontal.set)
-    top=ttk.Frame(scroll,padding=(3,2));item=scroll.create_window((0,0),window=top,anchor='nw');app.dashboard=top
+    top=ttk.Frame(scroll,padding=(2,0));item=scroll.create_window((0,0),window=top,anchor='nw');app.dashboard=top
     top.columnconfigure(0,weight=1)
     # Golden-ratio cards, aligned values and a neutral divider make the
     # frequently used current-round figures easy to scan.
@@ -69,21 +69,21 @@ def build(app,root,directory):
     zoom_button.pack(side='right',padx=2);app.zoom_button=zoom_button
 
     app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
-    bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,sticky='ew',pady=(3,4));app.bet_controls=bet_controls
+    bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,sticky='ew',pady=(0,1));app.bet_controls=bet_controls
     ttk.Label(bet_controls,text='下一注：',style='CoreLabel.TLabel').grid(row=0,column=0,sticky='w')
     entry=ttk.Entry(bet_controls,textvariable=app.bet,width=7,justify='right');entry.grid(row=0,column=1,padx=2);app.edit_widgets.append((entry,'normal'))
     entry=ttk.Combobox(bet_controls,textvariable=app.direction,values=('庄','闲'),state='readonly',width=3);entry.grid(row=0,column=2,padx=2);app.edit_widgets.append((entry,'readonly'))
     app.record_buttons=[]
     for column,text,result,color in [(3,'记录庄 B','B','#c92336'),(4,'记录闲 P','P','#1558bb')]:
-        button=tk.Button(bet_controls,text=text,fg=color,font=app.ui_fonts['record_button'],padx=8,pady=2,command=lambda r=result:app.record(r))
-        button.grid(row=0,column=column,padx=3,sticky='ew');app.record_buttons.append(button)
+        button=tk.Button(bet_controls,text=text,fg=color,font=app.ui_fonts['record_button'],padx=6,pady=1,command=lambda r=result:app.record(r))
+        button.grid(row=0,column=column,padx=2,sticky='ew');app.record_buttons.append(button)
     summary_panels=ttk.Frame(core);summary_panels.grid(row=2,column=0,sticky='ew');app.summary_panels=summary_panels
     # 55:34 rounds to 61.8:38.2 at screen-pixel precision, without
     # forcing a 1000-pixel minimum for Tk's integer uniform-group units.
     summary_panels.columnconfigure(0,weight=55,uniform='summary');summary_panels.columnconfigure(2,weight=34,uniform='summary')
-    current=ttk.LabelFrame(summary_panels,text='当前回合',padding=(5,3));current.grid(row=0,column=0,sticky='nsew')
-    divider=tk.Frame(summary_panels,bg='#8e969f',width=2);divider.grid(row=0,column=1,sticky='ns',padx=5,pady=4);app.summary_divider=divider
-    assets=ttk.LabelFrame(summary_panels,text='本回合资产',padding=(5,3));assets.grid(row=0,column=2,sticky='nsew')
+    current=ttk.LabelFrame(summary_panels,text='当前回合',padding=(4,1));current.grid(row=0,column=0,sticky='nsew')
+    divider=tk.Frame(summary_panels,bg='#8e969f',width=2);divider.grid(row=0,column=1,sticky='ns',padx=4,pady=1);app.summary_divider=divider
+    assets=ttk.LabelFrame(summary_panels,text='本回合资产',padding=(4,1));assets.grid(row=0,column=2,sticky='nsew')
     app.current_panel=current;app.assets_panel=assets
     app.sides={side:{key:tk.StringVar(value='—') for key in ('count','bp','rate','diff','profit','average','interval')} for side in ('current','history')}
     app.tiers={side:[tk.StringVar(value=value) for value in ('30','100','200','300')] for side in ('current','history')}
@@ -95,7 +95,7 @@ def build(app,root,directory):
         w=ttk.Label(current,textvariable=app.sides['current'][key],font=app.ui_fonts['stats'],anchor='e')
         w.grid(row=row,column=column+1,columnspan=3 if key=='profit' else 1,sticky='ew',padx=1)
         if key=='profit':app.profit_indicator=w
-    tierbox=ttk.Frame(current);tierbox.grid(row=3,column=0,columnspan=4,sticky='ew',pady=(3,4))
+    tierbox=ttk.Frame(current);tierbox.grid(row=3,column=0,columnspan=4,sticky='ew',pady=(1,1))
     for i,var in enumerate(app.tiers['current']):
         tierbox.columnconfigure(i,weight=1)
         entry=ttk.Entry(tierbox,textvariable=var,width=4,justify='right');entry.grid(row=0,column=i,sticky='ew',padx=1);app.edit_widgets.append((entry,'normal'))
@@ -110,7 +110,7 @@ def build(app,root,directory):
         for column,text,var in [(0,title,None),(1,None,app.preview_totals[kind]),(2,'平均：',None),(3,None,app.preview_averages[kind])]:
             ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='e' if var is not None else 'w',padx=(0,2),pady=1)
     for row,label,value in [(2,'平均差：',app.sides['current']['average']),(3,'注码区间：',app.tier_text['current']),(4,'动态下注：',app.sides['current']['interval'])]:
-        ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=row,column=0,columnspan=2,sticky='w',pady=2)
+        ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=row,column=0,columnspan=2,sticky='w',pady=0)
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=row,column=2,columnspan=2,sticky='ew')
     app.fund_text=tk.StringVar(value='账户检查中……')
     # Render the unchanged seven-line account text as aligned label/value rows.
@@ -122,8 +122,8 @@ def build(app,root,directory):
         caption=tk.StringVar(value='');value=tk.StringVar(value='—')
         label=ttk.Label(asset_grid,textvariable=caption,anchor='w')
         number=ttk.Label(asset_grid,textvariable=value,font=app.ui_fonts['fund'],anchor='e')
-        label.grid(row=i,column=0,sticky='w',padx=(0,6),pady=1)
-        number.grid(row=i,column=1,sticky='ew',pady=1)
+        label.grid(row=i,column=0,sticky='w',padx=(0,4),pady=0)
+        number.grid(row=i,column=1,sticky='ew',pady=0)
         app.asset_rows.append((caption,value,label,number))
     def align_assets(*_):
         lines=app.fund_text.get().splitlines()
@@ -132,7 +132,7 @@ def build(app,root,directory):
             title,separator,number=text.partition('：')
             caption.set(title+'：' if separator else title);value.set(number if separator else '')
     app.fund_text.trace_add('write',align_assets);align_assets()
-    virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=(4,0))
+    virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=(1,0))
     for text,command in [('修改虚拟追加',app.edit_virtual_total),('追加归零',app.zero_virtual_total)]:
         b=ttk.Button(virtual_edit_bar,text=text,command=command);b.pack(side='left',padx=1);app.action_widgets.append(b)
     controls=ttk.Frame(top)
@@ -155,7 +155,7 @@ def build(app,root,directory):
             used+=width;column+=1
     controls.bind('<Configure>',lambda e:wrap_buttons(control_widgets,e.width))
     app.preview_text=tk.StringVar(value='');app.batch=tk.StringVar(value='1')
-    bar=ttk.Frame(upper,padding=(6,2));bar.grid(row=2,column=0,sticky='ew');app.record_tools_bar=bar
+    bar=ttk.Frame(upper,padding=(4,0));bar.grid(row=2,column=0,sticky='ew');app.record_tools_bar=bar
     # Keep record actions fixed with the upper controls, outside the B/P table.
     # The upper dashboard alone scrolls if the screen is too short.
     batch_label=ttk.Label(bar,text='逐口记录　批次',font=('Microsoft YaHei',8))
@@ -257,13 +257,13 @@ def build(app,root,directory):
     def fit_top():
         if not panes.winfo_exists() or panes.winfo_height()<200:return
         height=panes.winfo_height()
-        target=round(height*.382)
-        # At normal full-window heights keep the 38.2/61.8 vertical split.
-        # Permit up to 49% for the upper controls only when their native
-        # requested height demands it. Remaining overflow is scrollable above
-        # the fixed record-action row: no buttons or values are discarded.
-        needed=top.winfo_reqheight()+bar.winfo_reqheight()+8
-        ceiling=max(target,min(round(height*.49),height-210))
+        target=round(height*.33)
+        # Favor the agreed 33% / 67% split. If seven asset rows and record
+        # controls need more room on a short screen, accommodate up to 43%,
+        # keeping the bottom B/P table the larger pane. Any remaining upper
+        # content stays accessible through the original vertical scrollbar.
+        needed=top.winfo_reqheight()+bar.winfo_reqheight()+4
+        ceiling=max(target,min(round(height*.43),height-210))
         panes.sashpos(0,min(max(target,needed),ceiling))
     last_size=[None]
     def resized(event):
