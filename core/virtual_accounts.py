@@ -103,6 +103,67 @@ class VirtualAccounts:
             self.db.execute('INSERT INTO virtual_entry_anchors VALUES(?,?)',(request_id,self.latest_id()))
             self.db.execute("INSERT OR REPLACE INTO configuration VALUES('virtual.revision',?)",(uuid.uuid4().hex,))
         return self.view()
+    def _edit_rows(self,changes):
+        """Correct virtual entries transactionally without touching actual B/P events."""
+        if not changes:return self.view()
+        self.ledger.store._check_main_file()
+        rows=[]
+        for request_id,new_value in changes:
+            old=self.db.execute('SELECT amount FROM virtual_entries WHERE request_id=?',(request_id,)).fetchone()
+            if not old:raise ValueError('该虚拟追加记录已不存在，请刷新历史再操作')
+            if new_value is not None:
+                value=Decimal(str(new_value))
+                if not value.is_finite() or value<=0 or value!=value.quantize(Decimal('.01')):raise ValueError('虚拟追加金额须为正数，最多两位小数；清零请选删除')
+                new_value=str(value)
+            rows.append((request_id,old[0],new_value))
+        if len({r[0] for r in rows})!=len(rows):raise ValueError('同一笔虚拟追加不能重复修改')
+        self.ledger.store.audit.record('virtual_target_correction_start',self.ledger.path,changes=rows)
+        with self.db:
+            for rid,old,new in rows:
+                if new is None:self.db.execute('DELETE FROM virtual_entries WHERE request_id=?',(rid,))
+                else:self.db.execute('UPDATE virtual_entries SET amount=? WHERE request_id=?',(new,rid))
+            self.db.execute("INSERT OR REPLACE INTO configuration VALUES('virtual.revision',?)",(uuid.uuid4().hex,))
+        self.ledger.store.audit.record('virtual_target_correction_finished',self.ledger.path,changes=rows)
+        return self.view()
+
+    def revise(self,request_id,value=None):
+        if not isinstance(request_id,str) or not request_id:raise ValueError('请选择有效的追加记录')
+        return self._edit_rows([(request_id,value)])
+
+    def set_total(self,total):
+        """Set the effective current target, not add another profit entry."""
+        target=Decimal(str(total))
+        if not target.is_finite() or target<0 or target!=target.quantize(Decimal('.01')):raise ValueError('本回合虚拟追加总额须为非负数，最多两位小数')
+        session=self.session()
+        before=self.view()
+        old_total=Decimal(str(before['target']))
+        if old_total==target:return before
+        # A manual virtual reset changes which entries count toward this target.
+        manual=self.db.execute("SELECT MAX(s.created_ns) FROM virtual_sessions s JOIN virtual_provenance p ON p.session_id=s.id WHERE s.real_round=? AND p.kind='manual'",(session[1],)).fetchone()[0]
+        lower=manual or 0
+        entries=self.db.execute('SELECT v.request_id,v.amount FROM virtual_entries v JOIN virtual_sessions s ON s.id=v.session_id WHERE s.real_round=? AND s.created_ns>=? ORDER BY v.created_ns DESC,v.request_id DESC',(session[1],lower)).fetchall()
+        if not entries:
+            if target==0:return before
+            return self.append(str(target))
+        # Keep earlier entries intact wherever possible: change the most
+        # recent entry first, then move backwards only when reducing to zero.
+        delta=target-old_total
+        changes=[]
+        if delta>0:
+            rid,val=entries[0]
+            changes=[(rid,Decimal(val)+delta)]
+        else:
+            remaining=-delta
+            for rid,val in entries:
+                if remaining<=0:break
+                value=Decimal(val)
+                cut=min(value,remaining)
+                replacement=value-cut
+                changes.append((rid,replacement if replacement>0 else None))
+                remaining-=cut
+            if remaining!=0:raise ValueError('虚拟追加调整金额超过有效历史')
+        return self._edit_rows(changes)
+
     def view(self):
         session=self.session();s=self.state()
         manual=self.db.execute("SELECT MAX(s.created_ns) FROM virtual_sessions s JOIN virtual_provenance p ON p.session_id=s.id WHERE s.real_round=? AND p.kind='manual'",(session[1],)).fetchone()[0]
