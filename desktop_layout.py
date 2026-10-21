@@ -171,7 +171,7 @@ def build(app,root,directory):
     for var in [app.bet,app.direction]+app.tiers['current']+app.tiers['history']:var.trace_add('write',lambda *_:app.live_calculation())
     # The three requested top cards read current / accounts / history.
     # Compact mode stacks them without hiding core betting or altering the controller.
-    last_mode=[None];last_magnification=[None]
+    last_mode=[None];last_magnification=[None];last_pane_size=[None]
     def arrange_bet(narrow):
         widgets=[bet_caption,bet_entry,direction_entry]+app.record_buttons
         for widget in widgets:widget.grid_forget()
@@ -214,7 +214,8 @@ def build(app,root,directory):
         if last_mode[0]!=narrow:
             last_mode[0]=narrow
             arrange_top(narrow)
-            root.after_idle(lambda:panes.sashpos(0,max(225,int(panes.winfo_height()*(.69 if narrow else .42)))))
+            # Reserve at least 55% for the record section. The upper panel scrolls.
+            root.after_idle(lambda:panes.sashpos(0,int(panes.winfo_height()*.40)))
         # Restore original type sizes when compact; enlarge proportionately on expansion.
         ratio=width/max(1,root.winfo_screenwidth())
         magnification=0 if ratio<.65 else 2 if ratio<.90 else 3
@@ -224,6 +225,14 @@ def build(app,root,directory):
                       'core_label':11,'core_value':11,'preview_label':10,'preview_value':10,'record_button':12}
             for key,value in baseline.items():app.ui_fonts[key].configure(size=value+magnification)
             style.configure('Records.Treeview',rowheight=28+magnification*2)
+    def keep_table_visible(event):
+        # Only outer pane resizing resets the default 40/60 split. Dragging the
+        # separator manually does not resize the outer pane and remains allowed.
+        size=(event.width,event.height)
+        if event.widget is not panes or event.height<200 or last_pane_size[0]==size:return
+        last_pane_size[0]=size
+        root.after_idle(lambda:panes.sashpos(0,int(panes.winfo_height()*.40)) if panes.winfo_exists() else None)
+    panes.bind('<Configure>',keep_table_visible,add='+')
     root.bind('<Configure>',adapt_window,add='+')
     root.after(150,adapt_window)
     from desktop_app import boot
