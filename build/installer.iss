@@ -3,17 +3,17 @@
 #endif
 #define AppVersion "0.522"
 [Setup]
-AppId={{DB67190E-8224-57A1-A64B-F8305D60D522}
-AppName=只打庄300万口（0.522 上下黄金比例独立界面）
+AppId={{F08CFB58-B4A3-4D5F-AD6E-CAB277221031}
+AppName=只打庄300万口（0.522 紧凑33比67版）
 AppVersion={#AppVersion}
-DefaultDirName={localappdata}\Programs\ZhiDaZhuang16-Golden-TwoAxis-v0522\{#AppVersion}
+DefaultDirName={localappdata}\Programs\ZhiDaZhuang16-Compact33-v0522\{#AppVersion}
 UsePreviousAppDir=no
-DefaultGroupName=只打庄300万口（0.522 上下黄金比例独立界面）
+DefaultGroupName=只打庄300万口（0.522 紧凑33比67版）
 PrivilegesRequired=lowest
 MinVersion=10.0
 ArchitecturesAllowed=x64
 OutputDir={#BuildRoot}\installer
-OutputBaseFilename=ZhiDaZhuang-v0522-TwoAxis-Golden-Setup
+OutputBaseFilename=ZhiDaZhuang-v0522-Compact33-Setup
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=no
@@ -21,8 +21,8 @@ UninstallDisplayIcon={app}\ZhiDaZhuang16.exe
 [Files]
 Source: "{#BuildRoot}\dist\ZhiDaZhuang16\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
-Name: "{autodesktop}\只打庄300万口（0.522 上下黄金比例）"; Filename: "{app}\ZhiDaZhuang16.exe"
-Name: "{autoprograms}\只打庄300万口（0.522 上下黄金比例）"; Filename: "{app}\ZhiDaZhuang16.exe"
+Name: "{autodesktop}\只打庄300万口（0.522 紧凑33比67版）"; Filename: "{app}\ZhiDaZhuang16.exe"
+Name: "{autoprograms}\只打庄300万口（0.522 紧凑33比67版）"; Filename: "{app}\ZhiDaZhuang16.exe"
 [Run]
 Filename: "{app}\ZhiDaZhuang16.exe"; Description: "启动只打庄300万口"; Flags: postinstall nowait skipifsilent
 ; Distinct AppId, installation folder and shortcut names ensure it cannot replace
