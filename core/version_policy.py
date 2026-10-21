@@ -1,5 +1,5 @@
 """Current release policy. Higher limits require a future tested release."""
-APP_VERSION='0.5.0'
+APP_VERSION='0.5.1'
 APP_NAME='只打庄300万口'
 EXCEL_STANDARD='只打庄主版'
 SUPPORTED_SCHEMA=3
