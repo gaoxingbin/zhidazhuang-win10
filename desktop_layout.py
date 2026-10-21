@@ -139,7 +139,7 @@ def build(app,root,directory):
     app.tree.bind('<ButtonPress-1>',press,add='+');app.tree.bind('<B1-Motion>',drag)
     root.protocol('WM_DELETE_WINDOW',app.close);root.bind('<Control-s>',lambda e:app.save_tiers())
     for var in [app.bet,app.direction]+app.tiers['current']+app.tiers['history']:var.trace_add('write',lambda *_:app.live_calculation())
-    root.after(150,lambda:panes.sashpos(0,max(225,int(panes.winfo_height()/3))))
+    root.after(150,lambda:panes.sashpos(0,max(225,int(panes.winfo_height()/3),core.winfo_reqheight()+12)))
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
 
