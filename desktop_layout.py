@@ -8,7 +8,7 @@ def build(app,root,directory):
     app.tk=tk;app.ttk=ttk;app.messagebox=messagebox;app.filedialog=filedialog;app.root=root
     app.executor=ThreadPoolExecutor(max_workers=1);app.controller=None;app.busy=False;app.suppress_live=False
     app.action_widgets=[];app.edit_widgets=[];app.history_pending=False
-    root.title(APP_NAME+' — '+APP_VERSION+' 统一整改验收版')
+    root.title(APP_NAME+' — v0.5.2 紧凑独立版（原0.5.1计算）')
     # Open at 38% of the screen on the right, but remain freely resizable/maximizable.
     screen_width=root.winfo_screenwidth();screen_height=root.winfo_screenheight()
     initial_width=max(350,round(screen_width*.38));initial_height=max(500,screen_height-80)
@@ -207,9 +207,101 @@ def build(app,root,directory):
         size=(event.width,event.height)
         if event.widget is not panes or event.height<200 or last_pane_size[0]==size:return
         last_pane_size[0]=size
-        root.after_idle(lambda:panes.sashpos(0,int(panes.winfo_height()*.40)) if panes.winfo_exists() else None)
+        root.after_idle(lambda:panes.sashpos(0,int(panes.winfo_height()*.34)) if panes.winfo_exists() else None)
     panes.bind('<Configure>',keep_table_visible,add='+')
-    root.after(150,lambda:panes.sashpos(0,int(panes.winfo_height()*.40)))
+    root.after(150,lambda:panes.sashpos(0,int(panes.winfo_height()*.34)))
+
+    # Display-only derivative of v0.5.1. No ledger or financial engine changes.
+    # Keep all ten underlying table fields for row edit/delete and accounting.
+    app.tree.configure(displaycolumns=('count','result','bet','profit','round','end'))
+    for name,width in [('count',83),('result',49),('bet',71),('profit',91),('round',63),('end',88)]:
+        app.tree.column(name,width=width,minwidth=40,stretch=True)
+    style.configure('Records.Treeview',rowheight=23)
+    for name,size in [('base',8),('stats',9),('fund',8),('rows',10),('head',9),
+                      ('core_title',9),('core_label',9),('core_value',9),
+                      ('preview_label',9),('preview_value',9),('record_button',9)]:
+        app.ui_fonts[name].configure(size=size)
+    summary_panels.forget(summary_frames['history'])
+    current_ref.grid_remove()
+    history_ref.grid_remove()
+    core_divider.grid_remove()
+    compact=ttk.Frame(core)
+    compact.grid(row=1,column=0,columnspan=3,sticky='ew',padx=2)
+    compact.columnconfigure(0,weight=1);compact.columnconfigure(1,weight=1)
+    for column,kind,title in [(0,'win','假如赢：'),(1,'loss','假如输：')]:
+        cell=ttk.Frame(compact);cell.grid(row=0,column=column,sticky='w')
+        for word,value in [(title,app.preview_totals[kind]),('　平均：',app.preview_averages[kind])]:
+            ttk.Label(cell,text=word,font=app.ui_fonts['preview_label']).pack(side='left')
+            ttk.Label(cell,textvariable=value,font=app.ui_fonts['preview_value']).pack(side='left')
+    for row,label,value in [(1,'平均差：',app.sides['current']['average']),
+                            (2,'注码区间：',app.tier_text['current']),
+                            (3,'动态下注：',app.sides['current']['interval'])]:
+        line=ttk.Frame(compact);line.grid(row=row,column=0,columnspan=2,sticky='w')
+        ttk.Label(line,text=label,font=app.ui_fonts['core_label']).pack(side='left')
+        ttk.Label(line,textvariable=value,font=app.ui_fonts['core_value'],foreground='#b71932').pack(side='left')
+    # One line for the stake and both real B/P record buttons.
+    app.record_buttons[0].grid(row=0,column=3,columnspan=1,sticky='w',pady=0)
+    app.record_buttons[1].grid(row=0,column=4,columnspan=1,sticky='w',pady=0)
+    bet_controls.grid_configure(pady=0)
+    tools.grid_remove()
+    history_popup=tk.Toplevel(root);history_popup.withdraw()
+    history_popup.title('历史统计（展开/收起）');history_popup.geometry('420x340')
+    history_popup.transient(root);app.history_popup=history_popup
+    hw=ttk.Frame(history_popup,padding=8);hw.pack(fill='both',expand=True)
+    ttk.Label(hw,text='历史统计（使用原版数据）',font=app.ui_fonts['stats']).pack(anchor='w')
+    for title,key in [('全局口数','count'),('庄/闲','bp'),('庄胜率','rate'),('庄闲差','diff'),
+                      ('真实累计盈亏','profit'),('平均差','average'),('动态下注','interval')]:
+        line=ttk.Frame(hw);line.pack(fill='x',pady=1)
+        ttk.Label(line,text=title+'：',width=14).pack(side='left')
+        ttk.Label(line,textvariable=app.sides['history'][key],font=app.ui_fonts['stats']).pack(side='left')
+    row=ttk.Frame(hw);row.pack(fill='x',pady=4)
+    ttk.Label(row,text='历史四档注码：').pack(side='left')
+    for value in app.tiers['history']:
+        entry=ttk.Entry(row,textvariable=value,width=5);entry.pack(side='left',padx=1)
+        app.edit_widgets.append((entry,'normal'))
+    for kind,title in [('win','假如赢'),('loss','假如输')]:
+        row=ttk.Frame(hw);row.pack(fill='x')
+        ttk.Label(row,text=title+'：').pack(side='left')
+        ttk.Label(row,textvariable=app.history_totals[kind]).pack(side='left')
+        ttk.Label(row,text='　平均：').pack(side='left')
+        ttk.Label(row,textvariable=app.history_averages[kind]).pack(side='left')
+    hist_btn=ttk.Button(compact,text='展开历史 ▾')
+    hist_btn.grid(row=1,column=1,sticky='e',padx=4)
+    def hide_history():
+        history_popup.withdraw()
+        hist_btn.configure(text='展开历史 ▾')
+    def toggle_history():
+        if history_popup.state()!='withdrawn':
+            hide_history();return
+        root.update_idletasks()
+        x=max(0,root.winfo_rootx()+root.winfo_width()-425)
+        y=root.winfo_rooty()+min(root.winfo_height()-340,max(140,int(root.winfo_height()*.34)))
+        history_popup.geometry(f'420x340+{x}+{y}')
+        history_popup.deiconify();history_popup.lift()
+        hist_btn.configure(text='收起历史 ▴')
+    hist_btn.configure(command=toggle_history)
+    history_popup.protocol('WM_DELETE_WINDOW',hide_history)
+    ttk.Button(hw,text='收起历史 ×',command=hide_history).pack(anchor='e')
+    tools_popup=tk.Toplevel(root);tools_popup.withdraw()
+    tools_popup.title('更多功能（原版操作）');tools_popup.geometry('470x450')
+    tools_popup.transient(root);app.tools_popup=tools_popup
+    body=ttk.Frame(tools_popup,padding=8);body.pack(fill='both',expand=True)
+    for i,(name,handler) in enumerate(operations):
+        b=ttk.Button(body,text=name,command=handler)
+        b.grid(row=i//2,column=i%2,padx=2,pady=3,sticky='ew')
+        app.action_widgets.append(b)
+    body.columnconfigure(0,weight=1);body.columnconfigure(1,weight=1)
+    ttk.Button(body,text='关闭',command=tools_popup.withdraw).grid(row=8,column=0,columnspan=2,sticky='e')
+    def toggle_tools():
+        if tools_popup.state()!='withdrawn':
+            tools_popup.withdraw();return
+        tools_popup.geometry(f'470x450+{max(0,root.winfo_rootx()-470)}+{max(0,root.winfo_rooty()+70)}')
+        tools_popup.deiconify();tools_popup.lift()
+    tools_popup.protocol('WM_DELETE_WINDOW',tools_popup.withdraw)
+    more=ttk.Button(controls,text='更多功能 ▾',command=toggle_tools)
+    control_widgets.append(more)
+    wrap_buttons(control_widgets,max(390,root.winfo_width()-10))
+    core.grid_configure(pady=0);summary_panels.grid_configure(pady=0);controls.grid_configure(pady=0)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
 
