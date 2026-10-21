@@ -43,22 +43,31 @@ def build(app,root,directory):
             var=tk.StringVar(value=('30','100','200','300')[i]);app.tiers[side].append(var)
             entry=ttk.Entry(tierbox,textvariable=var,width=5,justify='right');entry.grid(row=0,column=i,padx=1);app.edit_widgets.append((entry,'normal'))
     core=ttk.LabelFrame(top,text='下注核心参考区（预览不入账）',padding=4);core.grid(row=0,column=1,sticky='nsew',padx=3)
+    core.columnconfigure(0,weight=1);core.columnconfigure(2,weight=1)
+    current_ref=ttk.Frame(core);current_ref.grid(row=0,column=0,sticky='nsew',padx=(2,8))
+    # A narrow colored vertical rule keeps the live round separate from history.
+    tk.Frame(core,bg='#c92336',width=2).grid(row=0,column=1,sticky='ns',padx=3)
+    history_ref=ttk.Frame(core);history_ref.grid(row=0,column=2,sticky='nsew',padx=(8,2))
+    ttk.Label(current_ref,text='本回合',font=('Microsoft YaHei',10,'bold')).grid(row=0,column=0,columnspan=2,sticky='w')
+    ttk.Label(history_ref,text='历史统计',font=('Microsoft YaHei',10,'bold')).grid(row=0,column=0,columnspan=2,sticky='w')
+    # Hypothetical lines use normal-size text; important average/tier guidance
+    # remains bold. The two preview rows do not record any hand.
     app.win_preview=tk.StringVar(value='假如赢：—');app.loss_preview=tk.StringVar(value='假如输：—')
-    win=ttk.Label(core,textvariable=app.win_preview,font=('Microsoft YaHei',12,'bold'),foreground='#111111',wraplength=520);win.grid(row=0,column=0,columnspan=4,sticky='w')
-    loss=ttk.Label(core,textvariable=app.loss_preview,font=('Microsoft YaHei',12,'bold'),foreground='#111111',wraplength=520);loss.grid(row=1,column=0,columnspan=4,sticky='w')
-    core.bind('<Configure>',lambda e:[w.configure(wraplength=max(200,e.width-16)) for w in (win,loss)])
+    app.win_history_preview=tk.StringVar(value='假如赢：—');app.loss_history_preview=tk.StringVar(value='假如输：—')
+    for frame,var_win,var_loss in [(current_ref,app.win_preview,app.loss_preview),(history_ref,app.win_history_preview,app.loss_history_preview)]:
+        for row,variable in [(1,var_win),(2,var_loss)]:
+            ttk.Label(frame,textvariable=variable,font=('Microsoft YaHei',10),foreground='#333333',wraplength=300).grid(row=row,column=0,columnspan=2,sticky='w')
     app.tier_text={side:tk.StringVar(value='—') for side in ('current','history')}
-    for side,column in [('current',0),('history',2)]:
-        prefix='本回合' if side=='current' else '历史'
-        for row,label,variable in [(2,'平均差口盈亏',app.sides[side]['average']),(3,'注码区间',app.tier_text[side]),(4,'动态下注',app.sides[side]['interval'])]:
-            ttk.Label(core,text=prefix+label).grid(row=row,column=column,sticky='w')
-            ttk.Label(core,textvariable=variable,style='Core.TLabel').grid(row=row,column=column+1,sticky='w',padx=5)
+    for side,frame,prefix in [('current',current_ref,'本回合'),('history',history_ref,'历史')]:
+        for row,label,variable in [(3,'平均差',app.sides[side]['average']),(4,'注码区间',app.tier_text[side]),(5,'动态下注',app.sides[side]['interval'])]:
+            ttk.Label(frame,text=prefix+label,font=('Microsoft YaHei',10)).grid(row=row,column=0,sticky='w')
+            ttk.Label(frame,textvariable=variable,style='Core.TLabel').grid(row=row,column=1,sticky='w',padx=4)
     # Keep one actual stake field and both record buttons beside the what-if
     # values. The same StringVars still drive the live preview; no duplicate
     # betting inputs or duplicate record handlers are created.
     app.core_reference=core
     app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
-    bet_controls=ttk.Frame(core);bet_controls.grid(row=5,column=0,columnspan=4,sticky='w',pady=(4,0))
+    bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,columnspan=3,sticky='w',pady=(4,0))
     app.bet_controls=bet_controls
     ttk.Label(bet_controls,text='下一注').pack(side='left')
     entry=ttk.Entry(bet_controls,textvariable=app.bet,width=9);entry.pack(side='left',padx=3);app.edit_widgets.append((entry,'normal'))
