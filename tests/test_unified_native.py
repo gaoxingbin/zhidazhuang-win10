@@ -201,6 +201,7 @@ def seed_closed_rounds():
     return app.controller.snapshot(),app.controller.batch_rows()
 app.submit(seed_closed_rounds,lambda result:(app.render(result[0]),app.render_rows(result[1])),'seed40 closed rounds for chart visual');pump()
 selector.set('最近30局·历史累计盈亏（双线）');show.invoke();pump()
+print('CHART_LAST30',{'last_title':getattr(graph_window,'last_title',None),'render_lengths':[len(p) for p in graph_window.last_points] if isinstance(getattr(graph_window,'last_points',None),tuple) else None,'direct_lengths':[len(app.controller.chart('recent_settled_profit')),len(app.controller.chart('recent_settled_total'))],'closed_rounds':app.controller.overview()['settled_rounds']},flush=True)
 assert len(graph_window.last_points[0])==30 and len(graph_window.last_points[1])==30
 assert all(any(actual_canvas.type(i)=='line' and len(actual_canvas.coords(i))==60 for i in actual_canvas.find_withtag('series_'+str(n))) for n in (0,1))
 safe_capture(graph_window,out/'最近30局双线盈亏图_40回合.png')
