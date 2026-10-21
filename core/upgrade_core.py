@@ -169,7 +169,7 @@ class Workspace:
                         raise RuntimeError('升级中断，旧库和备份均保留；启动恢复检查完成前禁止继续录入') from recovery_error
                     raise
 
-    def restore_backup(self,archive,hook=None):
+    def restore_backup(self,archive,hook=None,candidate_validator=None):
         """Restore to a new file; preserve and verify the current database first."""
         from health_check import check_database
         hook=hook or (lambda phase:None)
@@ -185,6 +185,7 @@ class Workspace:
                 manifest=restore(archive,candidate,audit=self.audit)
                 verification=check_database(candidate,True)
                 if verification['status']!='passed':raise ValueError('备份历史或资金核对失败，原活动库未切换')
+                if candidate_validator is not None:candidate_validator(candidate)
                 status={'status':'prepared','old_pointer':old_pointer,'old_sha256':old_hash,'backup':str(safety.relative_to(self.root)),'candidate':str(candidate.relative_to(self.root))}
                 status_file=folder/'status.json';atomic_json(status_file,status)
                 try:
@@ -196,3 +197,4 @@ class Workspace:
                     return {'status':'completed','database':str(candidate),'safety_backup':str(safety),'verification':verification}
                 except BaseException:
                     atomic_json(self.pointer,old_pointer);status['status']='rolled_back';atomic_json(status_file,status);raise
+

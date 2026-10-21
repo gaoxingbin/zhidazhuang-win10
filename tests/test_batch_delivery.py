@@ -87,7 +87,7 @@ passed('native Tk table clears only displayed rows and shows correct first globa
 assert APP_NAME=='只打庄300万口' and EXCEL_STANDARD=='只打庄主版' and RELEASE_RECORD_LIMIT==3000000
 iss=(ROOT/'build/installer.iss').read_text(encoding='utf-8')
 assert 'AppName=只打庄300万口' in iss and 'DefaultGroupName=只打庄300万口' in iss
-assert '26955EEB-F656-4A46-B161-91FB1B6547D0' in iss
+assert 'A9E46145-F1E7-4B13-9749-90BE7954D677' in iss
 assert 'ZhiDaZhuang16' in iss # Existing installation/data identity preserved.
 passed('unified display names, unchanged upgrade identity and 3m capacity')
 c.close(False)

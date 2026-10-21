@@ -31,7 +31,8 @@ def replace_history_controller(old,operation):
 class Desktop:
     def __init__(self,root,directory=None):
         from desktop_layout import build
-        build(self,root,directory)
+        from complete_transfer import edition_directory
+        build(self,root,directory if directory is not None else edition_directory())
 
     def set_actions(self):
         if getattr(self,'ui_closed',False):return
@@ -259,6 +260,25 @@ class Desktop:
         old=self.controller
         self.submit(lambda:replace_history_controller(old,lambda:old.workspace.restore_backup(archive)),self.replaced,'正在先保护当前历史，再恢复并核对所选备份……')
 
+    def import_complete(self,choose=False):
+        if not self.controller or self.busy:return
+        from complete_transfer import legacy_source,import_complete
+        selected=None if choose else legacy_source()
+        if selected is None:
+            selected=self.filedialog.askopenfilename(title='完整导入：选择旧版备份或数据文件',filetypes=[('完整数据','*.zip *.sqlite *.db *.json'),('所有文件','*.*')])
+        if not selected:return
+        if not self.messagebox.askyesno('完整导入确认','请先保存并关闭旧版。\n将以所选旧版数据整体接续，不合并、不重复追加。\n先自动备份本版当前数据，再核对所有记录、资金、虚拟追加和设置；失败保留原数据。\n是否继续？'):return
+        old=self.controller
+        outcome={}
+        def operation():outcome.update(import_complete(old.workspace,selected))
+        def finished(data):
+            self.replaced(data)
+            if not data[3]:
+                text='数据已一致，无需重复导入。' if outcome.get('status')=='already_current' else '完整导入核对通过，可以接着记录。'
+                self.notice.set(text)
+                self.messagebox.showinfo('完整导入',text)
+        self.submit(lambda:replace_history_controller(old,operation),finished,'正在完整导入：自动备份、核对全部数据，请等待……')
+
     def check(self):
         if self.controller:self.submit(lambda:self.controller.self_check(True),lambda r:self.messagebox.showinfo('自动自检',json.dumps(r,ensure_ascii=False,indent=2)),'正在全库检查记录、资金和批次；可等待，无需手动录入测试……')
 
@@ -441,4 +461,5 @@ def main():
     Desktop(root,args.data_directory);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())
+
 

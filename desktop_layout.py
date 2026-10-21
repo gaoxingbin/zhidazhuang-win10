@@ -46,7 +46,7 @@ def build(app,root,directory):
     core.columnconfigure(0,weight=1);core.columnconfigure(2,weight=1)
     current_ref=ttk.Frame(core);current_ref.grid(row=0,column=0,sticky='nsew',padx=(3,9))
     tk.Frame(core,bg='#c92336',width=2).grid(row=0,column=1,sticky='ns',padx=4)
-    history_ref=ttk.Frame(core);history_ref.grid(row=0,column=2,sticky='nsew',padx=(9,3))
+    history_ref=ttk.Frame(top);history_ref.grid(row=0,column=2,sticky='nsew',padx=3)
     app.core_current=current_ref;app.core_history=history_ref
     # Every outcome is a four-column grid rather than an uneven text string.
     # This aligns the average heading on win/loss rows and on the history side.
@@ -82,7 +82,7 @@ def build(app,root,directory):
     # betting inputs or duplicate record handlers are created.
     app.core_reference=core
     app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
-    bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,columnspan=3,pady=(4,0))
+    bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=2,pady=(4,0))
     app.bet_controls=bet_controls
     ttk.Label(bet_controls,text='下一注：',style='CoreLabel.TLabel').pack(side='left')
     entry=ttk.Entry(bet_controls,textvariable=app.bet,width=9);entry.pack(side='left',padx=3);app.edit_widgets.append((entry,'normal'))
@@ -91,7 +91,7 @@ def build(app,root,directory):
     for text,result,color in [('记录庄 B','B','#c92336'),('记录闲 P','P','#1558bb')]:
         button=tk.Button(bet_controls,text=text,fg=color,font=('Microsoft YaHei',12,'bold'),command=lambda r=result:app.record(r));button.pack(side='left',padx=3);app.record_buttons.append(button)
     app.fund_text=tk.StringVar(value='账户检查中……')
-    assets=ttk.LabelFrame(top,text='账户资产与进度',padding=3);assets.grid(row=0,column=2,sticky='nsew',padx=3)
+    assets=ttk.LabelFrame(core,text='账户资产与进度',padding=3);assets.grid(row=0,column=2,sticky='nsew',padx=3);app.asset_panel=assets
     ttk.Label(assets,textvariable=app.fund_text,font=('Microsoft YaHei',10,'bold'),anchor='w').pack(fill='both',expand=True)
     virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=(3,0))
     edit_target=ttk.Button(virtual_edit_bar,text='修改虚拟追加',command=app.edit_virtual_total);edit_target.pack(side='left',padx=2)
@@ -102,7 +102,7 @@ def build(app,root,directory):
     for label,fn in [('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]:
         b=ttk.Button(controls,text=label,command=fn);b.pack(side='left',padx=2);app.action_widgets.append(b)
     tools=ttk.Frame(top);tools.grid(row=2,column=0,columnspan=3,sticky='ew',pady=2)
-    operations=[('逐笔追加虚拟利润',app.append_virtual),('重新做盘（仅虚拟）',app.reset_virtual),('虚拟追加历史',app.virtual_history),('资金存取',app.cash),('初始资金',app.initial),('完整备份/U盘',app.backup),('恢复备份',app.restore_backup),('按口号更正',app.correct_history),('重试备份',app.retry),('自动自检',app.check),('历史回合',app.rounds),('走势图',app.graph),('导出历史',app.export)]
+    operations=[('逐笔追加虚拟利润',app.append_virtual),('重新做盘（仅虚拟）',app.reset_virtual),('虚拟追加历史',app.virtual_history),('资金存取',app.cash),('初始资金',app.initial),('完整导出/备份',app.backup),('自动导入旧版',app.import_complete),('选择文件导入',lambda:app.import_complete(True)),('恢复备份',app.restore_backup),('按口号更正',app.correct_history),('重试备份',app.retry),('自动自检',app.check),('历史回合',app.rounds),('走势图',app.graph),('导出历史',app.export)]
     buttons=[]
     for label,fn in operations:
         b=ttk.Button(tools,text=label,command=fn);buttons.append(b);app.action_widgets.append(b)
