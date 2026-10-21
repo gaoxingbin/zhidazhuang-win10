@@ -104,10 +104,20 @@ checks.append('two-line live previews react without recording a hand')
 before_history=app.tier_text['history'].get();app.tiers['current'][0].set('55');root.update()
 assert app.tier_text['current'].get().startswith('55－') and app.tier_text['history'].get()==before_history
 assert app.sides['history']['average'].get()==str(app.view['display']['history']['average'])
-assert app.win_preview.get().startswith('假如赢：平均差 ') and app.loss_preview.get().startswith('假如输：平均差 ')
-assert '盈亏 ' not in app.win_preview.get() and '盈亏 ' not in app.loss_preview.get()
-assert '历史盈亏 ' in app.win_history_preview.get() and '历史平均 ' in app.win_history_preview.get()
-assert '历史盈亏 ' in app.loss_history_preview.get() and '历史平均 ' in app.loss_history_preview.get()
+assert app.win_preview.get().startswith('假如赢：') and app.loss_preview.get().startswith('假如输：')
+assert '做盘' not in app.win_preview.get() and '做盘' not in app.loss_preview.get()
+assert '　平均 ' in app.win_preview.get() and '　平均 ' in app.loss_preview.get()
+assert app.win_history_preview.get().startswith('历史盈亏 ') and '历史平均 ' in app.win_history_preview.get()
+assert app.loss_history_preview.get().startswith('历史盈亏 ') and '历史平均 ' in app.loss_history_preview.get()
+# Check exact sign and totals from a round deficit including virtual additions:
+# the displayed what-if total and its average must change together with stake.
+preview_state=app.view['strategy_state']
+from dynamic_controls import preview as calc_preview
+p=calc_preview(preview_state,app.bet.get(),app.direction.get())
+expected_win=Decimal(str(preview_state['I']))+Decimal(str(p['B9']))
+expected_loss=Decimal(str(preview_state['I']))-Decimal(app.bet.get())
+assert app.win_preview.get()=='假如赢：'+format(expected_win,'.2f')+'　平均 '+str(p['B5'])
+assert app.loss_preview.get()=='假如输：'+format(expected_loss,'.2f')+'　平均 '+str(p['B6'])
 assert app.bet_controls.master is app.core_reference
 assert all(button.master is app.bet_controls for button in app.record_buttons)
 checks.append('independent tier display, history average and history preview averages remain available')
