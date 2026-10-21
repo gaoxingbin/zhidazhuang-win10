@@ -109,9 +109,13 @@ def build(app,root,directory):
     for row,kind,title in [(0,'win','假如赢：'),(1,'loss','假如输：')]:
         for column,text,var in [(0,title,None),(1,None,app.preview_totals[kind]),(2,'平均：',None),(3,None,app.preview_averages[kind])]:
             ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='e' if var is not None else 'w',padx=(0,2),pady=1)
-    for row,label,value in [(2,'平均差：',app.sides['current']['average']),(3,'注码区间：',app.tier_text['current']),(4,'动态下注：',app.sides['current']['interval'])]:
-        ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=row,column=0,columnspan=2,sticky='w',pady=0)
-        ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=row,column=2,columnspan=2,sticky='ew')
+    # Combine two short live figures in one row; the same StringVars,
+    # update callbacks and financial formulas remain completely unchanged.
+    for column,label,value in [(0,'平均差：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
+        ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
+        ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='e',padx=(0,2),pady=0)
+    ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
+    ttk.Label(compact,textvariable=app.tier_text['current'],style='CoreValue.TLabel',anchor='e').grid(row=3,column=2,columnspan=2,sticky='ew',pady=0)
     app.fund_text=tk.StringVar(value='账户检查中……')
     # Render the unchanged seven-line account text as aligned label/value rows.
     # This is presentation only: values still come from Desktop.render verbatim.
@@ -161,7 +165,7 @@ def build(app,root,directory):
     batch_label=ttk.Label(bar,text='逐口记录　批次',font=('Microsoft YaHei',8))
     entry=ttk.Entry(bar,textvariable=app.batch,width=6,font=('Microsoft YaHei',8));app.edit_widgets.append((entry,'normal'))
     record_tools=[batch_label,entry]
-    for label,fn in [('查询',app.query_batch),('修改选中口',app.edit_selected),('删除选中记录',app.delete_selected),('全选当前批次',app.select_all),('撤销最近N口',app.undo_recent),('长期总览',app.overview)]:
+    for label,fn in [('查询',app.query_batch),('修改',app.edit_selected),('删除',app.delete_selected),('全选',app.select_all),('撤销N口',app.undo_recent),('总览',app.overview)]:
         b=ttk.Button(bar,text=label,command=fn,style='RecordTools.TButton');record_tools.append(b);app.action_widgets.append(b)
     bar.bind('<Configure>',lambda e:wrap_buttons(record_tools,e.width))
     table=ttk.Frame(lower);table.pack(fill='both',expand=True,padx=1,pady=1)
