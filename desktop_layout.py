@@ -118,8 +118,8 @@ def build(app,root,directory):
         caption=tk.StringVar(value='');value=tk.StringVar(value='—')
         label=ttk.Label(asset_grid,textvariable=caption,anchor='w')
         number=ttk.Label(asset_grid,textvariable=value,font=app.ui_fonts['fund'],anchor='e')
-        label.grid(row=i,column=0,sticky='w',padx=(0,6),pady=3)
-        number.grid(row=i,column=1,sticky='ew',pady=3)
+        label.grid(row=i,column=0,sticky='w',padx=(0,6),pady=1)
+        number.grid(row=i,column=1,sticky='ew',pady=1)
         app.asset_rows.append((caption,value,label,number))
     def align_assets(*_):
         lines=app.fund_text.get().splitlines()
@@ -234,12 +234,12 @@ def build(app,root,directory):
         tools_popup.geometry(f'470x450+{max(0,root.winfo_rootx()-470)}+{max(0,root.winfo_rooty()+70)}')
         tools_popup.deiconify();tools_popup.lift()
     tools_popup.protocol('WM_DELETE_WINDOW',tools_popup.withdraw)
-    more=ttk.Button(controls,text='更多功能 ▾',command=toggle_tools)
-    control_widgets.append(more)
-    wrap_buttons(control_widgets,max(390,root.winfo_width()-10))
+    more=ttk.Button(header_tools,text='更多功能 ▾',command=toggle_tools)
+    more.pack(side='right',padx=2)
+    wrap_buttons(control_widgets,max(200,assets.winfo_reqwidth()-12))
 
     tools.grid_remove()
-    controls.grid(row=1,column=0,sticky='ew',pady=(3,1))
+    controls.pack(in_=assets,fill='x',pady=(3,1))
     app.tree.configure(displaycolumns=('count','result','bet','profit','round','end'))
     for name,width in [('count',83),('result',49),('bet',71),('profit',91),('round',63),('end',88)]:app.tree.column(name,width=width,minwidth=40,stretch=True)
     def fit_top():
