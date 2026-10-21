@@ -258,12 +258,13 @@ def build(app,root,directory):
         if not panes.winfo_exists() or panes.winfo_height()<200:return
         height=panes.winfo_height()
         target=round(height*.33)
-        # Favor the agreed 33% / 67% split. If seven asset rows and record
-        # controls need more room on a short screen, accommodate up to 43%,
-        # keeping the bottom B/P table the larger pane. Any remaining upper
-        # content stays accessible through the original vertical scrollbar.
+        # Favor the agreed 33% / 67% split on the normal one-third-screen
+        # window. Only very narrow windows (<=540px) may use up to 48% to
+        # keep all seven account lines above the separator; all other
+        # windows use 43% as a safe upper bound. The B/P table stays larger.
         needed=top.winfo_reqheight()+bar.winfo_reqheight()+4
-        ceiling=max(target,min(round(height*.43),height-210))
+        responsive_limit=.48 if panes.winfo_width()<=540 else .43
+        ceiling=max(target,min(round(height*responsive_limit),height-210))
         panes.sashpos(0,min(max(target,needed),ceiling))
     last_size=[None]
     def resized(event):
