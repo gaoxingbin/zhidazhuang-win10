@@ -64,9 +64,9 @@ def build(app,root,directory):
             entry=ttk.Entry(tierbox,textvariable=var,width=5,justify='right');entry.grid(row=0,column=i,padx=1);app.edit_widgets.append((entry,'normal'))
     core=ttk.LabelFrame(top,text='下注核心参考区（预览不入账）',padding=4)
     core.columnconfigure(0,weight=1);core.columnconfigure(2,weight=1)
-    current_ref=ttk.Frame(core);current_ref.grid(row=0,column=0,sticky='nsew',padx=(3,9))
-    core_divider=tk.Frame(core,bg='#c92336',width=2);core_divider.grid(row=0,column=1,sticky='ns',padx=4)
-    history_ref=ttk.Frame(core);history_ref.grid(row=0,column=2,sticky='nsew',padx=(9,3))
+    current_ref=ttk.Frame(core);current_ref.grid(row=1,column=0,sticky='nsew',padx=(3,9))
+    core_divider=tk.Frame(core,bg='#c92336',width=2);core_divider.grid(row=1,column=1,sticky='ns',padx=4)
+    history_ref=ttk.Frame(core);history_ref.grid(row=1,column=2,sticky='nsew',padx=(9,3))
     app.core_current=current_ref;app.core_history=history_ref
     # Every outcome is a four-column grid rather than an uneven text string.
     # This aligns the average heading on win/loss rows and on the history side.
@@ -102,7 +102,7 @@ def build(app,root,directory):
     # betting inputs or duplicate record handlers are created.
     app.core_reference=core
     app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
-    bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,columnspan=3,pady=(4,0))
+    bet_controls=ttk.Frame(core);bet_controls.grid(row=0,column=0,columnspan=3,pady=(2,3))
     app.bet_controls=bet_controls
     bet_caption=ttk.Label(bet_controls,text='下一注：',style='CoreLabel.TLabel')
     bet_entry=ttk.Entry(bet_controls,textvariable=app.bet,width=9);app.edit_widgets.append((bet_entry,'normal'))
@@ -188,22 +188,22 @@ def build(app,root,directory):
             widget.grid_forget()
         for col in range(3):top.columnconfigure(col,weight=(1 if narrow and col==0 else 0 if narrow else 1))
         if narrow:
-            for i,widget in enumerate((summary_frames['current'],assets,summary_frames['history'],core,controls,tools)):
+            for i,widget in enumerate((summary_frames['current'],core,assets,summary_frames['history'],controls,tools)):
                 widget.grid(row=i,column=0,sticky='nsew',padx=3,pady=1)
             core_divider.grid_remove()
-            current_ref.grid(row=0,column=0,sticky='nsew',padx=3)
-            history_ref.grid(row=1,column=0,sticky='nsew',padx=3)
-            bet_controls.grid_configure(row=2)
+            current_ref.grid(row=1,column=0,sticky='nsew',padx=3)
+            history_ref.grid(row=2,column=0,sticky='nsew',padx=3)
+            bet_controls.grid_configure(row=0)
             core.columnconfigure(0,weight=1);core.columnconfigure(2,weight=0)
         else:
             for i,widget in enumerate((summary_frames['current'],assets,summary_frames['history'])):
                 widget.grid(row=0,column=i,sticky='nsew',padx=3)
             for i,widget in enumerate((core,controls,tools),1):
                 widget.grid(row=i,column=0,columnspan=3,sticky='ew',padx=3,pady=1)
-            current_ref.grid(row=0,column=0,sticky='nsew',padx=(3,9))
-            core_divider.grid(row=0,column=1,sticky='ns',padx=4)
-            history_ref.grid(row=0,column=2,sticky='nsew',padx=(9,3))
-            bet_controls.grid_configure(row=1)
+            current_ref.grid(row=1,column=0,sticky='nsew',padx=(3,9))
+            core_divider.grid(row=1,column=1,sticky='ns',padx=4)
+            history_ref.grid(row=1,column=2,sticky='nsew',padx=(9,3))
+            bet_controls.grid_configure(row=0)
             core.columnconfigure(0,weight=1);core.columnconfigure(2,weight=1)
         arrange_bet(narrow)
     def adapt_window(event=None):
