@@ -84,6 +84,21 @@ class Controller:
         if self.blocked:raise ValueError('请先完成备份恢复检查')
         self.virtual.append(value,request_id);return self.snapshot()
 
+    def revise_virtual(self,request_id,value=None):
+        if self.blocked:raise ValueError('请先完成备份恢复检查')
+        self.backup_now()
+        self.virtual.revise(request_id,value)
+        return self.snapshot()
+
+    def set_virtual_total(self,value):
+        if self.blocked:raise ValueError('请先完成备份恢复检查')
+        target=amount(value)
+        if target<0:raise ValueError('本回合虚拟追加不得小于0')
+        if Decimal(str(self.virtual.view()['target']))==Decimal(str(target)):return self.snapshot()
+        self.backup_now()
+        self.virtual.set_total(target)
+        return self.snapshot()
+
     def reset_virtual(self):
         if self.blocked:raise ValueError('请先完成备份恢复检查')
         self.backup_now();self.virtual.reset();return self.snapshot()
