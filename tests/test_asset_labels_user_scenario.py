@@ -75,7 +75,9 @@ with tempfile.TemporaryDirectory(prefix='zdb-3accounts-new-labels-') as t:
                 assert Decimal(deleted['virtual']['target'])==0
                 assert Decimal(deleted['funds'])==Decimal('1780')
                 assert deleted['state']['S']==11
-            finally:other.close(False)
+            finally:
+                other.close(False)
+                other.workspace.audit.close()
         # Winning on banker pays 95%: 42.11 stake produces exactly 40.00 net.
         for _ in range(19): c.record('B','42.11')
         s=c.snapshot()
@@ -95,3 +97,4 @@ with tempfile.TemporaryDirectory(prefix='zdb-3accounts-new-labels-') as t:
         print('PASS: 20 player losses, add virtual 400, win 800 net as banker, real 2400, virtual 2000, virtual entry archived, new display labels')
     finally:
         c.close(False)
+        c.workspace.audit.close()
