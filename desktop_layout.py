@@ -236,7 +236,7 @@ def build(app,root,directory):
     for row,label,value in [(1,'平均差：',app.sides['current']['average']),
                             (2,'注码区间：',app.tier_text['current']),
                             (3,'动态下注：',app.sides['current']['interval'])]:
-        line=ttk.Frame(compact);line.grid(row=row,column=0,columnspan=2,sticky='w')
+        line=ttk.Frame(compact);line.grid(row=row,column=0,columnspan=1 if row==1 else 2,sticky='w')
         ttk.Label(line,text=label,font=app.ui_fonts['core_label']).pack(side='left')
         ttk.Label(line,textvariable=value,font=app.ui_fonts['core_value'],foreground='#b71932').pack(side='left')
     # One line for the stake and both real B/P record buttons.
