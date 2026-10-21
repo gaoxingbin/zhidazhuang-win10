@@ -215,7 +215,9 @@ assert not app.manual.get() and app.view['state']['S']==before_manual['S']+1 and
 checks.append('tie preserves next-B/P manual-restart selection; following valid hand consumes it and changes round')
 def seed_closed_rounds():
     while app.controller.snapshot()['state']['F']!=0:app.controller.record('P' if app.controller.snapshot()['state']['F']>0 else 'B',0)
-    for _ in range(40):app.controller.record('B',100);app.controller.record('P',100)
+    # A settled session begins with the player ahead, then returns to zero.
+    # B then P does not necessarily settle, and made the old fixture intermittent.
+    for _ in range(40):app.controller.record('P',100);app.controller.record('B',100)
     return app.controller.snapshot(),app.controller.batch_rows()
 app.submit(seed_closed_rounds,lambda result:(app.render(result[0]),app.render_rows(result[1])),'seed40 closed rounds for chart visual');pump()
 selector.set('最近30局·历史累计盈亏（双线）');show.invoke();pump()
