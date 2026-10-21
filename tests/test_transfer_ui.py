@@ -24,7 +24,8 @@ with tempfile.TemporaryDirectory() as temporary:
         assert not errors,errors
     pump();root.geometry('1600x900');root.update()
     assert app.core_current.winfo_rootx()<app.asset_panel.winfo_rootx()<app.core_history.winfo_rootx()
-    assert app.bet_controls.grid_info()['column']==app.asset_panel.grid_info()['column']
+    assert app.bet_controls.master is app.asset_panel.master
+    assert app.bet_controls.grid_info()['columnspan']==3  # Original B/P control placement retained.
     assert app.bet_controls.winfo_rooty()>=app.asset_panel.winfo_rooty()+app.asset_panel.winfo_height()
     with patch('complete_transfer.legacy_source',return_value=home/'old'/'active.json'),patch('tkinter.messagebox.askyesno',return_value=True):app.import_complete();pump()
     assert app.view['state']['S']==1 and Decimal(app.view['funds'])==Decimal('1975.00') and app.view['virtual']['target']=='75'
