@@ -9,6 +9,8 @@ on:
       - desktop_history_ui.py
       - tests/test_two_column_ui.py
       - tests/test_unified_native.py
+      - tests/test_transfer_compatibility.py
+      - tests/test_batch_delivery.py
       - build/installer.iss
       - build/windows_build.py
       - build/windows_acceptance.py
