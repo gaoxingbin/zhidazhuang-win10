@@ -242,19 +242,14 @@ def build(app,root,directory):
         def update_scroll_padding(self):
             real_count=len(self.get_children())
             old_pads=[i for i in self.physical_children() if str(i).startswith(self.padding_prefix)]
-            # Always allow the last real hand to reach the very first
-            # visible row beneath the 全局口数 heading. Remaining space
-            # is purely visual blank rows, no matter whether there are
-            # 1, 3, 54, 2500 or more true B/P records.
+            # The user can scroll the entire real history completely
+            # ABOVE the viewport. Keep a whole viewport of visual-only blank
+            # rows *after* the last real hand at every history length (1, 54,
+            # 2500, ...). Scrolling upward again reveals the original rows.
+            # The blank rows are NOT database entries, bets, or history rows.
             row_height=max(1,int(style.lookup('Records.Treeview','rowheight') or 23))
             visible=max(1,self.winfo_height()//row_height)
-            # The column heading itself occupies roughly one Treeview row.
-            # Reserve the heading when determining how many blank rows fit,
-            # otherwise the last real hand scrolls *behind* the heading.
-            desired=max(1,visible-2) if real_count else 0
-            # With one record allow an extra line of manual travel; it is
-            # purely UI padding and is never counted in the B/P ledger.
-            if real_count==1:desired+=1
+            desired=visible+3 if real_count else 0
             for iid in old_pads[desired:]:self.delete(iid)
             for k in range(len(old_pads),desired):
                 self.insert('','end',iid=self.padding_prefix+str(k),values=('',)*len(columns),tags=('ui_scroll_blank',))
