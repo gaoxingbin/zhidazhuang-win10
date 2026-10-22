@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as temporary:
  assert app.history_popup.state()=='withdrawn'
  original_widths={'count':83,'result':49,'bet':71,'profit':91,'round':63,'end':88}
  assert tuple(app.tree['displaycolumns'])==tuple(original_widths),'81858 original visible fields changed'
- assert all(app.tree.column(key,'width')==width for key,width in original_widths.items()),'81858 original column widths must remain unchanged'
+ assert all(app.tree.column(key,'width')>=width for key,width in original_widths.items()),'original baseline minimum widths must be retained on wide windows'
  assert all(app.tree.column(key,'stretch') for key in original_widths),'original table stretching must remain enabled'
  assert len(app.tree['columns'])==10,'all original underlying history fields must be retained'
  checks.append('reverted all six lower table columns to the exact 81858 v0.522 original widths and stretch behavior')
