@@ -55,6 +55,23 @@ with tempfile.TemporaryDirectory() as temporary:
  assert [''.join((title.get(),value.get())) for title,value,_,__ in app.asset_rows]==app.fund_text.get().splitlines(),'account display contents changed'
  checks.append('all seven original account values sit directly after their own colons, without blank numeric columns')
  before=snapshot()
+ # Manual expected-profit is a standalone note, never part of any betting,
+ # account, virtual additions, statistics, dynamic tiers, or previews.
+ values_before=(app.view['funds'],app.sides['current']['average'].get(),
+                app.sides['current']['interval'].get(),
+                app.win_preview.get(),app.loss_preview.get())
+ app.expected_profit.set('100');root.update()
+ assert app.expected_profit_entry.get()=='100'
+ app.expected_profit.set('1000')
+ deadline=time.monotonic()+.45
+ while time.monotonic()<deadline:root.update();time.sleep(.01)
+ assert app.expected_profit_entry.get()=='1000'
+ assert app.expected_profit_file.read_text(encoding='utf-8')=='1000'
+ assert snapshot()==before,'manual expected-profit modified ledger or history'
+ assert (app.view['funds'],app.sides['current']['average'].get(),
+         app.sides['current']['interval'].get(),
+         app.win_preview.get(),app.loss_preview.get())==values_before,'manual note altered calculation'
+ checks.append('editable 100/1000 manual expected profit persists separately; zero effect on accounts, B/P, predictions or dynamic calculations')
  app.history_toggle.invoke();root.update();assert app.history_popup.state()=='normal'
  assert app.sides['history']['count'].get()==str(app.view['state']['S'])
  app.history_toggle.invoke();root.update();assert app.history_popup.state()=='withdrawn'
