@@ -9,7 +9,7 @@ def build(app,root,directory):
     app.tk=tk;app.ttk=ttk;app.messagebox=messagebox;app.filedialog=filedialog;app.root=root
     app.executor=ThreadPoolExecutor(max_workers=1);app.controller=None;app.busy=False;app.suppress_live=False
     app.action_widgets=[];app.edit_widgets=[];app.history_pending=False
-    root.title(APP_NAME+' — 只打庄81858 v'+APP_VERSION+'（紧凑版 33/67）')
+    root.title(APP_NAME+' — 只打庄81858 v'+APP_VERSION+'（数字紧凑独立副本 33/67）')
     sw=root.winfo_screenwidth();sh=root.winfo_screenheight()
     width=max(1,round(sw/3));height=min(sh,max(500,sh-80))
     root.geometry(f'{width}x{height}+{max(0,sw-width-8)}+20');root.minsize(min(340,width),min(500,height));root.resizable(True,True)
@@ -88,12 +88,12 @@ def build(app,root,directory):
     app.sides={side:{key:tk.StringVar(value='—') for key in ('count','bp','rate','diff','profit','average','interval')} for side in ('current','history')}
     app.tiers={side:[tk.StringVar(value=value) for value in ('30','100','200','300')] for side in ('current','history')}
     app.tier_text={side:tk.StringVar(value='—') for side in ('current','history')}
-    current.columnconfigure(1,weight=1);current.columnconfigure(3,weight=1)
+    current.columnconfigure(1,weight=0);current.columnconfigure(3,weight=0)
     fields=[(0,0,'已开','count'),(0,2,'庄/闲','bp'),(1,0,'胜率','rate'),(1,2,'庄闲差','diff'),(2,0,'做盘盈亏','profit')]
     for row,column,label,key in fields:
         ttk.Label(current,text=label+'：').grid(row=row,column=column,sticky='w')
-        w=ttk.Label(current,textvariable=app.sides['current'][key],font=app.ui_fonts['stats'],anchor='e')
-        w.grid(row=row,column=column+1,columnspan=3 if key=='profit' else 1,sticky='ew',padx=1)
+        w=ttk.Label(current,textvariable=app.sides['current'][key],font=app.ui_fonts['stats'],anchor='w')
+        w.grid(row=row,column=column+1,columnspan=3 if key=='profit' else 1,sticky='w',padx=0)
         if key=='profit':app.profit_indicator=w
     tierbox=ttk.Frame(current);tierbox.grid(row=3,column=0,columnspan=4,sticky='ew',pady=(1,1))
     for i,var in enumerate(app.tiers['current']):
@@ -108,26 +108,26 @@ def build(app,root,directory):
     app.win_history_preview=tk.StringVar(value='历史盈亏 —');app.loss_history_preview=tk.StringVar(value='历史盈亏 —')
     for row,kind,title in [(0,'win','假如赢：'),(1,'loss','假如输：')]:
         for column,text,var in [(0,title,None),(1,None,app.preview_totals[kind]),(2,'平均：',None),(3,None,app.preview_averages[kind])]:
-            ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='e' if var is not None else 'w',padx=(0,2),pady=1)
+            ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='w',padx=(0,2),pady=1)
     # Combine two short live figures in one row; the same StringVars,
     # update callbacks and financial formulas remain completely unchanged.
     for column,label,value in [(0,'平均差：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
         ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
-        ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='e',padx=(0,2),pady=0)
+        ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
     ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
-    ttk.Label(compact,textvariable=app.tier_text['current'],style='CoreValue.TLabel',anchor='e').grid(row=3,column=2,columnspan=2,sticky='ew',pady=0)
+    ttk.Label(compact,textvariable=app.tier_text['current'],style='CoreValue.TLabel',anchor='e').grid(row=3,column=2,columnspan=2,sticky='w',pady=0)
     app.fund_text=tk.StringVar(value='账户检查中……')
-    # Render the unchanged seven-line account text as aligned label/value rows.
-    # This is presentation only: values still come from Desktop.render verbatim.
-    asset_grid=ttk.Frame(assets);asset_grid.pack(fill='both',expand=True)
-    asset_grid.columnconfigure(1,weight=1)
+    # Each amount starts immediately after its own colon, leaving no blank value column.
+    # Accounting values and all seven original asset lines stay unchanged.
+    asset_grid=ttk.Frame(assets);asset_grid.pack(fill='x',anchor='nw')
     app.asset_rows=[]
     for i in range(7):
         caption=tk.StringVar(value='');value=tk.StringVar(value='—')
-        label=ttk.Label(asset_grid,textvariable=caption,anchor='w')
-        number=ttk.Label(asset_grid,textvariable=value,font=app.ui_fonts['fund'],anchor='e')
-        label.grid(row=i,column=0,sticky='w',padx=(0,4),pady=0)
-        number.grid(row=i,column=1,sticky='ew',pady=0)
+        line=ttk.Frame(asset_grid);line.pack(anchor='w',fill='x')
+        label=ttk.Label(line,textvariable=caption,anchor='w')
+        number=ttk.Label(line,textvariable=value,font=app.ui_fonts['fund'],anchor='w')
+        label.pack(side='left')
+        number.pack(side='left')
         app.asset_rows.append((caption,value,label,number))
     def align_assets(*_):
         lines=app.fund_text.get().splitlines()
