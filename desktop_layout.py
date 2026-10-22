@@ -117,17 +117,18 @@ def build(app,root,directory):
     ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
     ttk.Label(compact,textvariable=app.tier_text['current'],style='CoreValue.TLabel',anchor='e').grid(row=3,column=2,columnspan=2,sticky='ew',pady=0)
     app.fund_text=tk.StringVar(value='账户检查中……')
-    # Render the unchanged seven-line account text as aligned label/value rows.
-    # This is presentation only: values still come from Desktop.render verbatim.
-    asset_grid=ttk.Frame(assets);asset_grid.pack(fill='both',expand=True)
-    asset_grid.columnconfigure(1,weight=1)
+    # Keep each number directly after its own colon, not in a shared
+    # right-aligned column that creates a large empty gap in narrow windows.
+    # The seven financial StringVars and their update logic are unchanged.
+    asset_grid=ttk.Frame(assets);asset_grid.pack(fill='x',anchor='nw')
     app.asset_rows=[]
     for i in range(7):
         caption=tk.StringVar(value='');value=tk.StringVar(value='—')
-        label=ttk.Label(asset_grid,textvariable=caption,anchor='w')
-        number=ttk.Label(asset_grid,textvariable=value,font=app.ui_fonts['fund'],anchor='e')
-        label.grid(row=i,column=0,sticky='w',padx=(0,4),pady=0)
-        number.grid(row=i,column=1,sticky='ew',pady=0)
+        line=ttk.Frame(asset_grid);line.pack(anchor='w',fill='x')
+        label=ttk.Label(line,textvariable=caption,anchor='w')
+        number=ttk.Label(line,textvariable=value,font=app.ui_fonts['fund'],anchor='w')
+        label.pack(side='left')
+        number.pack(side='left')
         app.asset_rows.append((caption,value,label,number))
     def align_assets(*_):
         lines=app.fund_text.get().splitlines()
