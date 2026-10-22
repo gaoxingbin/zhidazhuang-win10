@@ -217,13 +217,17 @@ with tempfile.TemporaryDirectory() as temporary:
  app.tree.update_scroll_padding();root.update()
  last_id=app.tree.get_children()[-1]
  app.tree.yview_moveto(1.0);root.update()
- visible_rows=[app.tree.identify_row(y) for y in range(0,min(100,app.tree.winfo_height()),2)]
+ # identify_row can report a row that is actually clipped by the
+ # heading. Check geometry, NOT just the Treeview logical row index.
+ cell_top=next((y for y in range(0,100) if app.tree.identify_region(30,y)=='cell'),None)
+ last_bbox=app.tree.bbox(last_id)
+ assert cell_top is not None and last_bbox,('last real row must be visibly rendered',cell_top,last_bbox,app.tree.yview())
+ assert cell_top-2<=last_bbox[1]<=cell_top+15,('last row not directly beneath heading',cell_top,last_bbox,app.tree.yview(),app.tree.record_spacer_count())
+ assert app.tree.identify_row(cell_top+4)==last_id,('54 must be the first fully visible record',cell_top,last_bbox)
+ visible_rows=[app.tree.identify_row(y) for y in range(cell_top,min(app.tree.winfo_height(),cell_top+130),3)]
  visible_rows=[x for x in visible_rows if x]
- assert visible_rows, 'No visible rows at scrollbar bottom'
- assert visible_rows[0]==last_id,('hand 54 must appear immediately under 全局口数',
-                               last_id,visible_rows[0],app.tree.yview(),
-                               app.tree.winfo_height(),app.tree.record_spacer_count())
- assert all(x==last_id or x.startswith(app.tree.padding_prefix) for x in visible_rows), 'Old B/P records remain below hand 54'
+ assert visible_rows and visible_rows[0]==last_id,('54 is not at top',last_id,visible_rows[:4])
+ assert all(x==last_id or x.startswith(app.tree.padding_prefix) for x in visible_rows), 'Older B/P records remain below 54'
  assert len(app.tree.get_children())==54 and len(app.row_by_id)==54,'blank padding changed real count'
  final_before=snapshot()
  app.tree.yview_moveto(0.0);root.update();assert app.tree.yview()[0]==0.0
