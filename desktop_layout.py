@@ -226,7 +226,7 @@ def build(app,root,directory):
     columns=('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')
     labels=('全局口数','庄闲','注额','本口盈亏','回合号','回合差','回合真实盈亏','累计真实盈亏','真实总资金','结算类型')
     class ScrollableRecords(ttk.Treeview):
-        """Treeview with visual-only trailing scroll space for 1–few records.
+        """Treeview with visual-only trailing scroll space for any record count.
 
         Blank padding is not a ledger row, a query result or a selection.
         get_children() exposes only real B/P rows so edit/delete/select-all
@@ -242,10 +242,16 @@ def build(app,root,directory):
         def update_scroll_padding(self):
             real_count=len(self.get_children())
             old_pads=[i for i in self.physical_children() if str(i).startswith(self.padding_prefix)]
-            # Only after the first real record: give the user space to roll
-            # even 1, 2, or 3 lines upward in a large empty table.
-            visible=max(1,self.winfo_height()//max(1,int(style.lookup('Records.Treeview','rowheight') or 23)))
-            desired=max(0,visible+max(4,visible//3)-real_count) if real_count else 0
+            # Always allow the last real hand to reach the very first
+            # visible row beneath the 全局口数 heading. Remaining space
+            # is purely visual blank rows, no matter whether there are
+            # 1, 3, 54, 2500 or more true B/P records.
+            row_height=max(1,int(style.lookup('Records.Treeview','rowheight') or 23))
+            visible=max(1,self.winfo_height()//row_height)
+            desired=visible-1 if real_count else 0
+            # Tk won't scroll a one-record tree whose full content fits
+            # exactly, so allow manual movement from the very first hand.
+            if real_count==1:desired+=1
             for iid in old_pads[desired:]:self.delete(iid)
             for k in range(len(old_pads),desired):
                 self.insert('','end',iid=self.padding_prefix+str(k),values=('',)*len(columns),tags=('ui_scroll_blank',))
