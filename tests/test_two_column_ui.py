@@ -51,6 +51,12 @@ with tempfile.TemporaryDirectory() as temporary:
  deadline=time.monotonic()+.3
  while time.monotonic()<deadline:root.update();time.sleep(.01)
  assert app.history_popup.state()=='withdrawn'
+ compact_widths={'count':72,'result':43,'bet':67,'profit':86,'round':61,'end':92}
+ assert tuple(app.tree['displaycolumns'])==tuple(compact_widths),'all six visible fields must be retained'
+ assert all(app.tree.column(key,'width')==width for key,width in compact_widths.items()),'fixed compact record column widths required'
+ assert sum(compact_widths.values())==421,'compact table must fit a typical one-third-screen window'
+ assert len(app.tree['columns'])==10,'all original underlying history fields must be retained'
+ checks.append('all six visible B/P record columns narrowed to 421px total, ten database-facing fields unchanged')
  assert app.current_panel.winfo_ismapped() and app.assets_panel.winfo_ismapped()
  assert app.current_panel.winfo_rootx()<app.summary_divider.winfo_rootx()<app.assets_panel.winfo_rootx()
  assert abs(app.current_panel.winfo_rooty()-app.assets_panel.winfo_rooty())<=2
