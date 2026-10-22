@@ -46,9 +46,9 @@ with tempfile.TemporaryDirectory() as temporary:
  assert app.ui_fonts['fund'].actual('size')>=10 and app.ui_fonts['stats'].actual('size')>=11
  assert app.ui_fonts['record_button'].actual('size')>=12
  checks.append('two visible side-by-side cards with vertical divider and larger assets/statistics/BP fonts')
- assert len({value.winfo_rootx()+value.winfo_width() for _,__,label,value in app.asset_rows})==1,'asset numbers not right aligned'
+ assert all(0<=value.winfo_rootx()-(label.winfo_rootx()+label.winfo_width())<=2 for _,__,label,value in app.asset_rows),'asset values must sit directly after each colon'
  assert [''.join((title.get(),value.get())) for title,value,_,__ in app.asset_rows]==app.fund_text.get().splitlines(),'account display contents changed'
- checks.append('seven unchanged asset lines use aligned labels and a common numeric right edge')
+ checks.append('seven unchanged asset lines place every number directly after its own colon, without a wide blank gap')
  before=snapshot()
  app.history_toggle.invoke();root.update();assert app.history_popup.state()=='normal'
  assert app.sides['history']['count'].get()==str(app.view['state']['S'])
