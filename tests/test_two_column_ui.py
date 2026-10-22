@@ -31,6 +31,17 @@ with tempfile.TemporaryDirectory() as temporary:
  assert bet_entry.cget('justify')=='center','next-bet amount must be centered in white entry'
  app.bet.set('25');root.update();assert bet_entry.get()=='25','next-bet amount must remain editable'
  app.bet.set('30');root.update()
+ # The user-entered "预盈" target is a display-only note and MUST NOT touch the ledger.
+ assert app.profit_goal_entry.cget('justify')=='center'
+ goal_before=snapshot()
+ app.profit_goal.set('100');root.update()
+ assert app.profit_goal_entry.get()=='100'
+ assert (Path(temporary)/'profile'/'display_only_profit_goal.txt').read_text(encoding='utf-8')=='100'
+ app.profit_goal.set('1000');root.update()
+ assert app.profit_goal_entry.get()=='1000'
+ assert (Path(temporary)/'profile'/'display_only_profit_goal.txt').read_text(encoding='utf-8')=='1000'
+ assert snapshot()==goal_before,'editing 预盈 must not alter any accounting record'
+ checks.append('editable 预盈 note beside B/P persists separately and does not change database/accounting')
  checks.append('next-bet input is center-aligned and remains editable')
  app.zoom_button.invoke();root.update();assert '还原' in app.zoom_button.cget('text')
  app.zoom_button.invoke();root.update();assert '放大' in app.zoom_button.cget('text')
@@ -91,6 +102,7 @@ with tempfile.TemporaryDirectory() as temporary:
   assert app.zoom_button.winfo_rootx()+app.zoom_button.winfo_width()<=root.winfo_rootx()+root.winfo_width(),'zoom control outside viewport'
   assert app.history_toggle.winfo_rootx()+app.history_toggle.winfo_width()<=root.winfo_rootx()+root.winfo_width(),'history control outside viewport'
   assert all(b.winfo_rooty()+b.winfo_height()<=app.top_scroll.winfo_rooty()+app.top_scroll.winfo_height() for b in app.record_buttons)
+  if width>=640:assert app.profit_goal_entry.winfo_rootx()+app.profit_goal_entry.winfo_width()<=app.top_scroll.winfo_rootx()+app.top_scroll.winfo_width()+2,'预盈 input hidden at target window width'
   assert app.current_panel.winfo_rootx()<app.assets_panel.winfo_rootx()
   left=app.current_panel.winfo_width();right=app.assets_panel.winfo_width();ratio=left/(left+right)
   assert abs(left-(left+right)*.618)<=2,('golden ratio not retained on resize',width,left,right,ratio)
