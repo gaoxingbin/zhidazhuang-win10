@@ -31,15 +31,20 @@ with tempfile.TemporaryDirectory() as temporary:
  assert bet_entry.cget('justify')=='center','next-bet amount must be centered in white entry'
  app.bet.set('25');root.update();assert bet_entry.get()=='25','next-bet amount must remain editable'
  app.bet.set('30');root.update()
- # The user-entered "预盈" target is a display-only note and MUST NOT touch the ledger.
- assert app.profit_goal_entry.cget('justify')=='center'
+ # Exactly one user-entered 预盈 note; no change to the actual ledger.
+ assert app.expected_profit_entry.cget('justify')=='center'
+ assert not hasattr(app,'profit_goal_entry'),'duplicate 预盈 entry is forbidden'
  goal_before=snapshot()
- app.profit_goal.set('100');root.update()
- assert app.profit_goal_entry.get()=='100'
- assert (Path(temporary)/'profile'/'display_only_profit_goal.txt').read_text(encoding='utf-8')=='100'
- app.profit_goal.set('1000');root.update()
- assert app.profit_goal_entry.get()=='1000'
- assert (Path(temporary)/'profile'/'display_only_profit_goal.txt').read_text(encoding='utf-8')=='1000'
+ app.expected_profit.set('100')
+ deadline=time.monotonic()+.34
+ while time.monotonic()<deadline:root.update();time.sleep(.01)
+ assert app.expected_profit_entry.get()=='100'
+ assert app.expected_profit_file.read_text(encoding='utf-8')=='100'
+ app.expected_profit.set('1000')
+ deadline=time.monotonic()+.34
+ while time.monotonic()<deadline:root.update();time.sleep(.01)
+ assert app.expected_profit_entry.get()=='1000'
+ assert app.expected_profit_file.read_text(encoding='utf-8')=='1000'
  assert snapshot()==goal_before,'editing 预盈 must not alter any accounting record'
  checks.append('editable 预盈 note beside B/P persists separately and does not change database/accounting')
  checks.append('next-bet input is center-aligned and remains editable')
@@ -51,12 +56,12 @@ with tempfile.TemporaryDirectory() as temporary:
  deadline=time.monotonic()+.3
  while time.monotonic()<deadline:root.update();time.sleep(.01)
  assert app.history_popup.state()=='withdrawn'
- compact_widths={'count':72,'result':43,'bet':67,'profit':86,'round':61,'end':92}
+ compact_widths={'count':61,'result':39,'bet':62,'profit':78,'round':49,'end':73}
  assert tuple(app.tree['displaycolumns'])==tuple(compact_widths),'all six visible fields must be retained'
  assert all(app.tree.column(key,'width')==width for key,width in compact_widths.items()),'fixed compact record column widths required'
- assert sum(compact_widths.values())==421,'compact table must fit a typical one-third-screen window'
+ assert sum(compact_widths.values())==362,'compact table must fit a typical one-third-screen window'
  assert len(app.tree['columns'])==10,'all original underlying history fields must be retained'
- checks.append('all six visible B/P record columns narrowed to 421px total, ten database-facing fields unchanged')
+ checks.append('all six visible B/P record columns narrowed to 362px total, ten database-facing fields unchanged')
  assert app.current_panel.winfo_ismapped() and app.assets_panel.winfo_ismapped()
  assert app.current_panel.winfo_rootx()<app.summary_divider.winfo_rootx()<app.assets_panel.winfo_rootx()
  assert abs(app.current_panel.winfo_rooty()-app.assets_panel.winfo_rooty())<=2
@@ -108,7 +113,7 @@ with tempfile.TemporaryDirectory() as temporary:
   assert app.zoom_button.winfo_rootx()+app.zoom_button.winfo_width()<=root.winfo_rootx()+root.winfo_width(),'zoom control outside viewport'
   assert app.history_toggle.winfo_rootx()+app.history_toggle.winfo_width()<=root.winfo_rootx()+root.winfo_width(),'history control outside viewport'
   assert all(b.winfo_rooty()+b.winfo_height()<=app.top_scroll.winfo_rooty()+app.top_scroll.winfo_height() for b in app.record_buttons)
-  if width>=640:assert app.profit_goal_entry.winfo_rootx()+app.profit_goal_entry.winfo_width()<=app.top_scroll.winfo_rootx()+app.top_scroll.winfo_width()+2,'预盈 input hidden at target window width'
+  if width>=640:assert app.expected_profit_entry.winfo_rootx()+app.expected_profit_entry.winfo_width()<=app.top_scroll.winfo_rootx()+app.top_scroll.winfo_width()+2,'预盈 input hidden at target window width'
   assert app.current_panel.winfo_rootx()<app.assets_panel.winfo_rootx()
   left=app.current_panel.winfo_width();right=app.assets_panel.winfo_width();ratio=left/(left+right)
   requested_sizes.append({'window_width':width,'current_req':app.current_panel.winfo_reqwidth(),'assets_req':app.assets_panel.winfo_reqwidth(),'summary_req':app.summary_panels.winfo_reqwidth(),'bet_req':app.bet_controls.winfo_reqwidth(),'dashboard_req':app.dashboard.winfo_reqwidth(),'asset_grid_req':app.asset_rows[0][2].master.master.winfo_reqwidth()})
