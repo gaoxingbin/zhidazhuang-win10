@@ -204,6 +204,33 @@ with tempfile.TemporaryDirectory() as temporary:
  checks.append('layout changes and history viewing preserve full database fingerprint')
  checks.append('61.8/38.2 actual native card widths remain proportional at every tested window size')
  checks.append('upper dashboard targets 33%, B/P table 67%; tiny <=540px widths allow 48% maximum while preserving all assets; one-third-screen checked')
+ # Acceptance example from customer's 54-hand photo: scroll so that
+ # hand 54 rests directly under 全局口数, with white space below it.
+ def seed_to_54():
+  for n in range(21,54):app.controller.record('B' if n%2 else 'P',15)
+  return app.controller.snapshot(),app.controller.batch_rows()
+ app.submit(seed_to_54,lambda pair:(app.render(pair[0]),app.render_rows(pair[1])),'54-hand scroll fixture');pump()
+ assert len(app.tree.get_children())==54 and len(app.row_by_id)==54
+ root.geometry('640x900+0+0')
+ deadline=time.monotonic()+.4
+ while time.monotonic()<deadline:root.update();time.sleep(.01)
+ app.tree.update_scroll_padding();root.update()
+ last_id=app.tree.get_children()[-1]
+ app.tree.yview_moveto(1.0);root.update()
+ visible_rows=[app.tree.identify_row(y) for y in range(0,min(100,app.tree.winfo_height()),2)]
+ visible_rows=[x for x in visible_rows if x]
+ assert visible_rows, 'No visible rows at scrollbar bottom'
+ assert visible_rows[0]==last_id,('hand 54 must appear immediately under 全局口数',
+                               last_id,visible_rows[0],app.tree.yview(),
+                               app.tree.winfo_height(),app.tree.record_spacer_count())
+ assert all(x==last_id or x.startswith(app.tree.padding_prefix) for x in visible_rows), 'Old B/P records remain below hand 54'
+ assert len(app.tree.get_children())==54 and len(app.row_by_id)==54,'blank padding changed real count'
+ final_before=snapshot()
+ app.tree.yview_moveto(0.0);root.update();assert app.tree.yview()[0]==0.0
+ app.tree.yview_moveto(1.0);root.update()
+ assert len(app.tree.get_children())==54 and snapshot()==final_before
+ file=out/'54口最后一口到表头_下面留白_640x900.png';capture(root,file);screenshots.append(file.name)
+ checks.append('54 real hands: final B/P scrolls directly below 全局口数 with blank space below; no ledger change')
  app.close();deadline=time.monotonic()+120
  while not getattr(app,'ui_closed',False):
   root.update();time.sleep(.01);assert time.monotonic()<deadline
