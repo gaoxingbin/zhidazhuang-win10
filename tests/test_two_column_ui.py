@@ -27,6 +27,11 @@ with tempfile.TemporaryDirectory() as temporary:
   app.controller.append_virtual(125)
   return app.controller.snapshot(),app.controller.batch_rows()
  pump();assert app.default_window_width==round(root.winfo_screenwidth()/3)
+ bet_entry=next(w for w in app.bet_controls.winfo_children() if isinstance(w,ttk.Entry))
+ assert bet_entry.cget('justify')=='center','next-bet amount must be centered in white entry'
+ app.bet.set('25');root.update();assert bet_entry.get()=='25','next-bet amount must remain editable'
+ app.bet.set('30');root.update()
+ checks.append('next-bet input is center-aligned and remains editable')
  app.zoom_button.invoke();root.update();assert '还原' in app.zoom_button.cget('text')
  app.zoom_button.invoke();root.update();assert '放大' in app.zoom_button.cget('text')
  checks.append('default window is one third of screen width; optional maximize/restore and native resize enabled')
