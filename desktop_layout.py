@@ -15,9 +15,9 @@ def build(app,root,directory):
     sw=root.winfo_screenwidth();sh=root.winfo_screenheight()
     width=max(1,round(sw/3));height=min(sh,max(500,sh-80))
     root.geometry(f'{width}x{height}+{max(0,sw-width-8)}+20');root.minsize(min(340,width),min(500,height));root.resizable(True,True)
-    sizes={'base':10,'stats':11,'fund':11,'rows':10,'head':10,'core_title':12,
+    sizes={'base':10,'stats':11,'fund':11,'fund_compact':10,'rows':10,'head':10,'core_title':12,
            'core_label':11,'core_value':11,'preview_label':10,'preview_value':10,'record_button':12}
-    bold={'stats','fund','head','core_title','core_label','core_value','record_button'}
+    bold={'stats','fund','fund_compact','head','core_title','core_label','core_value','record_button'}
     app.ui_fonts={key:tkfont.Font(root,family='Microsoft YaHei',size=size,weight='bold' if key in bold else 'normal') for key,size in sizes.items()}
     style=ttk.Style(root);style.theme_use('clam')
     for kind in ('TLabel','TButton','TCheckbutton','TEntry','TCombobox'):style.configure(kind,font=app.ui_fonts['base'])
@@ -196,7 +196,7 @@ def build(app,root,directory):
         caption=tk.StringVar(value='');value=tk.StringVar(value='—')
         line=ttk.Frame(asset_grid);line.pack(anchor='w',fill='x')
         label=ttk.Label(line,textvariable=caption,anchor='w')
-        number=ttk.Label(line,textvariable=value,font=app.ui_fonts['fund'],anchor='w')
+        number=ttk.Label(line,textvariable=value,font=app.ui_fonts['fund_compact' if i==6 else 'fund'],anchor='w')
         label.pack(side='left')
         number.pack(side='left')
         app.asset_rows.append((caption,value,label,number))
@@ -206,7 +206,9 @@ def build(app,root,directory):
             text=lines[i] if i<len(lines) else ''
             title,separator,number=text.partition('：')
             shown=asset_aliases.get(title,title) if compact_asset_labels[0] else title
-            caption.set(shown+'：' if separator else shown);value.set(number if separator else '')
+            # Keep the exact full count, just remove visual spaces in narrow mode.
+            shown_number=number.replace(' / ','/') if compact_asset_labels[0] and title=='有效口数' else number
+            caption.set(shown+'：' if separator else shown);value.set(shown_number if separator else '')
     app.align_assets=align_assets
     app.fund_text.trace_add('write',align_assets);align_assets()
     virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=(1,0))
