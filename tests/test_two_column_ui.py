@@ -204,8 +204,9 @@ with tempfile.TemporaryDirectory() as temporary:
  checks.append('layout changes and history viewing preserve full database fingerprint')
  checks.append('61.8/38.2 actual native card widths remain proportional at every tested window size')
  checks.append('upper dashboard targets 33%, B/P table 67%; tiny <=540px widths allow 48% maximum while preserving all assets; one-third-screen checked')
- # Acceptance example from customer's 54-hand photo: scroll so that
- # hand 54 rests directly under 全局口数, with white space below it.
+ # Real customer scenario: 54 genuine B/P hands can ALL leave the
+ # viewport when scrolled to the bottom, and manual scrolling back restores
+ # the full record list. Never add synthetic records to the database.
  def seed_to_54():
   for n in range(21,54):app.controller.record('B' if n%2 else 'P',15)
   return app.controller.snapshot(),app.controller.batch_rows()
@@ -215,26 +216,27 @@ with tempfile.TemporaryDirectory() as temporary:
  deadline=time.monotonic()+.4
  while time.monotonic()<deadline:root.update();time.sleep(.01)
  app.tree.update_scroll_padding();root.update()
- last_id=app.tree.get_children()[-1]
- app.tree.yview_moveto(1.0);root.update()
- # identify_row can report a row that is actually clipped by the
- # heading. Check geometry, NOT just the Treeview logical row index.
- cell_top=next((y for y in range(0,100) if app.tree.identify_region(30,y)=='cell'),None)
- last_bbox=app.tree.bbox(last_id)
- assert cell_top is not None and last_bbox,('last real row must be visibly rendered',cell_top,last_bbox,app.tree.yview())
- assert cell_top-2<=last_bbox[1]<=cell_top+15,('last row not directly beneath heading',cell_top,last_bbox,app.tree.yview(),app.tree.record_spacer_count())
- assert app.tree.identify_row(cell_top+4)==last_id,('54 must be the first fully visible record',cell_top,last_bbox)
- visible_rows=[app.tree.identify_row(y) for y in range(cell_top,min(app.tree.winfo_height(),cell_top+130),3)]
- visible_rows=[x for x in visible_rows if x]
- assert visible_rows and visible_rows[0]==last_id,('54 is not at top',last_id,visible_rows[:4])
- assert all(x==last_id or x.startswith(app.tree.padding_prefix) for x in visible_rows), 'Older B/P records remain below 54'
- assert len(app.tree.get_children())==54 and len(app.row_by_id)==54,'blank padding changed real count'
+ real_ids=set(app.tree.get_children())
+ assert app.tree.record_spacer_count()>0
  final_before=snapshot()
- app.tree.yview_moveto(0.0);root.update();assert app.tree.yview()[0]==0.0
  app.tree.yview_moveto(1.0);root.update()
- assert len(app.tree.get_children())==54 and snapshot()==final_before
- file=out/'54口最后一口到表头_下面留白_640x900.png';capture(root,file);screenshots.append(file.name)
- checks.append('54 real hands: final B/P scrolls directly below 全局口数 with blank space below; no ledger change')
+ # Examine every visible cell row, not just yview percent; ALL B/P results
+ # must have scrolled away, leaving only visual padding.
+ cell_ys=[y for y in range(app.tree.winfo_height()) if app.tree.identify_region(30,y)=='cell']
+ assert cell_ys,'The records grid needs visible cell area'
+ shown={app.tree.identify_row(y) for y in cell_ys}
+ assert not (shown & real_ids),('real B/P row still visible at maximum scroll',shown & real_ids,app.tree.yview(),app.tree.record_spacer_count())
+ assert all(not x or x.startswith(app.tree.padding_prefix) for x in shown), 'nonblank rows remain on blank scroll screen'
+ file=out/'54口_向下滚到完全留白_640x900.png';capture(root,file);screenshots.append(file.name)
+ # Return manually to the beginning and verify no records got lost.
+ app.tree.yview_moveto(0.0);root.update()
+ assert app.tree.yview()[0]==0.0
+ assert app.tree.identify_row(cell_ys[0]+3)==app.tree.get_children()[0], 'cannot manually return to record one'
+ app.tree.yview_moveto(1.0);root.update()
+ assert not set(app.tree.selection()) & set(i for i in app.tree.physical_children() if i.startswith(app.tree.padding_prefix))
+ assert len(app.tree.get_children())==54 and len(app.row_by_id)==54
+ assert snapshot()==final_before,'blank manual scroll changed stored ledger'
+ checks.append('54 real B/P hands scroll fully out above heading; scroll back reveals all; blank entries do not change ledger')
  app.close();deadline=time.monotonic()+120
  while not getattr(app,'ui_closed',False):
   root.update();time.sleep(.01);assert time.monotonic()<deadline
