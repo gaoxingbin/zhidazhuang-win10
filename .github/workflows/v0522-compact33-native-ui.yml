@@ -1,7 +1,7 @@
 name: v0.522 compact33 native window visual checks
 on:
   push:
-    branches: [v0522-compact-top33-20261021]
+    branches: [v0522-compact-top33-20261021, zhidazhuang-81858-v0522-inlinecopy-20261022]
     paths:
       - desktop_layout.py
       - tests/test_two_column_ui.py
