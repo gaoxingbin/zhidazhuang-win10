@@ -318,7 +318,12 @@ def build(app,root,directory):
     tools.grid_remove()
     controls.grid_remove()
     app.tree.configure(displaycolumns=('count','result','bet','profit','round','end'))
-    for name,width in [('count',83),('result',49),('bet',71),('profit',91),('round',63),('end',88)]:app.tree.column(name,width=width,minwidth=40,stretch=True)
+    # Fixed compact widths let the whole six-column record list fit a
+    # one-third-screen window instead of expanding every cell to fill 640px.
+    # All six columns and every stored value remain in the database; the
+    # horizontal scrollbar is available for unusually long values.
+    for name,width in [('count',72),('result',43),('bet',67),('profit',86),('round',61),('end',92)]:
+        app.tree.column(name,width=width,minwidth=35,stretch=False)
     def fit_top():
         if not panes.winfo_exists() or panes.winfo_height()<200:return
         height=panes.winfo_height()
