@@ -97,7 +97,26 @@ with tempfile.TemporaryDirectory() as temporary:
  app.history_toggle.invoke();root.update();assert app.history_popup.state()=='normal'
  assert app.sides['history']['count'].get()==str(app.view['state']['S'])
  app.history_toggle.invoke();root.update();assert app.history_popup.state()=='withdrawn'
+ # Manual B/P scrolling must never jump to the newest row.
+ # A scrollbar is present even before the list grows beyond the viewport.
+ assert app.record_vertical_scrollbar.winfo_ismapped()
+ assert app.record_vertical_scrollbar.cget('orient')=='vertical'
+ root.geometry('720x540+0+0')
+ root.update()
+ app.tree.yview_moveto(1.0);root.update()
+ previous_count=len(app.tree.get_children())
+ before_index=round(previous_count*app.tree.yview()[0])
+ assert before_index>0,'test requires enough data to scroll manually'
  app.bet.set('30');app.record('P');pump()
+ root.update()
+ after_index=round(len(app.tree.get_children())*app.tree.yview()[0])
+ assert abs(after_index-before_index)<=1,('recording unexpectedly auto-scrolled',before_index,after_index)
+ # A manual refresh after scrolling to the beginning stays at the beginning.
+ app.tree.yview_moveto(0.0);root.update()
+ app.refresh();pump();root.update()
+ assert app.tree.yview()[0]==0.0,'manual top scroll position lost on refresh'
+ root.geometry('720x850+0+0');root.update()
+ checks.append('B/P scrollbar always visible; manual position preserved on new record and refresh')
  assert app.sides['history']['count'].get()=='21' and app.history_popup.state()=='withdrawn'
  before=snapshot();app.history_toggle.invoke();root.update();assert app.history_popup.state()=='normal'
  assert app.sides['history']['count'].get()=='21'
