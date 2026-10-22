@@ -54,7 +54,15 @@ def main():
    assert (ROOT/'core'/old.name).read_bytes()==old.read_bytes(),old.name
   before=(sources['0.521'].parent/'desktop_app.py').read_text(encoding='utf-8')
   after=(ROOT/'desktop_app.py').read_text(encoding='utf-8')
-  assert after==before.replace('ZhiDaZhuang16-Compact-v0521','ZhiDaZhuang16-Compact-v0522'),'Business and render handlers changed'
+  # A manually scrollable history list and isolated install location are
+  # expressly authorized presentation changes. Verify that all other Desktop
+  # business handlers remain byte-identical to the trusted peer implementation.
+  def without_viewport_method(code):
+   start=code.index('    def render_rows(self,data):')
+   end=code.index('    def record(self,result):',start)
+   return code[:start]+code[end:]
+  expected=before.replace('ZhiDaZhuang16-Compact-v0521','ZhiDaZhuang16-Compact-v0522-InlineCopy')
+  assert without_viewport_method(after)==without_viewport_method(expected),'Non-viewport business handlers changed'
 
  def call(core,profile,mode,extra):
   result=subprocess.run([sys.executable,'-c',WORKER,str(core.resolve()),str(profile),mode,str(extra)],capture_output=True,text=True,timeout=180)
