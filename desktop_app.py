@@ -160,14 +160,25 @@ class Desktop:
         self.submit(task,done,'正在读取已保存统计……')
 
     def render_rows(self,data):
+        # Preserve the first visible row instead of automatically jumping
+        # to the last recorded B/P hand after every save or refresh.
+        old_ids=self.tree.get_children()
+        old_fraction=self.tree.yview()[0] if old_ids else 0.0
+        old_top=min(len(old_ids)-1,max(0,round(old_fraction*len(old_ids)))) if old_ids else 0
+        old_selected=set(self.tree.selection()) if old_ids else set()
         self.row_by_id={str(row['id']):row for row in data['rows']}
-        self.batch.set(str(data['batch']));self.tree.delete(*self.tree.get_children())
+        self.batch.set(str(data['batch']));self.tree.delete(*old_ids)
         for row in data['rows']:
             values=[row[k] for k in ('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')]
             for index in (2,3,6,7,8):
                 if values[index] is not None and values[index]!='':values[index]=format(Decimal(str(values[index])),'.2f')
             self.tree.insert('', 'end',iid=str(row['id']),values=values,tags=(row['result'],))
-        if data['rows']:self.tree.see(self.tree.get_children()[-1])
+        new_ids=self.tree.get_children()
+        if new_ids:
+            # Row-index anchoring keeps the viewed row fixed as rows are appended.
+            self.tree.yview_moveto(min(old_top,len(new_ids)-1)/len(new_ids))
+            keep=[iid for iid in new_ids if iid in old_selected]
+            if keep:self.tree.selection_set(keep)
 
     def record(self,result):
         if not self.controller:return
