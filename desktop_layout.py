@@ -40,12 +40,22 @@ def build(app,root,directory):
     scroll.configure(yscrollcommand=v.set,xscrollcommand=horizontal.set)
     top=ttk.Frame(scroll,padding=(2,0));item=scroll.create_window((0,0),window=top,anchor='nw');app.dashboard=top
     top.columnconfigure(0,weight=1)
+    compact_asset_labels=[False]
+    # At narrow widths abbreviate captions, never values; original captions
+    # return on enlargement. These aliases change display text only.
+    asset_aliases={'本回合账户资产':'本回合资产','初始账户资产':'初始资产',
+                   '虚拟做盘资产':'虚拟资产','本回合虚拟追加':'虚拟追加',
+                   '账户回合实盈亏':'账户实盈亏','做盘虚拟盈亏':'做盘盈亏'}
     # Golden-ratio cards, aligned values and a neutral divider make the
     # frequently used current-round figures easy to scan.
     # A narrow window can scroll horizontally instead of truncating numbers or
     # shrinking the requested larger fonts. The dashboard always stays two columns.
     def size_content(event=None):
         minimum=top.winfo_reqwidth();available=scroll.winfo_width()
+        short=available<600
+        if compact_asset_labels[0]!=short:
+            compact_asset_labels[0]=short
+            if hasattr(app,'align_assets'):app.align_assets()
         scroll.itemconfigure(item,width=max(minimum,available))
         scroll.configure(scrollregion=scroll.bbox('all'))
         if minimum>available:horizontal.grid(row=1,column=0,sticky='ew')
@@ -195,7 +205,9 @@ def build(app,root,directory):
         for i,(caption,value,_,__) in enumerate(app.asset_rows):
             text=lines[i] if i<len(lines) else ''
             title,separator,number=text.partition('：')
-            caption.set(title+'：' if separator else title);value.set(number if separator else '')
+            shown=asset_aliases.get(title,title) if compact_asset_labels[0] else title
+            caption.set(shown+'：' if separator else shown);value.set(number if separator else '')
+    app.align_assets=align_assets
     app.fund_text.trace_add('write',align_assets);align_assets()
     virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=(1,0))
     for text,command in [('修改虚拟追加',app.edit_virtual_total),('追加归零',app.zero_virtual_total)]:
