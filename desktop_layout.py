@@ -225,16 +225,49 @@ def build(app,root,directory):
     table=ttk.Frame(lower);table.pack(fill='both',expand=True,padx=1,pady=1)
     columns=('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')
     labels=('全局口数','庄闲','注额','本口盈亏','回合号','回合差','回合真实盈亏','累计真实盈亏','真实总资金','结算类型')
-    app.tree=ttk.Treeview(table,columns=columns,show='headings',height=26,selectmode='extended',style='Records.Treeview')
+    class ScrollableRecords(ttk.Treeview):
+        """Treeview with visual-only trailing scroll space for 1–few records.
+
+        Blank padding is not a ledger row, a query result or a selection.
+        get_children() exposes only real B/P rows so edit/delete/select-all
+        and the existing native acceptance suite retain their exact behavior.
+        """
+        padding_prefix='__bp_ui_scroll_padding_'
+        def get_children(self,item=None):
+            return tuple(i for i in super().get_children(item) if not str(i).startswith(self.padding_prefix))
+        def physical_children(self):
+            return super().get_children()
+        def record_spacer_count(self):
+            return len(self.physical_children())-len(self.get_children())
+        def update_scroll_padding(self):
+            real_count=len(self.get_children())
+            old_pads=[i for i in self.physical_children() if str(i).startswith(self.padding_prefix)]
+            # Only after the first real record: give the user space to roll
+            # even 1, 2, or 3 lines upward in a large empty table.
+            visible=max(1,self.winfo_height()//max(1,int(style.lookup('Records.Treeview','rowheight') or 23)))
+            desired=max(0,visible+max(4,visible//3)-real_count) if real_count else 0
+            for iid in old_pads[desired:]:self.delete(iid)
+            for k in range(len(old_pads),desired):
+                self.insert('','end',iid=self.padding_prefix+str(k),values=('',)*len(columns),tags=('ui_scroll_blank',))
+            # Keep all padding after real records even if real rows were
+            # just reloaded while the existing padding was still present.
+            for iid in [i for i in self.physical_children() if str(i).startswith(self.padding_prefix)]:
+                self.move(iid,'','end')
+            # No selection of any synthetic space.
+            rejected=[i for i in super().selection() if str(i).startswith(self.padding_prefix)]
+            if rejected:self.selection_remove(rejected)
+    app.tree=ScrollableRecords(table,columns=columns,show='headings',height=26,selectmode='extended',style='Records.Treeview')
+    app.tree.bind('<Configure>',lambda e:app.tree.update_scroll_padding(),add='+')
+    app.tree.bind('<<TreeviewSelect>>',lambda e:app.tree.update_scroll_padding() if any(
+        str(i).startswith(app.tree.padding_prefix) for i in app.tree.selection()) else None,add='+')
     for key,label in zip(columns,labels):
         # Preserve all ten columns and horizontal scrolling; front-load narrow-window essentials.
         preferred={'count':67,'result':49,'bet':75,'profit':95}
         app.tree.heading(key,text=label);app.tree.column(key,width=preferred.get(key,110),minwidth=45,anchor='center' if key in ('result','end') else 'e',stretch=True)
     for result,color in [('B','#c92336'),('P','#1558bb')]:app.tree.tag_configure(result,foreground=color,font=('Microsoft YaHei',14,'bold'))
     app.tree.grid(row=0,column=0,sticky='nsew');table.columnconfigure(0,weight=1);table.rowconfigure(0,weight=1)
-    # Always display the manual vertical scrollbar, even after the first B/P
-    # record. With fewer rows than the viewport it has no distance to move;
-    # once rows overflow, the user alone controls the scroll position.
+    # The scrollbar is always visible. Non-ledger blank padding makes it
+    # usable even for the first recorded B/P hand. No automatic scrolling.
     sy=ttk.Scrollbar(table,orient='vertical',command=app.tree.yview);sy.grid(row=0,column=1,sticky='ns');app.record_vertical_scrollbar=sy
     sx=ttk.Scrollbar(table,orient='horizontal',command=app.tree.xview);sx.grid(row=1,column=0,sticky='ew');app.tree.configure(yscrollcommand=sy.set,xscrollcommand=sx.set)
     app.tree.bind('<Double-1>',lambda e:app.edit_selected());app.tree.bind('<Delete>',lambda e:app.delete_selected());app.tree.bind('<Control-a>',lambda e:app.select_all())
