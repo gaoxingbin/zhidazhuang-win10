@@ -10,7 +10,7 @@ from desktop_app import Desktop
 from complete_transfer import complete_fingerprint
 from native_capture import capture
 from native_display_fixture import configure
-configuration=configure();checks=[];screenshots=[];ratios=[];vertical_ratios=[]
+configuration=configure();checks=[];screenshots=[];ratios=[];vertical_ratios=[];requested_sizes=[]
 with tempfile.TemporaryDirectory() as temporary:
  root=tk.Tk();app=Desktop(root,Path(temporary)/'profile');errors=[]
  app.messagebox.showerror=lambda title,message,**kwargs:errors.append(message)
@@ -111,6 +111,7 @@ with tempfile.TemporaryDirectory() as temporary:
   if width>=640:assert app.profit_goal_entry.winfo_rootx()+app.profit_goal_entry.winfo_width()<=app.top_scroll.winfo_rootx()+app.top_scroll.winfo_width()+2,'预盈 input hidden at target window width'
   assert app.current_panel.winfo_rootx()<app.assets_panel.winfo_rootx()
   left=app.current_panel.winfo_width();right=app.assets_panel.winfo_width();ratio=left/(left+right)
+  requested_sizes.append({'window_width':width,'current_req':app.current_panel.winfo_reqwidth(),'assets_req':app.assets_panel.winfo_reqwidth(),'summary_req':app.summary_panels.winfo_reqwidth(),'bet_req':app.bet_controls.winfo_reqwidth(),'dashboard_req':app.dashboard.winfo_reqwidth(),'asset_grid_req':app.asset_rows[0][2].master.master.winfo_reqwidth()})
   assert abs(left-(left+right)*.618)<=2,('golden ratio not retained on resize',width,left,right,ratio)
   ratios.append({'window_width':width,'left_width':left,'right_width':right,'left_fraction':ratio})
   total_height=app.panes.winfo_height();upper_height=app.panes.sashpos(0)
@@ -157,6 +158,6 @@ with tempfile.TemporaryDirectory() as temporary:
   root.update();time.sleep(.01);assert time.monotonic()<deadline
  app.executor.shutdown(wait=True);app.controller.workspace.audit.close()
  import gc;gc.collect()
-report={'status':'passed','checks':checks,'screenshots':screenshots,'display_configuration':configuration,'platform':sys.platform,'windows10_client':False,'golden_ratio_measurements':ratios,'vertical_ratio_measurements':vertical_ratios}
+report={'status':'passed','checks':checks,'screenshots':screenshots,'display_configuration':configuration,'platform':sys.platform,'windows10_client':False,'golden_ratio_measurements':ratios,'vertical_ratio_measurements':vertical_ratios,'requested_sizes':requested_sizes}
 (ROOT/'delivery_reports/v0522-two-column-ui.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
 print(json.dumps(report,ensure_ascii=False),flush=True)
