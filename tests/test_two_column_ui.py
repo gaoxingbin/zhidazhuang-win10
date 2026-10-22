@@ -56,12 +56,12 @@ with tempfile.TemporaryDirectory() as temporary:
  deadline=time.monotonic()+.3
  while time.monotonic()<deadline:root.update();time.sleep(.01)
  assert app.history_popup.state()=='withdrawn'
- compact_widths={'count':61,'result':39,'bet':62,'profit':78,'round':49,'end':73}
- assert tuple(app.tree['displaycolumns'])==tuple(compact_widths),'all six visible fields must be retained'
- assert all(app.tree.column(key,'width')==width for key,width in compact_widths.items()),'fixed compact record column widths required'
- assert sum(compact_widths.values())==362,'compact table must fit a typical one-third-screen window'
+ original_widths={'count':83,'result':49,'bet':71,'profit':91,'round':63,'end':88}
+ assert tuple(app.tree['displaycolumns'])==tuple(original_widths),'81858 original visible fields changed'
+ assert all(app.tree.column(key,'width')==width for key,width in original_widths.items()),'81858 original column widths must remain unchanged'
+ assert all(app.tree.column(key,'stretch') for key in original_widths),'original table stretching must remain enabled'
  assert len(app.tree['columns'])==10,'all original underlying history fields must be retained'
- checks.append('all six visible B/P record columns narrowed to 362px total, ten database-facing fields unchanged')
+ checks.append('reverted all six lower table columns to the exact 81858 v0.522 original widths and stretch behavior')
  assert app.current_panel.winfo_ismapped() and app.assets_panel.winfo_ismapped()
  assert app.current_panel.winfo_rootx()<app.summary_divider.winfo_rootx()<app.assets_panel.winfo_rootx()
  assert abs(app.current_panel.winfo_rooty()-app.assets_panel.winfo_rooty())<=2
