@@ -199,7 +199,7 @@ def build(app,root,directory):
     app.fund_text.trace_add('write',align_assets);align_assets()
     virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=(1,0))
     for text,command in [('修改虚拟追加',app.edit_virtual_total),('追加归零',app.zero_virtual_total)]:
-        b=ttk.Button(virtual_edit_bar,text=text,command=command);b.pack(side='left',padx=1);app.action_widgets.append(b)
+        b=ttk.Button(virtual_edit_bar,text=text,command=command,style='RecordTools.TButton');b.pack(side='left',padx=1);app.action_widgets.append(b)
     controls=ttk.Frame(top)
     checkbox=ttk.Checkbutton(controls,text='下一口重开回合',variable=app.manual);app.edit_widgets.append((checkbox,'normal'))
     control_widgets=[checkbox]
