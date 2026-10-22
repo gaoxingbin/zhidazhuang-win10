@@ -23,10 +23,37 @@ with tempfile.TemporaryDirectory() as temporary:
  def snapshot():
   return app.executor.submit(lambda:complete_fingerprint(app.controller.ledger.path)).result(timeout=30)
  def seed():
-  for n in range(20):app.controller.record('P' if n%3==0 else 'B',0 if n%4==0 else 30)
+  for n in range(3,20):app.controller.record('P' if n%3==0 else 'B',0 if n%4==0 else 30)
   app.controller.append_virtual(125)
   return app.controller.snapshot(),app.controller.batch_rows()
  pump();assert app.default_window_width==round(root.winfo_screenwidth()/3)
+ # User requirement: 1, 2, or 3 real B/P lines must already be scrollable
+ # upward over blank table space. Blank space cannot be counted as real rows.
+ def add_early(result,bet):
+  app.submit(lambda:(app.controller.record(result,bet),app.controller.batch_rows()),
+             lambda pair:(app.render(pair[0]),app.render_rows(pair[1])),
+             'test first-hand manual scrolling');pump();root.update()
+ for idx,(outcome,stake) in enumerate([('P',0),('B',30),('B',30)],start=1):
+  add_early(outcome,stake)
+  assert len(app.tree.get_children())==idx,'synthetic padding must not appear as a B/P record'
+  assert len(app.row_by_id)==idx,'padding cannot pollute record lookup'
+  assert len(app.tree.physical_children())>idx,'1–3 B/P hands must have scroll space'
+  assert app.record_vertical_scrollbar.winfo_ismapped()
+  app.tree.yview_moveto(0.0);root.update()
+  initial_pos=app.tree.yview()[0]
+  app.tree.yview_scroll(1,'units');root.update()
+  assert app.tree.yview()[0]>initial_pos,('manual scroll must move with just',idx,'hand(s)',app.tree.yview())
+  app.select_all()
+  assert len(app.tree.selection())==idx,'select-all must ignore blank scroll-only rows'
+  app.tree.selection_remove(*app.tree.selection())
+  if idx==1:
+   anchor=round(app.tree.yview()[0]*len(app.tree.physical_children()))
+  if idx==2:
+   next_top=round(app.tree.yview()[0]*len(app.tree.physical_children()))
+   assert next_top>=0
+ app.tree.yview_moveto(0.0);root.update()
+ checks.append('one, two, three real B/P hands scroll upward manually; empty spacer rows do not enter selection/ledger')
+
  bet_entry=next(w for w in app.bet_controls.winfo_children() if isinstance(w,ttk.Entry))
  assert bet_entry.cget('justify')=='center','next-bet amount must be centered in white entry'
  app.bet.set('25');root.update();assert bet_entry.get()=='25','next-bet amount must remain editable'
