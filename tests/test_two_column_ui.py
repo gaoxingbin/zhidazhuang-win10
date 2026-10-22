@@ -100,7 +100,7 @@ with tempfile.TemporaryDirectory() as temporary:
  # Manual B/P scrolling must never jump to the newest row.
  # A scrollbar is present even before the list grows beyond the viewport.
  assert app.record_vertical_scrollbar.winfo_ismapped()
- assert app.record_vertical_scrollbar.cget('orient')=='vertical'
+ assert str(app.record_vertical_scrollbar.cget('orient')).lower() in ('vertical','v'), 'manual scrollbar must be vertical'
  root.geometry('720x540+0+0')
  root.update()
  app.tree.yview_moveto(1.0);root.update()
