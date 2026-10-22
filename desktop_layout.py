@@ -71,6 +71,22 @@ def build(app,root,directory):
     zoom_button.pack(side='right',padx=2);app.zoom_button=zoom_button
 
     app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
+    # A private, non-accounting display note: never passed to Controller or used in a calculation.
+    from pathlib import Path
+    goal_file=Path(directory)/'display_only_profit_goal.txt' if directory is not None else None
+    try:
+        initial_goal=goal_file.read_text(encoding='utf-8').strip() if goal_file and goal_file.is_file() else ''
+    except OSError:
+        initial_goal=''
+    app.profit_goal=tk.StringVar(value=initial_goal)
+    def save_profit_goal(*_):
+        if goal_file is None:return
+        try:
+            goal_file.parent.mkdir(parents=True,exist_ok=True)
+            goal_file.write_text(app.profit_goal.get(),encoding='utf-8')
+        except OSError as error:
+            app.notice.set('预盈目标未能保存：'+str(error))
+    app.profit_goal.trace_add('write',save_profit_goal)
     bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,sticky='ew',pady=(0,1));app.bet_controls=bet_controls
     ttk.Label(bet_controls,text='下一注：',style='CoreLabel.TLabel').grid(row=0,column=0,sticky='w')
     entry=ttk.Entry(bet_controls,textvariable=app.bet,width=7,justify='center');entry.grid(row=0,column=1,padx=2);app.edit_widgets.append((entry,'normal'))
@@ -117,6 +133,11 @@ def build(app,root,directory):
         if pending_goal_save[0] is not None:root.after_cancel(pending_goal_save[0])
         pending_goal_save[0]=root.after(250,persist_manual_goal)
     app.expected_profit.trace_add('write',schedule_manual_goal_save)
+    # Keep the self-entered profit goal immediately beside the B/P record buttons.
+    # It is a personal note only and cannot change bets, previews, or any account total.
+    ttk.Label(bet_controls,text='预盈：',style='CoreLabel.TLabel').grid(row=0,column=5,sticky='w',padx=(7,0))
+    app.profit_goal_entry=ttk.Entry(bet_controls,textvariable=app.profit_goal,width=8,justify='center')
+    app.profit_goal_entry.grid(row=0,column=6,sticky='w',padx=(0,2))
     summary_panels=ttk.Frame(core);summary_panels.grid(row=2,column=0,sticky='ew');app.summary_panels=summary_panels
     # 55:34 rounds to 61.8:38.2 at screen-pixel precision, without
     # forcing a 1000-pixel minimum for Tk's integer uniform-group units.
