@@ -248,9 +248,12 @@ def build(app,root,directory):
             # 1, 3, 54, 2500 or more true B/P records.
             row_height=max(1,int(style.lookup('Records.Treeview','rowheight') or 23))
             visible=max(1,self.winfo_height()//row_height)
-            desired=visible-1 if real_count else 0
-            # Tk won't scroll a one-record tree whose full content fits
-            # exactly, so allow manual movement from the very first hand.
+            # The column heading itself occupies roughly one Treeview row.
+            # Reserve the heading when determining how many blank rows fit,
+            # otherwise the last real hand scrolls *behind* the heading.
+            desired=max(1,visible-2) if real_count else 0
+            # With one record allow an extra line of manual travel; it is
+            # purely UI padding and is never counted in the B/P ledger.
             if real_count==1:desired+=1
             for iid in old_pads[desired:]:self.delete(iid)
             for k in range(len(old_pads),desired):
