@@ -164,7 +164,7 @@ class Desktop:
         # to the last recorded B/P hand after every save or refresh.
         old_ids=self.tree.get_children()
         # yview includes visual scroll-padding even though get_children does not.
-        old_total=len(self.tree.physical_children())
+        old_total=len(self.tree.physical_children()) if hasattr(self.tree,'physical_children') else len(old_ids)
         old_fraction=self.tree.yview()[0] if old_ids else 0.0
         old_top=min(old_total-1,max(0,round(old_fraction*old_total))) if old_ids else 0
         old_selected=set(self.tree.selection()) if old_ids else set()
@@ -175,11 +175,11 @@ class Desktop:
             for index in (2,3,6,7,8):
                 if values[index] is not None and values[index]!='':values[index]=format(Decimal(str(values[index])),'.2f')
             self.tree.insert('', 'end',iid=str(row['id']),values=values,tags=(row['result'],))
-        self.tree.update_scroll_padding()
+        if hasattr(self.tree,'update_scroll_padding'):self.tree.update_scroll_padding()
         new_ids=self.tree.get_children()
         if new_ids:
             # Never auto-jump to the latest result, even with only one entry.
-            total=len(self.tree.physical_children())
+            total=len(self.tree.physical_children()) if hasattr(self.tree,'physical_children') else len(new_ids)
             self.tree.yview_moveto(min(old_top,total-1)/total)
             keep=[iid for iid in new_ids if iid in old_selected]
             if keep:self.tree.selection_set(keep)
