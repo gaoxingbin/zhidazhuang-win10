@@ -114,17 +114,17 @@ jobs:
           if ($Hash -ne $Status.installer_sha256) { throw 'Installer SHA256 does not match tested build' }
           "ZDB_TESTED_INSTALLER=$($Installers[0].FullName)" >> $env:GITHUB_ENV
           "ZDB_TESTED_SHA256=$Hash" >> $env:GITHUB_ENV
-          Copy-Item $Installers[0].FullName -Destination "./ZhiDaZhuang-81858-v0522-InlineCopy-Setup.exe"
-          Set-Content -Encoding utf8 -Path "./81858-installer-sha256.txt" -Value "$Hash  ZhiDaZhuang-81858-v0522-InlineCopy-Setup.exe"
+          Copy-Item $Installers[0].FullName -Destination "./ZhiDaZhuang-81858-v0522-BlankScroll-Setup.exe"
+          Set-Content -Encoding utf8 -Path "./81858-installer-sha256.txt" -Value "$Hash  ZhiDaZhuang-81858-v0522-BlankScroll-Setup.exe"
       - name: Save installer and native visual evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: 81858-v0522-manual-scroll-windows-candidate
+          name: 81858-v0522-blank-scroll-windows-candidate
           retention-days: 90
           if-no-files-found: warn
           path: |
-            ZhiDaZhuang-81858-v0522-InlineCopy-Setup.exe
+            ZhiDaZhuang-81858-v0522-BlankScroll-Setup.exe
             81858-installer-sha256.txt
             docs/81858-v0522-独立副本_手动滚动与安装说明.md
             delivery_reports/v0522*.json
@@ -140,9 +140,9 @@ jobs:
         run: |
           $Head = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/zhidazhuang-81858-v0522-inlinecopy-20261022 --jq .object.sha
           if ($LASTEXITCODE -ne 0 -or $Head.Trim() -ne $env:GITHUB_SHA) { throw 'This is no longer the latest validated commit' }
-          if (!(Test-Path -LiteralPath "./ZhiDaZhuang-81858-v0522-InlineCopy-Setup.exe")) { throw 'Installer absent' }
-          $Tag = "v0.522-81858-inlinecopy-manualscroll-candidate"
+          if (!(Test-Path -LiteralPath "./ZhiDaZhuang-81858-v0522-BlankScroll-Setup.exe")) { throw 'Installer absent' }
+          $Tag = "v0.522-81858-inlinecopy-blankscroll-candidate"
           gh release view $Tag --repo gaoxingbin/zhidazhuang-win10 *> $null
           if ($LASTEXITCODE -eq 0) { throw 'Unique release tag already exists; do not overwrite' }
-          gh release create $Tag "./ZhiDaZhuang-81858-v0522-InlineCopy-Setup.exe" "./81858-installer-sha256.txt" "./docs/81858-v0522-独立副本_手动滚动与安装说明.md" --repo gaoxingbin/zhidazhuang-win10 --target "$env:GITHUB_SHA" --prerelease --title "只打庄81858 v0.522 独立副本·首口即可手动滚动·Windows测试候选" --notes-file "./docs/81858-v0522-独立副本_手动滚动与安装说明.md"
+          gh release create $Tag "./ZhiDaZhuang-81858-v0522-BlankScroll-Setup.exe" "./81858-installer-sha256.txt" "./docs/81858-v0522-独立副本_手动滚动与安装说明.md" --repo gaoxingbin/zhidazhuang-win10 --target "$env:GITHUB_SHA" --prerelease --title "只打庄81858 v0.522 独立副本·记录可全部滚出屏幕·Windows测试候选" --notes-file "./docs/81858-v0522-独立副本_手动滚动与安装说明.md"
           exit $LASTEXITCODE
