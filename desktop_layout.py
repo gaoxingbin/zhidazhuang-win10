@@ -71,7 +71,7 @@ def build(app,root,directory):
     app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
     bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,sticky='ew',pady=(0,1));app.bet_controls=bet_controls
     ttk.Label(bet_controls,text='下一注：',style='CoreLabel.TLabel').grid(row=0,column=0,sticky='w')
-    entry=ttk.Entry(bet_controls,textvariable=app.bet,width=7,justify='right');entry.grid(row=0,column=1,padx=2);app.edit_widgets.append((entry,'normal'))
+    entry=ttk.Entry(bet_controls,textvariable=app.bet,width=7,justify='center');entry.grid(row=0,column=1,padx=2);app.edit_widgets.append((entry,'normal'))
     entry=ttk.Combobox(bet_controls,textvariable=app.direction,values=('庄','闲'),state='readonly',width=3);entry.grid(row=0,column=2,padx=2);app.edit_widgets.append((entry,'readonly'))
     app.record_buttons=[]
     for column,text,result,color in [(3,'记录庄 B','B','#c92336'),(4,'记录闲 P','P','#1558bb')]:
