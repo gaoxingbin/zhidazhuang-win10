@@ -1,0 +1,23 @@
+{
+  "status": "passed_windows_candidate",
+  "base": "aa1cb17a102d38f52614d7d47dc6747e27e6f9c7",
+  "tested_commit": "5c061c7e700a93396a130ceff9b063aae8703990",
+  "run_id": 39927529665,
+  "job_id": 120327874218,
+  "artifact_id": 12490029698,
+  "release": "https://github.com/gaoxingbin/zhidazhuang-win10/releases/tag/v0.522-81858-turnover-candidate",
+  "installer": "ZhiDaZhuang-81858-v0522-Turnover-Setup.exe",
+  "size": 12320377,
+  "sha256": "3722f0094d1bb6ffca3e78087676a838da22599b1f3c013e678cbf43cba49f99",
+  "core_files_unchanged": 35,
+  "regression_commands_passed": 27,
+  "transfer_directions_passed": 10,
+  "actual_user_data_accessed": false,
+  "windows10_client_verified": false,
+  "optional_excel_comparison": "not_run_workbook_absent",
+  "limitations": [
+    "0.1 placeholder cannot be distinguished from actual 0.1 stake",
+    "manual refresh in open turnover window after new records",
+    "turnover is based on recorded stakes, not independently verified casino data"
+  ]
+}

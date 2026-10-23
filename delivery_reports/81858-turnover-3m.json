@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "fixture": "minimal synthetic events, not user database",
+  "records": 3000000,
+  "total": "30000.00",
+  "rows_in_memory": 200,
+  "seconds": 8.494223840999894,
+  "platform": "Linux development environment"
+}
