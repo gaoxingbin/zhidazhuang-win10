@@ -35,7 +35,13 @@ with tempfile.TemporaryDirectory() as temporary:
     assert file_sha256(source)==digest
     # Calls are submitted on the single controller thread.
     app.submit(lambda:complete_fingerprint(app.controller.ledger.path),lambda result:messages.append(result),'verify');pump()
-    assert messages[-1]==expected
+    actual=messages[-1]
+    # The dated-turnover extension may add only its own independent objects.
+    allowed={'turnover_periods','turnover_stamps','turnover_one_active','turnover_stamp_insert','sqlite_autoindex_turnover_periods_1','sqlite_autoindex_turnover_stamps_1'}
+    filtered={k:v for k,v in actual.items() if k not in ('turnover_periods','turnover_stamps')}
+    filtered['_database_objects']=[row for row in actual['_database_objects'] if row[1] not in allowed]
+    assert filtered==expected,'Original imported tables/settings changed'
+    assert actual['turnover_stamps']['rows']==1
     with patch('tkinter.filedialog.askdirectory',return_value=str(home/'export')):app.backup();pump()
     assert list((home/'export').glob('*.zip'))
     app.close()

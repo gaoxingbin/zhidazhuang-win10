@@ -32,6 +32,14 @@ with tempfile.TemporaryDirectory() as temporary:
     app.turnover_window.geometry('900x560+10+10');root.update();time.sleep(.2)
     evidence=ROOT/'统一整改界面证据';evidence.mkdir(exist_ok=True)
     capture(app.turnover_window,evidence/'81858_流水统计明细.png')
+    baseline=app.executor.submit(lambda:app.controller.snapshot()).result(timeout=30)
+    app.messagebox.askyesno=lambda *args,**kwargs:True
+    app.turnover_finish();pump()
+    assert '所选流水：0.00' in app.turnover_summary.get()
+    assert len(app.turnover_period_tree.get_children())==2
+    assert app.executor.submit(lambda:app.controller.snapshot()).result(timeout=30)==baseline
+    app.turnover_notebook.select(2);root.update()
+    capture(app.turnover_window,evidence/'81858_流水历史分期.png')
     app.turnover_window.destroy()
     app.executor.submit(lambda:(app.controller.close(False),app.controller.workspace.audit.close())).result(timeout=30)
     app.executor.shutdown(wait=True);root.destroy()

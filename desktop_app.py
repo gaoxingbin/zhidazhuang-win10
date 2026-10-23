@@ -11,6 +11,8 @@ from version_policy import APP_VERSION,RELEASE_RECORD_LIMIT,APP_NAME,EXCEL_STAND
 
 def desktop_controller(directory):
     controller=Controller(directory)
+    from turnover_periods import initialize
+    initialize(controller.ledger.store.db)
     controller.desktop_preferences=dict(controller.ledger.store.db.execute("SELECT key,value FROM configuration WHERE key IN ('preview.amount','preview.direction')"))
     return controller
 
@@ -326,7 +328,7 @@ class Desktop:
         self.submit(lambda:self.controller.batch_rows(batch),self.render_rows,'正在查询历史批次……')
 
     def turnover(self):
-        from turnover_report import show
+        from turnover_periods import show
         show(self)
 
     def overview(self):
@@ -479,7 +481,7 @@ def main():
     # The v0.5.2 derivative MUST NOT open or modify v0.5.1's live records.
     # Only the startup data directory differs; all financial algorithms are unchanged.
     import os
-    isolated=args.data_directory or str(Path(os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData'/'Local')))/'ZhiDaZhuang16-Compact-v0522-Turnover')
+    isolated=args.data_directory or str(Path(os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData'/'Local')))/'ZhiDaZhuang16-Compact-v0522-LiuShuiDates')
     Desktop(root,isolated);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())
