@@ -26,7 +26,7 @@ def assert_pe_x64(path):
         if f.read(6)!=b'PE\x00\x00\x64\x86':raise ValueError('Not AMD64 PE')
 def preflight():
     import winreg
-    key=r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{FD72081A-8185-4858-86B1-202610228159}_is1'
+    key=r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A21946BE-8185-4858-86B1-202610238159}_is1'
     for hive in (winreg.HKEY_CURRENT_USER,winreg.HKEY_LOCAL_MACHINE):
         for view in (winreg.KEY_WOW64_32KEY,winreg.KEY_WOW64_64KEY):
             try:
@@ -47,7 +47,7 @@ def main():
         def setup(log):subprocess.run([str(a.installer.resolve()),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',f'/DIR={install}',f'/LOG={a.output/log}'],check=True,timeout=900)
         setup('install.log')
         import winreg
-        key=r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{FD72081A-8185-4858-86B1-202610228159}_is1'
+        key=r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A21946BE-8185-4858-86B1-202610238159}_is1'
         display_names=[]
         for view in (winreg.KEY_WOW64_32KEY,winreg.KEY_WOW64_64KEY):
             try:
