@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as temporary:
     evidence=ROOT/'统一整改界面证据';evidence.mkdir(exist_ok=True)
     capture(app.turnover_window,evidence/'81858_流水统计明细.png')
     app.turnover_window.destroy()
-    app.executor.submit(lambda:app.controller.close(False)).result(timeout=30)
+    app.executor.submit(lambda:(app.controller.close(False),app.controller.workspace.audit.close())).result(timeout=30)
     app.executor.shutdown(wait=True);root.destroy()
 (ROOT/'delivery_reports').mkdir(exist_ok=True)
 (ROOT/'delivery_reports/81858-turnover-ui.json').write_text(json.dumps({'status':'passed','checks':['流水入口','本回合和历史累计','逐口明细','原生Windows截图']},ensure_ascii=False,indent=2),encoding='utf-8')

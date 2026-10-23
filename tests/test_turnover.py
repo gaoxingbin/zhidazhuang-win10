@@ -34,9 +34,11 @@ with tempfile.TemporaryDirectory() as temporary:
     exported = list(csv.reader(destination.open(encoding='utf-8-sig', newline='')))
     assert len(exported) == 6 and exported[-1][-1] == '175.75'
     c.close(False)
+    c.workspace.audit.close()
     c = Controller(Path(temporary)/'profile')
     assert report(c.ledger.path)['total'] == '175.75'
     c.close(False)
+    c.workspace.audit.close()
     # More than one 2500-hand batch; pagination is independent of visual spacer rows.
     database = Path(temporary)/'many.sqlite'
     db = sqlite3.connect(database)
