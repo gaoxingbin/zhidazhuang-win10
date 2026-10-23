@@ -325,6 +325,10 @@ class Desktop:
         except ValueError:self.messagebox.showerror('查询','请输入批次数字');return
         self.submit(lambda:self.controller.batch_rows(batch),self.render_rows,'正在查询历史批次……')
 
+    def turnover(self):
+        from turnover_report import show
+        show(self)
+
     def overview(self):
         from desktop_history_ui import summary_window
         summary_window(self)
@@ -475,8 +479,9 @@ def main():
     # The v0.5.2 derivative MUST NOT open or modify v0.5.1's live records.
     # Only the startup data directory differs; all financial algorithms are unchanged.
     import os
-    isolated=args.data_directory or str(Path(os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData'/'Local')))/'ZhiDaZhuang16-Compact-v0522-YuYingDisplayOnly')
+    isolated=args.data_directory or str(Path(os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData'/'Local')))/'ZhiDaZhuang16-Compact-v0522-Turnover')
     Desktop(root,isolated);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())
+
 

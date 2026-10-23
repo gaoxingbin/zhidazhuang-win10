@@ -61,7 +61,7 @@ def main():
    start=code.index('    def render_rows(self,data):')
    end=code.index('    def record(self,result):',start)
    return code[:start]+code[end:]
-  expected=before.replace('ZhiDaZhuang16-Compact-v0521','ZhiDaZhuang16-Compact-v0522-YuYingDisplayOnly')
+  expected=before.replace('ZhiDaZhuang16-Compact-v0521','ZhiDaZhuang16-Compact-v0522-Turnover')
   assert without_viewport_method(after)==without_viewport_method(expected),'Non-viewport business handlers changed'
 
  def call(core,profile,mode,extra):
@@ -78,3 +78,4 @@ def main():
  report={'status':'passed','platform':sys.platform,'actual_peer_sources':bool(args.peer_root),'checks':checks,'preserved':['all tables and schema','B/P and zero stake records','cash','real and virtual funds','round history','independent tiers','preview settings','five chart series','source bytes','target safety backup','next global hand']}
  (ROOT/'delivery_reports/v0522-compatibility.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
 if __name__=='__main__':main()
+

@@ -53,7 +53,7 @@ def run():
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{26955EEB-F656-4A46-B161-91FB1B6547D0}_is1'):
             pass
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A21946BE-8185-4858-86B1-202610238159}_is1'):
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{BAFC8B7E-8185-4858-9302-202610238160}_is1'):
             pass
         if tree_hash(data)!=before_install:raise RuntimeError('installer changed databases before application startup')
         exe=newdir/'ZhiDaZhuang16.exe'
@@ -84,3 +84,4 @@ def run():
     except Exception as e:report.update(status='failed',error=repr(e),checks=checks);return 1
     finally:(a.output/'cross-version-acceptance.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
 if __name__=='__main__':sys.exit(run())
+
