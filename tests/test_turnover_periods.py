@@ -57,5 +57,12 @@ with tempfile.TemporaryDirectory() as temporary:
     outcome=import_complete(workspace,archive)
     target=Controller(home/'target');initialize(target.ledger.store.db)
     assert dated_report(target.ledger.path,new)['selected_total']=='40.00'
-    target.close(False);target.workspace.audit.close();workspace.audit.close()
+    corrected_workspace=target.workspace
+    original_stamp=target.ledger.store.db.execute("SELECT recorded_utc,recorded_day,period_id FROM turnover_stamps WHERE request_id='new-period'").fetchone()
+    target.close(False)
+    corrected_workspace.correct_event(4,'P',55,reason='流水随真实更正重算')
+    target=Controller(home/'target');initialize(target.ledger.store.db)
+    assert dated_report(target.ledger.path,new)['selected_total']=='55.00'
+    assert target.ledger.store.db.execute("SELECT recorded_utc,recorded_day,period_id FROM turnover_stamps WHERE request_id='new-period'").fetchone()==original_stamp
+    target.close(False);target.workspace.audit.close();corrected_workspace.audit.close();workspace.audit.close()
 print('dated turnover: dates, inclusive range, unknown history, period isolation, atomic stamps, retry, backup/restore/import and accounting preservation passed')
