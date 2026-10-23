@@ -1,0 +1,148 @@
+name: 81858 v0.522 预赢 display-only independent candidate
+on:
+  push:
+    branches: [zhidazhuang-81858-v0522-yuying-displayonly-20261023]
+    paths:
+      - .github/workflows/81858-yuying-displayonly-release.yml
+      - desktop_app.py
+      - desktop_layout.py
+      - desktop_history_ui.py
+      - tests/test_two_column_ui.py
+      - tests/test_unified_native.py
+      - tests/test_transfer_compatibility.py
+      - tests/test_batch_delivery.py
+      - build/installer.iss
+      - build/windows_build.py
+      - build/windows_acceptance.py
+      - build/windows_crossversion.py
+      - docs/81858-v0522-预赢独立显示副本_安装说明.md
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-yuying-displayonly-build
+  cancel-in-progress: true
+jobs:
+  candidate:
+    runs-on: windows-2022
+    timeout-minutes: 75
+    steps:
+      - name: Require expected private repository and development branch
+        shell: pwsh
+        run: |
+          if ('${{ github.repository }}' -ne 'gaoxingbin/zhidazhuang-win10' -or '${{ github.event.repository.private }}' -ne 'true') { throw 'Private repository guard failed' }
+          if ('${{ github.ref_name }}' -ne 'zhidazhuang-81858-v0522-yuying-displayonly-20261023') { throw 'Wrong branch' }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f10b027d2bbb3d99c7de1264f410a822bbe1e8ad
+          path: _peer/peer051
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 136c415075ea244b7d01ae742d2f0cdc92f7cf7c
+          path: _peer/peer052
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: bcd370c133edf39deb0dfa39c6321cb20281b82d
+          path: _peer/peer0511
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 02c4cafa9053c2bd2f03071ea84b19c7a88ab9c0
+          path: _peer/peer0521
+          persist-credentials: false
+      - name: Windows Tk display-only 预赢, manual-scroll, layout, native and transfer acceptance
+        timeout-minutes: 12
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m py_compile desktop_app.py desktop_layout.py tests/test_two_column_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_two_column_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_complete_transfer.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_transfer_compatibility.py --peer-root _peer
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_transfer_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_unified_native.py
+          exit $LASTEXITCODE
+      - name: Locate Inno Setup and verify preserved v0.4.1 installation baseline
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $Compiler)) { throw 'Inno Setup 6 compiler not available' }
+          "ZDB_ISCC=$Compiler" >> $env:GITHUB_ENV
+          $Previous = Join-Path $env:RUNNER_TEMP 'preserved-v041'
+          New-Item -ItemType Directory -Force -Path $Previous | Out-Null
+          gh release download v0.4.1-candidate --repo gaoxingbin/zhidazhuang-win10 --pattern '*.exe' --dir "$Previous"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Installer = @(Get-ChildItem -LiteralPath $Previous -Filter '*.exe')
+          if ($Installer.Count -ne 1) { throw 'Exactly one preserved v0.4.1 installer required' }
+          if ((Get-FileHash $Installer[0].FullName -Algorithm SHA256).Hash.ToLower() -ne '5f5498947cd33f92a47f29b50971bedc2e591bf97dc5a1510c20542b54a58a94') { throw 'Old installer SHA256 mismatch' }
+          "ZDB_PREVIOUS_INSTALLER=$($Installer[0].FullName)" >> $env:GITHUB_ENV
+      - name: Build distinct unsigned Windows candidate and test installation/uninstallation
+        timeout-minutes: 50
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python build/windows_build.py --isolated-windows-vm --iscc "$env:ZDB_ISCC"
+          exit $LASTEXITCODE
+      - name: Package checked installer and reports as development artifact
+        shell: pwsh
+        run: |
+          $Builds = @(Get-ChildItem build-output -Directory)
+          if ($Builds.Count -ne 1) { throw 'Expected one completed build' }
+          $Status = Get-Content "$($Builds[0].FullName)/build-status.json" -Raw | ConvertFrom-Json
+          if ($Status.status -ne 'candidate_checks_passed_not_release_approved') { throw 'Installation checks did not pass' }
+          $Installers = @(Get-ChildItem "$($Builds[0].FullName)/installer/*.exe")
+          if ($Installers.Count -ne 1) { throw 'No unique installer found' }
+          $Hash = (Get-FileHash $Installers[0].FullName -Algorithm SHA256).Hash.ToLower()
+          if ($Hash -ne $Status.installer_sha256) { throw 'Installer SHA256 does not match tested build' }
+          "ZDB_TESTED_INSTALLER=$($Installers[0].FullName)" >> $env:GITHUB_ENV
+          "ZDB_TESTED_SHA256=$Hash" >> $env:GITHUB_ENV
+          Copy-Item $Installers[0].FullName -Destination "./ZhiDaZhuang-81858-v0522-YuYingDisplayOnly-Setup.exe"
+          Set-Content -Encoding utf8 -Path "./81858-installer-sha256.txt" -Value "$Hash  ZhiDaZhuang-81858-v0522-YuYingDisplayOnly-Setup.exe"
+      - name: Save installer and native visual evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: 81858-v0522-yuying-displayonly-windows-candidate
+          retention-days: 90
+          if-no-files-found: warn
+          path: |
+            ZhiDaZhuang-81858-v0522-YuYingDisplayOnly-Setup.exe
+            81858-installer-sha256.txt
+            docs/81858-v0522-预赢独立显示副本_安装说明.md
+            delivery_reports/v0522*.json
+            统一整改界面证据/*.png
+            build-output/*/build-status.json
+            build-output/*/installation-test/*.json
+            build-output/*/cross-version-test/*.json
+            build-output/*/source/候选组合测试执行报告.json
+      - name: Publish unique prerelease only after validated installation and version-isolation tests
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $Head = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/zhidazhuang-81858-v0522-yuying-displayonly-20261023 --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $Head.Trim() -ne $env:GITHUB_SHA) { throw 'This is no longer the latest validated commit' }
+          if (!(Test-Path -LiteralPath "./ZhiDaZhuang-81858-v0522-YuYingDisplayOnly-Setup.exe")) { throw 'Installer absent' }
+          $Tag = "v0.522-81858-yuying-displayonly-candidate"
+          gh release view $Tag --repo gaoxingbin/zhidazhuang-win10 *> $null
+          if ($LASTEXITCODE -eq 0) { throw 'Unique release tag already exists; do not overwrite' }
+          gh release create $Tag "./ZhiDaZhuang-81858-v0522-YuYingDisplayOnly-Setup.exe" "./81858-installer-sha256.txt" "./docs/81858-v0522-预赢独立显示副本_安装说明.md" --repo gaoxingbin/zhidazhuang-win10 --target "$env:GITHUB_SHA" --prerelease --title "只打庄81858 v0.522 预赢独立显示副本 · Windows测试候选" --notes-file "./docs/81858-v0522-预赢独立显示副本_安装说明.md"
+          exit $LASTEXITCODE
