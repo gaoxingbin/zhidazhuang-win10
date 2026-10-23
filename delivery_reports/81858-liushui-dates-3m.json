@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "fixture": "3m minimal synthetic legacy records, not user data",
+  "records": 3000000,
+  "total": "30000.00",
+  "unknown_total": "30000.00",
+  "legacy_stamp_rows": 0,
+  "initialization_seconds": 0.0027790080002887407,
+  "query_seconds": 8.576717900000403,
+  "platform": "Linux development environment"
+}

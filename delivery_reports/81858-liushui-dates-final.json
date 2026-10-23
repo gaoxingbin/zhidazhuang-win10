@@ -1,0 +1,21 @@
+{
+  "status": "passed_windows_candidate",
+  "base": "88465bc3ae540a7dbebfffc2d2a2a322e7d406dc",
+  "tested_commit": "a00a81e6eeea2ffe07428d041740b21cde12facb",
+  "run_id": 40018245105,
+  "job_id": 120635829422,
+  "artifact_id": 12530695233,
+  "release": "https://github.com/gaoxingbin/zhidazhuang-win10/releases/tag/v0.522-81858-liushui-dates-candidate",
+  "installer": "ZhiDaZhuang-81858-LiuShui-DatePeriods-Setup.exe",
+  "size": 12331706,
+  "sha256": "39b7d9fc120806d419c8cd0a60d26c349abecc8c6df44d86b7fae593a6fb4000",
+  "regressions_passed": 28,
+  "optional_excel_comparison": "not_run_workbook_absent",
+  "actual_user_data_accessed": false,
+  "windows10_client_verified": false,
+  "limitations": [
+    "Legacy records without timestamps stay date unknown",
+    "Turnover follows recorded valid B/P stakes; 0.1 counts as 0.1",
+    "Mobile requirements archived, mobile app not yet implemented"
+  ]
+}
