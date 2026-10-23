@@ -24,7 +24,6 @@ def initialize(db):
             db.execute('INSERT INTO turnover_periods VALUES(?,?,?,?,NULL,NULL)', (uuid.uuid4().hex,'第1期',now,today))
         if db.execute('SELECT 1 FROM events e LEFT JOIN turnover_stamps t ON t.request_id=e.request_id WHERE e.valid=1 AND t.request_id IS NULL LIMIT 1').fetchone():
             db.execute('INSERT OR IGNORE INTO turnover_periods VALUES(?,?,?,?,?,?)', ('legacy','旧记录（日期未知）',None,None,now,today))
-            db.execute("INSERT OR IGNORE INTO turnover_stamps SELECT request_id,NULL,NULL,'legacy' FROM events WHERE valid=1")
         db.execute("""CREATE TRIGGER turnover_stamp_insert AFTER INSERT ON events WHEN NEW.valid=1 BEGIN
                     INSERT INTO turnover_stamps(request_id,recorded_utc,recorded_day,period_id)
                     VALUES(NEW.request_id,strftime('%Y-%m-%dT%H:%M:%fZ','now'),
@@ -87,7 +86,7 @@ def dated_report(database, period=None, start='', end='', page=0, destination=No
             writer = csv.writer(output)
             writer.writerow(['日期','录入时间（UTC）','流水期','全局口数','庄闲','注额流水','所选范围累计流水'])
         query = """SELECT e.global_count,json_extract(e.payload,'$.a'),json_extract(e.payload,'$.b'),
-                   t.recorded_utc,t.recorded_day,t.period_id FROM events e
+                   t.recorded_utc,t.recorded_day,COALESCE(t.period_id,'legacy') FROM events e
                    LEFT JOIN turnover_stamps t ON t.request_id=e.request_id
                    WHERE e.valid=1 ORDER BY e.global_count,e.id"""
         for number, result, stake, timestamp, day, pid in db.execute(query):

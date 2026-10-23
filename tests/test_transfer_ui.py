@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as temporary:
     filtered={k:v for k,v in actual.items() if k not in ('turnover_periods','turnover_stamps')}
     filtered['_database_objects']=[row for row in actual['_database_objects'] if row[1] not in allowed]
     assert filtered==expected,'Original imported tables/settings changed'
-    assert actual['turnover_stamps']['rows']==1
+    assert actual['turnover_stamps']['rows']==0  # Legacy dates remain unknown, not fabricated
     with patch('tkinter.filedialog.askdirectory',return_value=str(home/'export')):app.backup();pump()
     assert list((home/'export').glob('*.zip'))
     app.close()
