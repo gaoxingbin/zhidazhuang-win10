@@ -36,7 +36,7 @@ def preflight():
     for folder_id in (0x10,0x02):
         buffer=ctypes.create_unicode_buffer(32768)
         if ctypes.windll.shell32.SHGetFolderPathW(None,folder_id,None,0,buffer)!=0:raise RuntimeError('Shortcut folder unresolved')
-        if any((Path(buffer.value)/name).exists() for name in ('只打庄81858 数字紧凑副本.lnk',)):raise RuntimeError('Existing shortcut')
+        if any((Path(buffer.value)/name).exists() for name in ('只打庄81858 预赢独立显示副本.lnk',)):raise RuntimeError('Existing shortcut')
 def main():
     p=argparse.ArgumentParser();p.add_argument('--installer',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--isolated-windows-vm',action='store_true');a=p.parse_args()
     a.output.mkdir(parents=True,exist_ok=False)
@@ -58,7 +58,7 @@ def main():
         r['installed_display_name']=display_names
         for folder_id in (0x10,0x02):
             buffer=ctypes.create_unicode_buffer(32768)
-            if ctypes.windll.shell32.SHGetFolderPathW(None,folder_id,None,0,buffer)!=0 or not (Path(buffer.value)/'只打庄81858 数字紧凑副本.lnk').exists():raise RuntimeError('New named shortcut missing')
+            if ctypes.windll.shell32.SHGetFolderPathW(None,folder_id,None,0,buffer)!=0 or not (Path(buffer.value)/'只打庄81858 预赢独立显示副本.lnk').exists():raise RuntimeError('New named shortcut missing')
         exe=install/'ZhiDaZhuang16.exe';assert_pe_x64(exe)
         checked_report([exe,'--profile-check',a.output/'profile.json'],a.output/'profile.json',env)
         application=checked_report([exe,'--application-check',a.output/'application.json','--acceptance-root',data/'模拟验收'],a.output/'application.json',env)
