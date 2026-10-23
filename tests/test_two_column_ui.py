@@ -58,22 +58,22 @@ with tempfile.TemporaryDirectory() as temporary:
  assert bet_entry.cget('justify')=='center','next-bet amount must be centered in white entry'
  app.bet.set('25');root.update();assert bet_entry.get()=='25','next-bet amount must remain editable'
  app.bet.set('30');root.update()
- # Exactly one user-entered 预盈 note; no change to the actual ledger.
+ # Exactly one editable 预赢 on-screen field; no database or file changes.
  assert app.expected_profit_entry.cget('justify')=='center'
- assert not hasattr(app,'profit_goal_entry'),'duplicate 预盈 entry is forbidden'
+ assert not hasattr(app,'profit_goal_entry'),'duplicate 预赢 entry is forbidden'
  goal_before=snapshot()
  app.expected_profit.set('100')
  deadline=time.monotonic()+.34
  while time.monotonic()<deadline:root.update();time.sleep(.01)
  assert app.expected_profit_entry.get()=='100'
- assert app.expected_profit_file.read_text(encoding='utf-8')=='100'
+ assert not hasattr(app,'expected_profit_file') and not list(Path(temporary).rglob('ui_manual_profit_goal.txt'))
  app.expected_profit.set('1000')
  deadline=time.monotonic()+.34
  while time.monotonic()<deadline:root.update();time.sleep(.01)
  assert app.expected_profit_entry.get()=='1000'
- assert app.expected_profit_file.read_text(encoding='utf-8')=='1000'
+ assert not hasattr(app,'expected_profit_file') and not list(Path(temporary).rglob('ui_manual_profit_goal.txt'))
  assert snapshot()==goal_before,'editing 预盈 must not alter any accounting record'
- checks.append('editable 预盈 note beside B/P persists separately and does not change database/accounting')
+ checks.append('editable 预赢 beside B/P remains memory-only and does not change any database or accounting')
  checks.append('next-bet input is center-aligned and remains editable')
  app.zoom_button.invoke();root.update();assert '还原' in app.zoom_button.cget('text')
  app.zoom_button.invoke();root.update();assert '放大' in app.zoom_button.cget('text')
@@ -82,6 +82,9 @@ with tempfile.TemporaryDirectory() as temporary:
  root.maxsize(2600,1800);root.geometry('720x850+0+0')
  deadline=time.monotonic()+.3
  while time.monotonic()<deadline:root.update();time.sleep(.01)
+ assert app.expected_profit_panel.grid_info()['row']==0 and app.expected_profit_panel.grid_info()['column']==5
+ assert app.expected_profit_entry.winfo_rootx() > app.record_buttons[1].winfo_rootx(), '预赢 must be to right of record闲P'
+ assert app.expected_profit_entry.winfo_rooty() <= app.record_buttons[1].winfo_rooty()+app.record_buttons[1].winfo_height()
  assert app.history_popup.state()=='withdrawn'
  original_widths={'count':83,'result':49,'bet':71,'profit':91,'round':63,'end':88}
  assert tuple(app.tree['displaycolumns'])==tuple(original_widths),'81858 original visible fields changed'
@@ -115,12 +118,12 @@ with tempfile.TemporaryDirectory() as temporary:
  deadline=time.monotonic()+.45
  while time.monotonic()<deadline:root.update();time.sleep(.01)
  assert app.expected_profit_entry.get()=='1000'
- assert app.expected_profit_file.read_text(encoding='utf-8')=='1000'
+ assert not hasattr(app,'expected_profit_file') and not list(Path(temporary).rglob('ui_manual_profit_goal.txt'))
  assert snapshot()==before,'manual expected-profit modified ledger or history'
  assert (app.view['funds'],app.sides['current']['average'].get(),
          app.sides['current']['interval'].get(),
          app.win_preview.get(),app.loss_preview.get())==values_before,'manual note altered calculation'
- checks.append('editable 100/1000 manual expected profit persists separately; zero effect on accounts, B/P, predictions or dynamic calculations')
+ checks.append('editable 预赢 100/1000 affects no accounts, B/P, predictions, dynamic calculations or files')
  app.history_toggle.invoke();root.update();assert app.history_popup.state()=='normal'
  assert app.sides['history']['count'].get()==str(app.view['state']['S'])
  app.history_toggle.invoke();root.update();assert app.history_popup.state()=='withdrawn'
