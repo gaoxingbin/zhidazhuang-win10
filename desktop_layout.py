@@ -6,12 +6,10 @@ def build(app,root,directory):
     import tkinter as tk
     from tkinter import ttk,messagebox,filedialog
     from tkinter import font as tkfont
-    from pathlib import Path
-    import os
     app.tk=tk;app.ttk=ttk;app.messagebox=messagebox;app.filedialog=filedialog;app.root=root
     app.executor=ThreadPoolExecutor(max_workers=1);app.controller=None;app.busy=False;app.suppress_live=False
     app.action_widgets=[];app.edit_widgets=[];app.history_pending=False
-    root.title(APP_NAME+' — 只打庄81858 v'+APP_VERSION+'（数字紧凑独立副本 33/67）')
+    root.title(APP_NAME+' — 只打庄81858 v'+APP_VERSION+'（数字紧凑·预赢独立显示副本 33/67）')
     sw=root.winfo_screenwidth();sh=root.winfo_screenheight()
     width=max(1,round(sw/3));height=min(sh,max(500,sh-80))
     root.geometry(f'{width}x{height}+{max(0,sw-width-8)}+20');root.minsize(min(340,width),min(500,height));root.resizable(True,True)
@@ -89,44 +87,18 @@ def build(app,root,directory):
     for column,text,result,color in [(3,'记录庄 B','B','#c92336'),(4,'记录闲 P','P','#1558bb')]:
         button=tk.Button(bet_controls,text=text,fg=color,font=app.ui_fonts['record_button'],padx=6,pady=1,command=lambda r=result:app.record(r))
         button.grid(row=0,column=column,padx=2,sticky='ew');app.record_buttons.append(button)
-    # Entirely independent manual target: not part of Controller, preview,
-    # financial accounts, betting logic, or any workbook/formula.
-    goal_root=Path(directory) if directory is not None else Path(
-        os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData'/'Local'))
-    )/'ZhiDaZhuang16-Compact-v0522-InlineCopy'
-    goal_path=goal_root/'ui_manual_profit_goal.txt'
-    try: initial_goal=goal_path.read_text(encoding='utf-8').strip()
-    except (OSError,UnicodeError): initial_goal=''
-    app.expected_profit=tk.StringVar(value=initial_goal)
-    app.expected_profit_file=goal_path
+    # "预赢" is an independent, ephemeral on-screen note ONLY.
+    # It is not an input to app.bet, preview, Controller, account calculations
+    # or the database. Do NOT persist it in a sidecar/settings/backup file.
+    app.expected_profit=tk.StringVar(value='')
     goal_panel=ttk.Frame(bet_controls);app.expected_profit_panel=goal_panel
-    ttk.Label(goal_panel,text='预盈：',style='CoreLabel.TLabel').pack(side='left')
+    ttk.Label(goal_panel,text='预赢：',style='CoreLabel.TLabel').pack(side='left')
     goal_entry=ttk.Entry(goal_panel,textvariable=app.expected_profit,width=7,justify='center')
     goal_entry.pack(side='left');app.expected_profit_entry=goal_entry
-    # An inline note beside the B/P buttons at normal width; place immediately
-    # beneath them on a narrow one-third-screen window, rather than stretching it.
-    def place_manual_goal(event=None):
-        if event is not None and event.widget is not root:return
-        if root.winfo_width()<600:
-            goal_panel.grid(row=1,column=3,columnspan=2,sticky='w',padx=2,pady=(1,0))
-        else:
-            goal_panel.grid(row=0,column=5,sticky='w',padx=(3,0))
-    root.bind('<Configure>',place_manual_goal,add='+')
-    root.after_idle(place_manual_goal)
-    pending_goal_save=[None]
-    def persist_manual_goal():
-        pending_goal_save[0]=None
-        try:
-            goal_path.parent.mkdir(parents=True,exist_ok=True)
-            temporary=goal_path.with_suffix('.tmp')
-            temporary.write_text(app.expected_profit.get(),encoding='utf-8')
-            temporary.replace(goal_path)
-        except OSError as error:
-            app.notice.set('预盈备忘尚未保存：'+str(error))
-    def schedule_manual_goal_save(*_):
-        if pending_goal_save[0] is not None:root.after_cancel(pending_goal_save[0])
-        pending_goal_save[0]=root.after(250,persist_manual_goal)
-    app.expected_profit.trace_add('write',schedule_manual_goal_save)
+    # Always on the RIGHT of the "记录闲 P" action, never below it.
+    # On an especially narrow screen the existing top horizontal scroll
+    # lets the user reach this field without changing other controls.
+    goal_panel.grid(row=0,column=5,sticky='w',padx=(3,0))
     summary_panels=ttk.Frame(core);summary_panels.grid(row=2,column=0,sticky='ew');app.summary_panels=summary_panels
     # 55:34 rounds to 61.8:38.2 at screen-pixel precision, without
     # forcing a 1000-pixel minimum for Tk's integer uniform-group units.
