@@ -1,0 +1,87 @@
+name: 81858 Yuying independent installer separate smoke validation
+on:
+  push:
+    branches: [zhidazhuang-81858-v0522-yuying-installcheck-20261023]
+    paths:
+      - .github/workflows/81858-yuying-independent-install-quickcheck.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Verify independent on-screen 预赢 and fresh profile safety
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m py_compile desktop_layout.py desktop_app.py tests/test_two_column_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_two_column_ui.py
+          exit $LASTEXITCODE
+      - name: Build signedness-unclaimed x64 GUI and unique installer
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m pip install -r build/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Out = Join-Path (Get-Location).Path '_yybuild'
+          New-Item -ItemType Directory -Force -Path $Out | Out-Null
+          python -m PyInstaller --noconfirm --windowed --onedir --name ZhiDaZhuang16 --paths core --distpath "$Out/dist" --workpath "$Out/work" --specpath "$Out" desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $Compiler)) { throw 'Inno Setup 6 unavailable' }
+          & $Compiler "/DBuildRoot=$Out" (Join-Path (Get-Location).Path 'build/installer.iss')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Exe = Join-Path $Out 'installer/ZhiDaZhuang-81858-v0522-YuYingDisplayOnly-Setup.exe'
+          if (!(Test-Path -LiteralPath $Exe)) { throw 'Installer missing' }
+          $Hash = (Get-FileHash -LiteralPath $Exe -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path '81858-yuying-setup-sha256.txt' -Value "$Hash  ZhiDaZhuang-81858-v0522-YuYingDisplayOnly-Setup.exe" -Encoding utf8
+      - name: Clean Windows install, re-install, uninstall and retained-profile test
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          $Out = Join-Path (Get-Location).Path '_yybuild'
+          $Exe = Join-Path $Out 'installer/ZhiDaZhuang-81858-v0522-YuYingDisplayOnly-Setup.exe'
+          python build/windows_acceptance.py --installer $Exe --output (Join-Path $Out 'acceptance') --isolated-windows-vm
+          exit $LASTEXITCODE
+      - name: Old 0.4.1 application and records survive independent copy install and removal
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUTF8: '1'
+        run: |
+          $Out = Join-Path (Get-Location).Path '_yybuild'
+          $OldDir = Join-Path $Out 'preserved-041'
+          New-Item -ItemType Directory -Path $OldDir -Force | Out-Null
+          gh release download v0.4.1-candidate --repo gaoxingbin/zhidazhuang-win10 --pattern '*.exe' --dir $OldDir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Old = @(Get-ChildItem -LiteralPath $OldDir -Filter '*.exe')
+          if ($Old.Count -ne 1) { throw 'Expected one old installer' }
+          if ((Get-FileHash $Old[0].FullName -Algorithm SHA256).Hash.ToLower() -ne '5f5498947cd33f92a47f29b50971bedc2e591bf97dc5a1510c20542b54a58a94') { throw 'Old installer checksum mismatch' }
+          python build/windows_crossversion.py --old $Old[0].FullName --new (Join-Path $Out 'installer/ZhiDaZhuang-81858-v0522-YuYingDisplayOnly-Setup.exe') --output (Join-Path $Out 'crossversion') --current-test-install (Join-Path $Out 'acceptance/安装目录 含中文')
+          exit $LASTEXITCODE
+      - name: Upload only verified installer and real Windows evidence
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ZhiDaZhuang-81858-v0522-YuYingDisplayOnly-verified-installer
+          retention-days: 90
+          if-no-files-found: error
+          path: |
+            _yybuild/installer/ZhiDaZhuang-81858-v0522-YuYingDisplayOnly-Setup.exe
+            _yybuild/acceptance/*.json
+            _yybuild/crossversion/*.json
+            81858-yuying-setup-sha256.txt
+            docs/81858-v0522-预赢独立显示副本_安装说明.md
