@@ -61,7 +61,7 @@ def main():
    start=code.index('    def render_rows(self,data):')
    end=code.index('    def record(self,result):',start)
    return code[:start]+code[end:]
-  expected=before.replace('ZhiDaZhuang16-Compact-v0521','ZhiDaZhuang16-Compact-v0522-InlineCopy')
+  expected=before.replace('ZhiDaZhuang16-Compact-v0521','ZhiDaZhuang16-Compact-v0522-YuYingDisplayOnly')
   assert without_viewport_method(after)==without_viewport_method(expected),'Non-viewport business handlers changed'
 
  def call(core,profile,mode,extra):
