@@ -62,7 +62,9 @@ def main():
    end=code.index('    def record(self,result):',start)
    return code[:start]+code[end:]
   expected=before.replace('ZhiDaZhuang16-Compact-v0521','ZhiDaZhuang16-Compact-v0522-Turnover')
-  assert without_viewport_method(after)==without_viewport_method(expected),'Non-viewport business handlers changed'
+  addition="    def turnover(self):\n        from turnover_report import show\n        show(self)\n\n"
+  assert after.count(addition)==1,'Expected read-only turnover entry point missing'
+  assert without_viewport_method(after.replace(addition,''))==without_viewport_method(expected),'Original business handlers changed'
 
  def call(core,profile,mode,extra):
   result=subprocess.run([sys.executable,'-c',WORKER,str(core.resolve()),str(profile),mode,str(extra)],capture_output=True,text=True,timeout=180)
