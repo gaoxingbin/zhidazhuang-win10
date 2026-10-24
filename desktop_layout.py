@@ -108,6 +108,7 @@ def build(app,root,directory):
     target_body=ttk.Frame(target_window,padding=12)
     target_body.pack(fill='both',expand=True)
     ttk.Label(target_body,text='预盈比例换算（不改变真实账户）').pack(anchor='w')
+    ttk.Label(target_body,text='加权平均负=四舍五入参考值；最低回收注=按20口庄赢假设向上取整，不保证实际盈利。',wraplength=530).pack(anchor='w')
     target_details=tk.StringVar(value='请输入预盈金额')
     ttk.Label(target_body,textvariable=target_details,justify='left',wraplength=430).pack(anchor='w',pady=10)
     target_row_status=tk.StringVar(value='以下20行仅为编号占位；未核验金额不会伪装成正式下注计划。')
