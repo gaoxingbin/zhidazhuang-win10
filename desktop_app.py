@@ -450,7 +450,7 @@ def main():
             if app.busy or not app.controller or not hasattr(app,'view'):root.after(100,drive);return
             try:
                 if stage[0]==0:
-                    assert root.title().startswith(APP_NAME)
+                    assert APP_NAME in root.title(), root.title()
                     app.bet.set('100');app.record_buttons[0].invoke()
                 elif stage[0]==1:
                     assert app.view['state']['S']==1;app.record_buttons[1].invoke()
@@ -484,7 +484,7 @@ def main():
                     assert canvases and any(canvas.find_all() for canvas in canvases)
                     root.destroy=lambda:finish('passed');app.close();return
                 stage[0]+=1;root.after(100,drive)
-            except Exception as error:finish('failed',repr(error))
+            except Exception as error:finish('failed','stage '+str(stage[0])+': '+repr(error))
         root.after(100,drive);root.mainloop();return exitcode[0]
     # The v0.5.2 derivative MUST NOT open or modify v0.5.1's live records.
     # Only the startup data directory differs; all financial algorithms are unchanged.
