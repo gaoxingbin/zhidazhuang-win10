@@ -254,3 +254,36 @@ def next_reference_hand(current_round_count):
         raise ValueError("当前回合口数不能为负")
     index = current_round_count + 1
     return index if index <= 20 else None
+
+def capped_recovery_scenario(realized_loss, target_profit, wins=20):
+    """Read-only feasibility check with the scaled $80 reference maximum.
+
+    The cap is $80 at the $1061.85 reference target, scaled in the same
+    proportion as the initial $15 stake when the target changes. Do not
+    exceed it to make the display claim an otherwise unattainable goal.
+    Each hypothetical banker WIN rounds the 95% proceeds separately to
+    cents, matching the actual ledger's per-hand settlement convention.
+    The result is a hypothetical ALL-WINS scenario, never a prediction.
+    """
+    loss = money(realized_loss)
+    if loss < 0:
+        raise ValueError("实际亏损不能为负数")
+    if isinstance(wins, bool) or not isinstance(wins, int) or wins <= 0:
+        raise ValueError("回收口数必须是正整数")
+    scaled = scale_reference(target_profit)
+    cap = scaled["reference_recovery_stake"]
+    desired = scaled["target"]
+    unbounded = minimum_recovery_stake(loss, desired, wins)
+    banker_win_net = money(cap * COMMISSION_MULTIPLIER)
+    final_net = money(Decimal(wins) * banker_win_net - loss)
+    feasible = final_net >= desired
+    return {
+        "target": desired,
+        "realized_loss": loss,
+        "wins_assumed": wins,
+        "reference_cap": cap,
+        "unbounded_required_stake": unbounded,
+        "net_if_all_win_at_cap": final_net,
+        "meets_target_at_cap": feasible,
+        "status": "可达到（仅全部假设获胜时）" if feasible else "目标暂时无法达到",
+    }
