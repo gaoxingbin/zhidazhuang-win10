@@ -188,12 +188,13 @@ def build(app,root,directory):
     app.target_actual_round=tk.StringVar(value='当前回合真实盈亏：尚无记录')
     ttk.Label(target_body,textvariable=app.target_actual_round,wraplength=530).pack(anchor='w')
     def update_actual_round_target(view):
-        """Read only the settled current-round profit; never use virtual profit."""
-        from twenty_hand_target import money, minimum_recovery_stake, settled_round_loss, ratio_for_target
+        """Show current round and historical REAL ledger separately; no writes."""
+        from twenty_hand_target import money, minimum_recovery_stake, cumulative_real_loss, ratio_for_target
         try:
             settled=money(view['state']['I'])
-            loss=settled_round_loss(settled)
-            app.target_actual_round.set('当前回合真实盈亏：'+str(settled)+'；真实净亏损：'+str(loss))
+            historical=money(view['state']['L'])
+            loss=cumulative_real_loss(view['state'])
+            app.target_actual_round.set('当前回合真实盈亏：'+str(settled)+'；历史真实净盈亏：'+str(historical)+'；历史累计真实净亏损：'+str(loss))
             if app.expected_profit.get().strip():
                 ratio_for_target(app.expected_profit.get())
                 recovery=minimum_recovery_stake(loss,app.expected_profit.get())
@@ -292,7 +293,7 @@ def build(app,root,directory):
             ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='w',padx=(0,2),pady=1)
     # Combine two short live figures in one row; the same StringVars,
     # update callbacks and financial formulas remain completely unchanged.
-    for column,label,value in [(0,'平均差：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
+    for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
         ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
     ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
