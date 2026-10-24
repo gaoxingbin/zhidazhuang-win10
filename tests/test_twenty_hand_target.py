@@ -23,6 +23,12 @@ class TwentyHandTargetTests(unittest.TestCase):
                     scale_reference(value)
         self.assertEqual(scale_reference("2000.01")["target"], Decimal("2000.01"))
 
+    def test_malformed_target_reports_validation_error(self):
+        for value in ("", " ", "abc", "$2000", None, "NaN", "Infinity"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    scale_reference(value)
+
     def test_double_target(self):
         scaled = scale_reference(Decimal("2123.70"))
         self.assertEqual(scaled["minimum_stake"], Decimal("30.00"))
