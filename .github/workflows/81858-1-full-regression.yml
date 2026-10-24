@@ -1,0 +1,69 @@
+name: 81858-1 Full synthetic regression and account isolation
+on:
+  push:
+    branches:
+      - 81858-turnover-weighted-average-20261024
+    paths:
+      - .github/workflows/81858-1-full-regression.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-regression:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Confirm authorized private branch
+        shell: pwsh
+        env:
+          ZDB_PRIVATE: ${{ github.event.repository.private }}
+          ZDB_BRANCH: ${{ github.ref_name }}
+        run: |
+          if ($env:ZDB_PRIVATE -ne 'true' -or $env:ZDB_BRANCH -ne '81858-turnover-weighted-average-20261024') {
+            throw 'Wrong repository visibility or branch; no test run'
+          }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Full synthetic data regression and virtual account separation
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -u tests/run_candidate_checks.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          @'
+          import json
+          from pathlib import Path
+          results=json.loads(Path('候选组合测试执行报告.json').read_text(encoding='utf-8'))
+          assert len([r for r in results if r['status']=='passed'])>=25,results
+          assert all(r['status'] in ('passed','not_run') for r in results),results
+          assert any(r['command'][0]=='tests/test_virtual_integration.py' and r['status']=='passed' for r in results)
+          assert any(r['command'][0]=='tests/test_complete_transfer.py' and r['status']=='passed' for r in results)
+          assert any(r['command'][0]=='tests/test_backup_space_and_validation.py' and r['status']=='passed' for r in results)
+          print('Synthetic regression gates passed; missing private Excel fixture is not certified.')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Target calculations and no-ledger-write UI guards
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m unittest discover -s tests -p test_twenty_hand_target.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_target_ui_isolation.py -v
+          exit $LASTEXITCODE
+      - name: Preserve regression evidence, never databases
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 81858-1-full-regression-audit-no-user-data
+          path: |
+            候选组合测试执行报告.json
+            delivery_reports/*.json
+          if-no-files-found: warn
+          retention-days: 14
