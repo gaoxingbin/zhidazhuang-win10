@@ -46,6 +46,12 @@ class TargetUiIsolationTests(unittest.TestCase):
         self.assertIn("source_approved=approved", source)
         self.assertIn("source_stakes,source_virtual,approved=app.target_verified_source", source)
 
+    def test_trial_rows_rescale_on_target_change_and_clear_if_invalid(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        self.assertIn("trial_view_active=[False]", layout)
+        self.assertIn("elif trial_view_active[0]:\n                show_trial_reference_rows()", layout)
+        self.assertIn("trial_view_active[0]=False\n            clear_target_rows()", layout)
+
     def test_trial_view_requires_explicit_click_and_never_approves_source(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         self.assertIn("command=show_trial_reference_rows", layout)
