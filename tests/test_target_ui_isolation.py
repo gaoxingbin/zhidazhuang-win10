@@ -29,6 +29,8 @@ class TargetUiIsolationTests(unittest.TestCase):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         self.assertIn("target_scroll=ttk.Scrollbar(", layout)
         self.assertIn("target_rows.configure(yscrollcommand=target_scroll.set)", layout)
+        self.assertIn("target_rows.configure(xscrollcommand=target_xscroll.set)", layout)
+        self.assertIn("target_window.geometry('780x560')", layout)
         self.assertIn("range(1,21)", layout)
 
 
