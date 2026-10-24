@@ -64,7 +64,7 @@ class TwentyHandTargetTests(unittest.TestCase):
     def test_verified_rows_scale_and_keep_accounts_separate(self):
         from twenty_hand_target import verified_scaled_rows
         # Synthetic audited fixture, not an approved production staking plan.
-        stakes = ["15"] * 19 + ["173.15"]
+        stakes = ["15"] * 3 + ["16.50"] + ["15"] * 15 + ["171.65"]
         virtual = ["0"] * 19 + ["450"]
         rows = verified_scaled_rows(stakes, virtual, "2123.70")
         self.assertEqual(len(rows), 20)
