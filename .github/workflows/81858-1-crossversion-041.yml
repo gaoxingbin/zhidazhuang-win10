@@ -67,7 +67,15 @@ jobs:
           if (Test-Path candidate-crossversion/cross-version-acceptance.json) {
             Get-Content candidate-crossversion/cross-version-acceptance.json -Raw -Encoding utf8
           }
-          if ($exitCode -ne 0) { exit $exitCode }
+          if ($exitCode -ne 0) {
+            if (Test-Path candidate-crossversion/uninstall-new.log) {
+              Get-Content candidate-crossversion/uninstall-new.log -Tail 90
+            }
+            if (Test-Path candidate-crossversion/reinstall-new.log) {
+              Get-Content candidate-crossversion/reinstall-new.log -Tail 50
+            }
+            exit $exitCode
+          }
           @'
           import json
           from pathlib import Path
