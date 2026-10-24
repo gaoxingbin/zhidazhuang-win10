@@ -66,7 +66,7 @@ class TwentyHandTargetTests(unittest.TestCase):
         # Synthetic audited fixture, not an approved production staking plan.
         stakes = ["15"] * 3 + ["16.50"] + ["15"] * 15 + ["171.65"]
         virtual = ["0"] * 19 + ["450"]
-        rows = verified_scaled_rows(stakes, virtual, "2123.70")
+        rows = verified_scaled_rows(stakes, virtual, "2123.70", source_approved=True)
         self.assertEqual(len(rows), 20)
         self.assertEqual(rows[-1].actual_loss_if_all_lost, Decimal("916.30"))
         self.assertEqual(rows[-1].virtual_cumulative, Decimal("900.00"))
@@ -150,7 +150,7 @@ class TwentyHandTargetTests(unittest.TestCase):
         stakes = ["16.00", "15.00", "15.00"] + ["20.00"] * 16 + ["92.15"]
         self.assertEqual(sum(map(Decimal, stakes)), Decimal("458.15"))
         with self.assertRaisesRegex(ValueError, "前3口"):
-            verified_scaled_rows(stakes, ["0"] * 20, "1061.85")
+            verified_scaled_rows(stakes, ["0"] * 20, "1061.85", source_approved=True)
 
 
     def test_matching_total_but_fourth_stake_wrong_is_rejected(self):
@@ -158,6 +158,13 @@ class TwentyHandTargetTests(unittest.TestCase):
         stakes = ["15", "15", "15", "20"] + ["20"] * 15 + ["93.15"]
         self.assertEqual(sum(map(Decimal, stakes)), Decimal("458.15"))
         with self.assertRaisesRegex(ValueError, "第4口"):
+            verified_scaled_rows(stakes, ["0"] * 20, "1061.85", source_approved=True)
+
+
+    def test_source_approval_required_even_when_math_matches(self):
+        from twenty_hand_target import verified_scaled_rows
+        stakes = ["15"] * 3 + ["16.50"] + ["15"] * 15 + ["171.65"]
+        with self.assertRaisesRegex(ValueError, "来源未经人工批准"):
             verified_scaled_rows(stakes, ["0"] * 20, "1061.85")
 
 
