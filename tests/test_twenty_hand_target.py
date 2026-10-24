@@ -153,5 +153,13 @@ class TwentyHandTargetTests(unittest.TestCase):
             verified_scaled_rows(stakes, ["0"] * 20, "1061.85")
 
 
+    def test_matching_total_but_fourth_stake_wrong_is_rejected(self):
+        from twenty_hand_target import verified_scaled_rows
+        stakes = ["15", "15", "15", "20"] + ["20"] * 15 + ["93.15"]
+        self.assertEqual(sum(map(Decimal, stakes)), Decimal("458.15"))
+        with self.assertRaisesRegex(ValueError, "第4口"):
+            verified_scaled_rows(stakes, ["0"] * 20, "1061.85")
+
+
 if __name__ == "__main__":
     unittest.main()
