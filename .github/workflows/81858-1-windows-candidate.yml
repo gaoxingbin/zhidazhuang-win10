@@ -26,6 +26,11 @@ jobs:
       - name: Unit tests
         shell: pwsh
         run: python -m unittest discover -s tests -p test_twenty_hand_target.py -v
+      - name: UI and account isolation regression tests
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_target_ui_isolation.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Check no duplicate UI definitions
         shell: pwsh
         run: |
