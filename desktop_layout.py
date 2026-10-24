@@ -185,6 +185,23 @@ def build(app,root,directory):
     app.target_verified_source=None
     app.target_next_stake=tk.StringVar(value='下一口参考金额：待核验')
     ttk.Label(target_body,textvariable=app.target_next_stake,wraplength=430).pack(anchor='w')
+    app.target_actual_round=tk.StringVar(value='当前回合真实盈亏：尚无记录')
+    ttk.Label(target_body,textvariable=app.target_actual_round,wraplength=530).pack(anchor='w')
+    def update_actual_round_target(view):
+        """Read only the settled current-round profit; never use virtual profit."""
+        from decimal import Decimal
+        from twenty_hand_target import money, minimum_recovery_stake
+        try:
+            settled=money(view['state']['I'])
+            loss=max(Decimal('0'),-settled)
+            app.target_actual_round.set('当前回合真实盈亏：'+str(settled)+'；真实净亏损：'+str(loss))
+            if app.expected_profit.get().strip():
+                recovery=minimum_recovery_stake(loss,app.expected_profit.get())
+                app.target_actual_round.set(app.target_actual_round.get()+'；假设未来20口庄赢的最低回收注：'+str(recovery))
+        except (KeyError,TypeError,ValueError,ArithmeticError):
+            app.target_actual_round.set('当前回合真实盈亏：暂不可试算（检查预盈输入）')
+    app.update_actual_round_target=update_actual_round_target
+
     def update_target_preview(*_):
         from decimal import Decimal
         from twenty_hand_target import (
