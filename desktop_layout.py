@@ -116,8 +116,18 @@ def build(app,root,directory):
         target_rows.column(key,width=width,anchor='center')
     target_rows.pack(fill='both',expand=True,pady=6)
     for hand in range(1,21):
-        target_rows.insert('', 'end',values=(hand,'待核验','待核验','待核验'))
+        target_rows.insert('', 'end',iid='target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验'))
 
+    def set_verified_target_rows(reference_stakes,virtual_increments):
+        """Populate only after all twenty source amounts pass audit."""
+        from twenty_hand_target import verified_scaled_rows
+        rows=verified_scaled_rows(reference_stakes,virtual_increments,app.expected_profit.get())
+        for item in rows:
+            target_rows.item('target-hand-'+str(item.hand),values=(
+                item.hand,str(item.actual_stake),str(item.virtual_increment),
+                str(item.actual_loss_if_all_lost)))
+        return rows
+    app.set_verified_target_rows=set_verified_target_rows
     def update_target_preview(*_):
         from twenty_hand_target import scale_reference, weighted_average_loss
         try:
