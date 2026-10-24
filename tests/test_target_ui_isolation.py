@@ -51,6 +51,15 @@ class TargetUiIsolationTests(unittest.TestCase):
         self.assertIn("app.target_verified_source=(tuple(reference_stakes),tuple(virtual_increments),source_approved)", layout)
         self.assertIn("source_approved=approved", app)
 
+    def test_failed_validation_revokes_cached_approval(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        tree = ast.parse(layout)
+        fn = next(node for node in ast.walk(tree)
+                  if isinstance(node, ast.FunctionDef) and node.name == "set_verified_target_rows")
+        source = ast.get_source_segment(layout, fn)
+        self.assertIn("app.target_verified_source=None", source)
+        self.assertIn("clear_target_rows()", source)
+
     def test_single_target_entry_has_requested_label(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         self.assertIn("ttk.Label(goal_panel,text='预盈：'", layout)
