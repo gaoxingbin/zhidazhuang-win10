@@ -46,6 +46,14 @@ class TargetUiIsolationTests(unittest.TestCase):
         self.assertIn("source_approved=approved", source)
         self.assertIn("source_stakes,source_virtual,approved=app.target_verified_source", source)
 
+    def test_trial_view_requires_explicit_click_and_never_approves_source(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        self.assertIn("command=show_trial_reference_rows", layout)
+        self.assertIn("未经来源批准", layout)
+        trial = layout.split("    def show_trial_reference_rows():", 1)[1].split("    def clear_target_rows():", 1)[0]
+        self.assertNotIn("app.bet.set(", trial)
+        self.assertNotIn("app.target_verified_source=", trial)
+
     def test_weighted_average_column_is_read_only_and_dynamic(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         self.assertIn("('weighted','加权平均负',110)", layout)
