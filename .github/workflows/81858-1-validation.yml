@@ -21,4 +21,4 @@ jobs:
           python -c "from pathlib import Path; s=Path('desktop_layout.py').read_text(encoding='utf-8'); assert s.count('summary_panels=ttk.Frame(core)') == 1; assert s.count('from desktop_app import boot') == 1; assert 'def update_target_preview' in s; print('UI structural checks passed')"
       - name: Run target tests
         shell: pwsh
-        run: python -m unittest discover -s tests -p test_twenty_hand_target.py -v
+        run: python -m unittest discover -s tests -p 'test_target*.py' -v
