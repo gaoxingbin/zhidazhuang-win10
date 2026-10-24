@@ -22,6 +22,13 @@ class PlanningTests(unittest.TestCase):
         result = plan("1061.85")
         self.assertNotEqual(result["recovery"], Decimal("80"))
         self.assertEqual(result["recovery"], Decimal("113.92"))
+        # Historical unbounded trial is NOT an approved recovery stake.
+        self.assertFalse(result["approved_for_betting"])
+        self.assertFalse(result["target_reachable_at_cap"])
+        self.assertEqual(result["baseline_recovery"], Decimal("80.00"))
+        self.assertEqual(result["loss_total"], Decimal("1064.32"))
+        self.assertEqual(result["cap_net_if_all_win"], Decimal("455.68"))
+        self.assertEqual(result["status"], "目标暂时无法达到")
 
 if __name__ == "__main__":
     unittest.main()
