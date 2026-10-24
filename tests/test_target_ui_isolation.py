@@ -7,6 +7,15 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class TargetUiIsolationTests(unittest.TestCase):
+    def test_actual_round_preview_reads_settled_profit_without_writing_ledger(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        app = (ROOT / "desktop_app.py").read_text(encoding="utf-8")
+        trial = layout.split("    def update_actual_round_target(view):", 1)[1].split("    app.update_actual_round_target=", 1)[0]
+        self.assertIn("view['state']['I']", trial)
+        self.assertNotIn("view['virtual']", trial)
+        self.assertNotIn("app.bet.set(", trial)
+        self.assertIn("self.update_actual_round_target(view)", app)
+
     def test_expected_profit_only_written_in_layout(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         app = (ROOT / "desktop_app.py").read_text(encoding="utf-8")
