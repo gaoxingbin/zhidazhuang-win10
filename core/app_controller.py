@@ -56,10 +56,15 @@ class Controller:
         if self.blocked:raise ValueError('上一批备份未完成，请先点“重试备份”或选择其他备份目录')
         if result=='T':return self.snapshot()
         if result not in ('B','P',None):raise ValueError('结果只能为B或P')
-        self.virtual.session()
-        stake=max(0,amount(bet if bet is not None and str(bet).strip() else 0)) if result else None
+        # Validate the entire input before creating a virtual session or
+        # recording any real event. A negative stake must never silently turn
+        # into a zero-dollar wager; zero itself remains valid for B/P tracking.
+        stake=amount(bet if bet is not None and str(bet).strip() else 0) if result else None
+        if stake is not None and stake<0:
+            raise ValueError('下注金额不能为负数')
         event={'a':result,'b':stake,'c':1 if manual else 0,'_rules':'20261020'}
         if cash is not None:event['u']=amount(cash)
+        self.virtual.session()
         request_id=request_id or uuid.uuid4().hex
         try:response=self.auto.record(request_id,event)
         except Exception as error:
