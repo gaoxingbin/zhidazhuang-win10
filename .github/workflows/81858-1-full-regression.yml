@@ -5,6 +5,16 @@ on:
       - 81858-turnover-weighted-average-20261024
     paths:
       - .github/workflows/81858-1-full-regression.yml
+      - desktop_app.py
+      - desktop_layout.py
+      - desktop_history_ui.py
+      - twenty_hand_target.py
+      - weighted_loss_plan.py
+      - turnover_report.py
+      - chart_render.py
+      - core/**
+      - tests/**
+      - build/installer.iss
   workflow_dispatch:
 permissions:
   contents: read
