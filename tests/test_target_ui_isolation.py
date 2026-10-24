@@ -66,12 +66,16 @@ class TargetUiIsolationTests(unittest.TestCase):
         app.expected_profit.set("0.36")
         update(view)
         self.assertIn("历史累计真实净亏损：20.00", app.target_actual_round.get())
-        self.assertIn("最低回收注：1.08", app.target_actual_round.get())
+        self.assertIn("理论最低回收注：1.08", app.target_actual_round.get())
+        self.assertIn("目标暂时无法达到", app.target_actual_round.get())
+        self.assertIn("本目标参考上限：0.03", app.target_actual_round.get())
         self.assertNotIn("100000", app.target_actual_round.get())
 
         app.expected_profit.set("2000")
         update(view)
         self.assertIn("最低回收注：106.32", app.target_actual_round.get())
+        self.assertIn("本目标参考上限：150.68", app.target_actual_round.get())
+        self.assertNotIn("目标暂时无法达到", app.target_actual_round.get())
         self.assertEqual(view, before)
 
     def test_real_profit_source_matches_existing_account_display(self):
