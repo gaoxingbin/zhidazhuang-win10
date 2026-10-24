@@ -99,7 +99,6 @@ def build(app,root,directory):
     # On an especially narrow screen the existing top horizontal scroll
     # lets the user reach this field without changing other controls.
     goal_panel.grid(row=0,column=5,sticky='w',padx=(3,0))
-    # The only target entry is the existing '预赢' field. This preview never writes the ledger.
     app.target_summary=tk.StringVar(value='预盈换算：请输入目标')
     target_window=tk.Toplevel(root)
     target_window.withdraw()
@@ -110,7 +109,7 @@ def build(app,root,directory):
     ttk.Label(target_body,text='预盈比例换算（不改变真实账户）').pack(anchor='w')
     target_details=tk.StringVar(value='请输入预盈金额')
     ttk.Label(target_body,textvariable=target_details,justify='left',wraplength=430).pack(anchor='w',pady=10)
-    ttk.Label(target_body,text='20口逐笔金额尚待验算，暂不显示未经核实的金额。',wraplength=430).pack(anchor='w')
+    ttk.Label(target_body,text='20口逐笔金额尚待验算。',wraplength=430).pack(anchor='w')
     def update_target_preview(*_):
         from twenty_hand_target import scale_reference
         try:
@@ -149,7 +148,7 @@ def build(app,root,directory):
             ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='w',padx=(0,2),pady=1)
     # Combine two short live figures in one row; the same StringVars,
     # update callbacks and financial formulas remain completely unchanged.
-    for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
+    for column,label,value in [(0,'平均差：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
         ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
     ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
@@ -362,7 +361,7 @@ def build(app,root,directory):
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
 
-+str(info['target'])+'\n参考起注：
++str(info['target'])+'；参考起注：
     # 55:34 rounds to 61.8:38.2 at screen-pixel precision, without
     # forcing a 1000-pixel minimum for Tk's integer uniform-group units.
     summary_panels.columnconfigure(0,weight=55,uniform='summary');summary_panels.columnconfigure(2,weight=34,uniform='summary')
@@ -396,7 +395,7 @@ def build(app,root,directory):
             ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='w',padx=(0,2),pady=1)
     # Combine two short live figures in one row; the same StringVars,
     # update callbacks and financial formulas remain completely unchanged.
-    for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
+    for column,label,value in [(0,'平均差：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
         ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
     ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
@@ -609,7 +608,7 @@ def build(app,root,directory):
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
 
-+str(info['minimum_stake'])+'\n参考回收下注：
++str(info['minimum_stake'])+'；参考回收下注：
     # 55:34 rounds to 61.8:38.2 at screen-pixel precision, without
     # forcing a 1000-pixel minimum for Tk's integer uniform-group units.
     summary_panels.columnconfigure(0,weight=55,uniform='summary');summary_panels.columnconfigure(2,weight=34,uniform='summary')
@@ -643,7 +642,7 @@ def build(app,root,directory):
             ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='w',padx=(0,2),pady=1)
     # Combine two short live figures in one row; the same StringVars,
     # update callbacks and financial formulas remain completely unchanged.
-    for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
+    for column,label,value in [(0,'平均差：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
         ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
     ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
@@ -856,7 +855,7 @@ def build(app,root,directory):
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
 
-+str(info['reference_recovery_stake'])+'\n比例：'+format(info['ratio'],'.5f'))
++str(info['reference_recovery_stake']))
             app.target_summary.set('起注 
     # 55:34 rounds to 61.8:38.2 at screen-pixel precision, without
     # forcing a 1000-pixel minimum for Tk's integer uniform-group units.
@@ -891,7 +890,7 @@ def build(app,root,directory):
             ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='w',padx=(0,2),pady=1)
     # Combine two short live figures in one row; the same StringVars,
     # update callbacks and financial formulas remain completely unchanged.
-    for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
+    for column,label,value in [(0,'平均差：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
         ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
     ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
@@ -1138,7 +1137,7 @@ def build(app,root,directory):
             ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='w',padx=(0,2),pady=1)
     # Combine two short live figures in one row; the same StringVars,
     # update callbacks and financial formulas remain completely unchanged.
-    for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
+    for column,label,value in [(0,'平均差：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
         ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
     ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
@@ -1403,7 +1402,7 @@ def build(app,root,directory):
             ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='w',padx=(0,2),pady=1)
     # Combine two short live figures in one row; the same StringVars,
     # update callbacks and financial formulas remain completely unchanged.
-    for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
+    for column,label,value in [(0,'平均差：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
         ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
     ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
