@@ -7,6 +7,17 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class TargetUiIsolationTests(unittest.TestCase):
+    def test_main_weighted_label_and_historical_real_loss_reference(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        fn = layout.split("    def update_actual_round_target(view):", 1)[1].split(
+            "    app.update_actual_round_target=", 1)[0]
+        self.assertIn("(0,'加权平均负：',app.sides['current']['average'])", layout)
+        self.assertIn("view['state']['I']", fn)
+        self.assertIn("view['state']['L']", fn)
+        self.assertIn("cumulative_real_loss(view['state'])", fn)
+        self.assertIn("历史累计真实净亏损", fn)
+        self.assertNotIn("view['virtual']", fn)
+
     def test_target_edit_refreshes_actual_round_preview(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         fn = layout.split("    def update_target_preview(*_):", 1)[1].split("    app.expected_profit.trace_add(", 1)[0]
