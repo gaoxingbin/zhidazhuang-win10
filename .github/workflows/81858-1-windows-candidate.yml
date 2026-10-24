@@ -12,6 +12,8 @@ on:
       - tests/test_target_ui_isolation.py
       - build/windows_build.py
       - build/installer.iss
+      - build/windows_acceptance.py
+      - build/windows_crossversion.py
   workflow_dispatch:
 jobs:
   candidate-checks:
@@ -49,6 +51,26 @@ jobs:
           assert "if not target_module.is_file():" in source
           assert "py_compile" in source
           '@ | python -
+      - name: Installer isolation contract
+        shell: pwsh
+        run: |
+          @'
+          from pathlib import Path
+          installer = Path('build/installer.iss').read_text(encoding='utf-8')
+          acceptance = Path('build/windows_acceptance.py').read_text(encoding='utf-8')
+          cross = Path('build/windows_crossversion.py').read_text(encoding='utf-8')
+          app = Path('desktop_app.py').read_text(encoding='utf-8')
+          new_id = '{B8F18581-8185-4858-9302-202610248161}'
+          old_id = '{BAFC8B7E-8185-4858-9302-202610238160}'
+          assert new_id in installer and old_id not in installer
+          assert new_id in acceptance and old_id not in acceptance
+          assert new_id in cross and old_id not in cross
+          assert 'ZhiDaZhuang81858-1-Weighted-v0522' in installer
+          assert 'ZhiDaZhuang81858-1-Weighted-v0522' in app
+          assert '只打庄81858-1 加权平均独立版.lnk' in acceptance
+          assert 'ZhiDaZhuang-81858-1-Weighted-v0522-Setup' in installer
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Candidate status
         shell: pwsh
         run: |
