@@ -97,3 +97,27 @@ def validate_reference(reference_stakes, virtual_increments, expected_loss="458.
         "weighted_average_after_20_losses": weighted_average_loss(
             rows[-1].actual_loss_if_all_lost, REFERENCE_TARGET),
     }
+
+def next_recovery_stake(realized_loss, target_profit, future_winning_hands=20):
+    """Read-only target-based estimate; never changes original dynamic tiers.
+
+    This is a scenario of *future consecutive banker wins*, not a prediction
+    or an automatically submitted bet.
+    """
+    return weighted_average_loss(realized_loss, target_profit, future_winning_hands)
+
+
+def twenty_hand_loss_scenario(settled_loss, target_profit, hand_number):
+    """For the first 20 losses only, estimate recovery stake for 20 future wins.
+
+    The input loss is a positive REAL settled-loss amount, excluding virtual
+    profit additions. The caller must not infer loss from a display label.
+    """
+    if not isinstance(hand_number, int) or not 1 <= hand_number <= 20:
+        raise ValueError("仅支持前20口情景试算")
+    return {
+        "hand": hand_number,
+        "target": money(target_profit),
+        "realized_loss": money(settled_loss),
+        "reference_stake": next_recovery_stake(settled_loss, target_profit),
+    }
