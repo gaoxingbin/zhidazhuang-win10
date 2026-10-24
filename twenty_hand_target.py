@@ -127,12 +127,14 @@ def twenty_hand_loss_scenario(settled_loss, target_profit, hand_number):
         "reference_stake": next_recovery_stake(settled_loss, target_profit),
     }
 
-def verified_scaled_rows(reference_stakes, virtual_increments, target):
+def verified_scaled_rows(reference_stakes, virtual_increments, target, *, source_approved=False):
     """Return 20 scaled rows ONLY after the base $458.15 audit passes.
 
     Invalid or incomplete plans are rejected instead of being shown as
     trustworthy staking instructions. Virtual additions never alter losses.
     """
+    if source_approved is not True:
+        raise ValueError("20口逐笔来源未经人工批准，不能启用参考下注明细")
     audit = validate_reference(reference_stakes, virtual_increments)
     # The known spoken first three hands are 15, 15, 15 at reference target.
     # A matching total alone cannot validate a different hand-by-hand plan.
