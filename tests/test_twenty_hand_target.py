@@ -83,5 +83,21 @@ class TwentyHandTargetTests(unittest.TestCase):
             weighted_average_loss("10", "20", 1.5)
 
 
+    def test_zero_stake_is_not_valid(self):
+        from twenty_hand_target import verified_scaled_rows
+        with self.assertRaises(ValueError):
+            verified_scaled_rows(["0"] + ["15"] * 19, ["0"] * 20, "1061.85")
+
+    def test_scaled_preview_does_not_change_input_arrays(self):
+        from twenty_hand_target import build_twenty_hand_preview
+        stakes = ["15"] * 20
+        virtual = ["300"] * 20
+        original_stakes, original_virtual = stakes[:], virtual[:]
+        rows = build_twenty_hand_preview(stakes, virtual, "2123.70")
+        self.assertEqual(rows[0].actual_stake, Decimal("30.00"))
+        self.assertEqual(stakes, original_stakes)
+        self.assertEqual(virtual, original_virtual)
+
+
 if __name__ == "__main__":
     unittest.main()
