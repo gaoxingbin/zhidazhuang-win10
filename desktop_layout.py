@@ -138,8 +138,10 @@ def build(app,root,directory):
         audit=trial_reference_audit()
         if not audit['matches_spoken_total']:
             raise ValueError('20口试算合计未通过核对')
-        from twenty_hand_target import ratio_for_target
-        factor=ratio_for_target(app.expected_profit.get())
+        from twenty_hand_target import scale_reference
+        # Apply the same minimum-positive-stake gate as the main preview.
+        # Even a read-only trial must not display a rounded $0.00 wager.
+        factor=scale_reference(app.expected_profit.get())['ratio']
         cumulative=Decimal('0')
         for hand,base in enumerate(TRIAL_REFERENCE_STAKES,1):
             stake=money(money(base)*factor)
