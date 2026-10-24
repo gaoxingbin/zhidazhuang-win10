@@ -19,6 +19,16 @@ class TargetUiIsolationTests(unittest.TestCase):
         self.assertLess(fn.index("ratio_for_target(app.expected_profit.get())"),
                         fn.index("recovery=minimum_recovery_stake("))
 
+    def test_real_profit_source_matches_existing_account_display(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        app = (ROOT / "desktop_app.py").read_text(encoding="utf-8")
+        preview = layout.split("    def update_actual_round_target(view):", 1)[1].split("    app.update_actual_round_target=", 1)[0]
+        render = app.split("    def render(self,view):", 1)[1].split("    def live_calculation(self):", 1)[0]
+        self.assertIn("view['state']['I']", preview)
+        self.assertIn("账户回合实盈亏：'+str(s['I'])", render)
+        self.assertIn("做盘虚拟盈亏：'+v['profit']", render)
+        self.assertNotIn("v['profit']", preview)
+
     def test_actual_round_preview_reads_settled_profit_without_writing_ledger(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         app = (ROOT / "desktop_app.py").read_text(encoding="utf-8")
