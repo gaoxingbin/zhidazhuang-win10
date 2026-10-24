@@ -108,17 +108,38 @@ class TargetUiIsolationTests(unittest.TestCase):
         self.assertIn("trial_view_active[0]=False\n            clear_target_rows()", layout)
 
     def test_opening_unverified_trial_revokes_stale_approved_next_stake(self):
+        from types import SimpleNamespace
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
-        trial_open = layout.split("    def open_trial_reference_rows():", 1)[1].split(
-            "    ttk.Button(target_body,text='查看20口试算", 1)[0]
-        self.assertIn("app.target_verified_source=None", trial_open)
-        self.assertIn("app.target_next_stake.set(", trial_open)
-        self.assertIn("待核验（试算不可作为下注指令）", trial_open)
-        self.assertLess(trial_open.index("app.target_verified_source=None"),
-                        trial_open.index("show_trial_reference_rows()"))
-        self.assertLess(trial_open.index("app.target_next_stake.set("),
-                        trial_open.index("show_trial_reference_rows()"))
-        self.assertNotIn("app.bet.set(", trial_open)
+        tree = ast.parse(layout)
+        fn = next(node for node in ast.walk(tree)
+                  if isinstance(node, ast.FunctionDef)
+                  and node.name == "open_trial_reference_rows")
+        class Variable:
+            def __init__(self, value):
+                self.value = value
+            def set(self, value):
+                self.value = value
+            def get(self):
+                return self.value
+        app = SimpleNamespace(
+            target_verified_source=("previous-approved-source",),
+            target_next_stake=Variable("第2口参考下注：99.99"),
+        )
+        called = []
+        namespace = {
+            "app": app,
+            "show_trial_reference_rows": lambda: called.append(
+                (app.target_verified_source, app.target_next_stake.get())),
+            "trial_view_active": [False],
+            "clear_target_rows": lambda: None,
+            "target_row_status": Variable(""),
+        }
+        standalone = ast.fix_missing_locations(ast.Module(body=[fn], type_ignores=[]))
+        exec(compile(standalone, "desktop_layout.py", "exec"), namespace)
+        namespace["open_trial_reference_rows"]()
+        self.assertIsNone(app.target_verified_source)
+        self.assertIn("待核验", app.target_next_stake.get())
+        self.assertEqual(called, [(None, app.target_next_stake.get())])
 
     def test_trial_view_requires_explicit_click_and_never_approves_source(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
