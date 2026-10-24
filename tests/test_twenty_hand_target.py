@@ -194,6 +194,24 @@ class TwentyHandTargetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             twenty_hand_loss_scenario("458.15", "1061.85", 21)
 
+    def test_negative_real_loss_or_target_cannot_enter_recovery_scenario(self):
+        from twenty_hand_target import twenty_hand_loss_scenario
+        for loss, target in (("-1", "1061.85"), ("458.15", "-1")):
+            with self.subTest(loss=loss, target=target):
+                with self.assertRaisesRegex(ValueError, "不能为负数"):
+                    twenty_hand_loss_scenario(loss, target, 20)
+        self.assertEqual(twenty_hand_loss_scenario("0", "0", 1)["reference_stake"],
+                         Decimal("0.00"))
+
+    def test_manual_trial_uses_same_zero_cent_guard_as_target_preview(self):
+        from pathlib import Path
+        ui = (Path(__file__).resolve().parents[1] / "desktop_layout.py").read_text(encoding="utf-8")
+        trial = ui.split("def show_trial_reference_rows():", 1)[1].split("def clear_target_rows():", 1)[0]
+        self.assertIn("scale_reference(app.expected_profit.get())", trial)
+        self.assertNotIn("factor=ratio_for_target(", trial)
+        with self.assertRaisesRegex(ValueError, "起注不足0.01"):
+            scale_reference("0.35")
+
     def test_settled_profit_is_not_misclassified_as_loss(self):
         from twenty_hand_target import settled_round_loss
         from decimal import Decimal
