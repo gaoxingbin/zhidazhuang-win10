@@ -67,7 +67,13 @@ def main():
         if not before:raise RuntimeError('No test data produced')
         setup('reinstall.log')
         if tree_hash(data)!=before:raise RuntimeError('Reinstall changed data')
-        subprocess.run([str(install/'unins000.exe'),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',f'/LOG={a.output/"uninstall.log"}'],check=True,timeout=900)
+        # Inno may number uninstallers unins001+ after a same-version reinstall.
+        # Use only a paired EXE/DAT inside this isolated test directory.
+        uninstallers=[p for p in install.glob('unins[0-9][0-9][0-9].exe')
+                      if p.stem[5:].isdigit() and p.with_suffix('.dat').is_file()]
+        if not uninstallers:raise RuntimeError('No paired isolated uninstaller')
+        uninstaller=max(uninstallers,key=lambda p:int(p.stem[5:]))
+        subprocess.run([str(uninstaller),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',f'/LOG={a.output/"uninstall.log"}'],check=True,timeout=900)
         deadline=time.monotonic()+60
         while exe.exists() and time.monotonic()<deadline:time.sleep(.2)
         if exe.exists() or tree_hash(data)!=before:raise RuntimeError('Uninstall retention failed')
