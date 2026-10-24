@@ -114,7 +114,7 @@ def build(app,root,directory):
     target_row_status=tk.StringVar(value='以下20行仅为编号占位；未核验金额不会伪装成正式下注计划。')
     ttk.Label(target_body,textvariable=target_row_status,wraplength=530).pack(anchor='w')
     target_rows=ttk.Treeview(target_body,columns=('hand','stake','virtual','loss','weighted','minimum'),show='headings',height=8)
-    for key,title,width in [('hand','口数',55),('stake','下注',90),('virtual','虚增',90),('loss','累计亏损',100),('weighted','加权平均负',110),('minimum','最低回收注',110)]:
+    for key,title,width in [('hand','口数',55),('stake','下注',90),('virtual','虚增',90),('loss','假设全输累计',110),('weighted','加权平均负',110),('minimum','最低回收注',110)]:
         target_rows.heading(key,text=title)
         target_rows.column(key,width=width,anchor='center')
     target_table_frame=ttk.Frame(target_body)
@@ -146,7 +146,7 @@ def build(app,root,directory):
             cumulative=money(cumulative+stake)
             target_rows.item('target-hand-'+str(hand),values=(
                 hand,str(stake),'未核验',str(cumulative),'仅试算','仅试算'))
-        target_row_status.set('20口历史试算（未经来源批准）：基准累计458.15；当前20口累计 '+str(cumulative)+'；按当前预盈比例换算，不可作为自动下注指令。')
+        target_row_status.set('20口历史试算（未经来源批准）：基准全输累计458.15；当前假设全输累计 '+str(cumulative)+'；不是实际账户亏损，不可作为自动下注指令。')
 
     def clear_target_rows():
         target_row_status.set('20口基准未核验；仅显示占位，不提供下注指令。')
