@@ -27,6 +27,17 @@ class TwentyHandTargetTests(unittest.TestCase):
             with self.subTest(loss=loss, target=target):
                 self.assertEqual(weighted_average_loss(loss, target), expected)
 
+    def test_rounded_average_can_underrecover_by_one_cent(self):
+        from twenty_hand_target import (weighted_average_loss, minimum_recovery_stake,
+                                        recovery_profit_audit)
+        loss, target = "458.15", "1061.86"
+        rounded = weighted_average_loss(loss, target)
+        minimum = minimum_recovery_stake(loss, target)
+        self.assertEqual(rounded, Decimal("80.00"))
+        self.assertEqual(minimum, Decimal("80.01"))
+        self.assertFalse(recovery_profit_audit(loss, target, rounded)["meets_target"])
+        self.assertTrue(recovery_profit_audit(loss, target, minimum)["meets_target"])
+
     def test_reference_average_is_80(self):
         self.assertEqual(weighted_average_loss("458.15", "1061.85"), Decimal("80.00"))
 
