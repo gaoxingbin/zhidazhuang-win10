@@ -165,3 +165,15 @@ def minimum_recovery_stake(realized_loss, target_profit, wins=20):
         raise ValueError("回收金额参数不合法")
     exact = (loss + target) / (Decimal(wins) * COMMISSION_MULTIPLIER)
     return exact.quantize(CENT, rounding=ROUND_CEILING)
+
+def next_reference_hand(current_round_count):
+    """Map CURRENT round's settled hand count to advisory index (1..20).
+
+    History totals must never be used; after round reset, zero means hand 1.
+    """
+    if isinstance(current_round_count, bool) or not isinstance(current_round_count, int):
+        raise ValueError("当前回合口数必须为整数")
+    if current_round_count < 0:
+        raise ValueError("当前回合口数不能为负")
+    index = current_round_count + 1
+    return index if index <= 20 else None
