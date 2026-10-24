@@ -9,7 +9,7 @@ def build(app,root,directory):
     app.tk=tk;app.ttk=ttk;app.messagebox=messagebox;app.filedialog=filedialog;app.root=root
     app.executor=ThreadPoolExecutor(max_workers=1);app.controller=None;app.busy=False;app.suppress_live=False
     app.action_widgets=[];app.edit_widgets=[];app.history_pending=False
-    root.title(APP_NAME+' — 只打庄81858 v'+APP_VERSION+'（数字紧凑·流水统计副本 33/67）')
+    root.title('只打庄81858-1（开发版） — 基于 '+APP_NAME+' v'+APP_VERSION+')
     sw=root.winfo_screenwidth();sh=root.winfo_screenheight()
     width=max(1,round(sw/3));height=min(sh,max(500,sh-80))
     root.geometry(f'{width}x{height}+{max(0,sw-width-8)}+20');root.minsize(min(340,width),min(500,height));root.resizable(True,True)
@@ -87,6 +87,7 @@ def build(app,root,directory):
     for column,text,result,color in [(3,'记录庄 B','B','#c92336'),(4,'记录闲 P','P','#1558bb')]:
         button=tk.Button(bet_controls,text=text,fg=color,font=app.ui_fonts['record_button'],padx=6,pady=1,command=lambda r=result:app.record(r))
         button.grid(row=0,column=column,padx=2,sticky='ew');app.record_buttons.append(button)
+    # 预赢联动将于计算模块验算后接入；当前仍为临时输入，不改账本。
     # "预赢" is an independent, ephemeral on-screen note ONLY.
     # It is not an input to app.bet, preview, Controller, account calculations
     # or the database. Do NOT persist it in a sidecar/settings/backup file.
@@ -133,7 +134,7 @@ def build(app,root,directory):
             ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='w',padx=(0,2),pady=1)
     # Combine two short live figures in one row; the same StringVars,
     # update callbacks and financial formulas remain completely unchanged.
-    for column,label,value in [(0,'平均差：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
+    for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
         ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
     ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
@@ -263,7 +264,7 @@ def build(app,root,directory):
     hw=ttk.Frame(history_popup,padding=8);hw.pack(fill='both',expand=True)
     ttk.Label(hw,text='历史统计（使用原版数据）',font=app.ui_fonts['stats']).pack(anchor='w')
     for title,key in [('全局口数','count'),('庄/闲','bp'),('庄胜率','rate'),('庄闲差','diff'),
-                      ('真实累计盈亏','profit'),('平均差','average'),('动态下注','interval')]:
+                      ('真实累计盈亏','profit'),('加权平均负','average'),('动态下注','interval')]:
         line=ttk.Frame(hw);line.pack(fill='x',pady=1)
         ttk.Label(line,text=title+'：',width=14).pack(side='left')
         ttk.Label(line,textvariable=app.sides['history'][key],font=app.ui_fonts['stats']).pack(side='left')
