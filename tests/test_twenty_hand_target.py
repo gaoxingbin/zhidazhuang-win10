@@ -8,6 +8,17 @@ from twenty_hand_target import (
 
 
 class TwentyHandTargetTests(unittest.TestCase):
+    def test_cumulative_real_loss_survives_round_reset_and_ignores_virtual(self):
+        from twenty_hand_target import cumulative_real_loss
+        self.assertEqual(cumulative_real_loss({"I": "0", "L": "-150.25"}), Decimal("150.25"))
+        self.assertEqual(cumulative_real_loss({"I": "-80", "L": "20.00"}), Decimal("0.00"))
+        self.assertEqual(cumulative_real_loss({"I": "-30", "L": "-40", "virtual": {"profit": "-900"}}),
+                         Decimal("40.00"))
+        with self.assertRaises(ValueError):
+            cumulative_real_loss({"I": "-20"})
+        with self.assertRaises(ValueError):
+            cumulative_real_loss({"L": "NaN"})
+
     def test_weighted_average_ignores_virtual_additions(self):
         from twenty_hand_target import HandRow, weighted_average_from_row
         a = HandRow(1, Decimal("0"), Decimal("0"), Decimal("15"), Decimal("15"))
