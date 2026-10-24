@@ -32,5 +32,21 @@ class TargetUiIsolationTests(unittest.TestCase):
         self.assertIn("range(1,21)", layout)
 
 
+    def test_invalid_target_clears_stale_twenty_rows(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        tree = ast.parse(layout)
+        fn = next(node for node in ast.walk(tree)
+                  if isinstance(node, ast.FunctionDef) and node.name == "update_target_preview")
+        source = ast.get_source_segment(layout, fn)
+        self.assertIn("except (ValueError,ArithmeticError)", source)
+        self.assertIn("clear_target_rows()", source)
+        self.assertIn("set_verified_target_rows(*app.target_verified_source)", source)
+
+    def test_single_target_entry_has_requested_label(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        self.assertIn("ttk.Label(goal_panel,text='预盈：'", layout)
+        self.assertEqual(layout.count("textvariable=app.expected_profit"), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
