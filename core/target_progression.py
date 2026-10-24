@@ -42,7 +42,7 @@ def build_plan(goal):
                 cap_net_if_all_win=net,target_reachable_at_cap=net>=scaled['target'],
                 difference_from_target=money(net-scaled['target']),
                 cumulative_targets=tuple(cumulative),
-                status='指定全输再全赢路径核对通过' if net>=scaled['target'] else '舍入后目标略有不足，保持上限',
+                status='指定全输再全赢路径核对通过' if net>=scaled['target'] else '目标无法达到（保持参考上限；请查看差额）',
                 approved_for_betting=False)
 
 def live_advice(state,goal,peak_deficit,manual_target='0',effective_real_profit=None):
