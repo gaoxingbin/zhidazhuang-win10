@@ -260,8 +260,8 @@ def build(app,root,directory):
             target_row_status.set('重建方案：每口输后新增用于下一口；同一差口深度不重复追加；手工追加另计。')
             target_details.set('指定路径：前20口全输累计 '+str(result['loss_total'])
                 +'；目标 '+str(result['target'])+'；随后20口每口 '+str(result['recovery'])
-                +' 全庄赢，扣佣净利 '+str(result['cap_net_if_all_win'])+'。混合输赢按真实账目重算。')
-            app.target_summary.set('起注 '+str(result['start'])+' / 上限 '+str(result['baseline_recovery']))
+                +' 全庄赢，扣佣净利 '+str(result['cap_net_if_all_win'])+'；与目标差额 '+str(result['difference_from_target'])+'。'+result['status']+'。混合输赢按真实账目重算。')
+            app.target_summary.set('起注 '+str(result['start'])+' / 上限 '+str(result['baseline_recovery'])+('；目标无法达到' if not result['target_reachable_at_cap'] else ''))
             actual=view if view is not None else getattr(app,'view',None)
             if actual is not None:
                 state=actual['state'];v=actual['virtual']
