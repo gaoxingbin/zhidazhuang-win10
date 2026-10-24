@@ -191,14 +191,15 @@ def build(app,root,directory):
     ttk.Label(target_body,textvariable=app.target_actual_round,wraplength=530).pack(anchor='w')
     def update_actual_round_target(view):
         """Show current round and historical REAL ledger separately; no writes."""
-        from twenty_hand_target import money, minimum_recovery_stake, cumulative_real_loss, ratio_for_target
+        from twenty_hand_target import money, minimum_recovery_stake, cumulative_real_loss, scale_reference
         try:
             settled=money(view['state']['I'])
             historical=money(view['state']['L'])
             loss=cumulative_real_loss(view['state'])
             app.target_actual_round.set('当前回合真实盈亏：'+str(settled)+'；历史真实净盈亏：'+str(historical)+'；历史累计真实净亏损：'+str(loss))
             if app.expected_profit.get().strip():
-                ratio_for_target(app.expected_profit.get())
+                # Match the main preview gate: reject targets whose scaled first wager rounds to zero.
+                scale_reference(app.expected_profit.get())
                 recovery=minimum_recovery_stake(loss,app.expected_profit.get())
                 app.target_actual_round.set(app.target_actual_round.get()+'；假设未来20口庄赢的最低回收注：'+str(recovery))
         except (KeyError,TypeError,ValueError,ArithmeticError):
