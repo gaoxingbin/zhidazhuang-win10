@@ -1,0 +1,66 @@
+name: 81858-1 Native 3M mixed BP generated replay
+on:
+  push:
+    branches:
+      - 81858-turnover-weighted-average-20261024
+    paths:
+      - .github/workflows/81858-1-native-3m-mixed.yml
+      - core/**
+      - tests/test_unified_3m_mixed_replay.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-mixed-generated-replay:
+    runs-on: windows-2022
+    timeout-minutes: 240
+    steps:
+      - name: Confirm authorized private branch
+        shell: pwsh
+        env:
+          ZDB_PRIVATE: ${{ github.event.repository.private }}
+          ZDB_BRANCH: ${{ github.ref_name }}
+        run: |
+          if ($env:ZDB_PRIVATE -ne 'true' -or $env:ZDB_BRANCH -ne '81858-turnover-weighted-average-20261024') {
+            throw 'Wrong repository visibility or branch; no test run'
+          }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Generate and replay isolated mixed 3M BP fixture
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -u tests/test_unified_3m_mixed_replay.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify independent mixed-fixture acceptance evidence
+        shell: pwsh
+        run: |
+          @'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('统一整改300万混合重算测试.json').read_text(encoding='utf-8'))
+          assert r['status']=='passed',r
+          assert r['capacity']==3000000 and r.get('generated_count')==3000000,r
+          assert '4B/1P' in r.get('fixture',''),r
+          assert r.get('formal_database_opened') is False,r
+          assert r.get('windows10_client') is False,r
+          assert r.get('source_sha256') and r.get('source_bytes',0)>100000000,r
+          assert r.get('candidate_bytes',0)>100000000,r
+          assert len(r.get('checks',[]))>=3,r
+          print('Mixed 3M BP Windows Server 2022 synthetic replay evidence validated; not Win10 physical acceptance.')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Preserve isolated audit JSON even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 81858-1-native-3m-mixed-audit
+          path: 统一整改300万混合重算测试.json
+          if-no-files-found: warn
+          retention-days: 14
