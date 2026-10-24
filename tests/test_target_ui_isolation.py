@@ -40,7 +40,16 @@ class TargetUiIsolationTests(unittest.TestCase):
         source = ast.get_source_segment(layout, fn)
         self.assertIn("except (ValueError,ArithmeticError)", source)
         self.assertIn("clear_target_rows()", source)
-        self.assertIn("set_verified_target_rows(*app.target_verified_source)", source)
+        self.assertIn("source_approved=approved", source)
+        self.assertIn("source_stakes,source_virtual,approved=app.target_verified_source", source)
+
+    def test_source_approval_survives_ui_and_ledger_rerender(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        app = (ROOT / "desktop_app.py").read_text(encoding="utf-8")
+        self.assertIn("def set_verified_target_rows(reference_stakes,virtual_increments,*,source_approved=False)", layout)
+        self.assertIn("source_approved=source_approved", layout)
+        self.assertIn("app.target_verified_source=(tuple(reference_stakes),tuple(virtual_increments),source_approved)", layout)
+        self.assertIn("source_approved=approved", app)
 
     def test_single_target_entry_has_requested_label(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
