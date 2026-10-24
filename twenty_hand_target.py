@@ -57,6 +57,19 @@ def settled_round_loss(settled_profit):
     return max(Decimal("0.00"), -money(settled_profit))
 
 
+def cumulative_real_loss(state):
+    """Positive all-history REAL net loss; never use virtual or round-only profit.
+
+    L is the ledger's historical settled real P/L, while I is only the
+    current round. An explicit L is required to avoid silently forgetting
+    earlier losses when the current round resets.
+    """
+    from collections.abc import Mapping
+    if not isinstance(state, Mapping) or "L" not in state:
+        raise ValueError("缺少历史真实盈亏，不能核算累计亏损")
+    return settled_round_loss(state["L"])
+
+
 def weighted_average_loss(realized_loss, target_profit, recovery_hands=20):
     """Required stake per winning banker hand to cover loss and target.
 
