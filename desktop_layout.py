@@ -236,11 +236,13 @@ def build(app,root,directory):
         from decimal import Decimal
         from twenty_hand_target import (
             scale_reference, money, minimum_recovery_stake, recovery_profit_audit,
-            capped_recovery_scenario)
+            capped_recovery_scenario, unverified_trial_loss)
         try:
             info=scale_reference(app.expected_profit.get())
             # A proportional, hypothetical 20-loss scenario, NOT recorded losses.
-            scenario_loss=money(info['ratio']*Decimal('458.15'))
+            # Match the actual twenty cent-rounded rows in the trial table.
+            # This historical trial is NOT approved for any real wager.
+            scenario_loss=unverified_trial_loss(info['target'])
             recovery=minimum_recovery_stake(scenario_loss,info['target'])
             audit=recovery_profit_audit(scenario_loss,info['target'],recovery)
             target_details.set('目标：'+str(info['target'])+'；比例起注：'+str(info['minimum_stake'])
