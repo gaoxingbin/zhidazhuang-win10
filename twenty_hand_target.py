@@ -22,7 +22,10 @@ def money(value):
 
 
 def ratio_for_target(target):
-    target = money(target)
+    raw = Decimal(str(target))
+    if not raw.is_finite() or raw <= 0 or raw.as_tuple().exponent < -2:
+        raise ValueError("预盈必须是大于零、最多两位小数的金额")
+    target = money(raw)
     if target <= 0:
         raise ValueError("预盈必须大于零")
     return target / REFERENCE_TARGET
