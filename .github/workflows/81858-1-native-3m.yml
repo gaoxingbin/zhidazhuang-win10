@@ -5,6 +5,8 @@ on:
       - 81858-turnover-weighted-average-20261024
     paths:
       - .github/workflows/81858-1-native-3m.yml
+      - core/**
+      - tests/test_unified_3m_replay.py
   workflow_dispatch:
 jobs:
   native-generated-replay:
