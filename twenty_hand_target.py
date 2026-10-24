@@ -204,7 +204,8 @@ def recovery_profit_audit(realized_loss, target_profit, recovery_stake, wins=20)
     stake = money(recovery_stake)
     if isinstance(wins, bool) or not isinstance(wins, int) or wins <= 0 or loss < 0 or target < 0 or stake < 0:
         raise ValueError("回收试算参数不合法")
-    actual_net = money(Decimal(wins) * stake * COMMISSION_MULTIPLIER - loss)
+    # The ledger settles each banker win to cents, not only the final sum.
+    actual_net = money(Decimal(wins) * money(stake * COMMISSION_MULTIPLIER) - loss)
     return {
         "net_after_wins": actual_net,
         "target": target,
@@ -220,7 +221,16 @@ def minimum_recovery_stake(realized_loss, target_profit, wins=20):
     if isinstance(wins, bool) or not isinstance(wins, int) or wins <= 0 or loss < 0 or target < 0:
         raise ValueError("回收金额参数不合法")
     exact = (loss + target) / (Decimal(wins) * COMMISSION_MULTIPLIER)
-    return exact.quantize(CENT, rounding=ROUND_CEILING)
+    stake = exact.quantize(CENT, rounding=ROUND_CEILING)
+    # Per-hand commission rounding can differ from rounding 20 wins together.
+    # Adjust to the smallest cent stake that actually meets the goal.
+    def net_at(value):
+        return money(Decimal(wins) * money(value * COMMISSION_MULTIPLIER) - loss)
+    while net_at(stake) < target:
+        stake += CENT
+    while stake >= CENT and net_at(stake - CENT) >= target:
+        stake -= CENT
+    return stake
 
 # Previously discussed trial figures, NOT a source-approved staking plan.
 # The 17th stake is 26.04 (not 26.69); the latter makes the total 458.80.
