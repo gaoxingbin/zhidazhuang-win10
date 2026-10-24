@@ -131,16 +131,16 @@ def build(app,root,directory):
             app.target_next_stake.set('下一口参考金额：待核验')
         for hand in range(1,21):
             target_rows.item('target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验'))
-    def set_verified_target_rows(reference_stakes,virtual_increments):
+    def set_verified_target_rows(reference_stakes,virtual_increments,*,source_approved=False):
         """Populate only after all twenty source amounts pass audit."""
         from twenty_hand_target import verified_scaled_rows
         try:
-            rows=verified_scaled_rows(reference_stakes,virtual_increments,app.expected_profit.get())
+            rows=verified_scaled_rows(reference_stakes,virtual_increments,app.expected_profit.get(),source_approved=source_approved)
         except (ValueError,ArithmeticError):
             clear_target_rows()
             raise
-        target_row_status.set('20口金额已通过数值合计校验；仍需人工确认逐口来源与规则。')
-        app.target_verified_source=(tuple(reference_stakes),tuple(virtual_increments))
+        target_row_status.set('20口金额已通过人工来源批准和数值校验；仍为只读参考，不会自动下注。')
+        app.target_verified_source=(tuple(reference_stakes),tuple(virtual_increments),source_approved)
         # Only expose an advisory figure; do not write app.bet or actual ledger.
         # G is the current-round hand count; S is the all-history count.
         # Resetting a round must not continue the previous round's index.
@@ -175,7 +175,8 @@ def build(app,root,directory):
                 +'。此为数学试算，20口逐笔基准尚未核验。')
             app.target_summary.set('参考起注 '+str(info['minimum_stake'])+' / 回收 '+str(recovery)+'（未核验）')
             if app.target_verified_source is not None:
-                set_verified_target_rows(*app.target_verified_source)
+                source_stakes,source_virtual,approved=app.target_verified_source
+                set_verified_target_rows(source_stakes,source_virtual,source_approved=approved)
         except (ValueError,ArithmeticError) as error:
             # Keep the source only if it is still trustworthy; clear displayed
             # numbers immediately so an invalid target cannot show stale stakes.
