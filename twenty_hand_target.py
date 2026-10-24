@@ -81,7 +81,7 @@ def weighted_average_loss(realized_loss, target_profit, recovery_hands=20):
     """
     loss = money(realized_loss)
     target = money(target_profit)
-    if not isinstance(recovery_hands, int) or loss < 0 or target < 0 or recovery_hands <= 0:
+    if isinstance(recovery_hands, bool) or not isinstance(recovery_hands, int) or loss < 0 or target < 0 or recovery_hands <= 0:
         raise ValueError("亏损、目标和回收口数不合法")
     return money((loss + target) / (Decimal(recovery_hands) * COMMISSION_MULTIPLIER))
 
@@ -156,7 +156,7 @@ def twenty_hand_loss_scenario(settled_loss, target_profit, hand_number):
     The input loss is a positive REAL settled-loss amount, excluding virtual
     profit additions. The caller must not infer loss from a display label.
     """
-    if not isinstance(hand_number, int) or not 1 <= hand_number <= 20:
+    if isinstance(hand_number, bool) or not isinstance(hand_number, int) or not 1 <= hand_number <= 20:
         raise ValueError("仅支持前20口情景试算")
     return {
         "hand": hand_number,
@@ -193,7 +193,7 @@ def recovery_profit_audit(realized_loss, target_profit, recovery_stake, wins=20)
     loss = money(realized_loss)
     target = money(target_profit)
     stake = money(recovery_stake)
-    if not isinstance(wins, int) or wins <= 0 or loss < 0 or target < 0 or stake < 0:
+    if isinstance(wins, bool) or not isinstance(wins, int) or wins <= 0 or loss < 0 or target < 0 or stake < 0:
         raise ValueError("回收试算参数不合法")
     actual_net = money(Decimal(wins) * stake * COMMISSION_MULTIPLIER - loss)
     return {
@@ -208,7 +208,7 @@ def minimum_recovery_stake(realized_loss, target_profit, wins=20):
     from decimal import ROUND_CEILING
     loss = money(realized_loss)
     target = money(target_profit)
-    if not isinstance(wins, int) or wins <= 0 or loss < 0 or target < 0:
+    if isinstance(wins, bool) or not isinstance(wins, int) or wins <= 0 or loss < 0 or target < 0:
         raise ValueError("回收金额参数不合法")
     exact = (loss + target) / (Decimal(wins) * COMMISSION_MULTIPLIER)
     return exact.quantize(CENT, rounding=ROUND_CEILING)
