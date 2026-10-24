@@ -224,12 +224,16 @@ def build(app,root,directory):
                 set_verified_target_rows(source_stakes,source_virtual,source_approved=approved)
             elif trial_view_active[0]:
                 show_trial_reference_rows()
+            if hasattr(app,'view'):
+                update_actual_round_target(app.view)
         except (ValueError,ArithmeticError) as error:
             # Invalid input revokes the cached approval; do not silently reuse it
             # after a later target edit or ledger reload.
             app.target_verified_source=None
             trial_view_active[0]=False
             clear_target_rows()
+            if hasattr(app,'view'):
+                update_actual_round_target(app.view)
             target_details.set('预盈换算不可用：'+str(error))
             app.target_summary.set('预盈换算：输入无效或基准未核验')
     app.expected_profit.trace_add('write',update_target_preview)
