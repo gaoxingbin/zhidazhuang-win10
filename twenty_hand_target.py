@@ -242,6 +242,18 @@ TRIAL_REFERENCE_STAKES = (
 )
 
 
+def unverified_trial_loss(target):
+    """Sum EACH proportional stake rounded to cents, as displayed in rows.
+
+    This remains an unapproved historical arithmetic example, not a source
+    approved betting schedule or a real ledger loss. Multiplying the total
+    458.15 first and rounding once can disagree with twenty rounded rows.
+    """
+    factor=ratio_for_target(target)
+    return money(sum((money(money(stake)*factor) for stake in TRIAL_REFERENCE_STAKES),
+                     Decimal("0")))
+
+
 def trial_reference_audit():
     """Arithmetic-only audit: not permission to display approved stakes."""
     total = sum((money(x) for x in TRIAL_REFERENCE_STAKES), Decimal("0"))
