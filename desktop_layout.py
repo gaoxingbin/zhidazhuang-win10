@@ -226,7 +226,14 @@ def build(app,root,directory):
         else:
             hide_target()
     target_window.protocol('WM_DELETE_WINDOW',hide_target)
-    ttk.Button(target_body,text='查看20口试算（未核验）',command=show_trial_reference_rows).pack(anchor='e')
+    def open_trial_reference_rows():
+        try:
+            show_trial_reference_rows()
+        except (ValueError,ArithmeticError) as error:
+            trial_view_active[0]=False
+            clear_target_rows()
+            target_row_status.set('无法显示试算：'+str(error))
+    ttk.Button(target_body,text='查看20口试算（未核验）',command=open_trial_reference_rows).pack(anchor='e')
     ttk.Button(target_body,text='隐藏',command=hide_target).pack(anchor='e')
     ttk.Button(header_tools,text='20口换算 ▾',command=toggle_target).pack(side='right',padx=2)
     ttk.Label(goal_panel,textvariable=app.target_summary).pack(side='left',padx=3)
