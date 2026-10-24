@@ -128,6 +128,7 @@ def build(app,root,directory):
                 str(item.actual_loss_if_all_lost)))
         return rows
     app.set_verified_target_rows=set_verified_target_rows
+    app.target_verified_source=None
     def update_target_preview(*_):
         from twenty_hand_target import scale_reference, weighted_average_loss
         try:
@@ -139,6 +140,8 @@ def build(app,root,directory):
             reference_loss=info['ratio']*__import__('decimal').Decimal('458.15')
             estimate=weighted_average_loss(reference_loss,info['target'])
             target_details.set(target_details.get()+'；按比例参考回收：'+str(estimate))
+            if app.target_verified_source is not None:
+                set_verified_target_rows(*app.target_verified_source)
         except (ValueError,ArithmeticError):
             target_details.set('请输入大于0的目标金额')
             app.target_summary.set('预盈换算：输入无效')
