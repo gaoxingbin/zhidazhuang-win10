@@ -110,7 +110,8 @@ def build(app,root,directory):
     ttk.Label(target_body,text='预盈比例换算（不改变真实账户）').pack(anchor='w')
     target_details=tk.StringVar(value='请输入预盈金额')
     ttk.Label(target_body,textvariable=target_details,justify='left',wraplength=430).pack(anchor='w',pady=10)
-    ttk.Label(target_body,text='以下20行仅为编号占位；未核验金额不会伪装成正式下注计划。',wraplength=530).pack(anchor='w')
+    target_row_status=tk.StringVar(value='以下20行仅为编号占位；未核验金额不会伪装成正式下注计划。')
+    ttk.Label(target_body,textvariable=target_row_status,wraplength=530).pack(anchor='w')
     target_rows=ttk.Treeview(target_body,columns=('hand','stake','virtual','loss'),show='headings',height=8)
     for key,title,width in [('hand','口数',55),('stake','下注',90),('virtual','虚增',90),('loss','累计亏损',100)]:
         target_rows.heading(key,text=title)
@@ -125,6 +126,7 @@ def build(app,root,directory):
         target_rows.insert('', 'end',iid='target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验'))
 
     def clear_target_rows():
+        target_row_status.set('20口基准未核验；仅显示占位，不提供下注指令。')
         if hasattr(app,'target_next_stake'):
             app.target_next_stake.set('下一口参考金额：待核验')
         for hand in range(1,21):
@@ -133,6 +135,7 @@ def build(app,root,directory):
         """Populate only after all twenty source amounts pass audit."""
         from twenty_hand_target import verified_scaled_rows
         rows=verified_scaled_rows(reference_stakes,virtual_increments,app.expected_profit.get())
+        target_row_status.set('20口金额已通过数值合计校验；仍需人工确认逐口来源与规则。')
         app.target_verified_source=(tuple(reference_stakes),tuple(virtual_increments))
         # Only expose an advisory figure; do not write app.bet or actual ledger.
         # G is the current-round hand count; S is the all-history count.
