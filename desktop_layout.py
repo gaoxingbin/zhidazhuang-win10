@@ -103,8 +103,8 @@ def build(app,root,directory):
     target_window=tk.Toplevel(root)
     target_window.withdraw()
     target_window.title('只打庄81858-1 20口换算试算')
-    target_window.geometry('580x510')
-    target_window.minsize(470,390)
+    target_window.geometry('780x560')
+    target_window.minsize(640,430)
     target_body=ttk.Frame(target_window,padding=12)
     target_body.pack(fill='both',expand=True)
     ttk.Label(target_body,text='预盈比例换算（不改变真实账户）').pack(anchor='w')
@@ -123,6 +123,9 @@ def build(app,root,directory):
     target_rows.configure(yscrollcommand=target_scroll.set)
     target_rows.pack(side='left',fill='both',expand=True)
     target_scroll.pack(side='right',fill='y')
+    target_xscroll=ttk.Scrollbar(target_table_frame,orient='horizontal',command=target_rows.xview)
+    target_rows.configure(xscrollcommand=target_xscroll.set)
+    target_xscroll.pack(side='bottom',fill='x')
     for hand in range(1,21):
         target_rows.insert('', 'end',iid='target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验','待核验','待核验'))
 
