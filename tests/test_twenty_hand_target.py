@@ -29,6 +29,15 @@ class TwentyHandTargetTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     scale_reference(value)
 
+    def test_huge_amount_is_handled_as_validation_error(self):
+        from twenty_hand_target import money
+        for value in ("1e100000", "9" * 100):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    money(value)
+                with self.assertRaises(ValueError):
+                    scale_reference(value)
+
     def test_double_target(self):
         scaled = scale_reference(Decimal("2123.70"))
         self.assertEqual(scaled["minimum_stake"], Decimal("30.00"))
