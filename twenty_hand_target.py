@@ -140,3 +140,18 @@ def verified_scaled_rows(reference_stakes, virtual_increments, target):
             + str(audit["calculated_loss"]) + "，要求 458.15"
         )
     return build_twenty_hand_preview(reference_stakes, virtual_increments, target)
+
+def recovery_profit_audit(realized_loss, target_profit, recovery_stake, wins=20):
+    """Audit hypothetical net profit after wins; does not imply any win odds."""
+    loss = money(realized_loss)
+    target = money(target_profit)
+    stake = money(recovery_stake)
+    if not isinstance(wins, int) or wins <= 0 or loss < 0 or target < 0 or stake < 0:
+        raise ValueError("回收试算参数不合法")
+    actual_net = money(Decimal(wins) * stake * COMMISSION_MULTIPLIER - loss)
+    return {
+        "net_after_wins": actual_net,
+        "target": target,
+        "difference_from_target": money(actual_net - target),
+        "meets_target": actual_net >= target,
+    }
