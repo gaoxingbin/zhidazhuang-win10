@@ -290,6 +290,53 @@ class TargetUiIsolationTests(unittest.TestCase):
         self.assertNotIn("controller.", preview)
         self.assertNotIn("app.direction.set(", preview)
 
+    def test_unverified_trial_updates_current_hand_on_round_progress_without_account_write(self):
+        from types import SimpleNamespace
+        from copy import deepcopy
+
+        layout=(ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        app_text=(ROOT / "desktop_app.py").read_text(encoding="utf-8")
+        tree=ast.parse(layout)
+        trial=next(node for node in ast.walk(tree)
+                   if isinstance(node,ast.FunctionDef) and node.name=="show_trial_reference_rows")
+        class Variable:
+            def __init__(self,value=""):
+                self.value=value
+            def get(self):return self.value
+            def set(self,value):self.value=value
+        class Grid:
+            def __init__(self):self.rows={}
+            def item(self,key,values):
+                self.rows[key]=values
+        view={"state":{"G":0,"S":2501,"I":"-30","L":"-100"},"virtual":{"target":"1234"}}
+        before=deepcopy(view)
+        app=SimpleNamespace(view=view,expected_profit=Variable("1061.85"),
+            target_next_stake=Variable(""),bet=Variable("37"),target_verified_source=None)
+        cells=Grid()
+        namespace={"app":app,"target_rows":cells,
+                   "target_row_status":Variable(),"trial_view_active":[False]}
+        fn_ast=ast.fix_missing_locations(ast.Module(body=[trial],type_ignores=[]))
+        exec(compile(fn_ast,"desktop_layout.py","exec"),namespace)
+        run=namespace["show_trial_reference_rows"]
+        run()
+        self.assertEqual(len(cells.rows),20)
+        self.assertIn("第1口试算：15.00",app.target_next_stake.get())
+        self.assertIn("待核验",app.target_next_stake.get())
+        app.view["state"]["G"]=3
+        run()
+        self.assertIn("第4口试算：16.96",app.target_next_stake.get())
+        app.view["state"]["G"]=20
+        run()
+        self.assertIn("已结束",app.target_next_stake.get())
+        self.assertEqual(app.bet.get(),"37")
+        self.assertEqual({k:v for k,v in app.view.items() if k!="state"},
+                         {k:v for k,v in before.items() if k!="state"})
+        self.assertEqual(app.view["state"]["L"],before["state"]["L"])
+        self.assertIn("app.refresh_trial_reference_rows=refresh_trial_reference_rows",layout)
+        self.assertIn("ttk.Label(goal_panel,textvariable=app.target_next_stake)",layout)
+        self.assertIn("self.refresh_trial_reference_rows()",app_text)
+        self.assertNotIn("self.bet.set(",app_text.split("def render(self,view):",1)[1].split("def live_calculation",1)[0])
+
     def test_single_target_entry_has_requested_label(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         self.assertIn("ttk.Label(goal_panel,text='预盈：'", layout)
