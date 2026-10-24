@@ -189,12 +189,13 @@ def build(app,root,directory):
     ttk.Label(target_body,textvariable=app.target_actual_round,wraplength=530).pack(anchor='w')
     def update_actual_round_target(view):
         """Read only the settled current-round profit; never use virtual profit."""
-        from twenty_hand_target import money, minimum_recovery_stake, settled_round_loss
+        from twenty_hand_target import money, minimum_recovery_stake, settled_round_loss, ratio_for_target
         try:
             settled=money(view['state']['I'])
             loss=settled_round_loss(settled)
             app.target_actual_round.set('当前回合真实盈亏：'+str(settled)+'；真实净亏损：'+str(loss))
             if app.expected_profit.get().strip():
+                ratio_for_target(app.expected_profit.get())
                 recovery=minimum_recovery_stake(loss,app.expected_profit.get())
                 app.target_actual_round.set(app.target_actual_round.get()+'；假设未来20口庄赢的最低回收注：'+str(recovery))
         except (KeyError,TypeError,ValueError,ArithmeticError):
