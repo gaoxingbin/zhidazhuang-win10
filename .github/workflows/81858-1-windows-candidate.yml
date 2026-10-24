@@ -1,0 +1,36 @@
+name: 81858-1 Windows candidate checks
+on:
+  push:
+    branches:
+      - 81858-turnover-weighted-average-20261024
+    paths:
+      - .github/workflows/81858-1-windows-candidate.yml
+      - desktop_layout.py
+      - desktop_app.py
+      - twenty_hand_target.py
+      - tests/test_twenty_hand_target.py
+  workflow_dispatch:
+jobs:
+  candidate-checks:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Python syntax
+        shell: pwsh
+        run: python -m compileall -q .
+      - name: Unit tests
+        shell: pwsh
+        run: python -m unittest discover -s tests -p test_twenty_hand_target.py -v
+      - name: Check no duplicate UI definitions
+        shell: pwsh
+        run: |
+          python -c "from pathlib import Path; s=Path('desktop_layout.py').read_text(encoding='utf-8'); assert s.count('summary_panels=ttk.Frame(core)') == 1; assert s.count('from desktop_app import boot') == 1"
+      - name: Candidate status
+        shell: pwsh
+        run: |
+          Write-Output "Validation only. No Setup.exe or release is claimed."
