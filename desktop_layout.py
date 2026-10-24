@@ -251,6 +251,10 @@ def build(app,root,directory):
             hide_target()
     target_window.protocol('WM_DELETE_WINDOW',hide_target)
     def open_trial_reference_rows():
+        # An unapproved trial must never coexist with a cached approved
+        # next-hand stake. This only clears advisory UI state, not ledger data.
+        app.target_verified_source=None
+        app.target_next_stake.set('下一口参考金额：待核验（试算不可作为下注指令）')
         try:
             show_trial_reference_rows()
         except (ValueError,ArithmeticError) as error:
