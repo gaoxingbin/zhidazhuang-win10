@@ -1,0 +1,99 @@
+"""81858-1: pure, side-effect-free twenty-hand target and stake calculations.
+
+This module never writes ledger entries. It does not send bets to a platform.
+The reference hand-by-hand stakes must be audited before enabling live UI linkage.
+"""
+from dataclasses import dataclass
+from decimal import Decimal, ROUND_HALF_UP
+
+CENT = Decimal("0.01")
+COMMISSION_MULTIPLIER = Decimal("0.95")
+REFERENCE_TARGET = Decimal("1061.85")
+REFERENCE_START_STAKE = Decimal("15.00")
+REFERENCE_RECOVERY_STAKE = Decimal("80.00")
+
+
+def money(value):
+    """Round monetary values to cents using decimal arithmetic."""
+    return Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def ratio_for_target(target):
+    target = money(target)
+    if target <= 0:
+        raise ValueError("预盈必须大于零")
+    return target / REFERENCE_TARGET
+
+
+def scale_reference(target):
+    """Reference scaling, not a guarantee of realized profit."""
+    factor = ratio_for_target(target)
+    return {
+        "target": money(target),
+        "ratio": factor,
+        "minimum_stake": money(REFERENCE_START_STAKE * factor),
+        "reference_recovery_stake": money(REFERENCE_RECOVERY_STAKE * factor),
+    }
+
+
+def weighted_average_loss(realized_loss, target_profit, recovery_hands=20):
+    """Required stake per winning banker hand to cover loss and target.
+
+    realized_loss: positive amount already LOST in actual settled bets.
+    target_profit: desired NET profit above that loss.
+    recovery_hands: number of future winning banker bets assumed.
+    Winning banker returns 95% of stake as net profit; losing banker
+    forfeits the full stake. This does not predict any future outcomes.
+    """
+    loss = money(realized_loss)
+    target = money(target_profit)
+    if loss < 0 or target < 0 or recovery_hands <= 0:
+        raise ValueError("亏损、目标和回收口数不合法")
+    return money((loss + target) / (Decimal(recovery_hands) * COMMISSION_MULTIPLIER))
+
+
+@dataclass(frozen=True)
+class HandRow:
+    hand: int
+    virtual_increment: Decimal
+    virtual_cumulative: Decimal
+    actual_stake: Decimal
+    actual_loss_if_all_lost: Decimal
+
+
+def build_twenty_hand_preview(reference_stakes, virtual_increments, target):
+    """Scale a VERIFIED twenty-hand template; never invent intermediate stakes.
+
+    reference_stakes and virtual_increments are 20-item audited inputs.
+    Virtual profit is a planning figure only, not a real account transaction.
+    """
+    if len(reference_stakes) != 20 or len(virtual_increments) != 20:
+        raise ValueError("必须提供20口已核验的下注和虚增明细")
+    factor = ratio_for_target(target)
+    stakes = [money(money(v) * factor) for v in reference_stakes]
+    increments = [money(money(v) * factor) for v in virtual_increments]
+    if any(x < 0 for x in stakes + increments):
+        raise ValueError("下注和虚增不能为负数")
+    rows = []
+    cumulative_virtual = Decimal("0")
+    cumulative_loss = Decimal("0")
+    for i, (stake, increment) in enumerate(zip(stakes, increments), 1):
+        cumulative_virtual += increment
+        cumulative_loss += stake
+        rows.append(HandRow(i, increment, money(cumulative_virtual),
+                            stake, money(cumulative_loss)))
+    return rows
+
+
+def validate_reference(reference_stakes, virtual_increments, expected_loss="458.15"):
+    """Block activation when the spoken totals conflict with the actual rows."""
+    rows = build_twenty_hand_preview(reference_stakes, virtual_increments,
+                                     REFERENCE_TARGET)
+    return {
+        "valid": rows[-1].actual_loss_if_all_lost == money(expected_loss),
+        "calculated_loss": rows[-1].actual_loss_if_all_lost,
+        "spoken_loss": money(expected_loss),
+        "virtual_total": rows[-1].virtual_cumulative,
+        "weighted_average_after_20_losses": weighted_average_loss(
+            rows[-1].actual_loss_if_all_lost, REFERENCE_TARGET),
+    }
