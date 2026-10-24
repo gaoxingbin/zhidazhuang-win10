@@ -150,7 +150,7 @@ def build(app,root,directory):
             cumulative=money(cumulative+stake)
             target_rows.item('target-hand-'+str(hand),values=(
                 hand,str(stake),'未核验',str(cumulative),'仅试算','仅试算'))
-        target_row_status.set('20口历史试算（未经来源批准）：基准累计458.15；按当前预盈比例换算，不可作为自动下注指令。')
+        target_row_status.set('20口历史试算（未经来源批准）：基准累计458.15；当前20口累计 '+str(cumulative)+'；按当前预盈比例换算，不可作为自动下注指令。')
 
     def clear_target_rows():
         target_row_status.set('20口基准未核验；仅显示占位，不提供下注指令。')
