@@ -83,6 +83,8 @@ class Desktop:
             except (ValueError,ArithmeticError):
                 if hasattr(self,'target_next_stake'):
                     self.target_next_stake.set('下一口参考金额：数据未通过核验')
+        if hasattr(self,'update_actual_round_target'):
+            self.update_actual_round_target(view)
         self.notice.set(view.get('warning') or ('本口已保存，但本批归档/校验未成功；当前记录保留，已停止继续录入。请重试备份：'+view['backup'].get('error','') if view['backup_blocked'] else '记录已自动保存。开发验收版：Windows 10实机验收尚未完成。'))
         for side in ('current','history'):
             current=side=='current';count=s['G'] if current else s['S'];banker=s['H'] if current else s['J']
