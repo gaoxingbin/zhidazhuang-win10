@@ -109,7 +109,15 @@ def build(app,root,directory):
     ttk.Label(target_body,text='预盈比例换算（不改变真实账户）').pack(anchor='w')
     target_details=tk.StringVar(value='请输入预盈金额')
     ttk.Label(target_body,textvariable=target_details,justify='left',wraplength=430).pack(anchor='w',pady=10)
-    ttk.Label(target_body,text='20口逐笔金额尚待验算。',wraplength=430).pack(anchor='w')
+    ttk.Label(target_body,text='以下20行仅为编号占位；未核验金额不会伪装成正式下注计划。',wraplength=430).pack(anchor='w')
+    target_rows=ttk.Treeview(target_body,columns=('hand','stake','virtual','loss'),show='headings',height=8)
+    for key,title,width in [('hand','口数',55),('stake','下注',90),('virtual','虚增',90),('loss','累计亏损',100)]:
+        target_rows.heading(key,text=title)
+        target_rows.column(key,width=width,anchor='center')
+    target_rows.pack(fill='both',expand=True,pady=6)
+    for hand in range(1,21):
+        target_rows.insert('', 'end',values=(hand,'待核验','待核验','待核验'))
+
     def update_target_preview(*_):
         from twenty_hand_target import scale_reference, weighted_average_loss
         try:
