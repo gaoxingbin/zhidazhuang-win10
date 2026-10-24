@@ -137,6 +137,7 @@ def build(app,root,directory):
         try:
             rows=verified_scaled_rows(reference_stakes,virtual_increments,app.expected_profit.get(),source_approved=source_approved)
         except (ValueError,ArithmeticError):
+            app.target_verified_source=None
             clear_target_rows()
             raise
         target_row_status.set('20口金额已通过人工来源批准和数值校验；仍为只读参考，不会自动下注。')
