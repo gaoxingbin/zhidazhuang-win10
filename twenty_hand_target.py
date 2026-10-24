@@ -138,6 +138,9 @@ def verified_scaled_rows(reference_stakes, virtual_increments, target):
     # A matching total alone cannot validate a different hand-by-hand plan.
     if tuple(money(x) for x in reference_stakes[:3]) != (Decimal("15.00"),) * 3:
         raise ValueError("前3口基准必须分别为15.00；仅总额一致不足以核验")
+    fourth = money(reference_stakes[3])
+    if not (Decimal("16.00") < fourth < Decimal("17.00")):
+        raise ValueError("第4口基准必须为16点几美元，不能只核对总亏损")
     if not audit["valid"]:
         raise ValueError(
             "20口基准金额未通过核验：实际累计 "
