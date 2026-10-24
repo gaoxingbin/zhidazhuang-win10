@@ -118,6 +118,9 @@ def build(app,root,directory):
     for hand in range(1,21):
         target_rows.insert('', 'end',iid='target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验'))
 
+    def clear_target_rows():
+        for hand in range(1,21):
+            target_rows.item('target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验'))
     def set_verified_target_rows(reference_stakes,virtual_increments):
         """Populate only after all twenty source amounts pass audit."""
         from twenty_hand_target import verified_scaled_rows
@@ -142,9 +145,10 @@ def build(app,root,directory):
             target_details.set(target_details.get()+'；按比例参考回收：'+str(estimate))
             if app.target_verified_source is not None:
                 set_verified_target_rows(*app.target_verified_source)
-        except (ValueError,ArithmeticError):
-            target_details.set('请输入大于0的目标金额')
-            app.target_summary.set('预盈换算：输入无效')
+        except (ValueError,ArithmeticError) as error:
+            clear_target_rows()
+            target_details.set('预盈换算不可用：'+str(error))
+            app.target_summary.set('预盈换算：输入无效或基准未核验')
     app.expected_profit.trace_add('write',update_target_preview)
     update_target_preview()
     def hide_target():
