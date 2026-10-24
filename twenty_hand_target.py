@@ -163,11 +163,15 @@ def twenty_hand_loss_scenario(settled_loss, target_profit, hand_number):
     """
     if isinstance(hand_number, bool) or not isinstance(hand_number, int) or not 1 <= hand_number <= 20:
         raise ValueError("仅支持前20口情景试算")
+    loss = money(settled_loss)
+    target = money(target_profit)
+    if loss < 0 or target < 0:
+        raise ValueError("实际亏损与目标盈利不能为负数")
     return {
         "hand": hand_number,
-        "target": money(target_profit),
-        "realized_loss": money(settled_loss),
-        "reference_stake": next_recovery_stake(settled_loss, target_profit),
+        "target": target,
+        "realized_loss": loss,
+        "reference_stake": next_recovery_stake(loss, target),
     }
 
 def verified_scaled_rows(reference_stakes, virtual_increments, target, *, source_approved=False):
