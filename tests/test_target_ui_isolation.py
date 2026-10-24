@@ -7,6 +7,11 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class TargetUiIsolationTests(unittest.TestCase):
+    def test_target_edit_refreshes_actual_round_preview(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        fn = layout.split("    def update_target_preview(*_):", 1)[1].split("    app.expected_profit.trace_add(", 1)[0]
+        self.assertGreaterEqual(fn.count("update_actual_round_target(app.view)"), 2)
+
     def test_actual_round_preview_reads_settled_profit_without_writing_ledger(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         app = (ROOT / "desktop_app.py").read_text(encoding="utf-8")
