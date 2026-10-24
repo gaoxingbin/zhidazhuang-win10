@@ -30,6 +30,10 @@ jobs:
         shell: pwsh
         run: |
           python -c "from pathlib import Path; s=Path('desktop_layout.py').read_text(encoding='utf-8'); assert s.count('summary_panels=ttk.Frame(core)') == 1; assert s.count('from desktop_app import boot') == 1"
+      - name: Verify isolated installer source includes target calculator
+        shell: pwsh
+        run: |
+          python -c "from pathlib import Path; s=Path('build/windows_build.py').read_text(encoding='utf-8'); assert \"'twenty_hand_target.py'\" in s; assert Path('twenty_hand_target.py').exists()"
       - name: Candidate status
         shell: pwsh
         run: |
