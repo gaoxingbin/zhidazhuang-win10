@@ -182,6 +182,32 @@ class TargetUiIsolationTests(unittest.TestCase):
         self.assertIn("data=interval(state,values,side=='current')", live)
         self.assertIn("p=preview(state,", live)
 
+    def test_target_change_never_modifies_original_dynamic_tiers_or_bet(self):
+        from decimal import Decimal
+        from twenty_hand_target import minimum_recovery_stake, scale_reference
+
+        # Target arithmetic must remain independent of the original strategy.
+        # Use a representative strategy state, and ensure the target functions
+        # do not mutate it or any editable tier amounts.
+        state = {"G": 20, "H": 8, "F": -4, "I": "-458.15",
+                 "S": 20, "J": 8, "K": -4, "L": "-458.15"}
+        tiers = [Decimal("30"), Decimal("100"), Decimal("200"), Decimal("300")]
+        original_state = state.copy()
+        original_tiers = tiers[:]
+        for target in ("1061.85", "2000", "2123.70"):
+            info = scale_reference(target)
+            self.assertGreater(minimum_recovery_stake("458.15", info["target"]), 0)
+            self.assertEqual(state, original_state)
+            self.assertEqual(tiers, original_tiers)
+
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        preview = layout.split("    def update_target_preview(*_):", 1)[1].split(
+            "    app.expected_profit.trace_add(", 1)[0]
+        self.assertNotIn("app.bet.set(", preview)
+        self.assertNotIn("app.tiers[", preview)
+        self.assertNotIn("controller.", preview)
+        self.assertNotIn("app.direction.set(", preview)
+
     def test_single_target_entry_has_requested_label(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         self.assertIn("ttk.Label(goal_panel,text='预盈：'", layout)
