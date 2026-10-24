@@ -77,7 +77,9 @@ class Desktop:
     def render(self,view):
         self.suppress_live=True;self.view=view;s=view['state'];
         if getattr(self,'target_verified_source',None) is not None and hasattr(self,'set_verified_target_rows'):
-            try:self.set_verified_target_rows(*self.target_verified_source)
+            try:
+                stakes,virtual,approved=self.target_verified_source
+                self.set_verified_target_rows(stakes,virtual,source_approved=approved)
             except (ValueError,ArithmeticError):
                 if hasattr(self,'target_next_stake'):
                     self.target_next_stake.set('下一口参考金额：数据未通过核验')
