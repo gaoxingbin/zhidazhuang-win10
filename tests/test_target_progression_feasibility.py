@@ -75,5 +75,14 @@ class ProgressionFeasibilityTests(unittest.TestCase):
             self.assertEqual(prior_virtual, plan["target"])
 
 
+    def test_ui_shows_unreachable_status_and_shortfall(self):
+        # A cap-limited failure must not look like a successful preview.
+        # This checks source wiring only, not native Tk execution.
+        source = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        self.assertIn("result['difference_from_target']", source)
+        self.assertIn("result['target_reachable_at_cap']", source)
+        self.assertIn("result['status']", source)
+
+
 if __name__ == "__main__":
     unittest.main()
