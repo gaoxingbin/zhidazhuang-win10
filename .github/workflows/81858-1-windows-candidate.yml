@@ -9,6 +9,8 @@ on:
       - desktop_app.py
       - twenty_hand_target.py
       - tests/test_twenty_hand_target.py
+      - tests/test_target_ui_isolation.py
+      - build/windows_build.py
   workflow_dispatch:
 jobs:
   candidate-checks:
