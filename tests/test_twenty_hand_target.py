@@ -99,5 +99,19 @@ class TwentyHandTargetTests(unittest.TestCase):
         self.assertEqual(virtual, original_virtual)
 
 
+    def test_recovery_profit_audit_reference(self):
+        from twenty_hand_target import recovery_profit_audit
+        audit = recovery_profit_audit("458.15", "1061.85", "80", 20)
+        self.assertEqual(audit["net_after_wins"], Decimal("1061.85"))
+        self.assertTrue(audit["meets_target"])
+        self.assertEqual(audit["difference_from_target"], Decimal("0.00"))
+
+    def test_recovery_profit_audit_rejects_shortfall(self):
+        from twenty_hand_target import recovery_profit_audit
+        audit = recovery_profit_audit("458.15", "1061.85", "79.99", 20)
+        self.assertFalse(audit["meets_target"])
+        self.assertEqual(audit["difference_from_target"], Decimal("-0.19"))
+
+
 if __name__ == "__main__":
     unittest.main()
