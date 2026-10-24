@@ -39,8 +39,19 @@ def plan(goal):
         rows.append(dict(hand=index, added=cents_up(addition * factor),
                          virtual_total=cents_up(virtual), stake=stake,
                          loss_total=losses))
+    # Legacy trial number includes virtual profit; it is NOT a permissible
+    # real-money recovery instruction. Reconcile feasibility using only REAL
+    # losses and the scaled $80 limit, with per-win banker commission rounding.
+    from twenty_hand_target import capped_recovery_scenario
     recovery = cents_up((losses + virtual) / D("20") / COMMISSION)
-    return dict(rows=rows, start=initial, recovery=recovery,
-                baseline_recovery=cents_up(BASE_RECOVERY * factor),
+    real_only=capped_recovery_scenario(losses,target)
+    return dict(rows=rows, start=initial,
+                recovery=recovery,  # historical unapproved trial, not a bet
+                baseline_recovery=real_only["reference_cap"],
                 loss_total=losses, virtual_total=cents_up(virtual),
+                real_loss_recovery=real_only["unbounded_required_stake"],
+                cap_net_if_all_win=real_only["net_if_all_win_at_cap"],
+                target_reachable_at_cap=real_only["meets_target_at_cap"],
+                status=real_only["status"],
+                approved_for_betting=False,
                 factor=factor, target=target)
