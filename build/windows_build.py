@@ -16,13 +16,16 @@ def main():
         if a.probe_only:r['status']='prerequisites_available';return 0
         source=out/'source';source.mkdir()
         for name in ('core','tests','build','delivery_reports','docs'):shutil.copytree(root/name,source/name,ignore=shutil.ignore_patterns('__pycache__','*_audit','*.sqlite','*.zip','*.zdb-lock'))
-        for name in ('desktop_app.py','desktop_acceptance.py','desktop_layout.py','desktop_history_ui.py','chart_render.py','native_capture.py','turnover_report.py','twenty_hand_target.py'):shutil.copy2(root/name,source/name)
+        for name in ('desktop_app.py','desktop_acceptance.py','desktop_layout.py','desktop_history_ui.py','chart_render.py','native_capture.py','turnover_report.py','twenty_hand_target.py','weighted_loss_plan.py','test_weighted_loss_plan.py'):shutil.copy2(root/name,source/name)
         # The derivative UI imports this module at runtime; fail before packaging
         # if the isolated build snapshot omits it.
         target_module=source/'twenty_hand_target.py'
         if not target_module.is_file():
             raise RuntimeError('81858-1 twenty-hand target module missing from isolated build source')
         run([sys.executable,'-m','py_compile',target_module])
+        progression_module=source/'core/target_progression.py'
+        if not progression_module.is_file():raise RuntimeError('Reconstructed target progression module missing')
+        run([sys.executable,'-m','py_compile',progression_module,source/'weighted_loss_plan.py'])
         r['source_sha256']={str(f.relative_to(source)):digest(f) for f in source.rglob('*') if f.is_file()}
         run([sys.executable,'-m','venv',out/'venv']);python=out/'venv/Scripts/python.exe'
         run([python,'-m','pip','install','-r',root/'build/requirements-build.txt'])

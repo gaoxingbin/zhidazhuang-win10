@@ -34,7 +34,7 @@ class Controller:
         owner=self.ledger.store.db.execute("SELECT value FROM configuration WHERE key='backup_owner'").fetchone()
         directory=Path(setting[0]) if setting and owner and owner[0]==self.workspace.installation_id else self.workspace.root/'backups'
         self.auto=AutomaticLedger.attach(self.ledger,directory)
-        self.blocked=False;self.closed=False;self.storage_error=False;self.warning=''
+        self.blocked=False;self.closed=False;self.storage_error=False;self.warning='';self._goal_peak_cache=None
         # A committed boundary hand can survive a crash before archiving.
         self.blocked=self.auto.ensure_due_backup()['status']=='failed'
 
@@ -45,12 +45,58 @@ class Controller:
 
     def snapshot(self,preview_amount=None,direction='庄'):
         status=self.ledger.store.status();state=status['state'] or zero()
-        virtual=self.virtual.view();strategy=dict(state,I=virtual['profit'])
+        virtual=self.virtual.view()
+        peak=self.target_peak(state,virtual)
+        setting=self.ledger.store.db.execute("SELECT value FROM configuration WHERE key='target.goal'").fetchone()
+        goal=setting[0] if setting else ''
+        progression=None
+        if goal:
+            from target_progression import live_advice
+            anchor_profit=Decimal(str(state['L']))-Decimal(virtual['real_round_profit'])
+            effective_real=Decimal(virtual['real_round_profit'])+min(Decimal('0'),anchor_profit)
+            progression=live_advice(state,goal,peak,virtual['target'],effective_real)
+            virtual=dict(virtual,manual_target=virtual['target'],planned_target=str(progression['planned_target']),
+                         target=str(progression['effective_target']))
+            virtual['profit']=str(Decimal(virtual['real_round_profit'])-progression['effective_target'])
+            virtual['assets']=str(Decimal(self.ledger.initial)+Decimal(virtual['profit']))
+        strategy=dict(state,I=virtual['profit'])
         display=self.controls.view(strategy,preview_amount,direction)
+        if progression:
+            current=display['current']
+            current.update(lower=progression['stake'],upper=progression['stake'],
+                           text=progression['mode']+' '+str(progression['stake'])+'元')
+            if '无法达到' in progression['status']:current['text']=progression['status']
+            progression={k:str(v) if isinstance(v,Decimal) else v for k,v in progression.items()}
         return {'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,
                 'virtual':virtual,'strategy_state':strategy,
                 'tiers':{side:self.controls.tiers(side) for side in ('current','history')},
+                'target_goal':goal,'target_peak':peak,'target_progression':progression,
                 'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning}
+
+    def target_peak(self,state,virtual):
+        # Derived, bounded cache; not a financial entry. Backups/corrections
+        # reconstruct it from original events, so no progress is lost on reopen.
+        last=self.virtual.latest_id();key=(virtual['session'],virtual['anchor_event'])
+        old=self._goal_peak_cache
+        after=old[1] if old and old[0]==key and old[1]<=last else virtual['anchor_event']
+        peak=old[2] if old and old[0]==key and old[1]<=last else 0
+        if state['F']<0 and peak<20:
+            for raw, in self.ledger.store.db.execute('SELECT state FROM events WHERE id>? AND id<=? ORDER BY id',(after,last)):
+                point=json.loads(raw);peak=max(peak,min(20,max(0,-int(point['F']))))
+                if peak==20:break
+        if state['F']>=0:peak=0
+        self._goal_peak_cache=(key,last,peak)
+        return peak
+
+    def set_target_goal(self,value):
+        text=str(value).strip()
+        if text:
+            from target_progression import build_plan
+            text=str(build_plan(amount(text,positive=True))['target'])
+        self.ledger.store._check_main_file()
+        with self.ledger.store.db:
+            self.ledger.store.db.execute("INSERT OR REPLACE INTO configuration VALUES('target.goal',?)",(text,))
+        return self.snapshot()
 
     def record(self,result,bet=None,manual=False,cash=None,request_id=None):
         if self.blocked:raise ValueError('上一批备份未完成，请先点“重试备份”或选择其他备份目录')
@@ -107,14 +153,23 @@ class Controller:
         if self.blocked:raise ValueError('请先完成备份恢复检查')
         target=amount(value)
         if target<0:raise ValueError('本回合虚拟追加不得小于0')
+        current=self.snapshot()
+        planned=Decimal(str(current['virtual'].get('planned_target','0')))
+        prepared=False
+        if target==0:
+            if planned>0:self.backup_now();prepared=True
+            self.set_target_goal('')
+        elif Decimal(str(target))<planned:
+            raise ValueError('总额低于计划虚拟目标；请先修改或清空预盈')
+        else:target=amount(Decimal(str(target))-planned)
         if Decimal(str(self.virtual.view()['target']))==Decimal(str(target)):return self.snapshot()
-        self.backup_now()
+        if not prepared:self.backup_now()
         self.virtual.set_total(target)
         return self.snapshot()
 
     def reset_virtual(self):
         if self.blocked:raise ValueError('请先完成备份恢复检查')
-        self.backup_now();self.virtual.reset();return self.snapshot()
+        self.backup_now();self.set_target_goal('');self.virtual.reset();self._goal_peak_cache=None;return self.snapshot()
 
     def save_preview(self,value,direction):
         value=amount(value if str(value).strip() else 0)

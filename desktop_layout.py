@@ -87,14 +87,16 @@ def build(app,root,directory):
     for column,text,result,color in [(3,'记录庄 B','B','#c92336'),(4,'记录闲 P','P','#1558bb')]:
         button=tk.Button(bet_controls,text=text,fg=color,font=app.ui_fonts['record_button'],padx=6,pady=1,command=lambda r=result:app.record(r))
         button.grid(row=0,column=column,padx=2,sticky='ew');app.record_buttons.append(button)
-    # "预赢" is an independent, ephemeral on-screen note ONLY.
-    # It is not an input to app.bet, preview, Controller, account calculations
-    # or the database. Do NOT persist it in a sidecar/settings/backup file.
+    # The derivative's sole net-goal input drives the reconstructed plan.
+    # Store it as configuration; edits never rewrite real ledger events.
     app.expected_profit=tk.StringVar(value='')
     goal_panel=ttk.Frame(bet_controls);app.expected_profit_panel=goal_panel
     ttk.Label(goal_panel,text='预盈：',style='CoreLabel.TLabel').pack(side='left')
     goal_entry=ttk.Entry(goal_panel,textvariable=app.expected_profit,width=7,justify='center')
     goal_entry.pack(side='left');app.expected_profit_entry=goal_entry
+    app.edit_widgets.append((goal_entry,'normal'))
+    app.progression_goal=app.expected_profit;app.rebuilt_plan_active=True;app.goal_dirty=False;app.goal_loading=False
+    app.follow_target=tk.BooleanVar(value=False)
     # Always on the RIGHT of the "记录闲 P" action, never below it.
     # On an especially narrow screen the existing top horizontal scroll
     # lets the user reach this field without changing other controls.
@@ -108,14 +110,14 @@ def build(app,root,directory):
     target_body=ttk.Frame(target_window,padding=12)
     target_body.pack(fill='both',expand=True)
     ttk.Label(target_body,text='预盈比例换算（不改变真实账户）').pack(anchor='w')
-    ttk.Label(target_body,text='加权平均负=四舍五入参考值；最低回收注=按20口庄赢假设向上取整，不保证实际盈利。',wraplength=530).pack(anchor='w')
+    ttk.Label(target_body,text='新增在该口输后生效：先分摊已经发生的差口，再补一次5%佣金；实际输赢仍按原版逐口结算。',wraplength=530).pack(anchor='w')
     target_details=tk.StringVar(value='请输入预盈金额')
     ttk.Label(target_body,textvariable=target_details,justify='left',wraplength=430).pack(anchor='w',pady=10)
     target_row_status=tk.StringVar(value='以下20行仅为编号占位；未核验金额不会伪装成正式下注计划。')
     ttk.Label(target_body,textvariable=target_row_status,wraplength=530).pack(anchor='w')
     target_table_frame=ttk.Frame(target_body)
-    target_rows=ttk.Treeview(target_table_frame,columns=('hand','stake','virtual','loss','weighted','minimum'),show='headings',height=8)
-    for key,title,width in [('hand','口数',55),('stake','下注',90),('virtual','虚增（未核验）',110),('loss','假设全输累计',110),('weighted','加权平均负',110),('minimum','最低回收注',110)]:
+    target_rows=ttk.Treeview(target_table_frame,columns=('hand','stake','win_net','virtual','cumulative','loss','weighted','minimum'),show='headings',height=8)
+    for key,title,width in [('hand','口数',55),('stake','实际下注',90),('win_net','庄赢扣佣净赢',110),('virtual','本口输后新增',110),('cumulative','累计虚拟目标',110),('loss','全输累计真亏',110),('weighted','下口净回收均额',120),('minimum','下一口参考',110)]:
         target_rows.heading(key,text=title)
         target_rows.column(key,width=width,anchor='center')
     target_table_frame.pack(fill='both',expand=True,pady=6)
@@ -127,7 +129,7 @@ def build(app,root,directory):
     target_rows.configure(xscrollcommand=target_xscroll.set)
     target_xscroll.pack(side='bottom',fill='x')
     for hand in range(1,21):
-        target_rows.insert('', 'end',iid='target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验','待核验','待核验'))
+        target_rows.insert('', 'end',iid='target-hand-'+str(hand),values=(hand,'—','—','—','—','—','—','—'))
 
     trial_view_active=[False]
     def show_trial_reference_rows():
@@ -166,7 +168,7 @@ def build(app,root,directory):
         if hasattr(app,'target_next_stake'):
             app.target_next_stake.set('下一口参考金额：待核验')
         for hand in range(1,21):
-            target_rows.item('target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验','待核验','待核验'))
+            target_rows.item('target-hand-'+str(hand),values=(hand,'—','—','—','—','—','—','—'))
     def set_verified_target_rows(reference_stakes,virtual_increments,*,source_approved=False):
         """Populate only after all twenty source amounts pass audit."""
         from twenty_hand_target import verified_scaled_rows
@@ -208,6 +210,12 @@ def build(app,root,directory):
     ttk.Label(target_body,textvariable=app.target_actual_round,wraplength=530).pack(anchor='w')
     def update_actual_round_target(view):
         """Show current round and historical REAL ledger separately; no writes."""
+        if getattr(app,'rebuilt_plan_active',False) and getattr(app,'_rebuilt_live',None):
+            live=app._rebuilt_live
+            app.target_actual_round.set('历史真实净盈亏：'+str(view['state']['L'])
+                +'；当前差口 '+str(live['deficit'])+'；累计计划目标 '+str(live['planned_target'])
+                +'；每口净回收 '+str(live['net_average'])+'；实际参考 '+str(live['stake'])+'。'+live['status'])
+            return
         from twenty_hand_target import money, minimum_recovery_stake, cumulative_real_loss, scale_reference, capped_recovery_scenario
         try:
             settled=money(view['state']['I'])
@@ -232,7 +240,55 @@ def build(app,root,directory):
             app.target_actual_round.set('当前回合真实盈亏：暂不可试算（检查预盈输入）')
     app.update_actual_round_target=update_actual_round_target
 
+    def refresh_rebuilt_plan(view=None):
+        from core.target_progression import build_plan, live_advice
+        from decimal import Decimal
+        from twenty_hand_target import money
+        app._rebuilt_live=None
+        try:
+            text=app.expected_profit.get().strip()
+            if not text:
+                clear_target_rows();target_summary_text='预盈留空：沿用原版计算'
+                app.target_summary.set(target_summary_text);target_details.set(target_summary_text)
+                target_row_status.set('填写预盈后，自动生成新分摊明细。')
+                return
+            result=build_plan(text)
+            for row in result['rows']:
+                n=row['hand']
+                next_stake=result['rows'][n]['stake'] if n<20 else result['recovery']
+                weighted=money((row['loss_total']+row['virtual_total'])/Decimal(n))
+                target_rows.item('target-hand-'+str(n),values=(n,str(row['stake']),str(row['win_net']),
+                    str(row['added']),str(row['virtual_total']),str(row['loss_total']),str(weighted),str(next_stake)))
+            target_row_status.set('重建方案：每口输后新增用于下一口；同一差口深度不重复追加；手工追加另计。')
+            target_details.set('指定路径：前20口全输累计 '+str(result['loss_total'])
+                +'；目标 '+str(result['target'])+'；随后20口每口 '+str(result['recovery'])
+                +' 全庄赢，扣佣净利 '+str(result['cap_net_if_all_win'])+'。混合输赢按真实账目重算。')
+            app.target_summary.set('起注 '+str(result['start'])+' / 上限 '+str(result['baseline_recovery']))
+            actual=view if view is not None else getattr(app,'view',None)
+            if actual is not None:
+                state=actual['state'];v=actual['virtual']
+                real=Decimal(v['real_round_profit'])
+                anchor=Decimal(str(state['L']))-real
+                manual=v.get('manual_target',v['target'])
+                advice=live_advice(state,text,actual.get('target_peak',max(0,-int(state['F']))),manual,
+                                   real+min(Decimal('0'),anchor))
+                app._rebuilt_live=advice
+                app.target_next_stake.set(advice['mode']+'：'+str(advice['stake'])+'元；'+advice['status'])
+                if hasattr(app,'follow_target') and app.follow_target.get():
+                    app.bet.set(str(advice['stake']));app.direction.set('庄')
+            else:app.target_next_stake.set('下一口参考：'+str(result['start'])+'元')
+        except (ValueError,ArithmeticError,KeyError) as error:
+            clear_target_rows();app.target_summary.set('预盈输入不可用')
+            target_details.set(str(error));target_row_status.set('请检查目标金额；实际记录保持不变。')
+    app.render_rebuilt_plan=refresh_rebuilt_plan
+
     def update_target_preview(*_):
+        if getattr(app,'rebuilt_plan_active',False):
+            refresh_rebuilt_plan()
+            if not app.goal_loading:
+                app.goal_dirty=True
+                if hasattr(app,'queue_progression_goal'):app.queue_progression_goal()
+            return
         from decimal import Decimal
         from twenty_hand_target import (
             scale_reference, money, minimum_recovery_stake, recovery_profit_audit,
@@ -299,7 +355,8 @@ def build(app,root,directory):
             trial_view_active[0]=False
             clear_target_rows()
             target_row_status.set('无法显示试算：'+str(error))
-    ttk.Button(target_body,text='查看20口试算（未核验）',command=open_trial_reference_rows).pack(anchor='e')
+    ttk.Button(target_body,text='刷新重建明细',command=update_target_preview).pack(anchor='e')
+    ttk.Checkbutton(goal_panel,text='跟随参考',variable=app.follow_target,command=refresh_rebuilt_plan).pack(side='left',padx=2)
     ttk.Button(target_body,text='隐藏',command=hide_target).pack(anchor='e')
     ttk.Button(header_tools,text='20口换算 ▾',command=toggle_target).pack(side='right',padx=2)
     ttk.Label(goal_panel,textvariable=app.target_summary).pack(side='left',padx=3)

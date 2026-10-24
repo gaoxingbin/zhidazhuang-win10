@@ -11,7 +11,7 @@ from version_policy import APP_VERSION,RELEASE_RECORD_LIMIT,APP_NAME,EXCEL_STAND
 
 def desktop_controller(directory):
     controller=Controller(directory)
-    controller.desktop_preferences=dict(controller.ledger.store.db.execute("SELECT key,value FROM configuration WHERE key IN ('preview.amount','preview.direction')"))
+    controller.desktop_preferences=dict(controller.ledger.store.db.execute("SELECT key,value FROM configuration WHERE key IN ('preview.amount','preview.direction','target.goal')"))
     return controller
 
 def boot(directory):
@@ -66,6 +66,41 @@ class Desktop:
         self.suppress_live=True
         self.bet.set(preferences.get('preview.amount','30'));self.direction.set(preferences.get('preview.direction','庄'))
         self.suppress_live=False
+        if getattr(self,'rebuilt_plan_active',False) is True:
+            self.goal_loading=True
+            self.progression_goal.set(preferences.get('target.goal',''))
+            self.goal_loading=False;self.goal_dirty=False
+
+    def queue_progression_goal(self):
+        if not self.controller or self.goal_loading:return
+        previous=getattr(self,'_goal_after',None)
+        if previous:
+            try:self.root.after_cancel(previous)
+            except Exception:pass
+        def save():
+            if getattr(self,'ui_closed',False):return
+            if self.busy:self._goal_after=self.root.after(150,save);return
+            value=self.progression_goal.get().strip()
+            if value:
+                from target_progression import build_plan
+                try:build_plan(value)
+                except (ValueError,ArithmeticError):return
+            def task():return self.controller.set_target_goal(value)
+            def done(view):
+                if self.progression_goal.get().strip()==value:self.goal_dirty=False
+                self.render(view)
+            self.submit(task,done,'正在更新预盈分摊，真实记录不变……')
+        self._goal_after=self.root.after(350,save)
+
+    def render_progression_reset(self,view):
+        if getattr(self,'rebuilt_plan_active',False) is True:
+            pending=getattr(self,'_goal_after',None)
+            if pending:
+                try:self.root.after_cancel(pending)
+                except Exception:pass
+            self.goal_loading=True;self.progression_goal.set(view.get('target_goal',''))
+            self.goal_loading=False;self.goal_dirty=False
+        self.render(view)
 
     def replaced(self,data):
         self.controller=data[0]
@@ -76,7 +111,11 @@ class Desktop:
 
     def render(self,view):
         self.suppress_live=True;self.view=view;s=view['state'];
-        if getattr(self,'target_verified_source',None) is not None and hasattr(self,'set_verified_target_rows'):
+        if getattr(self,'rebuilt_plan_active',False) is True and hasattr(self,'render_rebuilt_plan'):
+            if not self.goal_dirty and 'target_goal' in view:
+                self.goal_loading=True;self.progression_goal.set(view['target_goal']);self.goal_loading=False
+            self.render_rebuilt_plan(view)
+        elif getattr(self,'target_verified_source',None) is not None and hasattr(self,'set_verified_target_rows'):
             try:
                 stakes,virtual,approved=self.target_verified_source
                 self.set_verified_target_rows(stakes,virtual,source_approved=approved)
@@ -124,6 +163,9 @@ class Desktop:
             for side in ('current','history'):
                 values=[amount(value.get()) for value in self.tiers[side]]
                 data=interval(state,values,side=='current')
+                if side=='current' and getattr(self,'rebuilt_plan_active',False) is True:
+                    live=getattr(self,'_rebuilt_live',None)
+                    if live:data['text']=live['mode']+' '+str(live['stake'])+'元；'+live['status']
                 self.sides[side]['average'].set(str(data['average']));self.sides[side]['interval'].set(data['text'])
                 if hasattr(self,'tier_text'):self.tier_text[side].set('－'.join(str(v) for v in values[:3])+' // '+str(values[3]))
             p=preview(state,amount(self.bet.get() if self.bet.get().strip() else 0),self.direction.get())
@@ -205,12 +247,15 @@ class Desktop:
     def record(self,result):
         if not self.controller:return
         bet=self.bet.get();manual=self.manual.get()
+        goal=self.progression_goal.get() if getattr(self,'rebuilt_plan_active',False) is True else None
         current=[v.get() for v in self.tiers['current']];history=[v.get() for v in self.tiers['history']]
         def task():
+            if goal is not None:self.controller.set_target_goal(goal)
             self.controller.set_tiers(current,history)
             return self.controller.record(result,bet,manual),self.controller.batch_rows()
         def done(data):
             if result in ('B','P'):self.manual.set(False)
+            if goal is not None and self.progression_goal.get()==goal:self.goal_dirty=False
             self.render(data[0]);self.render_rows(data[1])
         self.submit(task,done,'正在保存该口，并检查批次备份……')
 
@@ -257,18 +302,18 @@ class Desktop:
             if requested<0:raise ValueError('虚拟追加总额不能小于0')
         except ValueError as error:self.messagebox.showerror('请检查金额',str(error));return
         if not self.messagebox.askyesno('确认修改虚拟追加','将本回合当前合计从 '+str(value)+' 元改成 '+str(requested)+' 元，原来多笔追加可能按最新顺序调整。真实下注和账户余额不变。确认后先备份并重新计算全部参考？',parent=self.root):return
-        self.submit(lambda:self.controller.set_virtual_total(requested),self.render,'正在备份并更正本回合虚拟追加……')
+        self.submit(lambda:self.controller.set_virtual_total(requested),self.render_progression_reset if requested==0 else self.render,'正在备份并更正本回合虚拟追加……')
 
     def zero_virtual_total(self):
         if not self.controller or self.busy:return
         target=self.view['virtual']['target'] if hasattr(self,'view') else '0'
         if Decimal(str(target))==0:self.messagebox.showinfo('虚拟追加','本回合追加已经是0元');return
         if not self.messagebox.askyesno('清零本回合虚拟追加','确认把本回合有效虚拟追加总额 '+str(target)+' 元改成0吗？这是撤销本回合全部有效虚拟利润，真实下注不变；操作前会备份。',parent=self.root):return
-        self.submit(lambda:self.controller.set_virtual_total(0),self.render,'正在备份并清零本回合虚拟追加……')
+        self.submit(lambda:self.controller.set_virtual_total(0),self.render_progression_reset,'正在备份并清零本回合虚拟追加……')
 
     def reset_virtual(self):
         if self.messagebox.askyesno('重新做盘','仅重开虚拟做盘，保留真实资金、庄闲差和全部历史。继续？'):
-            self.submit(lambda:self.controller.reset_virtual(),self.render,'正在备份并重新做盘……')
+            self.submit(lambda:self.controller.reset_virtual(),self.render_progression_reset,'正在备份并重新做盘……')
 
     def virtual_history(self):
         from desktop_history_ui import detail_history
@@ -405,6 +450,7 @@ class Desktop:
         def done(_):self.ui_closed=True;self.executor.shutdown(wait=False);self.root.destroy()
         current=[v.get() for v in self.tiers['current']];history=[v.get() for v in self.tiers['history']]
         value=self.bet.get();direction=self.direction.get()
+        goal=self.progression_goal.get() if getattr(self,'rebuilt_plan_active',False) is True else None
         try:
             for side,values in [('当前回合',current),('历史统计',history)]:
                 for index,item in enumerate(values,1):
@@ -413,6 +459,7 @@ class Desktop:
             amount(value if value.strip() else 0)
         except ValueError as error:self.messagebox.showerror('设置尚未保存',str(error));return
         def task():
+            if goal is not None:self.controller.set_target_goal(goal)
             self.controller.set_tiers(current,history);self.controller.save_preview(value,direction)
             self.controller.close(True)
         self.submit(task,done,'正在关闭前备份并核对，完成后自动退出……')

@@ -149,7 +149,7 @@ class TargetUiIsolationTests(unittest.TestCase):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         trial = layout.split("    def show_trial_reference_rows():", 1)[1].split("    def clear_target_rows():", 1)[0]
         self.assertIn("'未核验（无金额）'", trial)
-        self.assertIn("('virtual','虚增（未核验）',110)", layout)
+        self.assertIn("('virtual','本口输后新增',110)", layout)
 
     def test_trial_total_shows_sum_of_individually_rounded_stakes(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
@@ -200,7 +200,9 @@ class TargetUiIsolationTests(unittest.TestCase):
 
     def test_trial_view_requires_explicit_click_and_never_approves_source(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
-        self.assertIn("command=open_trial_reference_rows", layout)
+        self.assertNotIn("command=open_trial_reference_rows", layout)
+        self.assertIn("command=update_target_preview",layout)
+        self.assertIn("app.rebuilt_plan_active=True",layout)
         self.assertIn("show_trial_reference_rows()", layout)
         self.assertIn("未经来源批准", layout)
         trial = layout.split("    def show_trial_reference_rows():", 1)[1].split("    def clear_target_rows():", 1)[0]
@@ -209,9 +211,9 @@ class TargetUiIsolationTests(unittest.TestCase):
 
     def test_weighted_average_column_is_read_only_and_dynamic(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
-        self.assertIn("('weighted','加权平均负',110)", layout)
+        self.assertIn("('weighted','下口净回收均额',120)", layout)
         self.assertIn("weighted_average_from_row(item,app.expected_profit.get())", layout)
-        self.assertIn("('hand','stake','virtual','loss','weighted','minimum')", layout)
+        self.assertIn("('hand','stake','win_net','virtual','cumulative','loss','weighted','minimum')", layout)
         self.assertIn("minimum_recovery_stake(item.actual_loss_if_all_lost,app.expected_profit.get())", layout)
 
     def test_source_approval_survives_ui_and_ledger_rerender(self):
