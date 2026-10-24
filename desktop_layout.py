@@ -114,7 +114,12 @@ def build(app,root,directory):
     for key,title,width in [('hand','口数',55),('stake','下注',90),('virtual','虚增',90),('loss','累计亏损',100)]:
         target_rows.heading(key,text=title)
         target_rows.column(key,width=width,anchor='center')
-    target_rows.pack(fill='both',expand=True,pady=6)
+    target_table_frame=ttk.Frame(target_body)
+    target_table_frame.pack(fill='both',expand=True,pady=6)
+    target_scroll=ttk.Scrollbar(target_table_frame,orient='vertical',command=target_rows.yview)
+    target_rows.configure(yscrollcommand=target_scroll.set)
+    target_rows.pack(side='left',fill='both',expand=True)
+    target_scroll.pack(side='right',fill='y')
     for hand in range(1,21):
         target_rows.insert('', 'end',iid='target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验'))
 
