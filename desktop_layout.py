@@ -179,8 +179,9 @@ def build(app,root,directory):
                 source_stakes,source_virtual,approved=app.target_verified_source
                 set_verified_target_rows(source_stakes,source_virtual,source_approved=approved)
         except (ValueError,ArithmeticError) as error:
-            # Keep the source only if it is still trustworthy; clear displayed
-            # numbers immediately so an invalid target cannot show stale stakes.
+            # Invalid input revokes the cached approval; do not silently reuse it
+            # after a later target edit or ledger reload.
+            app.target_verified_source=None
             clear_target_rows()
             target_details.set('预盈换算不可用：'+str(error))
             app.target_summary.set('预盈换算：输入无效或基准未核验')
