@@ -73,7 +73,7 @@ def main():
                       if p.stem[5:].isdigit() and p.with_suffix('.dat').is_file()]
         if not uninstallers:raise RuntimeError('No paired isolated uninstaller')
         uninstaller=max(uninstallers,key=lambda p:int(p.stem[5:]))
-        subprocess.run([str(uninstaller),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',f'/LOG={a.output/"uninstall.log"}'],check=True,timeout=900)
+        subprocess.run([str(uninstaller.resolve()),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',f'/LOG={(a.output/"uninstall.log").resolve()}'],check=True,timeout=900)
         deadline=time.monotonic()+60
         while exe.exists() and time.monotonic()<deadline:time.sleep(.2)
         if exe.exists() or tree_hash(data)!=before:raise RuntimeError('Uninstall retention failed')
