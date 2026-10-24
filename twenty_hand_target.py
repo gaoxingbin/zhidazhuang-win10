@@ -4,7 +4,7 @@ This module never writes ledger entries. It does not send bets to a platform.
 The reference hand-by-hand stakes must be audited before enabling live UI linkage.
 """
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation, DecimalException
 
 CENT = Decimal("0.01")
 COMMISSION_MULTIPLIER = Decimal("0.95")
@@ -21,7 +21,10 @@ def money(value):
         raise ValueError("金额必须是有效数字") from exc
     if not number.is_finite():
         raise ValueError("金额必须是有限数字")
-    return number.quantize(CENT, rounding=ROUND_HALF_UP)
+    try:
+        return number.quantize(CENT, rounding=ROUND_HALF_UP)
+    except DecimalException as exc:
+        raise ValueError("金额超出可计算范围") from exc
 
 
 def ratio_for_target(target):
