@@ -8,6 +8,13 @@ from twenty_hand_target import (
 
 
 class TwentyHandTargetTests(unittest.TestCase):
+    def test_weighted_average_ignores_virtual_additions(self):
+        from twenty_hand_target import HandRow, weighted_average_from_row
+        a = HandRow(1, Decimal("0"), Decimal("0"), Decimal("15"), Decimal("15"))
+        b = HandRow(1, Decimal("500"), Decimal("500"), Decimal("15"), Decimal("15"))
+        self.assertEqual(weighted_average_from_row(a, "1061.85"),
+                         weighted_average_from_row(b, "1061.85"))
+
     def test_reference_average_is_80(self):
         self.assertEqual(weighted_average_loss("458.15", "1061.85"), Decimal("80.00"))
 
