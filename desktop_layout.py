@@ -129,6 +129,27 @@ def build(app,root,directory):
     for hand in range(1,21):
         target_rows.insert('', 'end',iid='target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验','待核验','待核验'))
 
+    def show_trial_reference_rows():
+        """Show historical arithmetic trial only, never mark source approved."""
+        from twenty_hand_target import TRIAL_REFERENCE_STAKES, trial_reference_audit, money
+        from decimal import Decimal
+        audit=trial_reference_audit()
+        if not audit['matches_spoken_total']:
+            raise ValueError('20口试算合计未通过核对')
+        factor=Decimal('1')
+        try:
+            from twenty_hand_target import ratio_for_target
+            factor=ratio_for_target(app.expected_profit.get())
+        except (ValueError,ArithmeticError):
+            pass
+        cumulative=Decimal('0')
+        for hand,base in enumerate(TRIAL_REFERENCE_STAKES,1):
+            stake=money(money(base)*factor)
+            cumulative=money(cumulative+stake)
+            target_rows.item('target-hand-'+str(hand),values=(
+                hand,str(stake),'未核验',str(cumulative),'仅试算','仅试算'))
+        target_row_status.set('20口历史试算（未经来源批准）：基准累计458.15；按当前预盈比例换算，不可作为自动下注指令。')
+
     def clear_target_rows():
         target_row_status.set('20口基准未核验；仅显示占位，不提供下注指令。')
         if hasattr(app,'target_next_stake'):
@@ -203,6 +224,7 @@ def build(app,root,directory):
         else:
             hide_target()
     target_window.protocol('WM_DELETE_WINDOW',hide_target)
+    ttk.Button(target_body,text='查看20口试算（未核验）',command=show_trial_reference_rows).pack(anchor='e')
     ttk.Button(target_body,text='隐藏',command=hide_target).pack(anchor='e')
     ttk.Button(header_tools,text='20口换算 ▾',command=toggle_target).pack(side='right',padx=2)
     ttk.Label(goal_panel,textvariable=app.target_summary).pack(side='left',padx=3)
