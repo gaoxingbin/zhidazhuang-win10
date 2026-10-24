@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from decimal import Decimal
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "core"))
@@ -55,7 +56,7 @@ class NegativeStakeIsolationTests(unittest.TestCase):
         self.controller.record("P", "0.00")
         snapshot = self.controller.snapshot()
         self.assertEqual(snapshot["status"]["count"], 2)
-        self.assertEqual(str(snapshot["state"]["L"]), "0")
+        self.assertEqual(Decimal(str(snapshot["state"]["L"])), Decimal("0"))
 
 
 if __name__ == "__main__":
