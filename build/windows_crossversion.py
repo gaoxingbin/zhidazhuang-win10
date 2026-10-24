@@ -25,7 +25,7 @@ def run():
     def call(args,env=None):subprocess.run(list(map(str,args)),check=True,timeout=900,env=env)
     def uninstall(folder,name):
         exe=select_isolated_uninstaller(folder)
-        call([exe,'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG='+str(a.output/name)])
+        call([exe.resolve(),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG='+str((a.output/name).resolve())])
         deadline=time.monotonic()+60
         while (folder/'ZhiDaZhuang16.exe').exists() and time.monotonic()<deadline:time.sleep(.2)
         if (folder/'ZhiDaZhuang16.exe').exists():raise RuntimeError('uninstall did not finish')
