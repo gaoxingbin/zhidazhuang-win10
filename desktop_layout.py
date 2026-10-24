@@ -144,10 +144,10 @@ def build(app,root,directory):
         # Only expose an advisory figure; do not write app.bet or actual ledger.
         # G is the current-round hand count; S is the all-history count.
         # Resetting a round must not continue the previous round's index.
-        next_hand=1
-        if hasattr(app,'view'):
-            next_hand=int(app.view.get('state',{}).get('G',0))+1
-        app.target_next_stake.set('第'+str(next_hand)+'口参考下注：'+str(rows[next_hand-1].actual_stake) if 1<=next_hand<=20 else '已超出前20口试算范围')
+        from twenty_hand_target import next_reference_hand
+        round_count=app.view.get('state',{}).get('G',0) if hasattr(app,'view') else 0
+        next_hand=next_reference_hand(round_count)
+        app.target_next_stake.set('第'+str(next_hand)+'口参考下注：'+str(rows[next_hand-1].actual_stake) if next_hand is not None else '已超出前20口试算范围')
         for item in rows:
             target_rows.item('target-hand-'+str(item.hand),values=(
                 item.hand,str(item.actual_stake),str(item.virtual_increment),
