@@ -73,5 +73,15 @@ class TwentyHandTargetTests(unittest.TestCase):
         self.assertEqual(rows[0].actual_stake, Decimal("30.00"))
 
 
+    def test_invalid_nonfinite_money_rejected(self):
+        from twenty_hand_target import money, weighted_average_loss
+        for value in ("NaN", "Infinity", "-Infinity"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    money(value)
+        with self.assertRaises(ValueError):
+            weighted_average_loss("10", "20", 1.5)
+
+
 if __name__ == "__main__":
     unittest.main()
