@@ -43,10 +43,15 @@ def ratio_for_target(target):
 def scale_reference(target):
     """Reference scaling, not a guarantee of realized profit."""
     factor = ratio_for_target(target)
+    minimum_stake = money(REFERENCE_START_STAKE * factor)
+    # A positive target can round its proportional starting stake to $0.00.
+    # Never present that as a valid wager or verified twenty-hand preview.
+    if minimum_stake <= 0:
+        raise ValueError("预盈太小，按比例换算后起注不足0.01")
     return {
         "target": money(target),
         "ratio": factor,
-        "minimum_stake": money(REFERENCE_START_STAKE * factor),
+        "minimum_stake": minimum_stake,
         "reference_recovery_stake": money(REFERENCE_RECOVERY_STAKE * factor),
     }
 
