@@ -1,0 +1,38 @@
+{
+  "title": "81858-1 Windows Server 2022 isolated generated 3M replay evidence",
+  "audit_status": "passed",
+  "audited_commit": "b85a0a9f304de20d6cd094c490adefdd5f735009",
+  "github_actions_run": 40076576304,
+  "github_artifact_id": 12553213755,
+  "github_artifact_name": "81858-1-native-3m-generated-audit",
+  "fixture": "newly generated all-B stress fixture; not the preserved original 3m archive",
+  "generated_count": 3000000,
+  "batches": 1200,
+  "original_source_unchanged": true,
+  "original_source_sha256": "c43417bb13173a35afd287c9b95906ebcf3822ba26342051ff62feba554413d0",
+  "source_bytes": 1463242752,
+  "candidate_bytes": 1463255040,
+  "peak_working_set_mb": 25.7,
+  "checks": [
+    "3m hands/1200 batches; next hand refused; original generated source unchanged",
+    "hand13 B/P+stake edit and delete2500/5000: independently calculated count, money, targets and rebuilt batches agree",
+    "full backup restored into independent directory; separate process verifies every reconstructed state and real funds; personal settings and target retained"
+  ],
+  "seconds": {
+    "generate_3m": 199.4376426,
+    "initial_full_health": 30.5760076,
+    "backup_restore_full_replay_verify": 423.4900613,
+    "safe_activate": 5.9012805,
+    "full_history_funds_chart": 22.9665614,
+    "new_full_backup_and_restore_validation": 83.8103552,
+    "independent_directory_restore": 31.3973264,
+    "independent_process_reopen_full_verify": 82.8755982
+  },
+  "exclusions": [
+    "Windows Server 2022 runner, not Windows 10 physical client",
+    "synthetic all-B stress test, not real user data or mixed-pattern 3M certification",
+    "not an approved Setup.exe release",
+    "not power interruption, physical USB removal, or days-long soak certification"
+  ],
+  "note": "Transcribed from successful workflow's downloadable JSON audit artifact. This file is a durable summary, not an independent rerun or proof that subsequent GitHub Actions jobs passed."
+}
