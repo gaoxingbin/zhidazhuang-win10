@@ -121,5 +121,16 @@ class TwentyHandTargetTests(unittest.TestCase):
         self.assertTrue(recovery_profit_audit("458.15", "1061.86", stake)["meets_target"])
 
 
+    def test_target_2000_rounded_scenario_recovery(self):
+        from twenty_hand_target import (money, minimum_recovery_stake,
+                                        recovery_profit_audit)
+        info = scale_reference("2000")
+        loss = money(info["ratio"] * Decimal("458.15"))
+        stake = minimum_recovery_stake(loss, info["target"])
+        audit = recovery_profit_audit(loss, info["target"], stake)
+        self.assertTrue(audit["meets_target"])
+        self.assertLess(audit["net_after_wins"] - info["target"], Decimal("0.19"))
+
+
 if __name__ == "__main__":
     unittest.main()
