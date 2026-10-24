@@ -29,6 +29,22 @@ class PlanningTests(unittest.TestCase):
                     self.assertEqual(row["virtual_total"], total)
                 self.assertEqual(plan(goal)["virtual_total"], total)
 
+    def test_planning_target_uses_same_input_guard_as_main_preview(self):
+        from twenty_hand_target import scale_reference
+        for bad in ("0.01", "0.35", "2000.001", "1.000", "NaN", "Infinity", "-1"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    scale_reference(bad)
+                with self.assertRaises(ValueError):
+                    plan(bad)
+        for valid in ("0.36", "1061.85", "2000", "3000", "4000", "5000"):
+            with self.subTest(valid=valid):
+                result = plan(valid)
+                checked = scale_reference(valid)
+                self.assertEqual(result["target"], checked["target"])
+                self.assertEqual(result["factor"], checked["ratio"])
+                self.assertFalse(result["approved_for_betting"])
+
     def test_recovery_is_not_80_under_current_formula(self):
         result = plan("1061.85")
         self.assertNotEqual(result["recovery"], Decimal("80"))
