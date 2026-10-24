@@ -46,6 +46,12 @@ class TargetUiIsolationTests(unittest.TestCase):
         self.assertIn("source_approved=approved", source)
         self.assertIn("source_stakes,source_virtual,approved=app.target_verified_source", source)
 
+    def test_unverified_virtual_increments_have_no_fake_amounts(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        trial = layout.split("    def show_trial_reference_rows():", 1)[1].split("    def clear_target_rows():", 1)[0]
+        self.assertIn("'未核验（无金额）'", trial)
+        self.assertIn("('virtual','虚增（未核验）',110)", layout)
+
     def test_trial_total_shows_sum_of_individually_rounded_stakes(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         trial = layout.split("    def show_trial_reference_rows():", 1)[1].split("    def clear_target_rows():", 1)[0]
