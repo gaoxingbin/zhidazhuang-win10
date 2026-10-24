@@ -58,6 +58,37 @@ class TwentyHandTargetTests(unittest.TestCase):
         self.assertFalse(result["source_approved"])
         self.assertEqual(TRIAL_REFERENCE_STAKES[16], "26.04")
 
+    def test_all_twenty_trial_loss_prefixes_are_arithmetically_consistent_not_approved(self):
+        from twenty_hand_target import (TRIAL_REFERENCE_STAKES, trial_reference_audit,
+                                        minimum_recovery_stake, recovery_profit_audit)
+        from itertools import accumulate
+        stakes = [Decimal(value) for value in TRIAL_REFERENCE_STAKES]
+        self.assertEqual(stakes[:3], [Decimal("15.00")] * 3)
+        self.assertEqual(len(stakes), 20)
+        self.assertEqual(trial_reference_audit()["source_approved"], False)
+        for hand, loss in enumerate(accumulate(stakes), start=1):
+            with self.subTest(hand=hand):
+                self.assertEqual(loss, sum(stakes[:hand]))
+                recovery = minimum_recovery_stake(loss, "1061.85")
+                self.assertTrue(recovery_profit_audit(loss, "1061.85", recovery)["meets_target"])
+                self.assertLess(recovery_profit_audit(loss, "1061.85", recovery)["net_after_wins"] -
+                                Decimal("1061.85"), Decimal("0.19"))
+        self.assertEqual(sum(stakes), Decimal("458.15"))
+        self.assertEqual(minimum_recovery_stake(sum(stakes), "1061.85"), Decimal("80.00"))
+
+    def test_reference_eighty_is_conditional_not_twenty_realized_wins(self):
+        from twenty_hand_target import recovery_profit_audit
+        # 80 is a per-hand hypothetical recovery stake for TWENTY future banker wins.
+        # It is not the mean of the preceding twenty stakes or a guaranteed profit.
+        self.assertNotEqual(sum(map(Decimal, (
+            "15.00", "15.00", "15.00", "16.96", "18.33",
+            "19.33", "20.18", "20.91", "21.55", "22.13",
+            "22.65", "23.13", "23.56", "23.97", "24.39",
+            "23.66", "26.04", "28.28", "30.41", "47.67"
+        ))) / Decimal(20), Decimal("80"))
+        self.assertFalse(recovery_profit_audit("458.15", "1061.85", "80", 19)["meets_target"])
+        self.assertTrue(recovery_profit_audit("458.15", "1061.85", "80", 20)["meets_target"])
+
     def test_reference_average_is_80(self):
         self.assertEqual(weighted_average_loss("458.15", "1061.85"), Decimal("80.00"))
 
