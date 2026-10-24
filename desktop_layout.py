@@ -189,7 +189,6 @@ def build(app,root,directory):
     ttk.Label(target_body,textvariable=app.target_actual_round,wraplength=530).pack(anchor='w')
     def update_actual_round_target(view):
         """Read only the settled current-round profit; never use virtual profit."""
-        from decimal import Decimal
         from twenty_hand_target import money, minimum_recovery_stake, settled_round_loss
         try:
             settled=money(view['state']['I'])
