@@ -149,6 +149,17 @@ def build(app,root,directory):
             target_rows.item('target-hand-'+str(hand),values=(
                 hand,str(stake),'未核验（无金额）',str(cumulative),'仅试算','仅试算'))
         target_row_status.set('20口历史试算（未经来源批准）：基准全输累计458.15；当前假设全输累计 '+str(cumulative)+'；不是实际账户亏损，不可作为自动下注指令。')
+        # The live advisory hand follows the CURRENT round, not global S.
+        # This label remains on the main screen when detail window is hidden.
+        from twenty_hand_target import next_reference_hand
+        round_count=app.view.get('state',{}).get('G',0) if hasattr(app,'view') else 0
+        next_hand=next_reference_hand(round_count)
+        if next_hand is None:
+            app.target_next_stake.set('20口试算范围已结束（待核验）')
+        else:
+            next_stake=money(money(TRIAL_REFERENCE_STAKES[next_hand-1])*factor)
+            app.target_next_stake.set('第'+str(next_hand)+'口试算：'+str(next_stake)
+                +'（待核验，不是下注指令）')
 
     def clear_target_rows():
         target_row_status.set('20口基准未核验；仅显示占位，不提供下注指令。')
@@ -186,7 +197,13 @@ def build(app,root,directory):
     app.set_verified_target_rows=set_verified_target_rows
     app.target_verified_source=None
     app.target_next_stake=tk.StringVar(value='下一口参考金额：待核验')
+    # Visible even while the 20-hand detail window stays collapsed.
+    ttk.Label(goal_panel,textvariable=app.target_next_stake).pack(side='left',padx=2)
     ttk.Label(target_body,textvariable=app.target_next_stake,wraplength=430).pack(anchor='w')
+    def refresh_trial_reference_rows():
+        if trial_view_active[0]:
+            show_trial_reference_rows()
+    app.refresh_trial_reference_rows=refresh_trial_reference_rows
     app.target_actual_round=tk.StringVar(value='当前回合真实盈亏：尚无记录')
     ttk.Label(target_body,textvariable=app.target_actual_round,wraplength=530).pack(anchor='w')
     def update_actual_round_target(view):
