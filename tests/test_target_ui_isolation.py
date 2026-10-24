@@ -46,6 +46,12 @@ class TargetUiIsolationTests(unittest.TestCase):
         self.assertIn("source_approved=approved", source)
         self.assertIn("source_stakes,source_virtual,approved=app.target_verified_source", source)
 
+    def test_trial_total_shows_sum_of_individually_rounded_stakes(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        trial = layout.split("    def show_trial_reference_rows():", 1)[1].split("    def clear_target_rows():", 1)[0]
+        self.assertIn("cumulative=money(cumulative+stake)", trial)
+        self.assertIn("'当前20口累计 '+str(cumulative)", trial)
+
     def test_trial_rows_rescale_on_target_change_and_clear_if_invalid(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         self.assertIn("trial_view_active=[False]", layout)
