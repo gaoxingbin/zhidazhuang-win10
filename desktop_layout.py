@@ -112,8 +112,8 @@ def build(app,root,directory):
     ttk.Label(target_body,textvariable=target_details,justify='left',wraplength=430).pack(anchor='w',pady=10)
     target_row_status=tk.StringVar(value='以下20行仅为编号占位；未核验金额不会伪装成正式下注计划。')
     ttk.Label(target_body,textvariable=target_row_status,wraplength=530).pack(anchor='w')
-    target_rows=ttk.Treeview(target_body,columns=('hand','stake','virtual','loss'),show='headings',height=8)
-    for key,title,width in [('hand','口数',55),('stake','下注',90),('virtual','虚增',90),('loss','累计亏损',100)]:
+    target_rows=ttk.Treeview(target_body,columns=('hand','stake','virtual','loss','weighted'),show='headings',height=8)
+    for key,title,width in [('hand','口数',55),('stake','下注',90),('virtual','虚增',90),('loss','累计亏损',100),('weighted','加权平均负',110)]:
         target_rows.heading(key,text=title)
         target_rows.column(key,width=width,anchor='center')
     target_table_frame=ttk.Frame(target_body)
@@ -123,14 +123,14 @@ def build(app,root,directory):
     target_rows.pack(side='left',fill='both',expand=True)
     target_scroll.pack(side='right',fill='y')
     for hand in range(1,21):
-        target_rows.insert('', 'end',iid='target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验'))
+        target_rows.insert('', 'end',iid='target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验','待核验'))
 
     def clear_target_rows():
         target_row_status.set('20口基准未核验；仅显示占位，不提供下注指令。')
         if hasattr(app,'target_next_stake'):
             app.target_next_stake.set('下一口参考金额：待核验')
         for hand in range(1,21):
-            target_rows.item('target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验'))
+            target_rows.item('target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验','待核验'))
     def set_verified_target_rows(reference_stakes,virtual_increments,*,source_approved=False):
         """Populate only after all twenty source amounts pass audit."""
         from twenty_hand_target import verified_scaled_rows
@@ -149,10 +149,12 @@ def build(app,root,directory):
         round_count=app.view.get('state',{}).get('G',0) if hasattr(app,'view') else 0
         next_hand=next_reference_hand(round_count)
         app.target_next_stake.set('第'+str(next_hand)+'口参考下注：'+str(rows[next_hand-1].actual_stake) if next_hand is not None else '已超出前20口试算范围')
+        from twenty_hand_target import weighted_average_loss
         for item in rows:
             target_rows.item('target-hand-'+str(item.hand),values=(
                 item.hand,str(item.actual_stake),str(item.virtual_increment),
-                str(item.actual_loss_if_all_lost)))
+                str(item.actual_loss_if_all_lost),
+                str(weighted_average_loss(item.actual_loss_if_all_lost,app.expected_profit.get()))))
         return rows
     app.set_verified_target_rows=set_verified_target_rows
     app.target_verified_source=None
