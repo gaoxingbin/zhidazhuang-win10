@@ -129,8 +129,10 @@ def build(app,root,directory):
     for hand in range(1,21):
         target_rows.insert('', 'end',iid='target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验','待核验','待核验'))
 
+    trial_view_active=[False]
     def show_trial_reference_rows():
         """Show historical arithmetic trial only, never mark source approved."""
+        trial_view_active[0]=True
         from twenty_hand_target import TRIAL_REFERENCE_STAKES, trial_reference_audit, money
         from decimal import Decimal
         audit=trial_reference_audit()
@@ -165,6 +167,7 @@ def build(app,root,directory):
             app.target_verified_source=None
             clear_target_rows()
             raise
+        trial_view_active[0]=False
         target_row_status.set('20口金额已通过人工来源批准和数值校验；仍为只读参考，不会自动下注。')
         app.target_verified_source=(tuple(reference_stakes),tuple(virtual_increments),source_approved)
         # Only expose an advisory figure; do not write app.bet or actual ledger.
@@ -206,10 +209,13 @@ def build(app,root,directory):
             if app.target_verified_source is not None:
                 source_stakes,source_virtual,approved=app.target_verified_source
                 set_verified_target_rows(source_stakes,source_virtual,source_approved=approved)
+            elif trial_view_active[0]:
+                show_trial_reference_rows()
         except (ValueError,ArithmeticError) as error:
             # Invalid input revokes the cached approval; do not silently reuse it
             # after a later target edit or ledger reload.
             app.target_verified_source=None
+            trial_view_active[0]=False
             clear_target_rows()
             target_details.set('预盈换算不可用：'+str(error))
             app.target_summary.set('预盈换算：输入无效或基准未核验')
