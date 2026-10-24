@@ -6,7 +6,9 @@ on:
   workflow_dispatch:
 jobs:
   python-check:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
+    # Pure Python arithmetic and AST checks; native Windows tests run in
+    # separate windows-2022 workflows and are not replaced by this job.
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
