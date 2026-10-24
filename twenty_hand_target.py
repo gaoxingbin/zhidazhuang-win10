@@ -155,3 +155,13 @@ def recovery_profit_audit(realized_loss, target_profit, recovery_stake, wins=20)
         "difference_from_target": money(actual_net - target),
         "meets_target": actual_net >= target,
     }
+
+def minimum_recovery_stake(realized_loss, target_profit, wins=20):
+    """Round UP to cents so the hypothetical net reaches the target."""
+    from decimal import ROUND_CEILING
+    loss = money(realized_loss)
+    target = money(target_profit)
+    if not isinstance(wins, int) or wins <= 0 or loss < 0 or target < 0:
+        raise ValueError("回收金额参数不合法")
+    exact = (loss + target) / (Decimal(wins) * COMMISSION_MULTIPLIER)
+    return exact.quantize(CENT, rounding=ROUND_CEILING)
