@@ -191,7 +191,7 @@ def build(app,root,directory):
     ttk.Label(target_body,textvariable=app.target_actual_round,wraplength=530).pack(anchor='w')
     def update_actual_round_target(view):
         """Show current round and historical REAL ledger separately; no writes."""
-        from twenty_hand_target import money, minimum_recovery_stake, cumulative_real_loss, scale_reference
+        from twenty_hand_target import money, minimum_recovery_stake, cumulative_real_loss, scale_reference, capped_recovery_scenario
         try:
             settled=money(view['state']['I'])
             historical=money(view['state']['L'])
@@ -201,7 +201,16 @@ def build(app,root,directory):
                 # Match the main preview gate: reject targets whose scaled first wager rounds to zero.
                 scale_reference(app.expected_profit.get())
                 recovery=minimum_recovery_stake(loss,app.expected_profit.get())
-                app.target_actual_round.set(app.target_actual_round.get()+'；假设未来20口庄赢的最低回收注：'+str(recovery))
+                cap_result=capped_recovery_scenario(loss,app.expected_profit.get())
+                if cap_result['meets_target_at_cap']:
+                    app.target_actual_round.set(app.target_actual_round.get()
+                        +'；假设未来20口庄赢的最低回收注：'+str(recovery)
+                        +'；本目标参考上限：'+str(cap_result['reference_cap']))
+                else:
+                    app.target_actual_round.set(app.target_actual_round.get()
+                        +'；理论最低回收注：'+str(recovery)
+                        +'；本目标参考上限：'+str(cap_result['reference_cap'])
+                        +'；目标暂时无法达到（不能超上限加码）')
         except (KeyError,TypeError,ValueError,ArithmeticError):
             app.target_actual_round.set('当前回合真实盈亏：暂不可试算（检查预盈输入）')
     app.update_actual_round_target=update_actual_round_target
@@ -209,7 +218,8 @@ def build(app,root,directory):
     def update_target_preview(*_):
         from decimal import Decimal
         from twenty_hand_target import (
-            scale_reference, money, minimum_recovery_stake, recovery_profit_audit)
+            scale_reference, money, minimum_recovery_stake, recovery_profit_audit,
+            capped_recovery_scenario)
         try:
             info=scale_reference(app.expected_profit.get())
             # A proportional, hypothetical 20-loss scenario, NOT recorded losses.
@@ -222,7 +232,15 @@ def build(app,root,directory):
                 +'；回收金额(向上取整)：'+str(recovery)
                 +'；假设随后20口庄赢的净利：'+str(audit['net_after_wins'])
                 +'。此为数学试算，20口逐笔基准尚未核验。')
-            app.target_summary.set('参考起注 '+str(info['minimum_stake'])+' / 回收 '+str(recovery)+'（未核验）')
+            cap_status=capped_recovery_scenario(scenario_loss,info['target'])
+            if not cap_status['meets_target_at_cap']:
+                target_details.set(target_details.get()+'；最高参考下注 '+str(cap_status['reference_cap'])
+                    +'；目标暂时无法达到（不可加注突破上限）。')
+                app.target_summary.set('起注 '+str(info['minimum_stake'])+' / 上限 '
+                    +str(cap_status['reference_cap'])+'；目标暂时无法达到（未核验）')
+            else:
+                app.target_summary.set('参考起注 '+str(info['minimum_stake'])+' / 回收 '
+                    +str(recovery)+' / 上限 '+str(cap_status['reference_cap'])+'（未核验）')
             if app.target_verified_source is not None:
                 source_stakes,source_virtual,approved=app.target_verified_source
                 set_verified_target_rows(source_stakes,source_virtual,source_approved=approved)
