@@ -70,6 +70,7 @@ jobs:
           if (Test-Path candidate-installation-acceptance/installer-acceptance.json) { Get-Content candidate-installation-acceptance/installer-acceptance.json }
           if (Test-Path candidate-installation-acceptance/ui.json) { Get-Content candidate-installation-acceptance/ui.json }
           if (Test-Path candidate-installation-acceptance/application.json) { Get-Content candidate-installation-acceptance/application.json }
+          if (Test-Path candidate-installation-acceptance/uninstall.log) { Get-Content candidate-installation-acceptance/uninstall.log | Select-Object -Last 90 }
           if ($acceptanceExit -ne 0) { exit $acceptanceExit }
           @'
           import json
