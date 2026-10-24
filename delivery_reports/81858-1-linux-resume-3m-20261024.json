@@ -1,0 +1,40 @@
+{
+  "status": "passed",
+  "capacity": 3000000,
+  "fixture": "newly generated all-B stress fixture; not the preserved original 3m archive",
+  "formal_database_opened": false,
+  "windows10_client": false,
+  "phase": "completed",
+  "timings": {
+    "generate_3m": 79.36296161999962,
+    "initial_full_health": 45.45042529500006,
+    "backup_restore_full_replay_verify": 394.26861336499996,
+    "safe_activate": 6.31981013099994,
+    "full_history_funds_chart": 28.333474121999643,
+    "new_full_backup_and_restore_validation": 70.40532408599984,
+    "independent_directory_restore": 18.457739050999862,
+    "independent_process_reopen_full_verify": 94.48644061499999
+  },
+  "checks": [
+    "3m hands/1200 batches; next hand refused; original generated source unchanged",
+    "hand13 B/P+stake edit and delete2500/5000: independently calculated count, money, targets and rebuilt batches agree",
+    "full backup restored into independent directory; separate process verifies every reconstructed state and real funds; personal settings and target retained"
+  ],
+  "generated_count": 3000000,
+  "peak_working_set_mb": null,
+  "source_sha256": "d566744d5a11b8e8153a2469b042e03dd2a08dd384de2e092da520b3e1d39bbc",
+  "source_bytes": 1463242752,
+  "candidate_bytes": 1463255040,
+  "limits": [
+    "Generated all-B workload measures capacity and replay; mixed rounds covered by separate business tests",
+    "Preserved historical 3m archive not opened here",
+    "Windows Server runner is not Windows10 client",
+    "No physical USB unplug, power failure or days-long soak certification"
+  ],
+  "execution_environment": "Linux-6.18.55-x86_64-with-glibc2.39",
+  "python": "3.12.14",
+  "source_base_commit": "095c2f9d5700d7f8fb0face809c694d585f748c2",
+  "windows_server_verified": false,
+  "windows10_client_verified": false,
+  "release_approved": false
+}

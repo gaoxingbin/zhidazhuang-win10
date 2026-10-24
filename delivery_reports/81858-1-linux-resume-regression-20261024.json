@@ -1,0 +1,377 @@
+{
+  "execution_environment": "Linux-6.18.55-x86_64-with-glibc2.39",
+  "python": "3.12.14",
+  "source_base_commit": "095c2f9d5700d7f8fb0face809c694d585f748c2",
+  "code_checkpoint": "fa2bd4f13d533c8cdf9e1ef1c91febe8d1deb452",
+  "groups_passed": 24,
+  "groups_failed": 0,
+  "groups_not_run": 6,
+  "target_unittest_count": 73,
+  "target_randomized_property_cases": 640,
+  "separate_planning_tests": 4,
+  "windows10_client_verified": false,
+  "release_approved": false,
+  "results": [
+    {
+      "command": [
+        "core/run_regressions.py"
+      ],
+      "status": "not_run",
+      "reason": "私有构建包不含个人Excel；原始文件导入回归须在本地授权副本另验"
+    },
+    {
+      "command": [
+        "test_weighted_loss_plan.py"
+      ],
+      "status": "passed",
+      "seconds": 0.08888647000003402,
+      "stdout": "",
+      "stderr": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.004s\n\nOK\n",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_file_stamp.py"
+      ],
+      "status": "passed",
+      "seconds": 0.04605688399988139,
+      "stdout": "{\"status\": \"passed\", \"platform\": \"linux\", \"checks\": [\"stable source across handles\", \"truncation detected\", \"replacement detected\"], \"python_stat_observations\": {\"descriptor\": [27, 656093, 14, 1792865336389658686, 1792865336389658686], \"path\": [27, 656093, 14, 1792865336389658686, 1792865336389658686]}}\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_windows_uninstaller_discovery.py"
+      ],
+      "status": "passed",
+      "seconds": 0.062173722999887104,
+      "stdout": "Isolated Inno Setup uninstaller rollover regression passed\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_turnover.py"
+      ],
+      "status": "passed",
+      "seconds": 0.21459187099981136,
+      "stdout": "turnover: exact decimal, zero/0.1, B/P, commission independence, virtual/cash exclusion, rounds, export, reopen, 2501 rows and corrections passed\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_turnover_ui.py"
+      ],
+      "status": "not_run",
+      "reason": "Explicit headless mode; native widgets require a separate display/Windows run"
+    },
+    {
+      "command": [
+        "tests/test_two_column_ui.py"
+      ],
+      "status": "not_run",
+      "reason": "Explicit headless mode; native widgets require a separate display/Windows run"
+    },
+    {
+      "command": [
+        "tests/test_complete_transfer.py"
+      ],
+      "status": "passed",
+      "seconds": 4.754204115999983,
+      "stdout": "",
+      "stderr": "test_active_source_rejected (__main__.TransferTests.test_active_source_rejected) ... ok\ntest_backup_failure (__main__.TransferTests.test_backup_failure) ... ok\ntest_bad_archive (__main__.TransferTests.test_bad_archive) ... ok\ntest_database (__main__.TransferTests.test_database) ... ok\ntest_duplicate (__main__.TransferTests.test_duplicate) ... ok\ntest_nonledger (__main__.TransferTests.test_nonledger) ... ok\ntest_process_crash_recovery (__main__.TransferTests.test_process_crash_recovery) ... ok\ntest_profile (__main__.TransferTests.test_profile) ... ok\ntest_profile_escape (__main__.TransferTests.test_profile_escape) ... ok\ntest_rollback (__main__.TransferTests.test_rollback) ... ok\ntest_separate_default (__main__.TransferTests.test_separate_default) ... ok\ntest_zip (__main__.TransferTests.test_zip) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 4.590s\n\nOK\n",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_transfer_compatibility.py"
+      ],
+      "status": "passed",
+      "seconds": 0.9673195609998402,
+      "stdout": "0.522 -> 0.522 complete import/export passed\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_transfer_ui.py"
+      ],
+      "status": "not_run",
+      "reason": "Explicit headless mode; native widgets require a separate display/Windows run"
+    },
+    {
+      "command": [
+        "tests/test_asset_labels_user_scenario.py"
+      ],
+      "status": "passed",
+      "seconds": 1.5117275559996415,
+      "stdout": "PASS: 20 player losses, add virtual 400, win 800 net as banker, real 2400, virtual 2000, virtual entry archived, new display labels\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_original_auxiliary.py"
+      ],
+      "status": "passed",
+      "seconds": 0.9959038349998082,
+      "stdout": "original auxiliary charts passed 3\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_chart_cash_continuity.py"
+      ],
+      "status": "passed",
+      "seconds": 0.43396968799970637,
+      "stdout": "chart cash continuity passed 4\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_unified_boundaries.py"
+      ],
+      "status": "passed",
+      "seconds": 33.59688235299973,
+      "stdout": "unified boundaries passed 4\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_schema3_migration.py"
+      ],
+      "status": "passed",
+      "seconds": 1.3095480869997118,
+      "stdout": "unified schema3 migration passed 2\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_unified_history.py"
+      ],
+      "status": "passed",
+      "seconds": 0.9794777749998502,
+      "stdout": "unified history passed 8\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_unified_native.py"
+      ],
+      "status": "not_run",
+      "reason": "Explicit headless mode; native widgets require a separate display/Windows run"
+    },
+    {
+      "command": [
+        "tests/test_upgrade.py"
+      ],
+      "status": "passed",
+      "seconds": 11.486042780999924,
+      "stdout": "upgrade tests passed 17\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_controller.py"
+      ],
+      "status": "passed",
+      "seconds": 1.2559718700003941,
+      "stdout": "controller tests passed 9\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_profile_restore.py"
+      ],
+      "status": "passed",
+      "seconds": 0.41867476100014756,
+      "stdout": "profile restore tests passed 3\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_corrections.py"
+      ],
+      "status": "passed",
+      "seconds": 26.413059963999785,
+      "stdout": "correction checks passed 8\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_correction_crash.py"
+      ],
+      "status": "passed",
+      "seconds": 1.785468239000238,
+      "stdout": "correction crash recovery passed 3 repetitions\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_correction_backup_revision.py"
+      ],
+      "status": "passed",
+      "seconds": 6.951421081999797,
+      "stdout": "correction backup revision passed 3\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_backup_space_and_validation.py"
+      ],
+      "status": "passed",
+      "seconds": 0.17603534299996682,
+      "stdout": "backup fault validation passed 7\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_batch_delivery.py"
+      ],
+      "status": "not_run",
+      "reason": "Explicit headless mode; native widgets require a separate display/Windows run"
+    },
+    {
+      "command": [
+        "tests/test_desktop_actions.py"
+      ],
+      "status": "passed",
+      "seconds": 0.46705476399984036,
+      "stdout": "desktop handler checks passed 10\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_virtual_integration.py"
+      ],
+      "status": "passed",
+      "seconds": 18.355155150999963,
+      "stdout": "latest workbook integration passed 26\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_three_assets_example.py"
+      ],
+      "status": "passed",
+      "seconds": 0.15350329400007467,
+      "stdout": "{\"status\": \"passed\", \"real_assets\": \"30100.00\", \"initial_assets\": \"30000\", \"virtual_assets\": \"30000.00\", \"real_profit\": \"100.00\", \"virtual_target\": \"100\", \"windows_verified\": false}\n",
+      "stderr": "",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "tests/test_windows_delivery.py"
+      ],
+      "status": "passed",
+      "seconds": 0.21246689700001298,
+      "stdout": "",
+      "stderr": ".....\n----------------------------------------------------------------------\nRan 5 tests in 0.126s\n\nOK\n",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    },
+    {
+      "command": [
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_*target*.py",
+        "-v"
+      ],
+      "status": "passed",
+      "seconds": 0.46616647499968167,
+      "stdout": "",
+      "stderr": "y_realized_wins (test_twenty_hand_target.TwentyHandTargetTests.test_reference_eighty_is_conditional_not_twenty_realized_wins) ... ok\ntest_reference_target_scales (test_twenty_hand_target.TwentyHandTargetTests.test_reference_target_scales) ... ok\ntest_rounded_average_can_underrecover_by_one_cent (test_twenty_hand_target.TwentyHandTargetTests.test_rounded_average_can_underrecover_by_one_cent) ... ok\ntest_scaled_preview_does_not_change_input_arrays (test_twenty_hand_target.TwentyHandTargetTests.test_scaled_preview_does_not_change_input_arrays) ... ok\ntest_settled_profit_is_not_misclassified_as_loss (test_twenty_hand_target.TwentyHandTargetTests.test_settled_profit_is_not_misclassified_as_loss) ... ok\ntest_source_approval_required_even_when_math_matches (test_twenty_hand_target.TwentyHandTargetTests.test_source_approval_required_even_when_math_matches) ... ok\ntest_target_2000_rounded_scenario_recovery (test_twenty_hand_target.TwentyHandTargetTests.test_target_2000_rounded_scenario_recovery) ... ok\ntest_target_2000_scales_proportionally (test_twenty_hand_target.TwentyHandTargetTests.test_target_2000_scales_proportionally) ... ok\ntest_target_rejects_subcent_precision (test_twenty_hand_target.TwentyHandTargetTests.test_target_rejects_subcent_precision) ... ok\ntest_target_window_uses_exact_twenty_row_sum_not_bulk_rounding (test_twenty_hand_target.TwentyHandTargetTests.test_target_window_uses_exact_twenty_row_sum_not_bulk_rounding) ... ok\ntest_tiny_positive_target_cannot_show_zero_cent_starting_stake (test_twenty_hand_target.TwentyHandTargetTests.test_tiny_positive_target_cannot_show_zero_cent_starting_stake) ... ok\ntest_twenty_rows_preserve_real_and_virtual_separation (test_twenty_hand_target.TwentyHandTargetTests.test_twenty_rows_preserve_real_and_virtual_separation) ... ok\ntest_twenty_trial_prefixes_reset_without_reusing_history (test_twenty_hand_target.TwentyHandTargetTests.test_twenty_trial_prefixes_reset_without_reusing_history) ... ok\ntest_unapproved_trial_summary_matches_sum_of_twenty_rounded_rows (test_twenty_hand_target.TwentyHandTargetTests.test_unapproved_trial_summary_matches_sum_of_twenty_rounded_rows) ... ok\ntest_verified_rows_block_unverified_template (test_twenty_hand_target.TwentyHandTargetTests.test_verified_rows_block_unverified_template) ... ok\ntest_verified_rows_scale_and_keep_accounts_separate (test_twenty_hand_target.TwentyHandTargetTests.test_verified_rows_scale_and_keep_accounts_separate) ... ok\ntest_weighted_average_ignores_virtual_additions (test_twenty_hand_target.TwentyHandTargetTests.test_weighted_average_ignores_virtual_additions) ... ok\ntest_weighted_average_matches_manual_formula_for_varied_losses (test_twenty_hand_target.TwentyHandTargetTests.test_weighted_average_matches_manual_formula_for_varied_losses) ... ok\ntest_zero_stake_is_not_valid (test_twenty_hand_target.TwentyHandTargetTests.test_zero_stake_is_not_valid) ... ok\n\n----------------------------------------------------------------------\nRan 73 tests in 0.356s\n\nOK\n",
+      "platform": "linux",
+      "python": "3.12.14",
+      "windows10_client_verified": false,
+      "headless": true
+    }
+  ]
+}
