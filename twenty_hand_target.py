@@ -121,3 +121,17 @@ def twenty_hand_loss_scenario(settled_loss, target_profit, hand_number):
         "realized_loss": money(settled_loss),
         "reference_stake": next_recovery_stake(settled_loss, target_profit),
     }
+
+def verified_scaled_rows(reference_stakes, virtual_increments, target):
+    """Return 20 scaled rows ONLY after the base $458.15 audit passes.
+
+    Invalid or incomplete plans are rejected instead of being shown as
+    trustworthy staking instructions. Virtual additions never alter losses.
+    """
+    audit = validate_reference(reference_stakes, virtual_increments)
+    if not audit["valid"]:
+        raise ValueError(
+            "20口基准金额未通过核验：实际累计 "
+            + str(audit["calculated_loss"]) + "，要求 458.15"
+        )
+    return build_twenty_hand_preview(reference_stakes, virtual_increments, target)
