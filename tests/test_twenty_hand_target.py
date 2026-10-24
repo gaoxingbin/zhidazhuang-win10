@@ -15,6 +15,18 @@ class TwentyHandTargetTests(unittest.TestCase):
         self.assertEqual(weighted_average_from_row(a, "1061.85"),
                          weighted_average_from_row(b, "1061.85"))
 
+    def test_weighted_average_matches_manual_formula_for_varied_losses(self):
+        from twenty_hand_target import weighted_average_loss
+        cases = [
+            ("0", "1061.85", Decimal("55.89")),
+            ("458.15", "1061.85", Decimal("80.00")),
+            ("458.15", "2123.70", Decimal("135.89")),
+            ("100", "2000", Decimal("110.53")),
+        ]
+        for loss, target, expected in cases:
+            with self.subTest(loss=loss, target=target):
+                self.assertEqual(weighted_average_loss(loss, target), expected)
+
     def test_reference_average_is_80(self):
         self.assertEqual(weighted_average_loss("458.15", "1061.85"), Decimal("80.00"))
 
