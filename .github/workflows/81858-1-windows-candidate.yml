@@ -33,7 +33,12 @@ jobs:
       - name: Verify isolated installer source includes target calculator
         shell: pwsh
         run: |
-          python -c "from pathlib import Path; s=Path('build/windows_build.py').read_text(encoding='utf-8'); assert \"'twenty_hand_target.py'\" in s; assert Path('twenty_hand_target.py').exists()"
+          @'
+          from pathlib import Path
+          source = Path('build/windows_build.py').read_text(encoding='utf-8')
+          assert 'twenty_hand_target.py' in source
+          assert Path('twenty_hand_target.py').is_file()
+          '@ | python -
       - name: Candidate status
         shell: pwsh
         run: |
