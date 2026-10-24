@@ -134,6 +134,10 @@ def verified_scaled_rows(reference_stakes, virtual_increments, target):
     trustworthy staking instructions. Virtual additions never alter losses.
     """
     audit = validate_reference(reference_stakes, virtual_increments)
+    # The known spoken first three hands are 15, 15, 15 at reference target.
+    # A matching total alone cannot validate a different hand-by-hand plan.
+    if tuple(money(x) for x in reference_stakes[:3]) != (Decimal("15.00"),) * 3:
+        raise ValueError("前3口基准必须分别为15.00；仅总额一致不足以核验")
     if not audit["valid"]:
         raise ValueError(
             "20口基准金额未通过核验：实际累计 "
