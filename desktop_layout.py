@@ -119,6 +119,8 @@ def build(app,root,directory):
         target_rows.insert('', 'end',iid='target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验'))
 
     def clear_target_rows():
+        if hasattr(app,'target_next_stake'):
+            app.target_next_stake.set('下一口参考金额：待核验')
         for hand in range(1,21):
             target_rows.item('target-hand-'+str(hand),values=(hand,'待核验','待核验','待核验'))
     def set_verified_target_rows(reference_stakes,virtual_increments):
@@ -126,6 +128,11 @@ def build(app,root,directory):
         from twenty_hand_target import verified_scaled_rows
         rows=verified_scaled_rows(reference_stakes,virtual_increments,app.expected_profit.get())
         app.target_verified_source=(tuple(reference_stakes),tuple(virtual_increments))
+        # Only expose an advisory figure; do not write app.bet or actual ledger.
+        next_hand=1
+        if hasattr(app,'view'):
+            next_hand=int(app.view.get('state',{}).get('G',0))+1
+        app.target_next_stake.set('第'+str(next_hand)+'口参考下注：'+str(rows[next_hand-1].actual_stake) if 1<=next_hand<=20 else '已超出前20口试算范围')
         for item in rows:
             target_rows.item('target-hand-'+str(item.hand),values=(
                 item.hand,str(item.actual_stake),str(item.virtual_increment),
@@ -133,6 +140,8 @@ def build(app,root,directory):
         return rows
     app.set_verified_target_rows=set_verified_target_rows
     app.target_verified_source=None
+    app.target_next_stake=tk.StringVar(value='下一口参考金额：待核验')
+    ttk.Label(target_body,textvariable=app.target_next_stake,wraplength=430).pack(anchor='w')
     def update_target_preview(*_):
         from decimal import Decimal
         from twenty_hand_target import (
