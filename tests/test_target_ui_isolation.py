@@ -12,6 +12,13 @@ class TargetUiIsolationTests(unittest.TestCase):
         fn = layout.split("    def update_target_preview(*_):", 1)[1].split("    app.expected_profit.trace_add(", 1)[0]
         self.assertGreaterEqual(fn.count("update_actual_round_target(app.view)"), 2)
 
+    def test_actual_round_target_rejects_zero_and_subcent_inputs(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        fn = layout.split("    def update_actual_round_target(view):", 1)[1].split("    app.update_actual_round_target=", 1)[0]
+        self.assertIn("ratio_for_target(app.expected_profit.get())", fn)
+        self.assertLess(fn.index("ratio_for_target(app.expected_profit.get())"),
+                        fn.index("recovery=minimum_recovery_stake("))
+
     def test_actual_round_preview_reads_settled_profit_without_writing_ledger(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         app = (ROOT / "desktop_app.py").read_text(encoding="utf-8")
