@@ -1,0 +1,36 @@
+"""Static safety guards for the unverified, advisory-only 81858-1 target UI."""
+import ast
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+class TargetUiIsolationTests(unittest.TestCase):
+    def test_expected_profit_only_written_in_layout(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        app = (ROOT / "desktop_app.py").read_text(encoding="utf-8")
+        self.assertIn("app.expected_profit=tk.StringVar(value='')", layout)
+        self.assertIn("app.expected_profit.trace_add('write',update_target_preview)", layout)
+        self.assertNotIn("expected_profit", app)
+
+    def test_preview_does_not_assign_real_bet(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        tree = ast.parse(layout)
+        functions = [node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        for name in ("update_target_preview", "set_verified_target_rows", "clear_target_rows"):
+            fn = next(node for node in functions if node.name == name)
+            src = ast.get_source_segment(layout, fn)
+            self.assertNotIn("app.bet.set(", src)
+            self.assertNotIn("controller.", src.lower())
+            self.assertNotIn(".execute(", src.lower())
+
+    def test_twenty_row_table_has_scrollbar(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        self.assertIn("target_scroll=ttk.Scrollbar(", layout)
+        self.assertIn("target_rows.configure(yscrollcommand=target_scroll.set)", layout)
+        self.assertIn("range(1,21)", layout)
+
+
+if __name__ == "__main__":
+    unittest.main()
