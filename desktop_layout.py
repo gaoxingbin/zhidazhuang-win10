@@ -134,16 +134,22 @@ def build(app,root,directory):
     app.set_verified_target_rows=set_verified_target_rows
     app.target_verified_source=None
     def update_target_preview(*_):
-        from twenty_hand_target import scale_reference, weighted_average_loss
+        from decimal import Decimal
+        from twenty_hand_target import (
+            scale_reference, money, minimum_recovery_stake, recovery_profit_audit)
         try:
             info=scale_reference(app.expected_profit.get())
-            target_details.set('目标：'+str(info['target'])+'；起注：'+str(info['minimum_stake'])+'；回收：'+str(info['reference_recovery_stake']))
-            app.target_summary.set('起注 '+str(info['minimum_stake'])+' / 回收 '+str(info['reference_recovery_stake']))
-            # Illustrative recovery only; no mutation of the real ledger.
-            # Reference loss scales with target; actual losses are not inferred here.
-            reference_loss=info['ratio']*__import__('decimal').Decimal('458.15')
-            estimate=weighted_average_loss(reference_loss,info['target'])
-            target_details.set(target_details.get()+'；按比例参考回收：'+str(estimate))
+            # A proportional, hypothetical 20-loss scenario, NOT recorded losses.
+            scenario_loss=money(info['ratio']*Decimal('458.15'))
+            recovery=minimum_recovery_stake(scenario_loss,info['target'])
+            audit=recovery_profit_audit(scenario_loss,info['target'],recovery)
+            target_details.set('目标：'+str(info['target'])+'；比例起注：'+str(info['minimum_stake'])
+                +'；基准回收：'+str(info['reference_recovery_stake'])
+                +'；假设20口累计亏损：'+str(scenario_loss)
+                +'；回收金额(向上取整)：'+str(recovery)
+                +'；假设随后20口庄赢的净利：'+str(audit['net_after_wins'])
+                +'。此为数学试算，20口逐笔基准尚未核验。')
+            app.target_summary.set('参考起注 '+str(info['minimum_stake'])+' / 回收 '+str(recovery)+'（未核验）')
             if app.target_verified_source is not None:
                 set_verified_target_rows(*app.target_verified_source)
         except (ValueError,ArithmeticError) as error:
