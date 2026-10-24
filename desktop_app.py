@@ -78,7 +78,9 @@ class Desktop:
         self.suppress_live=True;self.view=view;s=view['state'];
         if getattr(self,'target_verified_source',None) is not None and hasattr(self,'set_verified_target_rows'):
             try:self.set_verified_target_rows(*self.target_verified_source)
-            except (ValueError,ArithmeticError):pass
+            except (ValueError,ArithmeticError):
+                if hasattr(self,'target_next_stake'):
+                    self.target_next_stake.set('下一口参考金额：数据未通过核验')
         self.notice.set(view.get('warning') or ('本口已保存，但本批归档/校验未成功；当前记录保留，已停止继续录入。请重试备份：'+view['backup'].get('error','') if view['backup_blocked'] else '记录已自动保存。开发验收版：Windows 10实机验收尚未完成。'))
         for side in ('current','history'):
             current=side=='current';count=s['G'] if current else s['S'];banker=s['H'] if current else s['J']
