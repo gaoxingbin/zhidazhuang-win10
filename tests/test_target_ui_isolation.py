@@ -26,9 +26,53 @@ class TargetUiIsolationTests(unittest.TestCase):
     def test_actual_round_target_rejects_zero_and_subcent_inputs(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         fn = layout.split("    def update_actual_round_target(view):", 1)[1].split("    app.update_actual_round_target=", 1)[0]
-        self.assertIn("ratio_for_target(app.expected_profit.get())", fn)
-        self.assertLess(fn.index("ratio_for_target(app.expected_profit.get())"),
+        self.assertIn("scale_reference(app.expected_profit.get())", fn)
+        self.assertLess(fn.index("scale_reference(app.expected_profit.get())"),
                         fn.index("recovery=minimum_recovery_stake("))
+
+    def test_actual_round_preview_rejects_subcent_start_and_never_counts_virtual_loss(self):
+        from types import SimpleNamespace
+        from copy import deepcopy
+
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        tree = ast.parse(layout)
+        fn = next(node for node in ast.walk(tree)
+                  if isinstance(node, ast.FunctionDef)
+                  and node.name == "update_actual_round_target")
+        class Variable:
+            def __init__(self, value):
+                self.value = value
+            def get(self):
+                return self.value
+            def set(self, value):
+                self.value = value
+
+        app = SimpleNamespace(
+            expected_profit=Variable("0.35"),
+            target_actual_round=Variable("previous stale reference"),
+        )
+        namespace = {"app": app}
+        standalone = ast.fix_missing_locations(ast.Module(body=[fn], type_ignores=[]))
+        exec(compile(standalone, "desktop_layout.py", "exec"), namespace)
+        view = {"state": {"I": "-10.00", "L": "-20.00"},
+                "virtual": {"profit": "-100000.00", "target": "99999"}}
+        before = deepcopy(view)
+        update = namespace["update_actual_round_target"]
+
+        update(view)
+        self.assertIn("暂不可试算", app.target_actual_round.get())
+        self.assertNotIn("最低回收注", app.target_actual_round.get())
+
+        app.expected_profit.set("0.36")
+        update(view)
+        self.assertIn("历史累计真实净亏损：20.00", app.target_actual_round.get())
+        self.assertIn("最低回收注：1.08", app.target_actual_round.get())
+        self.assertNotIn("100000", app.target_actual_round.get())
+
+        app.expected_profit.set("2000")
+        update(view)
+        self.assertIn("最低回收注：106.32", app.target_actual_round.get())
+        self.assertEqual(view, before)
 
     def test_real_profit_source_matches_existing_account_display(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
