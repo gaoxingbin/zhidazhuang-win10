@@ -87,7 +87,7 @@ class TwentyHandTargetTests(unittest.TestCase):
                 recovery = minimum_recovery_stake(loss, "1061.85")
                 self.assertTrue(recovery_profit_audit(loss, "1061.85", recovery)["meets_target"])
                 self.assertLess(recovery_profit_audit(loss, "1061.85", recovery)["net_after_wins"] -
-                                Decimal("1061.85"), Decimal("0.19"))
+                                Decimal("1061.85"), Decimal("0.20"))
         self.assertEqual(sum(stakes), Decimal("458.15"))
         self.assertEqual(minimum_recovery_stake(sum(stakes), "1061.85"), Decimal("80.00"))
 
@@ -281,8 +281,20 @@ class TwentyHandTargetTests(unittest.TestCase):
         from twenty_hand_target import recovery_profit_audit
         audit = recovery_profit_audit("458.15", "1061.85", "79.99", 20)
         self.assertFalse(audit["meets_target"])
-        self.assertEqual(audit["difference_from_target"], Decimal("-0.19"))
+        self.assertEqual(audit["difference_from_target"], Decimal("-0.20"))
 
+
+    def test_each_banker_win_commission_rounds_to_cents(self):
+        from twenty_hand_target import recovery_profit_audit, minimum_recovery_stake
+        # A 1-cent winning stake settles to 1 cent each time: 20 wins = 20 cents.
+        audit = recovery_profit_audit("0", "0.01", "0.01", 20)
+        self.assertEqual(audit["net_after_wins"], Decimal("0.20"))
+        self.assertEqual(minimum_recovery_stake("0", "0.01", 20), Decimal("0.01"))
+        # 79.99 * 0.95 = 75.9905, settled to 75.99 each hand.
+        audit = recovery_profit_audit("458.15", "1061.85", "79.99", 20)
+        self.assertEqual(audit["net_after_wins"], Decimal("1061.65"))
+        self.assertFalse(audit["meets_target"])
+        self.assertEqual(minimum_recovery_stake("458.15", "1061.85", 20), Decimal("80.00"))
 
     def test_minimum_recovery_stake_ceil_and_audit(self):
         from twenty_hand_target import minimum_recovery_stake, recovery_profit_audit
