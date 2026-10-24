@@ -148,8 +148,9 @@ def build(app,root,directory):
         for hand,base in enumerate(TRIAL_REFERENCE_STAKES,1):
             stake=money(money(base)*factor)
             cumulative=money(cumulative+stake)
-            target_rows.item('target-hand-'+str(hand),values=(
-                hand,str(stake),'未核验（无金额）',str(cumulative),'仅试算','仅试算'))
+            from twenty_hand_table import trial_table_values
+            target_rows.item('target-hand-'+str(hand),
+                             values=trial_table_values(hand, stake, cumulative))
         target_row_status.set('20口历史试算（未经来源批准）：基准全输累计458.15；当前假设全输累计 '+str(cumulative)+'；不是实际账户亏损，不可作为自动下注指令。')
         # The live advisory hand follows the CURRENT round, not global S.
         # This label remains on the main screen when detail window is hidden.
@@ -188,13 +189,10 @@ def build(app,root,directory):
         round_count=app.view.get('state',{}).get('G',0) if hasattr(app,'view') else 0
         next_hand=next_reference_hand(round_count)
         app.target_next_stake.set('第'+str(next_hand)+'口参考下注：'+str(rows[next_hand-1].actual_stake) if next_hand is not None else '已超出前20口试算范围')
-        from twenty_hand_target import weighted_average_from_row, minimum_recovery_stake
+        from twenty_hand_table import verified_table_values
         for item in rows:
-            target_rows.item('target-hand-'+str(item.hand),values=(
-                item.hand,str(item.actual_stake),str(item.virtual_increment),
-                str(item.actual_loss_if_all_lost),
-                str(weighted_average_from_row(item,app.expected_profit.get())),
-                str(minimum_recovery_stake(item.actual_loss_if_all_lost,app.expected_profit.get()))))
+            target_rows.item('target-hand-'+str(item.hand),
+                             values=verified_table_values(item, app.expected_profit.get()))
         return rows
     app.set_verified_target_rows=set_verified_target_rows
     app.target_verified_source=None
