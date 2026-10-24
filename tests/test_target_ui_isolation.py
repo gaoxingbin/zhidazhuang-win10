@@ -48,7 +48,8 @@ class TargetUiIsolationTests(unittest.TestCase):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         self.assertIn("('weighted','加权平均负',110)", layout)
         self.assertIn("weighted_average_from_row(item,app.expected_profit.get())", layout)
-        self.assertIn("('hand','stake','virtual','loss','weighted')", layout)
+        self.assertIn("('hand','stake','virtual','loss','weighted','minimum')", layout)
+        self.assertIn("minimum_recovery_stake(item.actual_loss_if_all_lost,app.expected_profit.get())", layout)
 
     def test_source_approval_survives_ui_and_ledger_rerender(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
