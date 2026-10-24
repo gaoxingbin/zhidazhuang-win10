@@ -38,6 +38,15 @@ class TwentyHandTargetTests(unittest.TestCase):
         self.assertFalse(recovery_profit_audit(loss, target, rounded)["meets_target"])
         self.assertTrue(recovery_profit_audit(loss, target, minimum)["meets_target"])
 
+    def test_original_trial_schedule_totals_458_15_without_approval(self):
+        from twenty_hand_target import trial_reference_audit, TRIAL_REFERENCE_STAKES
+        result = trial_reference_audit()
+        self.assertEqual(result["count"], 20)
+        self.assertEqual(result["total"], Decimal("458.15"))
+        self.assertTrue(result["matches_spoken_total"])
+        self.assertFalse(result["source_approved"])
+        self.assertEqual(TRIAL_REFERENCE_STAKES[16], "26.04")
+
     def test_reference_average_is_80(self):
         self.assertEqual(weighted_average_loss("458.15", "1061.85"), Decimal("80.00"))
 
