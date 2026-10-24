@@ -61,7 +61,9 @@ jobs:
         shell: pwsh
         run: |
           python build/windows_acceptance.py --installer "$env:CANDIDATE_INSTALLER" --output candidate-installation-acceptance --isolated-windows-vm
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $acceptanceExit=$LASTEXITCODE
+          if (Test-Path candidate-installation-acceptance/installer-acceptance.json) { Get-Content candidate-installation-acceptance/installer-acceptance.json }
+          if ($acceptanceExit -ne 0) { exit $acceptanceExit }
           @'
           import json
           from pathlib import Path
