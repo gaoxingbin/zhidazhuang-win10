@@ -51,6 +51,12 @@ def scale_reference(target):
     }
 
 
+def settled_round_loss(settled_profit):
+    """Read-only positive loss from settled real profit; winnings are not losses."""
+    from decimal import Decimal
+    return max(Decimal("0.00"), -money(settled_profit))
+
+
 def weighted_average_loss(realized_loss, target_profit, recovery_hands=20):
     """Required stake per winning banker hand to cover loss and target.
 
