@@ -125,6 +125,7 @@ def build(app,root,directory):
         """Populate only after all twenty source amounts pass audit."""
         from twenty_hand_target import verified_scaled_rows
         rows=verified_scaled_rows(reference_stakes,virtual_increments,app.expected_profit.get())
+        app.target_verified_source=(tuple(reference_stakes),tuple(virtual_increments))
         for item in rows:
             target_rows.item('target-hand-'+str(item.hand),values=(
                 item.hand,str(item.actual_stake),str(item.virtual_increment),
