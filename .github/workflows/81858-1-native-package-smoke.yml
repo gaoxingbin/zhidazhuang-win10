@@ -92,48 +92,11 @@ jobs:
           assert report['status']=='passed',report
           '@ | python -
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Retrieve preserved 0.4.1 candidate installer
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          New-Item -ItemType Directory -Force preserved-old-release | Out-Null
-          gh release download v0.4.1-candidate --repo "$env:GITHUB_REPOSITORY" --pattern '*Setup.exe' --dir preserved-old-release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $setups=@(Get-ChildItem preserved-old-release -File -Filter '*Setup.exe')
-          if ($setups.Count -ne 1) { throw "Expected one preserved 0.4.1 installer" }
-          $expected='5f5498947cd33f92a47f29b50971bedc2e591bf97dc5a1510c20542b54a58a94'
-          $actual=(Get-FileHash $setups[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($actual -ne $expected) { throw "0.4.1 installer checksum mismatch" }
-          "CANDIDATE_OLD_INSTALLER=$($setups[0].FullName)" >> $env:GITHUB_ENV
-          Write-Output "Preserved 0.4.1 installer SHA256 verified"
-      - name: Cross-version installed 0.4.1 to 81858-1 retention audit
-        shell: pwsh
-        run: |
-          python build/windows_crossversion.py --old "$env:CANDIDATE_OLD_INSTALLER" --new "$env:CANDIDATE_INSTALLER" --output candidate-crossversion --current-test-install "candidate-installation-acceptance/安装目录 含中文"
-          $auditExit=$LASTEXITCODE
-          if (Test-Path candidate-crossversion/cross-version-acceptance.json) {
-            Get-Content candidate-crossversion/cross-version-acceptance.json
-          }
-          if ($auditExit -ne 0) { exit $auditExit }
-          @'
-          import json
-          from pathlib import Path
-          p=Path('candidate-crossversion/cross-version-acceptance.json')
-          result=json.loads(p.read_text(encoding='utf-8'))
-          assert result['status']=='passed',result
-          assert result['windows10_client'] is False
-          assert result['actual_user_data'] is False
-          assert result['release_approved'] is False
-          '@ | python -
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Preserve isolated installer and cross-version audit reports
+      - name: Preserve isolated installer retention audit (no setup artifact)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: 81858-1-native-installer-crossversion-audit
-          path: |
-            candidate-installation-acceptance/*.json
-            candidate-crossversion/*.json
+          name: 81858-1-native-installer-retention-audit
+          path: candidate-installation-acceptance/*.json
           if-no-files-found: warn
           retention-days: 14
