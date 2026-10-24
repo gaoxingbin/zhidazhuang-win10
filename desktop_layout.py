@@ -103,7 +103,7 @@ def build(app,root,directory):
     target_window=tk.Toplevel(root)
     target_window.withdraw()
     target_window.title('只打庄81858-1 20口换算试算')
-    target_window.geometry('470x250')
+    target_window.geometry('470x440')
     target_body=ttk.Frame(target_window,padding=12)
     target_body.pack(fill='both',expand=True)
     ttk.Label(target_body,text='预盈比例换算（不改变真实账户）').pack(anchor='w')
