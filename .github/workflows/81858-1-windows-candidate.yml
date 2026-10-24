@@ -38,6 +38,8 @@ jobs:
           source = Path('build/windows_build.py').read_text(encoding='utf-8')
           assert 'twenty_hand_target.py' in source
           assert Path('twenty_hand_target.py').is_file()
+          assert "if not target_module.is_file():" in source
+          assert "py_compile" in source
           '@ | python -
       - name: Candidate status
         shell: pwsh
