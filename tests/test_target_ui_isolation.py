@@ -140,6 +140,48 @@ class TargetUiIsolationTests(unittest.TestCase):
         self.assertIn("app.target_verified_source=None", source)
         self.assertIn("clear_target_rows()", source)
 
+    def test_real_bp_record_refreshes_target_and_dynamic_preview_without_mutating_bet(self):
+        from unittest.mock import Mock
+        from desktop_app import Desktop
+
+        class Variable:
+            def __init__(self, value):
+                self.value = value
+            def get(self):
+                return self.value
+            def set(self, value):
+                self.value = value
+
+        fake = Mock()
+        fake.controller = Mock()
+        fake.bet = Variable("15")
+        fake.manual = Variable(False)
+        fake.tiers = {"current": [Variable(v) for v in ("30", "100", "200", "300")],
+                      "history": [Variable(v) for v in ("30", "100", "200", "300")]}
+        fake.render = Mock()
+        fake.render_rows = Mock()
+        fake.submit = lambda task, done, notice: done(task())
+        fake.controller.record.return_value = {"state": {"G": 1, "I": "-15", "L": "-15"}}
+        fake.controller.batch_rows.return_value = [("B",)]
+        Desktop.record(fake, "P")
+        fake.controller.record.assert_called_once_with("P", "15", False)
+        fake.render.assert_called_once()
+        fake.render_rows.assert_called_once()
+        self.assertEqual(fake.bet.get(), "15")
+        self.assertFalse(fake.manual.get())
+
+        # render() is the real UI entry point: it refreshes the target
+        # from settled state, then recomputes tier-based live previews.
+        app = (ROOT / "desktop_app.py").read_text(encoding="utf-8")
+        render = app.split("    def render(self,view):", 1)[1].split(
+            "    def live_calculation(self):", 1)[0]
+        self.assertIn("self.update_actual_round_target(view)", render)
+        self.assertIn("self.suppress_live=False;self.live_calculation()", render)
+        live = app.split("    def live_calculation(self):", 1)[1].split(
+            "    def ", 1)[0]
+        self.assertIn("data=interval(state,values,side=='current')", live)
+        self.assertIn("p=preview(state,", live)
+
     def test_single_target_entry_has_requested_label(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         self.assertIn("ttk.Label(goal_panel,text='预盈：'", layout)
