@@ -102,7 +102,7 @@ def build(app,root,directory):
     app.target_summary=tk.StringVar(value='预盈换算：请输入目标')
     target_window=tk.Toplevel(root)
     target_window.withdraw()
-    target_window.title('只打庄81858-1 · 20口换算试算')
+    target_window.title('只打庄81858-1 20口换算试算')
     target_window.geometry('470x250')
     target_body=ttk.Frame(target_window,padding=12)
     target_body.pack(fill='both',expand=True)
@@ -114,7 +114,26 @@ def build(app,root,directory):
         from twenty_hand_target import scale_reference
         try:
             info=scale_reference(app.expected_profit.get())
-            target_details.set('目标：
+            target_details.set('目标：$'+str(info['target'])+'；参考起注：$'+str(info['minimum_stake'])+'；参考回收下注：$'+str(info['reference_recovery_stake']))
+            app.target_summary.set('起注 $'+str(info['minimum_stake'])+' / 回收 $'+str(info['reference_recovery_stake']))
+        except (ValueError,ArithmeticError):
+            target_details.set('请输入大于0的目标金额')
+            app.target_summary.set('预盈换算：输入无效')
+    app.expected_profit.trace_add('write',update_target_preview)
+    update_target_preview()
+    def hide_target():
+        target_window.withdraw()
+    def toggle_target():
+        if target_window.state()=='withdrawn':
+            target_window.deiconify()
+            target_window.lift()
+        else:
+            hide_target()
+    target_window.protocol('WM_DELETE_WINDOW',hide_target)
+    ttk.Button(target_body,text='隐藏',command=hide_target).pack(anchor='e')
+    ttk.Button(header_tools,text='20口换算 ▾',command=toggle_target).pack(side='right',padx=2)
+    ttk.Label(goal_panel,textvariable=app.target_summary).pack(side='left',padx=3)
+    summary_panels=ttk.Frame(core);summary_panels.grid(row=2,column=0,sticky='ew');app.summary_panels=summary_panels
     # 55:34 rounds to 61.8:38.2 at screen-pixel precision, without
     # forcing a 1000-pixel minimum for Tk's integer uniform-group units.
     summary_panels.columnconfigure(0,weight=55,uniform='summary');summary_panels.columnconfigure(2,weight=34,uniform='summary')
