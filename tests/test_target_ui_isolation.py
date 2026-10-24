@@ -60,7 +60,8 @@ class TargetUiIsolationTests(unittest.TestCase):
 
     def test_trial_view_requires_explicit_click_and_never_approves_source(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
-        self.assertIn("command=show_trial_reference_rows", layout)
+        self.assertIn("command=open_trial_reference_rows", layout)
+        self.assertIn("show_trial_reference_rows()", layout)
         self.assertIn("未经来源批准", layout)
         trial = layout.split("    def show_trial_reference_rows():", 1)[1].split("    def clear_target_rows():", 1)[0]
         self.assertNotIn("app.bet.set(", trial)
