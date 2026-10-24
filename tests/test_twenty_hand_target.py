@@ -42,5 +42,19 @@ class TwentyHandTargetTests(unittest.TestCase):
             build_twenty_hand_preview(["15"], ["0"], "1061.85")
 
 
+    def test_recovery_scenario_is_read_only_and_bounded(self):
+        from twenty_hand_target import twenty_hand_loss_scenario
+        result = twenty_hand_loss_scenario("458.15", "1061.85", 20)
+        self.assertEqual(result["reference_stake"], Decimal("80.00"))
+        self.assertEqual(result["realized_loss"], Decimal("458.15"))
+        with self.assertRaises(ValueError):
+            twenty_hand_loss_scenario("458.15", "1061.85", 21)
+
+    def test_target_2000_scales_proportionally(self):
+        result = scale_reference("2000")
+        self.assertEqual(result["minimum_stake"], Decimal("28.25"))
+        self.assertEqual(result["reference_recovery_stake"], Decimal("150.68"))
+
+
 if __name__ == "__main__":
     unittest.main()
