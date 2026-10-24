@@ -115,6 +115,13 @@ def validate_reference(reference_stakes, virtual_increments, expected_loss="458.
             rows[-1].actual_loss_if_all_lost, REFERENCE_TARGET),
     }
 
+def weighted_average_from_row(row, target_profit, recovery_hands=20):
+    """Use actual settled-loss scenario only; never virtual additions."""
+    if not isinstance(row, HandRow):
+        raise ValueError("必须提供有效的逐口记录")
+    return weighted_average_loss(row.actual_loss_if_all_lost, target_profit, recovery_hands)
+
+
 def next_recovery_stake(realized_loss, target_profit, future_winning_hands=20):
     """Read-only target-based estimate; never changes original dynamic tiers.
 
