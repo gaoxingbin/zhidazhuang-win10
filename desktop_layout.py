@@ -92,7 +92,7 @@ def build(app,root,directory):
     # or the database. Do NOT persist it in a sidecar/settings/backup file.
     app.expected_profit=tk.StringVar(value='')
     goal_panel=ttk.Frame(bet_controls);app.expected_profit_panel=goal_panel
-    ttk.Label(goal_panel,text='预赢：',style='CoreLabel.TLabel').pack(side='left')
+    ttk.Label(goal_panel,text='预盈：',style='CoreLabel.TLabel').pack(side='left')
     goal_entry=ttk.Entry(goal_panel,textvariable=app.expected_profit,width=7,justify='center')
     goal_entry.pack(side='left');app.expected_profit_entry=goal_entry
     # Always on the RIGHT of the "记录闲 P" action, never below it.
