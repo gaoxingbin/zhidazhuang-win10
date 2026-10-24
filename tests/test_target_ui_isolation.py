@@ -40,6 +40,7 @@ class TargetUiIsolationTests(unittest.TestCase):
         source = ast.get_source_segment(layout, fn)
         self.assertIn("except (ValueError,ArithmeticError)", source)
         self.assertIn("clear_target_rows()", source)
+        self.assertIn("app.target_verified_source=None", source)
         self.assertIn("source_approved=approved", source)
         self.assertIn("source_stakes,source_virtual,approved=app.target_verified_source", source)
 
