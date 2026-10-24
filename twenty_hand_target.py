@@ -194,6 +194,27 @@ def minimum_recovery_stake(realized_loss, target_profit, wins=20):
     exact = (loss + target) / (Decimal(wins) * COMMISSION_MULTIPLIER)
     return exact.quantize(CENT, rounding=ROUND_CEILING)
 
+# Previously discussed trial figures, NOT a source-approved staking plan.
+# The 17th stake is 26.04 (not 26.69); the latter makes the total 458.80.
+TRIAL_REFERENCE_STAKES = (
+    "15.00", "15.00", "15.00", "16.96", "18.33",
+    "19.33", "20.18", "20.91", "21.55", "22.13",
+    "22.65", "23.13", "23.56", "23.97", "24.39",
+    "23.66", "26.04", "28.28", "30.41", "47.67",
+)
+
+
+def trial_reference_audit():
+    """Arithmetic-only audit: not permission to display approved stakes."""
+    total = sum((money(x) for x in TRIAL_REFERENCE_STAKES), Decimal("0"))
+    return {
+        "count": len(TRIAL_REFERENCE_STAKES),
+        "total": money(total),
+        "matches_spoken_total": money(total) == Decimal("458.15"),
+        "source_approved": False,
+    }
+
+
 def next_reference_hand(current_round_count):
     """Map CURRENT round's settled hand count to advisory index (1..20).
 
