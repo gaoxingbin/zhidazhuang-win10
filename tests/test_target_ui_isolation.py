@@ -44,6 +44,12 @@ class TargetUiIsolationTests(unittest.TestCase):
         self.assertIn("source_approved=approved", source)
         self.assertIn("source_stakes,source_virtual,approved=app.target_verified_source", source)
 
+    def test_weighted_average_column_is_read_only_and_dynamic(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        self.assertIn("('weighted','加权平均负',110)", layout)
+        self.assertIn("weighted_average_loss(item.actual_loss_if_all_lost,app.expected_profit.get())", layout)
+        self.assertIn("('hand','stake','virtual','loss','weighted')", layout)
+
     def test_source_approval_survives_ui_and_ledger_rerender(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         app = (ROOT / "desktop_app.py").read_text(encoding="utf-8")
