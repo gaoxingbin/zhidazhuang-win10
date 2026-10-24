@@ -190,10 +190,10 @@ def build(app,root,directory):
     def update_actual_round_target(view):
         """Read only the settled current-round profit; never use virtual profit."""
         from decimal import Decimal
-        from twenty_hand_target import money, minimum_recovery_stake
+        from twenty_hand_target import money, minimum_recovery_stake, settled_round_loss
         try:
             settled=money(view['state']['I'])
-            loss=max(Decimal('0'),-settled)
+            loss=settled_round_loss(settled)
             app.target_actual_round.set('当前回合真实盈亏：'+str(settled)+'；真实净亏损：'+str(loss))
             if app.expected_profit.get().strip():
                 recovery=minimum_recovery_stake(loss,app.expected_profit.get())
