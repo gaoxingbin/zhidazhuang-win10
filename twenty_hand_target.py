@@ -75,8 +75,10 @@ def build_twenty_hand_preview(reference_stakes, virtual_increments, target):
     factor = ratio_for_target(target)
     stakes = [money(money(v) * factor) for v in reference_stakes]
     increments = [money(money(v) * factor) for v in virtual_increments]
-    if any(x < 0 for x in stakes + increments):
-        raise ValueError("下注和虚增不能为负数")
+    if any(x <= 0 for x in stakes):
+        raise ValueError("20口每一口下注必须大于零")
+    if any(x < 0 for x in increments):
+        raise ValueError("虚拟追加不能为负数")
     rows = []
     cumulative_virtual = Decimal("0")
     cumulative_loss = Decimal("0")
