@@ -89,6 +89,23 @@ class TwentyHandTargetTests(unittest.TestCase):
         self.assertFalse(recovery_profit_audit("458.15", "1061.85", "80", 19)["meets_target"])
         self.assertTrue(recovery_profit_audit("458.15", "1061.85", "80", 20)["meets_target"])
 
+    def test_twenty_trial_prefixes_reset_without_reusing_history(self):
+        from twenty_hand_target import (TRIAL_REFERENCE_STAKES, next_reference_hand,
+                                        weighted_average_loss, minimum_recovery_stake)
+        from itertools import accumulate
+        amounts = [Decimal(v) for v in TRIAL_REFERENCE_STAKES]
+        for recorded, loss in enumerate(accumulate(amounts), 1):
+            with self.subTest(recorded=recorded):
+                self.assertEqual(next_reference_hand(recorded),
+                                 recorded + 1 if recorded < 20 else None)
+                self.assertEqual(weighted_average_loss(loss, "1061.85"),
+                                 ((loss + Decimal("1061.85")) / Decimal("19")).quantize(Decimal("0.01")))
+                self.assertGreaterEqual(minimum_recovery_stake(loss, "1061.85"),
+                                        weighted_average_loss(loss, "1061.85"))
+        # The next round starts at hand 1, regardless of lifetime record count.
+        self.assertEqual(next_reference_hand(0), 1)
+        self.assertIsNone(next_reference_hand(20))
+
     def test_reference_average_is_80(self):
         self.assertEqual(weighted_average_loss("458.15", "1061.85"), Decimal("80.00"))
 
