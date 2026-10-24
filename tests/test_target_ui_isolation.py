@@ -107,6 +107,19 @@ class TargetUiIsolationTests(unittest.TestCase):
         self.assertIn("elif trial_view_active[0]:\n                show_trial_reference_rows()", layout)
         self.assertIn("trial_view_active[0]=False\n            clear_target_rows()", layout)
 
+    def test_opening_unverified_trial_revokes_stale_approved_next_stake(self):
+        layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
+        trial_open = layout.split("    def open_trial_reference_rows():", 1)[1].split(
+            "    ttk.Button(target_body,text='查看20口试算", 1)[0]
+        self.assertIn("app.target_verified_source=None", trial_open)
+        self.assertIn("app.target_next_stake.set(", trial_open)
+        self.assertIn("待核验（试算不可作为下注指令）", trial_open)
+        self.assertLess(trial_open.index("app.target_verified_source=None"),
+                        trial_open.index("show_trial_reference_rows()"))
+        self.assertLess(trial_open.index("app.target_next_stake.set("),
+                        trial_open.index("show_trial_reference_rows()"))
+        self.assertNotIn("app.bet.set(", trial_open)
+
     def test_trial_view_requires_explicit_click_and_never_approves_source(self):
         layout = (ROOT / "desktop_layout.py").read_text(encoding="utf-8")
         self.assertIn("command=open_trial_reference_rows", layout)
