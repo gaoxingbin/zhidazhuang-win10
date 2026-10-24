@@ -4,7 +4,7 @@ This module never writes ledger entries. It does not send bets to a platform.
 The reference hand-by-hand stakes must be audited before enabling live UI linkage.
 """
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 
 CENT = Decimal("0.01")
 COMMISSION_MULTIPLIER = Decimal("0.95")
@@ -15,14 +15,20 @@ REFERENCE_RECOVERY_STAKE = Decimal("80.00")
 
 def money(value):
     """Round monetary values to cents using decimal arithmetic."""
-    number = Decimal(str(value))
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError) as exc:
+        raise ValueError("金额必须是有效数字") from exc
     if not number.is_finite():
         raise ValueError("金额必须是有限数字")
     return number.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
 def ratio_for_target(target):
-    raw = Decimal(str(target))
+    try:
+        raw = Decimal(str(target))
+    except (InvalidOperation, ValueError, TypeError) as exc:
+        raise ValueError("预盈必须是有效金额") from exc
     if not raw.is_finite() or raw <= 0 or raw.as_tuple().exponent < -2:
         raise ValueError("预盈必须是大于零、最多两位小数的金额")
     target = money(raw)
