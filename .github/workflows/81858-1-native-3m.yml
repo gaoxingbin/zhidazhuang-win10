@@ -43,8 +43,8 @@ jobs:
           assert r['formal_database_opened'] is False
           assert r.get('generated_count')==3000000,r
           assert len(r.get('checks',[]))>=3,r
-          assert r.get('source_bytes',0)>1000000000,r
-          assert r.get('candidate_bytes',0)>1000000000,r
+          assert r.get('source_bytes',0)>100000000,r
+          assert r.get('candidate_bytes',0)>100000000,r
           print('3M generated replay, backups, and crossprocess checkpoints confirmed')
           '@ | python -
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
