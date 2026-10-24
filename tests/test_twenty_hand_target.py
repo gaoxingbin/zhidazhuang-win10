@@ -144,5 +144,14 @@ class TwentyHandTargetTests(unittest.TestCase):
                 next_reference_hand(bad)
 
 
+    def test_matching_total_with_wrong_first_three_is_rejected(self):
+        from twenty_hand_target import verified_scaled_rows
+        # Same total $458.15, but the first stake violates the known $15 rule.
+        stakes = ["16.00", "15.00", "15.00"] + ["20.00"] * 16 + ["92.15"]
+        self.assertEqual(sum(map(Decimal, stakes)), Decimal("458.15"))
+        with self.assertRaisesRegex(ValueError, "前3口"):
+            verified_scaled_rows(stakes, ["0"] * 20, "1061.85")
+
+
 if __name__ == "__main__":
     unittest.main()
