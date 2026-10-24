@@ -20,7 +20,7 @@ def select_isolated_uninstaller(folder):
         raise RuntimeError('expected isolated test uninstaller missing')
     return max(valid,key=lambda p:int(p.stem[5:]))
 def run():
-    p=argparse.ArgumentParser();p.add_argument('--old',type=Path,required=True);p.add_argument('--new',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--current-test-install',type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--old',type=Path,required=True);p.add_argument('--new',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--current-test-install',type=Path,default=None);a=p.parse_args()
     a.output.mkdir(parents=True,exist_ok=False);report={'status':'running','windows10_client':False,'actual_user_data':False,'release_approved':False};checks=[]
     def call(args,env=None):subprocess.run(list(map(str,args)),check=True,timeout=900,env=env)
     def uninstall(folder,name):
@@ -34,7 +34,8 @@ def run():
         if sys.platform!='win32':raise RuntimeError('native isolated Windows only')
         if digest(a.old)!='5f5498947cd33f92a47f29b50971bedc2e591bf97dc5a1510c20542b54a58a94':raise RuntimeError('preserved 0.4.1 installer digest mismatch')
         # The preceding acceptance test created this path in the same clean VM.
-        uninstall(a.current_test_install,'remove-prior-test.log')
+        if a.current_test_install is not None:
+            uninstall(a.current_test_install,'remove-prior-test.log')
         olddir=a.output/'旧版0.4.1';newdir=a.output/'新版统一整改';data=a.output/'仅模拟数据';data.mkdir()
         env=dict(os.environ,LOCALAPPDATA=str(data))
         install(a.old,olddir,'install-old.log');oldexe=olddir/'ZhiDaZhuang16.exe'
