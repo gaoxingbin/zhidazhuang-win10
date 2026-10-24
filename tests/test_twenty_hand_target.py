@@ -129,6 +129,15 @@ class TwentyHandTargetTests(unittest.TestCase):
         self.assertEqual(ref["minimum_stake"], Decimal("15.00"))
         self.assertEqual(ref["reference_recovery_stake"], Decimal("80.00"))
 
+    def test_tiny_positive_target_cannot_show_zero_cent_starting_stake(self):
+        # A target may be positive yet round the first proportional bet to 0.
+        for value in ("0.01", "0.10", "0.35"):
+            with self.subTest(target=value):
+                with self.assertRaisesRegex(ValueError, "起注不足0.01"):
+                    scale_reference(value)
+        self.assertEqual(scale_reference("0.36")["minimum_stake"], Decimal("0.01"))
+        self.assertEqual(scale_reference("2000")["minimum_stake"], Decimal("28.25"))
+
     def test_target_rejects_subcent_precision(self):
         for value in ("2000.001", "0.001", "1.000"):
             with self.subTest(value=value):
