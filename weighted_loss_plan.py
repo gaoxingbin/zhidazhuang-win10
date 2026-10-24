@@ -28,7 +28,10 @@ def plan(goal):
     virtual = D("0")
     rows = []
     for index, addition in enumerate(increments, 1):
-        virtual += addition * factor
+        # Round each displayed addition first, then accumulate those exact
+        # cents. Hidden fractional additions must not alter later trial rows.
+        added = cents_up(addition * factor)
+        virtual += added
         if index <= 3:
             stake = initial
         else:
@@ -36,7 +39,7 @@ def plan(goal):
             # This is a planning formula, not a guaranteed outcome.
             stake = cents_up((losses + virtual) / D(index - 1) / COMMISSION)
         losses += stake
-        rows.append(dict(hand=index, added=cents_up(addition * factor),
+        rows.append(dict(hand=index, added=added,
                          virtual_total=cents_up(virtual), stake=stake,
                          loss_total=losses))
     # Legacy trial number includes virtual profit; it is NOT a permissible

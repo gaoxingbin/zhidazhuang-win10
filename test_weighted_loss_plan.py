@@ -18,6 +18,17 @@ class PlanningTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 plan(bad)
 
+    def test_every_displayed_virtual_addition_reconciles_to_its_total(self):
+        # Displayed cents are the user's auditable rows; never hide fractions
+        # in the cumulative total or feed unshown fractions into later stakes.
+        for goal in ("0.36", "1061.85", "2000", "3000", "4000", "5000"):
+            with self.subTest(goal=goal):
+                total = Decimal("0")
+                for row in plan(goal)["rows"]:
+                    total += row["added"]
+                    self.assertEqual(row["virtual_total"], total)
+                self.assertEqual(plan(goal)["virtual_total"], total)
+
     def test_recovery_is_not_80_under_current_formula(self):
         result = plan("1061.85")
         self.assertNotEqual(result["recovery"], Decimal("80"))

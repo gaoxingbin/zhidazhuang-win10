@@ -113,11 +113,11 @@ def build(app,root,directory):
     ttk.Label(target_body,textvariable=target_details,justify='left',wraplength=430).pack(anchor='w',pady=10)
     target_row_status=tk.StringVar(value='以下20行仅为编号占位；未核验金额不会伪装成正式下注计划。')
     ttk.Label(target_body,textvariable=target_row_status,wraplength=530).pack(anchor='w')
-    target_rows=ttk.Treeview(target_body,columns=('hand','stake','virtual','loss','weighted','minimum'),show='headings',height=8)
+    target_table_frame=ttk.Frame(target_body)
+    target_rows=ttk.Treeview(target_table_frame,columns=('hand','stake','virtual','loss','weighted','minimum'),show='headings',height=8)
     for key,title,width in [('hand','口数',55),('stake','下注',90),('virtual','虚增（未核验）',110),('loss','假设全输累计',110),('weighted','加权平均负',110),('minimum','最低回收注',110)]:
         target_rows.heading(key,text=title)
         target_rows.column(key,width=width,anchor='center')
-    target_table_frame=ttk.Frame(target_body)
     target_table_frame.pack(fill='both',expand=True,pady=6)
     target_scroll=ttk.Scrollbar(target_table_frame,orient='vertical',command=target_rows.yview)
     target_rows.configure(yscrollcommand=target_scroll.set)

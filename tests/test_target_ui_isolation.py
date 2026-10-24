@@ -66,7 +66,16 @@ class TargetUiIsolationTests(unittest.TestCase):
         app.expected_profit.set("0.36")
         update(view)
         self.assertIn("历史累计真实净亏损：20.00", app.target_actual_round.get())
-        self.assertIn("理论最低回收注：1.08", app.target_actual_round.get())
+        # Each winning hand settles to cents: 1.07 * .95 -> 1.02.
+        # Twenty such wins net .40 after the $20 loss; 1.06 nets only .20.
+        # Therefore 1.07, rather than gross-only ceiling 1.08, is minimal.
+        from decimal import Decimal, ROUND_HALF_UP
+        def independently_settled_net(stake):
+            return (Decimal(stake) * Decimal("0.95")).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP) * 20 - Decimal("20")
+        self.assertEqual(independently_settled_net("1.07"), Decimal("0.40"))
+        self.assertEqual(independently_settled_net("1.06"), Decimal("0.20"))
+        self.assertIn("理论最低回收注：1.07", app.target_actual_round.get())
         self.assertIn("目标暂时无法达到", app.target_actual_round.get())
         self.assertIn("本目标参考上限：0.03", app.target_actual_round.get())
         self.assertNotIn("100000", app.target_actual_round.get())
