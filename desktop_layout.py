@@ -138,12 +138,8 @@ def build(app,root,directory):
         audit=trial_reference_audit()
         if not audit['matches_spoken_total']:
             raise ValueError('20口试算合计未通过核对')
-        factor=Decimal('1')
-        try:
-            from twenty_hand_target import ratio_for_target
-            factor=ratio_for_target(app.expected_profit.get())
-        except (ValueError,ArithmeticError):
-            pass
+        from twenty_hand_target import ratio_for_target
+        factor=ratio_for_target(app.expected_profit.get())
         cumulative=Decimal('0')
         for hand,base in enumerate(TRIAL_REFERENCE_STAKES,1):
             stake=money(money(base)*factor)
