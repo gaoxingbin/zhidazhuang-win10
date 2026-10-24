@@ -305,15 +305,43 @@ class TwentyHandTargetTests(unittest.TestCase):
 
 
     def test_target_2000_rounded_scenario_recovery(self):
-        from twenty_hand_target import (money, minimum_recovery_stake,
+        from twenty_hand_target import (unverified_trial_loss, minimum_recovery_stake,
                                         recovery_profit_audit)
         info = scale_reference("2000")
-        loss = money(info["ratio"] * Decimal("458.15"))
+        loss = unverified_trial_loss(info["target"])
+        self.assertEqual(loss, Decimal("862.93"))
         stake = minimum_recovery_stake(loss, info["target"])
         audit = recovery_profit_audit(loss, info["target"], stake)
         self.assertTrue(audit["meets_target"])
         self.assertLess(audit["net_after_wins"] - info["target"], Decimal("0.19"))
 
+
+    def test_unapproved_trial_summary_matches_sum_of_twenty_rounded_rows(self):
+        from twenty_hand_target import (
+            unverified_trial_loss, TRIAL_REFERENCE_STAKES,
+            build_twenty_hand_preview, money, ratio_for_target,
+        )
+        expected={"1061.85":"458.15", "2000":"862.93",
+                  "3000":"1294.40", "4000":"1725.87", "0.36":"0.21"}
+        for target,total in expected.items():
+            with self.subTest(target=target):
+                rows=build_twenty_hand_preview(TRIAL_REFERENCE_STAKES,["0"]*20,target)
+                self.assertEqual(len(rows),20)
+                self.assertEqual(rows[-1].actual_loss_if_all_lost,Decimal(total))
+                self.assertEqual(unverified_trial_loss(target),Decimal(total))
+        # The former bulk-rounding code is wrong for these cases.
+        for target in ("3000","4000","0.36"):
+            self.assertNotEqual(
+                unverified_trial_loss(target),
+                money(Decimal("458.15")*ratio_for_target(target)),
+            )
+
+    def test_target_window_uses_exact_twenty_row_sum_not_bulk_rounding(self):
+        from pathlib import Path
+        layout=(Path(__file__).resolve().parents[1]/"desktop_layout.py").read_text(encoding="utf-8")
+        snippet=layout.split("    def update_target_preview(*_):",1)[1].split("    app.expected_profit.trace_add(",1)[0]
+        self.assertIn("scenario_loss=unverified_trial_loss(info['target'])",snippet)
+        self.assertNotIn("scenario_loss=money(info['ratio']*Decimal('458.15'))",snippet)
 
     def test_current_round_hand_index_and_reset(self):
         from twenty_hand_target import next_reference_hand
