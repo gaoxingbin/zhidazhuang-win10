@@ -1,0 +1,41 @@
+name: 81858-1 Native 3M generated replay
+on:
+  push:
+    branches:
+      - 81858-turnover-weighted-average-20261024
+    paths:
+      - .github/workflows/81858-1-native-3m.yml
+  workflow_dispatch:
+jobs:
+  native-generated-replay:
+    runs-on: windows-2022
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Run isolated synthetic 3 million hand full replay
+        shell: pwsh
+        run: |
+          python -u tests/test_unified_3m_replay.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          @'
+          import json
+          from pathlib import Path
+          p=Path('统一整改300万完整重算测试.json')
+          r=json.loads(p.read_text(encoding='utf-8'))
+          assert r['status']=='passed',r
+          assert r['capacity']==3000000
+          assert r['formal_database_opened'] is False
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Preserve audit report even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 81858-1-native-3m-generated-audit
+          path: 统一整改300万完整重算测试.json
+          if-no-files-found: warn
+          retention-days: 14
