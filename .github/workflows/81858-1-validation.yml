@@ -1,0 +1,20 @@
+name: 81858-1 Python validation
+on:
+  push:
+    branches:
+      - 81858-turnover-weighted-average-20261024
+  workflow_dispatch:
+jobs:
+  python-check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check Python syntax
+        shell: pwsh
+        run: python -m compileall -q desktop_layout.py desktop_app.py twenty_hand_target.py tests/test_twenty_hand_target.py
+      - name: Run target tests
+        shell: pwsh
+        run: python -m unittest discover -s tests -p test_twenty_hand_target.py -v
