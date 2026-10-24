@@ -58,14 +58,14 @@ jobs:
           print('Synthetic regression gates passed; missing private Excel fixture is not certified.')
           '@ | python -
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Target calculations and no-ledger-write UI guards
+      - name: Target properties, UI isolation, and real-ledger input guards
         shell: pwsh
         env:
           PYTHONUTF8: '1'
         run: |
-          python -m unittest discover -s tests -p test_twenty_hand_target.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -p test_target_ui_isolation.py -v
+          # Include new target property and record-validation tests, not just
+          # the two original modules; fail if any test fails.
+          python -m unittest discover -s tests -p 'test_*target*.py' -v
           exit $LASTEXITCODE
       - name: Preserve regression evidence, never databases
         if: always()
