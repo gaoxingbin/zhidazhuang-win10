@@ -16,6 +16,13 @@ class TwentyHandTargetTests(unittest.TestCase):
         self.assertEqual(ref["minimum_stake"], Decimal("15.00"))
         self.assertEqual(ref["reference_recovery_stake"], Decimal("80.00"))
 
+    def test_target_rejects_subcent_precision(self):
+        for value in ("2000.001", "0.001", "1.000"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    scale_reference(value)
+        self.assertEqual(scale_reference("2000.01")["target"], Decimal("2000.01"))
+
     def test_double_target(self):
         scaled = scale_reference(Decimal("2123.70"))
         self.assertEqual(scaled["minimum_stake"], Decimal("30.00"))
