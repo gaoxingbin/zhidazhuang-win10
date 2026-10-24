@@ -5,6 +5,11 @@ on:
       - 81858-turnover-weighted-average-20261024
     paths:
       - .github/workflows/81858-1-native-package-smoke.yml
+      - desktop_app.py
+      - desktop_layout.py
+      - twenty_hand_target.py
+      - build/installer.iss
+      - build/windows_acceptance.py
   workflow_dispatch:
 jobs:
   package-smoke:
