@@ -113,5 +113,13 @@ class TwentyHandTargetTests(unittest.TestCase):
         self.assertEqual(audit["difference_from_target"], Decimal("-0.19"))
 
 
+    def test_minimum_recovery_stake_ceil_and_audit(self):
+        from twenty_hand_target import minimum_recovery_stake, recovery_profit_audit
+        self.assertEqual(minimum_recovery_stake("458.15", "1061.85"), Decimal("80.00"))
+        stake = minimum_recovery_stake("458.15", "1061.86")
+        self.assertEqual(stake, Decimal("80.01"))
+        self.assertTrue(recovery_profit_audit("458.15", "1061.86", stake)["meets_target"])
+
+
 if __name__ == "__main__":
     unittest.main()
