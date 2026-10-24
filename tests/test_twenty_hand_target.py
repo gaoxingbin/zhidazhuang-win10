@@ -132,5 +132,17 @@ class TwentyHandTargetTests(unittest.TestCase):
         self.assertLess(audit["net_after_wins"] - info["target"], Decimal("0.19"))
 
 
+    def test_current_round_hand_index_and_reset(self):
+        from twenty_hand_target import next_reference_hand
+        self.assertEqual(next_reference_hand(0), 1)
+        self.assertEqual(next_reference_hand(18), 19)
+        self.assertEqual(next_reference_hand(19), 20)
+        self.assertIsNone(next_reference_hand(20))
+        self.assertEqual(next_reference_hand(0), 1)
+        for bad in (-1, 1.5, True, "19"):
+            with self.assertRaises(ValueError):
+                next_reference_hand(bad)
+
+
 if __name__ == "__main__":
     unittest.main()
