@@ -134,7 +134,11 @@ def build(app,root,directory):
     def set_verified_target_rows(reference_stakes,virtual_increments):
         """Populate only after all twenty source amounts pass audit."""
         from twenty_hand_target import verified_scaled_rows
-        rows=verified_scaled_rows(reference_stakes,virtual_increments,app.expected_profit.get())
+        try:
+            rows=verified_scaled_rows(reference_stakes,virtual_increments,app.expected_profit.get())
+        except (ValueError,ArithmeticError):
+            clear_target_rows()
+            raise
         target_row_status.set('20口金额已通过数值合计校验；仍需人工确认逐口来源与规则。')
         app.target_verified_source=(tuple(reference_stakes),tuple(virtual_increments))
         # Only expose an advisory figure; do not write app.bet or actual ledger.
@@ -173,6 +177,8 @@ def build(app,root,directory):
             if app.target_verified_source is not None:
                 set_verified_target_rows(*app.target_verified_source)
         except (ValueError,ArithmeticError) as error:
+            # Keep the source only if it is still trustworthy; clear displayed
+            # numbers immediately so an invalid target cannot show stale stakes.
             clear_target_rows()
             target_details.set('预盈换算不可用：'+str(error))
             app.target_summary.set('预盈换算：输入无效或基准未核验')
