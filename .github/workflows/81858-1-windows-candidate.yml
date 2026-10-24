@@ -11,6 +11,7 @@ on:
       - tests/test_twenty_hand_target.py
       - tests/test_target_ui_isolation.py
       - build/windows_build.py
+      - build/installer.iss
   workflow_dispatch:
 jobs:
   candidate-checks:
