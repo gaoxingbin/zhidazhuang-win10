@@ -13,10 +13,13 @@ def cents_up(x):
     return x.quantize(D("0.01"), rounding=ROUND_CEILING)
 
 def plan(goal):
-    target = D(str(goal))
-    if not target.is_finite() or target <= 0:
-        raise ValueError("预盈必须是正数")
-    factor = target / BASE_GOAL
+    # Share the target-entry guard with the main UI. An unapproved planning
+    # model must not accept sub-cent targets or a zero-cent scaled start that
+    # the main preview rejects. This does not approve the 300/350/450 plan.
+    from twenty_hand_target import scale_reference
+    checked = scale_reference(goal)
+    target = checked["target"]
+    factor = checked["ratio"]
     initial = cents_up(BASE_START * factor)
     # First 15: 300, next 4: 350, twentieth: 450.
     # First three hands have zero virtual additions.
