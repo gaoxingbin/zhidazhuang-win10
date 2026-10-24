@@ -339,5 +339,48 @@ class TwentyHandTargetTests(unittest.TestCase):
             verified_scaled_rows(stakes, ["0"] * 20, "1061.85")
 
 
+
+class CappedRecoveryScenarioTests(unittest.TestCase):
+    def test_reference_twenty_losses_at_eighty_ceiling(self):
+        from twenty_hand_target import capped_recovery_scenario
+        result = capped_recovery_scenario("458.15", "1061.85")
+        self.assertEqual(result["reference_cap"], Decimal("80.00"))
+        self.assertEqual(result["unbounded_required_stake"], Decimal("80.00"))
+        self.assertEqual(result["net_if_all_win_at_cap"], Decimal("1061.85"))
+        self.assertTrue(result["meets_target_at_cap"])
+
+    def test_extra_actual_loss_cannot_force_over_ceiling(self):
+        from twenty_hand_target import capped_recovery_scenario
+        result = capped_recovery_scenario("807.06", "1061.85")
+        self.assertEqual(result["reference_cap"], Decimal("80.00"))
+        self.assertGreater(result["unbounded_required_stake"], Decimal("80.00"))
+        self.assertFalse(result["meets_target_at_cap"])
+        self.assertEqual(result["status"], "目标暂时无法达到")
+        self.assertEqual(result["net_if_all_win_at_cap"], Decimal("712.94"))
+
+    def test_goal_2000_cap_scales_with_reference_instead_of_using_80_hard(self):
+        from twenty_hand_target import capped_recovery_scenario
+        result = capped_recovery_scenario("20.00", "2000")
+        self.assertEqual(result["reference_cap"], Decimal("150.68"))
+        self.assertEqual(result["unbounded_required_stake"], Decimal("106.32"))
+        self.assertTrue(result["meets_target_at_cap"])
+
+    def test_large_real_loss_without_any_virtual_increments_is_unattainable(self):
+        from twenty_hand_target import capped_recovery_scenario
+        result = capped_recovery_scenario("3000", "1061.85")
+        self.assertEqual(result["reference_cap"], Decimal("80.00"))
+        self.assertFalse(result["meets_target_at_cap"])
+        self.assertEqual(result["net_if_all_win_at_cap"], Decimal("-1480.00"))
+
+    def test_rejects_malformed_and_zero_targets_without_accounts(self):
+        from twenty_hand_target import capped_recovery_scenario
+        for loss, goal, wins in (("-1", "1061.85", 20),
+                                 ("20", "0", 20), ("20", "2000.001", 20),
+                                 ("20", "2000", 0), ("20", "2000", True)):
+            with self.subTest(loss=loss, goal=goal, wins=wins):
+                with self.assertRaises(ValueError):
+                    capped_recovery_scenario(loss, goal, wins)
+
+
 if __name__ == "__main__":
     unittest.main()
