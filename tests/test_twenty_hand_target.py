@@ -8,6 +8,21 @@ from twenty_hand_target import (
 
 
 class TwentyHandTargetTests(unittest.TestCase):
+    def test_boolean_hand_counts_are_rejected_not_treated_as_one(self):
+        from twenty_hand_target import (
+            weighted_average_loss, minimum_recovery_stake,
+            recovery_profit_audit, twenty_hand_loss_scenario,
+        )
+        for func, args in (
+            (weighted_average_loss, ("458.15", "1061.85", True)),
+            (minimum_recovery_stake, ("458.15", "1061.85", True)),
+            (recovery_profit_audit, ("458.15", "1061.85", "80", True)),
+            (twenty_hand_loss_scenario, ("458.15", "1061.85", True)),
+        ):
+            with self.subTest(function=func.__name__):
+                with self.assertRaises(ValueError):
+                    func(*args)
+
     def test_cumulative_real_loss_survives_round_reset_and_ignores_virtual(self):
         from twenty_hand_target import cumulative_real_loss
         self.assertEqual(cumulative_real_loss({"I": "0", "L": "-150.25"}), Decimal("150.25"))
