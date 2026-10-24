@@ -15,7 +15,10 @@ REFERENCE_RECOVERY_STAKE = Decimal("80.00")
 
 def money(value):
     """Round monetary values to cents using decimal arithmetic."""
-    return Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
+    number = Decimal(str(value))
+    if not number.is_finite():
+        raise ValueError("金额必须是有限数字")
+    return number.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
 def ratio_for_target(target):
@@ -47,7 +50,7 @@ def weighted_average_loss(realized_loss, target_profit, recovery_hands=20):
     """
     loss = money(realized_loss)
     target = money(target_profit)
-    if loss < 0 or target < 0 or recovery_hands <= 0:
+    if not isinstance(recovery_hands, int) or loss < 0 or target < 0 or recovery_hands <= 0:
         raise ValueError("亏损、目标和回收口数不合法")
     return money((loss + target) / (Decimal(recovery_hands) * COMMISSION_MULTIPLIER))
 
