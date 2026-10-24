@@ -111,6 +111,15 @@ class TwentyHandTargetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             twenty_hand_loss_scenario("458.15", "1061.85", 21)
 
+    def test_settled_profit_is_not_misclassified_as_loss(self):
+        from twenty_hand_target import settled_round_loss
+        from decimal import Decimal
+        self.assertEqual(settled_round_loss('125.30'), Decimal('0.00'))
+        self.assertEqual(settled_round_loss('0'), Decimal('0.00'))
+        self.assertEqual(settled_round_loss('-410.25'), Decimal('410.25'))
+        with self.assertRaises(ValueError):
+            settled_round_loss('nan')
+
     def test_target_2000_scales_proportionally(self):
         result = scale_reference("2000")
         self.assertEqual(result["minimum_stake"], Decimal("28.25"))
