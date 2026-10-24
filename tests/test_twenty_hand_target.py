@@ -56,5 +56,22 @@ class TwentyHandTargetTests(unittest.TestCase):
         self.assertEqual(result["reference_recovery_stake"], Decimal("150.68"))
 
 
+    def test_verified_rows_block_unverified_template(self):
+        from twenty_hand_target import verified_scaled_rows
+        with self.assertRaises(ValueError):
+            verified_scaled_rows(["15"] * 20, ["0"] * 20, "2000")
+
+    def test_verified_rows_scale_and_keep_accounts_separate(self):
+        from twenty_hand_target import verified_scaled_rows
+        # Synthetic audited fixture, not an approved production staking plan.
+        stakes = ["15"] * 19 + ["173.15"]
+        virtual = ["0"] * 19 + ["450"]
+        rows = verified_scaled_rows(stakes, virtual, "2123.70")
+        self.assertEqual(len(rows), 20)
+        self.assertEqual(rows[-1].actual_loss_if_all_lost, Decimal("916.30"))
+        self.assertEqual(rows[-1].virtual_cumulative, Decimal("900.00"))
+        self.assertEqual(rows[0].actual_stake, Decimal("30.00"))
+
+
 if __name__ == "__main__":
     unittest.main()
