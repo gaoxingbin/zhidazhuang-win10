@@ -55,4 +55,17 @@ jobs:
           $setups=@(Get-ChildItem (Join-Path $buildRoot 'installer') -Filter '*Setup.exe')
           if ($setups.Count -ne 1) { throw "Expected exactly one candidate installer" }
           Get-FileHash $setups[0].FullName -Algorithm SHA256
-          Write-Output "UNAPPROVED candidate only; native full-capacity, installation, retention and Win10 client tests pending"
+          Write-Output "UNAPPROVED candidate only; native full-capacity and Win10 client tests pending"
+          "CANDIDATE_INSTALLER=$($setups[0].FullName)" >> $env:GITHUB_ENV
+      - name: Isolated native installer retention acceptance
+        shell: pwsh
+        run: |
+          python build/windows_acceptance.py --installer "$env:CANDIDATE_INSTALLER" --output candidate-installation-acceptance --isolated-windows-vm
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          @'
+          import json
+          from pathlib import Path
+          report=json.loads(Path('candidate-installation-acceptance/installer-acceptance.json').read_text(encoding='utf-8'))
+          assert report['status']=='passed',report
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
