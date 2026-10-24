@@ -129,6 +129,8 @@ def build(app,root,directory):
         rows=verified_scaled_rows(reference_stakes,virtual_increments,app.expected_profit.get())
         app.target_verified_source=(tuple(reference_stakes),tuple(virtual_increments))
         # Only expose an advisory figure; do not write app.bet or actual ledger.
+        # G is the current-round hand count; S is the all-history count.
+        # Resetting a round must not continue the previous round's index.
         next_hand=1
         if hasattr(app,'view'):
             next_hand=int(app.view.get('state',{}).get('G',0))+1
