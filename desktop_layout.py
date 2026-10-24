@@ -111,11 +111,14 @@ def build(app,root,directory):
     ttk.Label(target_body,textvariable=target_details,justify='left',wraplength=430).pack(anchor='w',pady=10)
     ttk.Label(target_body,text='20口逐笔金额尚待验算。',wraplength=430).pack(anchor='w')
     def update_target_preview(*_):
-        from twenty_hand_target import scale_reference
+        from twenty_hand_target import scale_reference, twenty_hand_loss_scenario
         try:
             info=scale_reference(app.expected_profit.get())
             target_details.set('目标：'+str(info['target'])+'；起注：'+str(info['minimum_stake'])+'；回收：'+str(info['reference_recovery_stake']))
             app.target_summary.set('起注 '+str(info['minimum_stake'])+' / 回收 '+str(info['reference_recovery_stake']))
+            # Illustrative recovery only; no mutation of the real ledger.
+            scenario=twenty_hand_loss_scenario('458.15',info['target'],20)
+            target_details.set(target_details.get()+'；20口全输参考回收：'+str(scenario['reference_stake']))
         except (ValueError,ArithmeticError):
             target_details.set('请输入大于0的目标金额')
             app.target_summary.set('预盈换算：输入无效')
