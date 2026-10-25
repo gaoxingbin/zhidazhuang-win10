@@ -72,6 +72,27 @@ class LedgerRequestIdGuardTests(TestCase):
                     )
                 self.assertEqual(self.signature(), before)
 
+    def test_modern_subcent_and_overlimit_stakes_do_not_change_ledger(self):
+        # Direct Ledger users bypass Controller.amount(), but must not
+        # persist fractional cents or amounts above the UI's $1bn ceiling.
+        # In particular a P loss of 0.001 must never enter real balances.
+        before = self.signature()
+        for bet in ("0.001", "10.005", "0.0000001",
+                    "1000000000.01", "1000000001", "1e1000"):
+            with self.subTest(bet=bet):
+                with self.assertRaisesRegex(ValueError, "下注金额无效"):
+                    self.ledger.record(
+                        "invalid-precision-" + bet,
+                        dict(self.event, a="P", b=bet),
+                    )
+                self.assertEqual(self.signature(), before)
+
+    def test_modern_exact_cent_stakes_remain_valid(self):
+        self.ledger.record("one-cent", dict(self.event, a="P", b="0.01"))
+        self.assertEqual(self.ledger.store.status()["state"]["L"], "-0.01")
+        self.assertEqual(self.ledger.store.status()["count"], 1)
+
+
     def test_modern_zero_observation_remains_valid(self):
         self.ledger.record("zero-observation", dict(self.event, b=0))
         self.assertEqual(self.ledger.store.status()["count"], 1)
