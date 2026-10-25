@@ -27,6 +27,9 @@ jobs:
       - name: Check over-capacity B/P fail-closed behavior on a temporary database
         shell: pwsh
         run: python -m unittest discover -s tests -p 'test_capacity_fail_closed.py' -v
+      - name: Validate direct ledger request IDs and modern money bounds
+        shell: pwsh
+        run: python tests/test_ledger_request_id_guard.py
       - name: Reconcile every displayed virtual-profit row
         shell: pwsh
         run: python test_weighted_loss_plan.py
