@@ -1,0 +1,32 @@
+{
+  "status": "published",
+  "url": "https://zhidazhuang-81858-profit-plan.calm-drake-3818.chatgpt.site",
+  "project_id": "appgprj_6add7a09286c8191b10965c9d23c9672",
+  "deployment_id": "appgdep_6add7a89e2f08191bbe64c29fb5ddaa8",
+  "version_id": "appgprj_6add7a09286c8191b10965c9d23c9672~appgver_6e596c7e14748191a6dde9be62b2bcd2",
+  "site_source_commit": "0c3be0f31599ac153c0aab8d513ea1214c6b4499",
+  "github_source_checkpoint": "6533939e121d1f61247e156f4f76c0ef31e68b77",
+  "features": [
+    "proportional 20-level virtual profit plan",
+    "manual additions and total adjustments",
+    "weighted-average / virtual assets / preview linkage",
+    "independent ledger and backup import"
+  ],
+  "database_schema_verified": [
+    "cloud_books",
+    "cloud_chunks",
+    "sync_accounts",
+    "sync_books",
+    "sync_events"
+  ],
+  "access": "owner-private",
+  "original_site_modified": false,
+  "original_records_copied": false,
+  "verification": {
+    "automated": "passed in prior source checks; TypeScript and production build passed again for published source",
+    "deployed_url": "opens ChatGPT sign-in gate in browser",
+    "signed_in_ui": "not yet verified; browser requires user authentication",
+    "real_iphone": "pending user check"
+  },
+  "continuation": "Use this exact project_id for future site changes; do not create another Site."
+}
