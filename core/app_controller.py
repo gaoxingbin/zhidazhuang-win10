@@ -117,6 +117,18 @@ class Controller:
             request_id=uuid.uuid4().hex
         elif not isinstance(request_id,str) or not request_id.strip():
             raise ValueError('真实下注提交编号无效')
+        # A retry may arrive after the original hand closed its round.
+        # Check the persisted request before opening a *new* virtual session:
+        # otherwise a replay creates an empty next-round session even though
+        # no real hand is added. Ledger.record still performs its own
+        # idempotency check for the normal new-event path.
+        existing=self.ledger.store.db.execute(
+            'SELECT payload FROM events WHERE request_id=?',(request_id,)
+        ).fetchone()
+        if existing:
+            if existing[0]!=json.dumps(event,ensure_ascii=False,sort_keys=True,allow_nan=False):
+                raise ValueError('提交编号冲突')
+            return self.snapshot()
         self.virtual.session()
         try:response=self.auto.record(request_id,event)
         except Exception as error:
