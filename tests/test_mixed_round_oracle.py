@@ -114,6 +114,50 @@ class MixedRoundOracleTests(unittest.TestCase):
                     c.close(False)
 
 
+    def test_virtual_append_retry_after_round_reset_and_reopen(self):
+        """An old request ID must not create a new-round virtual addition."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "synthetic-idempotency"
+            c = Controller(root)
+            try:
+                request = "fixed-synthetic-virtual-retry-001"
+                first = c.append_virtual("12.34", request_id=request)
+                self.assertEqual(Decimal(first["virtual"]["target"]), Decimal("12.34"))
+                c.record("B", "1.00")
+                c.record("P", "1.00")  # B=P, next virtual round is new
+                before = c.snapshot()
+                self.assertEqual(Decimal(before["virtual"]["target"]), Decimal("0"))
+                db = c.ledger.store.db
+                entry_count = db.execute(
+                    "SELECT COUNT(*) FROM virtual_entries").fetchone()[0]
+                session_count = db.execute(
+                    "SELECT COUNT(*) FROM virtual_sessions").fetchone()[0]
+                retry = c.append_virtual("12.34", request_id=request)
+                self.assertEqual(retry["funds"], before["funds"])
+                self.assertEqual(retry["state"], before["state"])
+                self.assertEqual(Decimal(retry["virtual"]["target"]), Decimal("0"))
+                self.assertEqual(db.execute(
+                    "SELECT COUNT(*) FROM virtual_entries").fetchone()[0],
+                    entry_count)
+                self.assertEqual(db.execute(
+                    "SELECT COUNT(*) FROM virtual_sessions").fetchone()[0],
+                    session_count)
+                with self.assertRaises(ValueError):
+                    c.append_virtual("12.35", request_id=request)
+                self.assertEqual(db.execute(
+                    "SELECT COUNT(*) FROM virtual_entries").fetchone()[0],
+                    entry_count)
+                c.close(False)
+                c = Controller(root)
+                reopened = c.append_virtual("12.34", request_id=request)
+                self.assertEqual(reopened["funds"], before["funds"])
+                self.assertEqual(Decimal(reopened["virtual"]["target"]), Decimal("0"))
+                self.assertEqual(c.ledger.store.db.execute(
+                    "SELECT COUNT(*) FROM virtual_entries").fetchone()[0], 1)
+            finally:
+                c.close(False)
+
+
     def test_mixed_batch_boundary_history_edit_and_restore(self):
         """2500/2501 rollover, round changes, virtual remap and immutable source.
 
