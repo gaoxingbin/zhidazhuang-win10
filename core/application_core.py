@@ -1,5 +1,6 @@
 """Single-writer integration prototype; no UI or production import yet."""
 import json
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from ledger_engine import step,zero
 from storage_core import Store
@@ -18,6 +19,18 @@ class Ledger:
         self.store.db.commit()
 
     def record(self,request_id,event,row=None):
+        # Keep legacy replay semantics in ledger_engine.step unchanged, but
+        # reject invalid modern B/P stakes at this direct ledger boundary.
+        # Otherwise step() converts a negative stake to zero silently when
+        # callers bypass the desktop Controller validation.
+        if event.get('_rules')=='20261020' and str(event.get('a') or '').strip().upper() in ('B','P'):
+            stake=event.get('b')
+            if stake is not None and str(stake).strip():
+                try:parsed=Decimal(str(stake))
+                except (InvalidOperation,ValueError,TypeError):
+                    raise ValueError('下注金额无效，不能作为零元下注保存')
+                if not parsed.is_finite() or parsed<0:
+                    raise ValueError('下注金额无效或为负数，不能作为零元下注保存')
         payload=json.dumps(event,ensure_ascii=False,sort_keys=True,allow_nan=False)
         existing=self.store.db.execute('SELECT id,payload,state FROM events WHERE request_id=?',(request_id,)).fetchone()
         if existing:
