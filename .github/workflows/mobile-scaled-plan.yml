@@ -1,0 +1,77 @@
+name: Mobile twenty-level plan verification
+on:
+  push:
+    branches: [mobile-20-profit-scaled-20261024]
+    paths:
+      - 'downloads/**'
+      - 'checkpoint.json'
+      - '.github/workflows/mobile-scaled-plan.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mobile-scaled-plan-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and extract exact source checkpoint
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, zipfile
+          root=pathlib.Path.cwd()
+          checkpoint=json.loads((root/'checkpoint.json').read_text())
+          archive=root/checkpoint['source_archive']
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==checkpoint['sha256'], 'Source checksum mismatch'
+          destination=root/'verification-source'
+          destination.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              for entry in z.infolist():
+                  path=(destination/entry.filename).resolve()
+                  assert path.is_relative_to(destination.resolve()), 'Unsafe archive member'
+              z.extractall(destination)
+          print('Verified source:', checkpoint['source_commit'])
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned package manager and dependencies
+        working-directory: verification-source
+        run: |
+          npm install --global pnpm@11.25.0
+          pnpm install --frozen-lockfile
+      - name: Check types
+        working-directory: verification-source
+        run: pnpm exec tsc --noEmit --incremental false
+      - name: Verify plan, original formulas, sync and recovery
+        working-directory: verification-source
+        run: |
+          for check in twenty-plan engine-parity preview-parity history-preview shared-sync windows-roundtrip stream-backup app-update; do
+            node "tests/$check.mjs"
+          done
+      - name: Build mobile production bundle
+        working-directory: verification-source
+        run: node scripts/build-mobile.mjs
+      - name: Save verification metadata
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          result={'workflow_commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],'job_status':'${{ job.status }}','scope':'Automated Node/Linux verification only; no real iPhone or production publication'}
+          pathlib.Path('workflow-verification.json').write_text(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-plan-verification-${{ github.run_id }}
+          path: |
+            checkpoint.json
+            workflow-verification.json
+            verification-source/docs/TWENTY-PLAN-VERIFICATION.json
+          retention-days: 30
