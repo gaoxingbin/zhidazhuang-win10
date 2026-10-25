@@ -91,11 +91,17 @@ class VirtualAccounts:
     def append(self,value,request_id=None):
         value=Decimal(str(value))
         if not value.is_finite() or value<=0 or value!=value.quantize(Decimal('.01')):raise ValueError('追加利润须为正数且最多两位小数')
-        session=self.session();request_id=request_id or uuid.uuid4().hex
-        previous=self.db.execute('SELECT session_id,amount FROM virtual_entries WHERE request_id=?',(request_id,)).fetchone()
+        # Resolve a retry before choosing the *current* round. The same
+        # request may be replayed after a B=P reset or a process restart:
+        # it must never create a second entry or move the original entry.
+        request_id=request_id or uuid.uuid4().hex
+        if not isinstance(request_id,str) or not request_id:
+            raise ValueError('虚拟追加提交编号无效')
+        previous=self.db.execute('SELECT amount FROM virtual_entries WHERE request_id=?',(request_id,)).fetchone()
         if previous:
-            if previous!=(session[0],str(value)):raise ValueError('虚拟追加提交编号冲突')
+            if Decimal(previous[0])!=value:raise ValueError('虚拟追加提交编号冲突')
             return self.view()
+        session=self.session()
         self.ledger.store._check_main_file()
         self.ledger.store.audit.record('virtual_target_append_begin',self.ledger.path,request_id=request_id,session_id=session[0])
         with self.db:
