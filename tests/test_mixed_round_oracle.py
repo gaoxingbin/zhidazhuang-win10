@@ -5,7 +5,9 @@ the 3-million-hand all-B and deterministic 4B/1P capacity tests: those
 patterns rarely or never exercise B=P round resets. This is NOT a Windows 10
 physical-client certificate or an assertion of gambling profitability.
 """
+import json
 import random
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -15,6 +17,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "core"))
 from app_controller import Controller
+from ledger_engine import step, zero
+from history_edit import prepare_edit, finish_edit, verify_replay
+from backup_core import file_sha256, restore
+from health_check import check_database
 
 CENT = Decimal("0.01")
 STAKES = ("0", "0.01", "0.03", "1.01", "12.34", "15", "80", "100.05")
@@ -106,6 +112,106 @@ class MixedRoundOracleTests(unittest.TestCase):
                         virtual_entries)
                 finally:
                     c.close(False)
+
+
+    def test_mixed_batch_boundary_history_edit_and_restore(self):
+        """2500/2501 rollover, round changes, virtual remap and immutable source.
+
+        The first 2499 synthetic events are inserted with the real engine;
+        Controller records the boundary hands so automatic backup is exercised.
+        Never reads a user database. This is not a Windows 10 certificate.
+        """
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "synthetic-boundary"
+            c = Controller(root)
+            try:
+                c.append_virtual("10.00")
+                workspace = c.workspace
+            finally:
+                c.close(False)
+            source = workspace.active_path()
+            db = sqlite3.connect(source)
+            previous = zero()
+            events = []
+            try:
+                for hand in range(1, 2500):
+                    outcome = "B" if hand % 2 else "P"
+                    payload = {"a": outcome, "b": 1, "c": 0,
+                               "_rules": "20261020"}
+                    state, valid = step(previous, payload, hand + 10, "2000")
+                    self.assertTrue(valid)
+                    state["_input_row"] = hand + 10
+                    events.append((
+                        hand, "synthetic-boundary-" + str(hand),
+                        json.dumps(payload, ensure_ascii=False, sort_keys=True),
+                        json.dumps(state, ensure_ascii=False, sort_keys=True),
+                        hand, 1,
+                    ))
+                    previous = state
+                with db:
+                    db.executemany(
+                        "INSERT INTO events(id,request_id,payload,state,global_count,valid)"
+                        " VALUES(?,?,?,?,?,?)", events)
+            finally:
+                db.close()
+
+            c = Controller(root)
+            try:
+                self.assertEqual(c.snapshot()["state"]["S"], 2499)
+                c.record("P", "1.00")  # hand 2500: equal B/P, backup due
+                self.assertEqual(c.snapshot()["backup"]["status"], "saved")
+                c.record("B", "1.00")  # hand 2501: new batch, new round
+                c.append_virtual("12.34")
+                view = c.snapshot()
+                self.assertEqual(view["state"]["S"], 2501)
+                self.assertEqual(view["state"]["J"], 1251)
+                self.assertEqual(view["state"]["K"], 1)
+                self.assertEqual(Decimal(str(view["funds"])), Decimal("1938.45"))
+                self.assertEqual(len(c.batch_rows(1)["rows"]), 2500)
+                self.assertEqual(len(c.batch_rows(2)["rows"]), 1)
+                self.assertEqual(c.self_check(True)["status"], "passed")
+            finally:
+                c.close(False)
+            source_digest = file_sha256(source)
+
+            # Editing hand 2500 from P to B removes a reset and changes
+            # the later virtual entry's round ownership. Require confirmation.
+            plan = prepare_edit(
+                workspace, {2500: {"a": "B"}}, (),
+                "isolated 2500/2501 mixed-boundary audit")
+            self.assertEqual(plan["entries_preserved"], 2)
+            self.assertTrue(plan["requires_confirmation"])
+            self.assertEqual(file_sha256(source), source_digest)
+            with self.assertRaises(ValueError):
+                finish_edit(workspace, plan["ticket"])
+            finish_edit(workspace, plan["ticket"], confirm_virtual=True)
+            self.assertEqual(file_sha256(source), source_digest)
+
+            c = Controller(root)
+            try:
+                after = c.snapshot()
+                self.assertEqual(after["state"]["S"], 2501)
+                self.assertEqual(after["state"]["J"], 1252)
+                self.assertEqual(after["state"]["K"], 3)
+                self.assertEqual(Decimal(str(after["funds"])), Decimal("1940.40"))
+                self.assertEqual(c.self_check(True)["status"], "passed")
+                self.assertEqual(verify_replay(c.ledger.path)["status"], "passed")
+                self.assertEqual(c.ledger.store.db.execute(
+                    "SELECT COUNT(*) FROM virtual_entries").fetchone()[0], 2)
+                self.assertEqual(sum(
+                    (Decimal(v) for (v,) in c.ledger.store.db.execute(
+                        "SELECT amount FROM virtual_entries")), Decimal("0")),
+                    Decimal("22.34"))
+                archive = c.backup_now()
+                self.assertEqual(archive["verification"]["status"], "passed")
+            finally:
+                c.close(False)
+            destination = Path(folder) / "independent-restore" / "records.sqlite"
+            restore(archive["path"], destination)
+            self.assertEqual(check_database(destination, True)["status"], "passed")
+            self.assertEqual(verify_replay(destination)["status"], "passed")
+            self.assertEqual(file_sha256(source), source_digest)
+
 
 
 if __name__ == "__main__":
