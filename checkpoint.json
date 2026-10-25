@@ -1,14 +1,14 @@
 {
-  "name": "只打庄81858 手机版",
-  "version": "2026.10.24.2",
-  "saved_date": "2026-10-24",
-  "timezone": "America/New_York",
-  "site_project_id": "appgprj_6adbc5df70bc8191843fbbea252efbb1",
-  "site_version": 25,
-  "source_commit": "7d2b2313e4e841690d1c3909f2ee47fef80f1676",
-  "source_archive": "downloads/81858-mobile-v2026.10.24.2-source.zip",
-  "site_url": "https://zhidazhuang-81858-mobile.calm-drake-3818.chatgpt.site",
-  "sha256": "5cebc57a92217559fc4be080f3ca7482583a46f97648e4faa7f3b5183c971406",
-  "feature": "同一登录账号跨设备共同账本",
-  "verification": "自动化多设备100到1000口传播、并发和丢回执测试通过；线上迁移与发布完成；真实多设备验证待用户确认"
+  "version": "2026.10.24.3",
+  "status": "development-not-published",
+  "source_commit": "7d580af74e888c7cadae8e00bc683a5d67772ded",
+  "base_source_commit": "7d2b2313e4e841690d1c3909f2ee47fef80f1676",
+  "source_archive": "downloads/81858-mobile-v2026.10.24.3-source.zip",
+  "sha256": "b46f3cb3d69bf02974a1b37f8400d1142d443e92728c641c6a33016d9d0ab0c0",
+  "git_blob_sha": "ffdcfe10ba45108cc656f8aa7fda2504f7f3a810",
+  "source_files": 181,
+  "original_mobile_unchanged": true,
+  "original_site_unchanged": true,
+  "verification": "docs/TWENTY-PLAN-VERIFICATION.json in complete source archive",
+  "browser_QA": "not verified: managed preview connection refused"
 }

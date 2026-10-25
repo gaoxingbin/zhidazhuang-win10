@@ -1,0 +1,33 @@
+{
+  "version": "2026.10.24.3",
+  "status": "development-not-published",
+  "base_source": "7d2b2313e4e841690d1c3909f2ee47fef80f1676",
+  "baseline": {
+    "goal": "1000.00",
+    "minimum": "15.00",
+    "cap": "85.00",
+    "hand20": "82.18",
+    "hand21": "82.39",
+    "netAverageAfter20": "78.27",
+    "realLossAfter20": "565.48"
+  },
+  "passed": [
+    "TypeScript noEmit",
+    "twenty-plan baseline / arbitrary goals / 10000 real-account isolation records",
+    "6000 Windows ledger parity",
+    "10000 Windows preview parity",
+    "history preview",
+    "shared-sync with plan propagation",
+    "Windows roundtrip with automatic/manual virtual entries and settings",
+    "30000-hand JSONL stream recovery plus plan recovery",
+    "app update compatibility",
+    "production build"
+  ],
+  "not_verified": [
+    "browser visual QA: ERR_CONNECTION_REFUSED at managed preview URL",
+    "real iPhone interaction",
+    "new independent Site deployment"
+  ],
+  "original_site_modified": false,
+  "original_mobile_branch_modified": false
+}

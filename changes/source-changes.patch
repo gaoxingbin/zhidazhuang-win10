@@ -1,0 +1,625 @@
+diff --git a/.openai/hosting.json b/.openai/hosting.json
+index a7a664e..01e09ac 100644
+--- a/.openai/hosting.json
++++ b/.openai/hosting.json
+@@ -1,5 +1,4 @@
+ {
+   "d1": "DB",
+-  "r2": null,
+-  "project_id": "appgprj_6adbc5df70bc8191843fbbea252efbb1"
+-}
+\ No newline at end of file
++  "r2": null
++}
+diff --git a/README.md b/README.md
+index 004db65..b46ceba 100644
+--- a/README.md
++++ b/README.md
+@@ -1,133 +1,11 @@
+-# vinext-starter
++# 只打庄81858 手机版：二十口比例换算开发副本
+ 
+-A clean full-stack starter running on [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and Drizzle support.
++以已发布手机版2026.10.24.2源码检查点7d2b231为基础，在独立开发分支加入二十口虚增利润比例方案。默认关闭，原手动虚增、账户、历史、流水和备份功能保留。
+ 
+-## Prerequisites
++功能：输入任意有效目标，自动换算起始下注、按比例85元参考上限、20档虚增及连续输试算；联动加权平均负、虚拟资产、假赢假输和当前参考下注。配置随共同账本同步。修改目标不重写真实历史。
+ 
+-- Node.js `>=22.13.0`
+-- Portable: Windows, macOS, or Linux; no Bash required
+-- Managed Linux: managed Linux runtime with Bash, `flock`, `curl`, `sha256sum`, and GNU `timeout`
+-- Git and `tar` (including Windows `tar.exe`) are required for publishing; portable publication does not require Bash
++入口：记牌页 → 二十口预盈。完整规则、测试和限制见 [docs/TWENTY-PLAN.md](docs/TWENTY-PLAN.md)。
+ 
+-## Sites Lifecycle
++本副本未发布，原手机入口仍是旧版。原站点身份已从本副本配置移除，防止覆盖原版。当前无用户真实账目和密钥。
+ 
+-The Sites initializer copies the shared starter and selects managed-linux only when `SITES_MANAGED_LINUX_CONTAINER=1`; otherwise it selects portable. It saves the selection only in ignored `.sites-runtime/execution-profile.json`. Both profiles copy/configure first, then use the plugin's separate `install-dependencies.mjs` step to measure installation independently. Edit source under `app/` and follow the Sites skill for installation, preview, builds, and publishing.
+-
+-Run `node <plugin-root>/scripts/configure-execution-profile.mjs` only when the profile is unknown for the current checkout and environment. Profile changes do not alter tracked source or require reinstalling otherwise-valid dependencies; restart an existing preview to use the new selection. Do not commit or upload `.sites-runtime/`.
+-
+-This starter does not use `wrangler.jsonc`.
+-
+-Publish archives outside the source checkout or under its ignored `outputs/` directory. Local `.env*`, `.dev.vars*`, TypeScript build state, and tool runtime directories are ignored; keep the hosting manifest, migrations, and authored scripts in source control.
+-
+-`install:ci` runs `npm ci` once against the shared lockfile, disables parent-workspace discovery, and includes required dev/optional dependencies despite production/omit settings. Sharp defaults to prebuilt binaries unless explicitly configured otherwise. Do not overlap installers.
+-
+-- **Portable:** Preserve host HOME, npm cache, registry, proxy, temporary paths, retry/concurrency settings, and lifecycle-script policy. Use `--prefer-offline --no-audit --no-fund`.
+-- **Managed Linux:** Use the existing project-local HOME/cache/tmp setup and Linux install lock, tarball preflight, and timeout. Restore the image-seeded npm cache only when its lockfile hash matches; retain network fallback. Builds keep their existing timeout. These helpers are not invoked by the portable profile.
+-
+-`scripts/sites-env.mjs` preserves the caller's HOME, npm cache, proxy, XDG, and temporary-directory configuration while defaulting Wrangler and Miniflare state to the checkout. If npm reports an unwritable cache, select a writable path with `npm_config_cache` for that install. The `dev` and `start` scripts also keep Wrangler logs inside the checkout. Generated `.sites-runtime/` and `.wrangler/` directories are disposable and ignored by Git.
+-
+-On portable, `npm run dev` uses `vinext dev` with HMR, starting at port 5173. Vinext records the running server in ignored `.vinext/` state, rejects an ordinary duplicate launch, and recovers stale state after a stopped process; exactly simultaneous starts can race. Pass `--port <port>` or `--hostname <host>` after `npm run dev --` when needed; keep portable previews on loopback.
+-
+-For managed Linux browser QA, follow the Sites skill's managed preview reference. The daemon runs the project's Vite dev script with `--host 0.0.0.0 --port 4173 --strictPort`; use the CLI's returned URL. The ignored local profile survives the daemon's cleared environment.
+-
+-The portable profile simulates ChatGPT sign-in only for loopback development requests. Visit `/signin-with-chatgpt?return_to=/` to sign in as `local_seedy` (`seedy@sites.test`, display name `Seedy`) and `/signout-with-chatgpt?return_to=/` to sign out. The development cookie preserves that identity across server restarts. Mock auth is disabled in the managed-linux profile and is not included in production builds; hosted authentication remains dispatch-owned.
+-
+-The Worker uses `vinext/server/fetch-handler`, including Vinext's config-aware image handling. After building, `npm start` runs that Worker locally through Wrangler on `127.0.0.1`, sharing `.wrangler/state` with dev preview and local D1 migrations; it does not deploy the site or simulate sign-in. Use the URL printed by the server. Pass `npm start -- --port <port>` to select a different built-preview port.
+-
+-Local previews use Miniflare's placeholder `Request.cf` metadata without a network lookup. Set `CLOUDFLARE_CF_FETCH_ENABLED=true` to opt into fetching preview metadata; this setting does not change hosted request metadata.
+-
+-Local tool usage metrics are disabled by default. Set `WRANGLER_SEND_METRICS=true` to opt in.
+-
+-## Included Shape
+-
+-- edit site code under `app/`
+-- `app/chatgpt-auth.ts` provides optional dispatch-owned ChatGPT sign-in helpers
+-- `.openai/hosting.json` declares optional Sites D1 and R2 bindings
+-- `vite.config.ts` simulates declared bindings for local development
+-- `worker/index.ts` is the production Worker entrypoint and preserves request-scoped connector bindings
+-- `scripts/vite/` contains the maintained Vite integrations and the vendored Sites plugin license
+-- `scripts/connector-preview/` contains the local connector preview Worker and session helpers
+-- the remaining `scripts/` files select execution profiles and run installation, development, and builds; the plugin's helpers orchestrate the Sites lifecycle
+-- `dist/` contains generated deployment output; `.vinext/`, `.wrangler/`, and `.sites-runtime/` contain ignored local tool state
+-- `db/index.ts` reads the D1 binding from the Cloudflare Worker environment
+-- `db/schema.ts` starts intentionally empty
+-- `@cloudflare/workers-types` provides Worker types; `cloudflare-env.d.ts` declares optional `DB`/`BUCKET` bindings—update these declarations if binding names change
+-- `examples/d1/` contains an optional D1 example surface
+-- `drizzle.config.ts` supports local migration generation when needed
+-
+-## Workspace Auth Headers
+-
+-Signed-in visitors receive both `oai-authenticated-user-id` and `oai-authenticated-user-email`. Private Sites require every visitor to sign in; public Sites may also have anonymous visitors, for whom neither header is present.
+-
+-The user ID is stable for the same user on the same Site and different across Sites. Use it as the durable user key; use email and name for display or contact purposes.
+-
+-SIWC-authenticated workspace sites may also receive `oai-authenticated-user-full-name` when the user's SIWC profile has a non-empty `name` claim. The full-name value is percent-encoded UTF-8 and is accompanied by `oai-authenticated-user-full-name-encoding: percent-encoded-utf-8`.
+-
+-Treat the full name as optional and fall back to email when it is absent:
+-
+-```tsx
+-import { headers } from "next/headers";
+-
+-export default async function Home() {
+-  const requestHeaders = await headers();
+-  const userId = requestHeaders.get("oai-authenticated-user-id");
+-  const email = requestHeaders.get("oai-authenticated-user-email");
+-  const encodedFullName = requestHeaders.get("oai-authenticated-user-full-name");
+-  const fullName =
+-    encodedFullName &&
+-    requestHeaders.get("oai-authenticated-user-full-name-encoding") ===
+-      "percent-encoded-utf-8"
+-      ? decodeURIComponent(encodedFullName)
+-      : null;
+-
+-  const displayName = fullName ?? email;
+-  // ...
+-}
+-```
+-
+-## Optional Dispatch-Owned ChatGPT Sign-In
+-
+-Import the ready-to-use helpers from `app/chatgpt-auth.ts` when the site needs optional or required ChatGPT sign-in:
+-
+-- Use `getChatGPTUser()` for optional signed-in UI.
+-- Use the returned `userId` as the stable user key for user-owned records; do not use email as a durable identifier.
+-- Use `requireChatGPTUser(returnTo)` for server-rendered pages that should send anonymous visitors through Sign in with ChatGPT.
+-- In a Server Component, start sign-in with `<a href={chatGPTSignInPath(returnTo)} target="_top">`. The auth helper module is server-only; do not import it into a Client Component.
+-- Do not use `fetch`, XHR, a client-side router, or a framework link that can prefetch the sign-in route. SIWC must start as a top-level navigation.
+-- Never request the AuthAPI authorization endpoint directly. The dispatch-owned `/signin-with-chatgpt` route must start the SIWC flow.
+-- Use `chatGPTSignOutPath(returnTo)` for browser sign-out links or actions.
+-- Pass a same-origin relative `returnTo` path for the destination after sign-in or sign-out. The helper validates and safely encodes it.
+-- Mark protected pages with `export const dynamic = "force-dynamic"` because they depend on per-request identity headers.
+-
+-Dispatch owns `/signin-with-chatgpt`, `/signout-with-chatgpt`, `/callback`, the OAuth cookies, and identity header injection. Do not implement app routes for those reserved paths. Routes that do not import and call the helper remain anonymous-compatible.
+-
+-SIWC establishes identity only; it does not prove workspace membership. Use the Sites hosting platform's access policy controls for workspace-wide restrictions, or enforce explicit server-side membership or allowlist checks.
+-
+-Use SIWC for account pages, user-specific dashboards, saved records, and write actions tied to the current ChatGPT user. Leave public content anonymous.
+-
+-## Local D1 migrations
+-
+-For a D1-backed local preview, generate SQL with `npm run db:generate`. Build once through the Sites skill's build entrypoint (or `npm run build` for standalone use) to generate `dist/server/wrangler.json`, rebuilding if bindings change. From the project root, apply each pending migration in order:
+-
+-```sh
+-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_example.sql
+-```
+-
+-Replace the filename with the pending migration and `DB` with your D1 binding name if different. Use `.wrangler/state`, not `.wrangler/state/v3`; Wrangler adds the versioned directories. Do not replay migrations already applied locally. This updates only the preview database; publishing applies production migrations separately.
+-
+-## Diagnostic Commands
+-
+-- `npm run install:ci`: perform the one locked dependency install
+-- `npm run dev`: start the Vite/Vinext development server
+-- `npm run build`: build the deployable Sites artifact
+-- `npm run start`: preview the built Worker locally with D1/R2 support
+-- `npm run db:generate`: generate Drizzle migrations after schema changes
+-
+-When using the Sites plugin, follow its skill instructions for installation, builds, and publishing. These npm commands remain available for standalone use.
+-
+-The portable build runs Vinext directly without a host `timeout` command. The managed-linux build uses `scripts/build-verified.sh` and its existing `SITES_BUILD_TIMEOUT` setting.
+-
+-## Learn More
+-
+-- [vinext Documentation](https://github.com/cloudflare/vinext)
+-- [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
++开发：Node.js >=22.13，按package.json的pnpm版本安装依赖；node scripts/build-mobile.mjs构建。测试可逐一运行docs/TWENTY-PLAN.md列出的脚本。
+diff --git a/app/globals.css b/app/globals.css
+index 0a642ca..6016178 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -63,3 +63,8 @@
+ .update-banner{position:fixed;left:6px;right:6px;bottom:12px;z-index:90;padding:10px;background:#204f78;color:white;border-radius:6px;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12px;box-shadow:0 2px 12px #0003}.update-banner button{background:white;color:#204f78;border-radius:4px;padding:8px;font-weight:700}.update-banner button:disabled{opacity:.6}
+ 
+ .sync-line{display:flex;align-items:center;gap:6px;padding:2px 6px;background:#edf5fb;font-size:10px;min-height:22px;color:#27546e}.sync-line span{flex:1;overflow-wrap:anywhere}.sync-line button{color:#205f89;min-height:24px;padding:2px 6px}.record-b:disabled,.record-p:disabled{opacity:.45}
++
++/* Scaled twenty-level plan: compact entry, details kept in a scrollable dialog. */
++.plan-status{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;padding:5px 2px;color:#244c6e}
++.plan-status button{color:#175c87;text-decoration:underline;min-height:30px}
++.plan-table{max-height:45vh;overflow:auto}.plan-table th{position:sticky;top:0;background:#edf4fa}.plan-table td,.plan-table th{padding:7px 8px;white-space:nowrap;text-align:right}.plan-table td:first-child,.plan-table th:first-child{text-align:left}
+diff --git a/app/page.tsx b/app/page.tsx
+index 84496ab..244a3d5 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -5,6 +5,7 @@ import {createSharedClient} from '../lib/shared-client.mjs';
+ import * as store from '../lib/store.mjs';
+ import {APP_VERSION,checkAppUpdate,reloadUrl} from '../lib/app-update.mjs';
+ import HistoryCharts from './history-charts';
++import {planAdvice,simulatePlan} from '../lib/twenty-plan.mjs';
+ import {money,cents,virtualView,interval,preview,apply,freshHead} from '../lib/engine.mjs';
+ import {windowsEntries,unpackWindows,populateWindowsRows,exportWindows} from '../lib/sqlite-bridge.mjs';
+ 
+@@ -31,6 +32,8 @@ export default function Home(){
+  function client(){if(!sharedClient.current)sharedClient.current=createSharedClient({baseline:async(id?:string)=>populateWindowsRows(id,await store.baselineJournal(id),store.populateBaseline),progress:(a?:number,b?:number)=>setSync(`正在同步共同账本 ${a}/${b}`)});return sharedClient.current;}
+  const [availableUpdate,setAvailableUpdate]=useState<string|null>(null);
+  const [editResult,setEditResult]=useState('B');
++ const [planEnabled,setPlanEnabled]=useState(true);
++ useEffect(()=>{if(book?.head?.twenty?.enabled)setBet(planAdvice(book.head)!.stake);},[book?.id,book?.seq]);
+  const [audit,setAudit]=useState<any>(null);
+  const [preparedBackup,setPreparedBackup]=useState<{blob:Blob,name:string}|null>(null);
+  const [offline,setOffline]=useState('离线资源待准备');
+@@ -81,10 +84,11 @@ export default function Home(){
+  function announce(text:string){setNotice(text);setTimeout(()=>setNotice(''),4500);}
+  async function run(type:string,v:any){if(busy||!book)return;setBusy(true);setError('');try{if(!cloudReady)throw Error('请先联网完成共同账本同步，再登记');const b=await client().mutate(store.action(type,v));try{await refresh(b.id);channel.current?.postMessage({book:b.id});}catch{setError('操作已保存，但界面读取失败。请重新打开核对，不要重复登记。');}setManual(false);setCloudReady(true);setSync('共同账本已同步');return b;}catch(e:any){setError(e.message||'保存未完成，请重试');setCloudReady(false);void syncBook(selected.current?.id);}finally{setBusy(false);}}
+  function closeModal(){if(modal?.kind==='import'){importRef.current=null;setSync('本机记录已保留');}setModal(null);}
+- function open(kind:string,title:string,v:any=''){setError('');setModal({kind,title});setValue(String(v));setName('');setReplace(false);setAck(false);if(kind==='tiers')setTiers(structuredClone(book.head.tiers));}
++ function open(kind:string,title:string,v:any=''){setError('');setModal({kind,title});setValue(String(v));setName('');setReplace(false);setAck(false);if(kind==='tiers')setTiers(structuredClone(book.head.tiers));if(kind==='twenty-plan')setPlanEnabled(book.head.twenty?.enabled??true);}
+  async function confirmModal(){if(!modal||busy)return;const kind=modal.kind;const stamp=client().snapshot();try{if(!cloudReady||!stamp)throw Error('请先联网完成共同账本同步');
+   if(kind==='new'){setBusy(true);const local=await store.createBook(name||'新账本',extra);const b=await client().publish(local.id,stamp);await refresh(b.id);setModal(null);void syncBook(b.id);return;}
+   if(kind==='virtual'||kind==='target'||kind==='cash'||kind==='initial'){cents(value);if(kind==='virtual'&&cents(value)<=0n)throw Error('追加金额须大于0');if(!await run(kind,value))return;}
++  if(kind==='twenty-plan'){if(!await run('twenty-plan',{enabled:planEnabled,goal:value}))return;}
+   if(kind==='reset'&&!await run('virtual-reset',null))return;
+   if(kind==='tiers'&&!await run('tiers',tiers))return;
+   if(kind==='period'&&!await run('period',{id:store.uuid(),name:name||`第${book.head.periods.filter((p:any)=>p.id!=='legacy').length+1}期`}))return;
+@@ -114,6 +118,7 @@ export default function Home(){
+  async function restoreCloud(id:string){setBusy(true);try{const data=await store.cloudBookInfo(id);setSync('已读取云端备份信息，等待确认恢复');importRef.current=data;setName(data.name+' · 恢复副本');setReplace(false);setAck(false);setModal({kind:'import',title:'恢复云端备份'});}catch(e:any){setError(e.message);}finally{setBusy(false);}}
+  const isHistory=tab==='history';
+  const h=book?.head,s=h?.state,v=virtualView(h||freshHead()),current=interval(h||freshHead(),true),historical=interval(h||freshHead(),false);
++ let planTable:any=null,planError='';if(modal?.kind==='twenty-plan'){try{planTable=simulatePlan(value);}catch(e:any){planError=e.message;}}
+  let pre:any=null;try{if(h)pre=preview(h,bet,direction);}catch{}
+  const periodId=period==='active'?h?.periodId:period;const filtered=daily.filter(r=>(period==='all'||r.period===periodId)&&(!start||(r.day&&r.day>=start))&&(!end||(r.day&&r.day<=end)));
+  const dailyGrouped=filtered.reduce((a:any,r:any)=>{const day=r.day||'日期未知';a[day]=money(cents(a[day]||0)+cents(r.total));return a;},{});
+@@ -137,10 +142,11 @@ export default function Home(){
+       <span>初始资金</span><button onClick={()=>open('initial','修改初始资金',h.initial)}>{fmt(h.initial)}</button><span>{isHistory?"累计真实盈亏":"做盘盈亏"}</span><b className={Number(isHistory?s.L:v.profit)<0?'loss':'gain'}>{fmt(isHistory?s.L:v.profit)}</b>
+       <span>{isHistory?"本轮虚拟追加":"虚拟追加"}</span><button onClick={()=>open('virtual','追加虚拟利润')}>{fmt(h.target)} ＋</button><span>加权平均负</span><b>{/^-?\d/.test((isHistory?historical:current).average)?fmt((isHistory?historical:current).average):(isHistory?historical:current).average}</b>
+       <span>假赢 / 假输</span><b>{(isHistory?pre?.historyWinAverage:pre?.winAverage)??'—'} / {(isHistory?pre?.historyLoseAverage:pre?.loseAverage)??'—'}</b><span>注码档位</span><button onClick={()=>open('tiers','左右独立注码档位')}>{h.tiers[isHistory?'history':'current'].join('/')}</button>
+-      <span className="dynamic-label">动态下注</span><b className="dynamic-amount">{(isHistory?historical:current).text} 元</b>
++      <span className="dynamic-label">{!isHistory&&h.twenty?.enabled?"二十口参考下注":"动态下注"}</span><b className="dynamic-amount">{(isHistory?historical:current).text} 元</b>
+      </div>
++     {!isHistory&&h.twenty?.enabled&&<div className="plan-status"><span>目标 {fmt(h.twenty.goal)} · 本口待追加 {fmt(planAdvice(h)!.addition)} · 上限 {fmt(planAdvice(h)!.cap)}</span><button disabled={busy} onClick={()=>setBet(planAdvice(h)!.stake)}>采用参考注额</button></div>}
+      <div className="compact-entry"><label htmlFor="bet">注额</label><input id="bet" inputMode="decimal" value={bet} onChange={e=>setBet(e.target.value)} aria-label="本口实际注额"/><select aria-label="预览方向" value={direction} onChange={e=>setDirection(e.target.value)}><option>庄</option><option>闲</option></select><button className="record-b" disabled={busy||!cloudReady} onClick={()=>run('record',{result:'B',bet,manual})}>B 赢</button><button className="record-p" disabled={busy||!cloudReady} onClick={()=>run('record',{result:'P',bet,manual})}>P 输</button></div>
+-     <div className="compact-options"><label><input type="checkbox" checked={manual} onChange={e=>setManual(e.target.checked)}/>下一口重开</label><button onClick={()=>open('target','修改虚拟追加总额',h.target)}>修改追加</button><button onClick={()=>open('undo','撤销最近一口')}>撤销</button><button onClick={()=>isHistory?open('charts','历史统计与完整曲线'):navigateTab('history')}>{isHistory?'历史曲线':'历史 / 曲线'}</button></div>
++     <div className="compact-options"><button onClick={()=>open('twenty-plan','二十口虚增利润注码',h.twenty?.goal||'1000')}>二十口预盈{h.twenty?.enabled?" · 开":""}</button><label><input type="checkbox" checked={manual} onChange={e=>setManual(e.target.checked)}/>下一口重开</label><button onClick={()=>open('target','修改虚拟追加总额',h.target)}>修改追加</button><button onClick={()=>open('undo','撤销最近一口')}>撤销</button><button onClick={()=>isHistory?open('charts','历史统计与完整曲线'):navigateTab('history')}>{isHistory?'历史曲线':'历史 / 曲线'}</button></div>
+     </section>
+     {isHistory?<section className="round-record-zone" aria-label="全部历史B/P记录"><div className="round-record-heading"><strong>历史 B/P 记录</strong><span>累计 {s.S.toLocaleString()} 口 · 最新在前</span></div><div className="round-record-scroll"><RecordTable rows={rows} onEdit={r=>{setModal({kind:'edit',title:'修改第'+r.number+'口记录',value:r});setValue(r.bet);setEditResult(r.result);}}/></div><div className="round-pagination"><button disabled={page===0||busy} onClick={()=>refresh(book.id,page-1)}>较新100口</button><span>第{page+1}页</span><button disabled={(page+1)*100>=s.S||busy} onClick={()=>refresh(book.id,page+1)}>更早100口</button></div></section>:<section className="round-record-zone" aria-label="当前回合B/P记录">
+      <div className="round-record-heading"><strong>本回合 B/P 记录</strong><span>共 {s.G} 口 · 最新在下</span></div>
+@@ -156,7 +162,8 @@ export default function Home(){
+   <input ref={fileRef} type="file" hidden accept=".jsonl,.json,.zip,.sqlite,.db" onChange={e=>{const f=e.target.files?.[0];if(f)void importFile(f);}}/>
+   {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)closeModal();}}><section className="modal" role="dialog" aria-modal="true" aria-label={modal.title}><div className="modal-heading"><h2>{modal.title}</h2><button className="icon-btn" aria-label="关闭" disabled={busy} onClick={closeModal}><X size={20}/></button></div>
+    {error&&<p className="error-banner" role="alert">{error}</p>}{!['tools','charts','capacity'].includes(modal.kind)&&<p className="fineprint">此操作会更新同一账号所有设备的共同账本。</p>}
+-   {modal.kind==='charts'?<><HistoryCharts book={book}/><div className="modal-actions"><button className="button" onClick={closeModal}>关闭</button></div></>:modal.kind==='capacity'?<><p className="muted">当前账本：{book.name}（累计历史，包含已导入记录）</p><div className="stats-grid">{[["已记录",s.S],["开发容量目标",3000000],["距目标还差",Math.max(0,3000000-s.S)]].map(([label,count])=><div className="metric" key={label}><span>{label}</span><strong>{Number(count).toLocaleString()} 口</strong></div>)}</div><p>已记录 {s.S.toLocaleString()} / 3,000,000 口 · {(s.S/3000000*100).toFixed(4)}%</p><progress aria-label="记录口数占300万目标进度" value={Math.min(s.S,3000000)} max={3000000} style={{width:'100%'}}/><p className="muted">按每2,500口一批计，已完成 {Math.floor(s.S/2500).toLocaleString()} 批，当前批已记录 {(s.S%2500).toLocaleString()} 口。回合重开不清除历史累计。</p><p className="fineprint">300万口是开发目标，并非本手机已验证的可用上限；实际容量受设备可用存储影响。此处按当前账本统计，不重复累计备份副本。</p><div className="modal-actions"><button className="button" onClick={closeModal}>关闭</button></div></>:modal.kind==='tools'?<div className="tool-list"><a className="text-button" href="/signin-with-chatgpt?return_to=/" target="_top">登录／切换同步账号</a><p className="fineprint">同步账号：{syncAccount||'尚未连接'}。所有设备须登录同一个账号；联网后约2秒同步。离线可查看，暂不新增。</p>{pendingConflict&&<button disabled={busy} onClick={async()=>{setBusy(true);try{const b=await client().retryPendingInCurrent();await refresh(b.id);setPendingConflict(false);setCloudReady(true);}catch(e:any){setError(e.message);}finally{setBusy(false);}}}>将待确认操作登记到当前共同账本</button>}<button disabled={busy} onClick={()=>void reloadApp()}>刷新页面<RotateCcw size={16}/></button><p className="fineprint">当前版本 {APP_VERSION}。重新载入页面，保留本机已保存的记录；不会主动退出账号。</p><button onClick={()=>open('capacity','记录容量／进度')}>记录容量／进度<BarChart3 size={16}/></button><button onClick={()=>{setModal(null);navigateTab('history');}}>历史统计与曲线<History size={16}/></button><button onClick={()=>{setModal(null);navigateTab('turnover');}}>流水查询<BarChart3 size={16}/></button><button onClick={()=>{setExtra('2000');open('new','新建独立账本');}}>新建账本<Plus size={16}/></button>{[['virtual','追加虚拟利润'],['target','修改虚拟追加总额'],['cash','资金存取'],['initial','修改初始资金'],['reset','重新做盘（仅虚拟）'],['tiers','左右独立注码档位']].map(([kind,title])=><button key={kind} onClick={()=>open(kind,title,kind==='target'?h.target:kind==='initial'?h.initial:'')}>{title}<ArrowRight size={16}/></button>)}<button onClick={()=>{setModal(null);fileRef.current?.click();}}>导入完整备份<ArrowUpFromLine size={16}/></button><button onClick={()=>{setModal(null);setTab('books');}}>备份与账本管理<ArrowRight size={16}/></button></div>:<>
++   {modal.kind==='charts'?<><HistoryCharts book={book}/><div className="modal-actions"><button className="button" onClick={closeModal}>关闭</button></div></>:modal.kind==='capacity'?<><p className="muted">当前账本：{book.name}（累计历史，包含已导入记录）</p><div className="stats-grid">{[["已记录",s.S],["开发容量目标",3000000],["距目标还差",Math.max(0,3000000-s.S)]].map(([label,count])=><div className="metric" key={label}><span>{label}</span><strong>{Number(count).toLocaleString()} 口</strong></div>)}</div><p>已记录 {s.S.toLocaleString()} / 3,000,000 口 · {(s.S/3000000*100).toFixed(4)}%</p><progress aria-label="记录口数占300万目标进度" value={Math.min(s.S,3000000)} max={3000000} style={{width:'100%'}}/><p className="muted">按每2,500口一批计，已完成 {Math.floor(s.S/2500).toLocaleString()} 批，当前批已记录 {(s.S%2500).toLocaleString()} 口。回合重开不清除历史累计。</p><p className="fineprint">300万口是开发目标，并非本手机已验证的可用上限；实际容量受设备可用存储影响。此处按当前账本统计，不重复累计备份副本。</p><div className="modal-actions"><button className="button" onClick={closeModal}>关闭</button></div></>:modal.kind==='tools'?<div className="tool-list"><a className="text-button" href="/signin-with-chatgpt?return_to=/" target="_top">登录／切换同步账号</a><p className="fineprint">同步账号：{syncAccount||'尚未连接'}。所有设备须登录同一个账号；联网后约2秒同步。离线可查看，暂不新增。</p>{pendingConflict&&<button disabled={busy} onClick={async()=>{setBusy(true);try{const b=await client().retryPendingInCurrent();await refresh(b.id);setPendingConflict(false);setCloudReady(true);}catch(e:any){setError(e.message);}finally{setBusy(false);}}}>将待确认操作登记到当前共同账本</button>}<button disabled={busy} onClick={()=>void reloadApp()}>刷新页面<RotateCcw size={16}/></button><p className="fineprint">当前版本 {APP_VERSION}。重新载入页面，保留本机已保存的记录；不会主动退出账号。</p><button onClick={()=>open('capacity','记录容量／进度')}>记录容量／进度<BarChart3 size={16}/></button><button onClick={()=>{setModal(null);navigateTab('history');}}>历史统计与曲线<History size={16}/></button><button onClick={()=>{setModal(null);navigateTab('turnover');}}>流水查询<BarChart3 size={16}/></button><button onClick={()=>{setExtra('2000');open('new','新建独立账本');}}>新建账本<Plus size={16}/></button>{[['twenty-plan','二十口虚增利润注码'],['virtual','追加虚拟利润'],['target','修改虚拟追加总额'],['cash','资金存取'],['initial','修改初始资金'],['reset','重新做盘（仅虚拟）'],['tiers','左右独立注码档位']].map(([kind,title])=><button key={kind} onClick={()=>open(kind,title,kind==='twenty-plan'?(h.twenty?.goal||'1000'):kind==='target'?h.target:kind==='initial'?h.initial:'')}>{title}<ArrowRight size={16}/></button>)}<button onClick={()=>{setModal(null);fileRef.current?.click();}}>导入完整备份<ArrowUpFromLine size={16}/></button><button onClick={()=>{setModal(null);setTab('books');}}>备份与账本管理<ArrowRight size={16}/></button></div>:<>
++   {modal.kind==='twenty-plan'&&<><label className="field-label">目标虚增利润（元）<input autoFocus inputMode="decimal" value={value} onChange={e=>setValue(e.target.value)} aria-label="二十口目标虚增利润"/></label><label className="checkbox"><input type="checkbox" checked={planEnabled} onChange={e=>setPlanEnabled(e.target.checked)}/>启用按比例自动虚增与参考下注</label><p className="fineprint">前三口平注。按闲领先差口进入对应档，同一档每回合只加一次，登记本口时与真实输赢一起保存；下表是连续输的试算。修改目标只影响后续未执行档位，已登记的真实输赢、自动及手动虚增均保留。暂停只停止后续追加，手动增减仍可用。</p>{planError&&<p className="error-banner" role="alert">{planError}</p>}{planTable&&<><p>起始 {fmt(planTable.minimum)} · 参考上限 {fmt(planTable.cap)} · 计划总虚增 {fmt(planTable.goal)}</p><div className="table-wrap plan-table"><table><thead><tr><th>口数</th><th>本口虚增</th><th>累计虚增</th><th>全输下注</th></tr></thead><tbody>{planTable.rows.map((r:any)=><tr key={r.level}><td>{r.level}</td><td>{fmt(r.addition)}</td><td>{fmt(r.cumulative)}</td><td>{fmt(r.stake)}{r.limited?'（限额）':''}</td></tr>)}</tbody></table></div><p>连输20口后平均负 {fmt(planTable.average)}，第21口参考下注 {fmt(planTable.nextStake)}。{planTable.limited?'已达参考上限，未覆盖全部所需金额。':''}</p></>}</>}
+    {modal.kind==='edit'&&<label className="field-label">本口结果<select aria-label="更正本口B/P结果" value={editResult} onChange={e=>setEditResult(e.target.value)}><option value="B">B 赢（庄）</option><option value="P">P 输（闲）</option></select></label>}
+    {['virtual','target','cash','initial','edit'].includes(modal.kind)&&<><label className="field-label">{modal.kind==='cash'?'存入为正数，取出为负数':'金额（元）'}<input autoFocus inputMode="decimal" value={value} onChange={e=>setValue(e.target.value)}/></label><p className="muted">{modal.kind==='virtual'||modal.kind==='target'?'只影响虚拟做盘目标，真实资金保持独立。':modal.kind==='edit'?'可修改B/P结果及注额；保存后重新核算资金、回合与曲线。原账本会保留为备份。':'确认前请核对金额。'}</p></>}
+    {modal.kind==='new'&&<><label className="field-label">账本名称<input autoFocus value={name} onChange={e=>setName(e.target.value)} placeholder="例如：赌场现场账本"/></label><label className="field-label">初始资金<input inputMode="decimal" value={extra} onChange={e=>setExtra(e.target.value)}/></label><p className="muted">新账本的记录、资金与流水独立计算，并设为所有设备共用的当前账本。</p></>}
+@@ -165,7 +172,7 @@ export default function Home(){
+    {modal.kind==='undo'&&<p>撤销共同账本最近一口手机版新增记录并重算，所有设备同步更新。原账本会完整保留为备份，不直接删除原记录。</p>}
+    {modal.kind==='tiers'&&<div className="tiers-editor">{['current','history'].map(side=><div key={side}><h3>{side==='current'?'当前回合':'历史参考'}</h3>{tiers[side].map((n:string,i:number)=><label key={i}>第{i+1}档<input inputMode="decimal" value={n} onChange={e=>setTiers({...tiers,[side]:tiers[side].map((v:string,j:number)=>j===i?e.target.value:v)})}/></label>)}</div>)}</div>}
+    {modal.kind==='import'&&<><p>默认另存为独立账本。电脑版备份中没有日期的记录会保留为“日期未知”。</p><label className="field-label">导入后的账本名称<input value={name} onChange={e=>setName(e.target.value)}/></label><label className="checkbox"><input type="checkbox" checked={replace} onChange={e=>setReplace(e.target.checked)}/>覆盖当前账本：{book.name}</label>{replace&&<label className="checkbox confirm-warning"><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/>我确认替换这本账本；原账本先保留为备份。</label>}</>}
+-   <div className="modal-actions"><button className="button secondary" disabled={busy} onClick={closeModal}>取消</button><button className="button" disabled={busy||(modal.kind==='import'&&replace&&!ack)} onClick={confirmModal}>{busy?<><LoaderCircle className="spin" size={15}/>正在保存</>:modal.kind==='import'?(replace?'备份原账本并覆盖':'另存为独立账本'):'确认保存'}</button></div></>}
++   <div className="modal-actions"><button className="button secondary" disabled={busy} onClick={closeModal}>取消</button><button className="button" disabled={busy||(modal.kind==='import'&&replace&&!ack)||(modal.kind==='twenty-plan'&&!!planError)} onClick={confirmModal}>{busy?<><LoaderCircle className="spin" size={15}/>正在保存</>:modal.kind==='import'?(replace?'备份原账本并覆盖':'另存为独立账本'):'确认保存'}</button></div></>}
+   </section></div>}
+  </div>;
+ }
+diff --git a/docs/TWENTY-PLAN-VERIFICATION.json b/docs/TWENTY-PLAN-VERIFICATION.json
+new file mode 100644
+index 0000000..9adf59e
+--- /dev/null
++++ b/docs/TWENTY-PLAN-VERIFICATION.json
+@@ -0,0 +1,33 @@
++{
++  "version": "2026.10.24.3",
++  "status": "development-not-published",
++  "base_source": "7d2b2313e4e841690d1c3909f2ee47fef80f1676",
++  "baseline": {
++    "goal": "1000.00",
++    "minimum": "15.00",
++    "cap": "85.00",
++    "hand20": "82.18",
++    "hand21": "82.39",
++    "netAverageAfter20": "78.27",
++    "realLossAfter20": "565.48"
++  },
++  "passed": [
++    "TypeScript noEmit",
++    "twenty-plan baseline / arbitrary goals / 10000 real-account isolation records",
++    "6000 Windows ledger parity",
++    "10000 Windows preview parity",
++    "history preview",
++    "shared-sync with plan propagation",
++    "Windows roundtrip with automatic/manual virtual entries and settings",
++    "30000-hand JSONL stream recovery plus plan recovery",
++    "app update compatibility",
++    "production build"
++  ],
++  "not_verified": [
++    "browser visual QA: ERR_CONNECTION_REFUSED at managed preview URL",
++    "real iPhone interaction",
++    "new independent Site deployment"
++  ],
++  "original_site_modified": false,
++  "original_mobile_branch_modified": false
++}
+diff --git a/docs/TWENTY-PLAN.md b/docs/TWENTY-PLAN.md
+new file mode 100644
+index 0000000..c563c22
+--- /dev/null
++++ b/docs/TWENTY-PLAN.md
+@@ -0,0 +1,44 @@
++# 二十口虚增利润注码：比例换算开发副本
++
++本次以用户确认模板为准。原站点、原 mobile-81858 分支、电脑版均未修改；这里是独立源码开发副本，尚未发布，手机原入口尚未获得此功能。
++
++## 使用
++
++进入记牌页的“二十口预盈”，输入目标虚增利润，勾选启用并保存。输入框改变时显示完整20口连续输试算；保存后同步配置。当前页显示参考下注、下一口待追加、目标和上限；可采用参考注额或手动填写实际注额。关闭明细不停止计算。原追加虚拟利润、修改追加总额、虚拟重开入口保留。
++
++输入1000：起始15、参考上限85；1500：22.50/127.50；2000：30/170；3000：45/255。上限也按目标比例改变，不是所有目标都固定85。
++
++基准逐口虚增：[0,0,0,1,2,3,6,6,10,10,15,15,25,25,20,20,30,30,332,450]。
++
++## 公式
++
++比例 k=目标/1000。起始金额=15*k，参考上限=85*k，均按分四舍五入。先换算每档累计额，再对相邻累计额做差，保证20档精确合计为目标，避免逐项舍入尾差。全部金额使用整数分和BigInt。
++
++前三档平注。闲领先净差d时，准备下一口使用档位d+1；前三口连续输后，第四档追加在第四口下注前生效。平均负按包含本次待追加的做盘盈亏除以当前差口计算；参考下注按待追回金额/差口/0.95换算。分两步到分舍入，与已确认模板相同。下限采用按比例起始金额，上限采用按比例85；超过参考上限时明确显示限额，原始需求保留。
++
++注意不是实发第n手总数：混合输赢使用闲领先净差；每个档位在当前回合只执行一次。待追加仅在显示层预览，B/P登记时同一条事件原子提交，页面读取/刷新不记账。目标变更只影响后续未执行档位，不回填以前档位，不更改真实输赢或已追加金额。中途首次启用从当时下一档开始，不追溯补齐，因此该回合最终实际追加未必等于新的完整计划总额。
++
++暂停不删除已执行虚增。手动修改虚增总额可增加或减少已记账总额，自动档位进度保留以免重复追加；重新做盘和回合归零清零档位进度。账户联动沿用真实资产与虚拟资产隔离规则。
++
++## 基准验算
++
++连续输20口真实亏损565.48；虚增1000；平均负78.27；第20口下注82.18，第21口不追加时参考82.39。虚增为利润目标，不是已实现利润；该试算不代表其他输赢路径的结果或盈利保证。
++
++## 恢复与兼容
++
++完整JSON/JSONL备份包含配置事件与档位进度。Windows SQLite交换同时写入已执行的自动虚增，并以可选配置键 mobile_twenty_plan 保存手机版方案状态；桌面端不会因此新增相同UI或自动方案。未启用时旧规则保持不变。旧手机版不能识别新动作，因此新账本恢复需要本开发版或之后兼容版本。
++
++## 验证
++
++- tests/twenty-plan.mjs：20口基准、任意目标对账、限额、手动增减、混合路径不重复、10000口真实账户隔离和回放。
++- tests/engine-parity.mjs：6000原Windows账目案例。
++- tests/preview-parity.mjs：10000原预览与区间案例。
++- tests/shared-sync.mjs：真实IndexedDB模拟多设备同步、并发、丢回执恢复、方案配置与记录传播。
++- tests/windows-roundtrip.mjs：Windows交换，包含已执行自动虚增、手动虚增、配置和高水位恢复。
++- tests/stream-backup.mjs：30000口分段恢复及新增方案完整恢复。
++- TypeScript无错误；生产构建通过。
++- 浏览器视觉验收未完成：托管预览返回URL后，浏览器报ERR_CONNECTION_REFUSED，未绕过环境限制。尚无真实iPhone验收。
++
++## 后续发布
++
++开发副本已去掉原站点project_id，避免误发布到原版。发布独立网站时需要可用的站点复制/注册能力、独立D1与必要登录配置，然后检查真实手机和备份导入。此次工作只提交仓库源码，不把原站点冒充为新版。
+diff --git a/lib/app-update.mjs b/lib/app-update.mjs
+index 910c422..3d28b1d 100644
+--- a/lib/app-update.mjs
++++ b/lib/app-update.mjs
+@@ -1,4 +1,4 @@
+-export const APP_VERSION='2026.10.24.2';
++export const APP_VERSION='2026.10.24.3';
+ export async function checkAppUpdate(fetcher=fetch){
+  const response=await fetcher('/app-version.json?t='+Date.now(),{cache:'no-store',credentials:'same-origin'});
+  if(!response.ok||response.redirected)return null;
+diff --git a/lib/engine.mjs b/lib/engine.mjs
+index d441539..a71be0e 100644
+--- a/lib/engine.mjs
++++ b/lib/engine.mjs
+@@ -1,3 +1,4 @@
++import {pendingPlan,planAdvice,scalePlan} from './twenty-plan.mjs';
+ // Money is stored as decimal strings and calculated in integer cents.
+ export const fields='D E F G H I J K L M N R S T V W X Y Z AA AB AC AD AE'.split(' ');
+ const empty=new Set('D E W X Y Z AB AC AD'.split(' '));
+@@ -30,10 +31,11 @@ export function step(previous,event,row,initial='2000.00'){
+ export function freshHead(initial='2000.00'){
+  return {state:zero(),initial:money(cents(initial)),originInitial:money(cents(initial)),eventCount:0,virtualRound:1,anchorEvent:0,anchorProfit:'0.00',target:'0.00',session:1,nextSession:2,period:'第一期',periodId:'period-1',periods:[{id:'period-1',name:'第一期',start:null,end:null}],turnover:'0.00',tiers:{current:['30','100','200','300'],history:['30','100','200','300']}};
+ }
+-export function virtualView(h){const real=cents(h.state.L)-cents(h.anchorProfit);return {real:money(real),profit:money(real-cents(h.target)),assets:money(cents(h.initial)+real-cents(h.target)),funds:money(cents(h.initial)+cents(h.state.L)+cents(h.state.V))};}
++export function virtualView(h){const real=cents(h.state.L)-cents(h.anchorProfit);return {real:money(real),profit:money(real-cents(h.target)-cents(pendingPlan(h).addition)),assets:money(cents(h.initial)+real-cents(h.target)-cents(pendingPlan(h).addition)),funds:money(cents(h.initial)+cents(h.state.L)+cents(h.state.V))};}
+ export function apply(h,action){
+  h=structuredClone(h);let row=null;const v=action.value,s=h.state;
+  if(action.type==='record'||action.type==='cash'||action.type==='raw'){
++  if(action.type==='record'&&h.twenty?.enabled&&!v.manual&&['B','P'].includes(v.result)){const pending=pendingPlan(h);h.target=add(h.target,pending.addition);h.twenty.reached=Math.max(h.twenty.reached||0,Math.min(20,pending.level));}
+   const event=action.type==='raw'?v:action.type==='cash'?{a:null,b:null,c:0,u:Number(money(cents(v))),_rules:'20261020'}:{a:v.result,b:Number(money(cents(v.bet))),c:v.manual?1:0,_rules:'20261020'};
+   if(action.type==='record'&&cents(v.bet)<0n)throw Error('下注金额不能小于0');
+   if(['B','P'].includes(String(event.a).toUpperCase())&&s.S>=3000000)throw Error('已达到300万口目标容量，请先完整备份');
+@@ -41,11 +43,14 @@ export function apply(h,action){
+   const previous={...s};if(inputRow===11)previous.AE=0;
+   const [next,valid]=step(previous,event,inputRow,h.initial);next._input_row=inputRow;h.state=next;h.eventCount++;
+   const desired=next.S===0?1:next.R+Number(next.F===0);
+-  if(desired!==h.virtualRound){h.virtualRound=desired;h.anchorEvent=next.F===0?h.eventCount:h.eventCount-1;h.anchorProfit=next.F===0?String(next.L):String(s.L);h.target='0.00';h.session=h.nextSession++;}
++  if(desired!==h.virtualRound){h.virtualRound=desired;h.anchorEvent=next.F===0?h.eventCount:h.eventCount-1;h.anchorProfit=next.F===0?String(next.L):String(s.L);h.target='0.00';if(h.twenty)h.twenty.reached=0;h.session=h.nextSession++;}
+   if(valid){h.turnover=add(h.turnover,Math.max(0,event.b||0));row={number:next.S,result:next.E,bet:money(cents(event.b||0)),profit:next.D,round:next.R,funds:virtualView(h).funds,history:next.L,roundProfit:next.T,diff:next.F,end:next.Y,periodId:h.periodId,day:action.day||'',at:action.at,turnover:h.turnover};}
++ }else if(action.type==='twenty-plan'){
++  if(typeof v?.enabled!=='boolean')throw Error('方案开关无效');const plan=scalePlan(v.goal);
++  h.twenty={enabled:v.enabled,goal:plan.goal,reached:h.twenty?.reached??Math.min(20,Math.max(0,-Math.min(0,s.F)))};
+  }else if(action.type==='virtual'){if(cents(v)<0n)throw Error('虚拟追加不能为负数');h.target=add(h.target,v);}
+  else if(action.type==='target'){if(cents(v)<0n)throw Error('虚拟追加总额不能为负数');h.target=money(cents(v));}
+- else if(action.type==='virtual-reset'){h.anchorProfit=String(s.L);h.anchorEvent=h.eventCount;h.target='0.00';h.session=h.nextSession++;}
++ else if(action.type==='virtual-reset'){h.anchorProfit=String(s.L);h.anchorEvent=h.eventCount;h.target='0.00';if(h.twenty)h.twenty.reached=0;h.session=h.nextSession++;}
+  else if(action.type==='initial'){h.initial=money(cents(v));}
+  else if(action.type==='tiers'){for(const side of ['current','history']){if(v[side]?.length!==4)throw Error('左右各需要四档注码');for(const t of v[side])cents(t);}h.tiers=v;}
+  else if(action.type==='period'){h.periods=h.periods.map(p=>p.id===h.periodId?{...p,end:action.day}:p);h.periodId=v.id;h.period=v.name;h.periods.push({id:v.id,name:v.name,start:action.day,end:null});}
+@@ -59,6 +64,7 @@ export function interval(h,current=true){const s=h.state,v=virtualView(h),diff=c
+  const avg=diff===0?(current?money(cents(profit)):(s.S===0?'—':'已归零')):money(roundedDivide(cents(profit),BigInt(Math.abs(diff))));
+  const tier=h.tiers[current?'current':'history'];const upper=roundedDivide(cents(tier[2])*85n,100000n)*1000n;
+  const lower=/^-?\d/.test(avg)?roundedDivide((cents(avg)<0n?-cents(avg):cents(avg))*15n,10n):null;
++ const planned=current?planAdvice(h):null;if(planned)return {average:avg,lower:planned.stake,upper:planned.cap,text:planned.stake+(planned.limited?'（已达参考上限）':''),plan:planned};
+  return {average:avg,lower:lower===null?'—':money(lower),upper:money(upper),text:lower===null?'—':lower>upper?'超出常规区间':money(lower)+' ～ '+money(upper)};
+ }
+ export function preview(h,amount,direction='庄'){
+diff --git a/lib/shared-cloud.mjs b/lib/shared-cloud.mjs
+index d34f07c..03456c3 100644
+--- a/lib/shared-cloud.mjs
++++ b/lib/shared-cloud.mjs
+@@ -1,5 +1,5 @@
+ import {apply,cents} from './engine.mjs';
+-const allowed=new Set(['record','cash','virtual','target','initial','virtual-reset','tiers','period']);
++const allowed=new Set(['record','cash','virtual','target','initial','virtual-reset','tiers','period','twenty-plan']);
+ export class SyncError extends Error{constructor(message,status=409){super(message);this.status=status;}}
+ const fail=(message,status=409)=>{throw new SyncError(message,status);};
+ const parse=book=>book?{...book,head:JSON.parse(book.head),base_head:JSON.parse(book.base_head)}:null;
+@@ -42,7 +42,7 @@ export async function appendShared(db,owner,body){
+  const book=await activeShared(db,owner);if(!book||book.id!==body.bookId)fail('共同账本已切换，请先同步');
+  const a=body.action;if(!a||typeof a.id!=='string'||a.id.length<1||a.id.length>100||!allowed.has(a.type)||typeof a.at!=='string'||!Number.isFinite(Date.parse(a.at))||typeof a.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(a.day)||JSON.stringify(a).length>12000)fail('操作格式无效',400);
+  const amount=value=>{if(!['string','number'].includes(typeof value))fail('金额格式无效',400);const n=cents(value);if(n>100000000000000n||n< -100000000000000n)fail('金额超出支持范围',400);return n;};
+- try{if(a.type==='record'){if(!a.value||!['B','P'].includes(a.value.result)||amount(a.value.bet)<0n||('manual'in a.value&&typeof a.value.manual!=='boolean'))fail('B/P登记格式无效',400);}else if(['cash','virtual','target','initial'].includes(a.type)){const n=amount(a.value);if(['virtual','target'].includes(a.type)&&n<0n)fail('虚拟金额不能为负数',400);}else if(a.type==='period'){if(!a.value||typeof a.value.id!=='string'||!a.value.id||a.value.id.length>100||typeof a.value.name!=='string'||!a.value.name||a.value.name.length>100)fail('流水期格式无效',400);}else if(a.type==='tiers'){for(const side of ['current','history']){if(!Array.isArray(a.value?.[side])||a.value[side].length!==4)fail('注码档位格式无效',400);for(const value of a.value[side])if(amount(value)<0n)fail('注码不能为负数',400);}}}catch(error){if(error.status)throw error;fail(error.message,400);}
++ try{if(a.type==='record'){if(!a.value||!['B','P'].includes(a.value.result)||amount(a.value.bet)<0n||('manual'in a.value&&typeof a.value.manual!=='boolean'))fail('B/P登记格式无效',400);}else if(['cash','virtual','target','initial'].includes(a.type)){const n=amount(a.value);if(['virtual','target'].includes(a.type)&&n<0n)fail('虚拟金额不能为负数',400);}else if(a.type==='twenty-plan'){if(typeof a.value?.enabled!=='boolean'||amount(a.value.goal)<=0n)fail('二十口方案格式无效',400);}else if(a.type==='period'){if(!a.value||typeof a.value.id!=='string'||!a.value.id||a.value.id.length>100||typeof a.value.name!=='string'||!a.value.name||a.value.name.length>100)fail('流水期格式无效',400);}else if(a.type==='tiers'){for(const side of ['current','history']){if(!Array.isArray(a.value?.[side])||a.value[side].length!==4)fail('注码档位格式无效',400);for(const value of a.value[side])if(amount(value)<0n)fail('注码不能为负数',400);}}}catch(error){if(error.status)throw error;fail(error.message,400);}
+  const event={id:a.id,type:a.type,value:a.value,at:a.at,day:a.day};
+  const existing=await db.prepare('SELECT data FROM sync_events WHERE book=? AND event_id=?').bind(book.id,event.id).first();
+  if(existing){const {seq,...saved}=JSON.parse(existing.data);if(JSON.stringify(saved)!==JSON.stringify(event))fail('操作标识重复但内容不同，未覆盖记录');return {book:await activeShared(db,owner),event:{...saved,seq},duplicate:true};}
+diff --git a/lib/sqlite-bridge.mjs b/lib/sqlite-bridge.mjs
+index 0c528b8..667bc18 100644
+--- a/lib/sqlite-bridge.mjs
++++ b/lib/sqlite-bridge.mjs
+@@ -1,4 +1,5 @@
+ import {uuid} from './store.mjs';
++import {scalePlan} from './twenty-plan.mjs';
+ import initSqlJs from 'sql.js';
+ import {unzipSync,zipSync,strToU8} from 'fflate';
+ import {freshHead,zero,money,cents,apply,virtualView} from './engine.mjs';
+@@ -18,6 +19,7 @@ export function inspectDatabase(db){
+  const last=values(db,'SELECT id,state FROM events ORDER BY id DESC LIMIT 1')[0];if(last){h.state=JSON.parse(last.state);h.eventCount=Number(last.id);}
+  const s=h.state;h.virtualRound=s.S===0?1:s.R+Number(s.F===0);h.originInitial=exists(db,'virtual_metadata')?(values(db,"SELECT value FROM virtual_metadata WHERE key='initial_origin'")[0]?.value||h.initial):h.initial;
+  for(const side of ['current','history'])h.tiers[side]=[1,2,3,4].map(i=>conf[side+'.tier'+i]||h.tiers[side][i-1]);
++ if(conf.mobile_twenty_plan){const plan=JSON.parse(conf.mobile_twenty_plan);if(typeof plan.enabled!=='boolean'||!Number.isInteger(plan.reached)||plan.reached<0||plan.reached>20)throw Error('二十口方案状态无效');scalePlan(plan.goal);h.twenty=plan;}
+  const hasSessions=exists(db,'virtual_sessions');
+  h.nextSession=hasSessions?Number(values(db,'SELECT COALESCE(MAX(id),0)+1 AS n FROM virtual_sessions')[0].n):1;
+  const active=hasSessions?values(db,'SELECT id,anchor_event FROM virtual_sessions WHERE real_round=? ORDER BY created_ns DESC,id DESC LIMIT 1',[h.virtualRound])[0]:null;
+@@ -68,10 +70,11 @@ export async function exportWindows(entries,onProgress=()=>{}){
+     if(valid){run('INSERT INTO turnover_stamps VALUES(?,?,?,?)',[a.id,a.at,a.day||null,h.periodId]);if(h.state.S%2500===0)run('INSERT INTO batches VALUES(?,?,?,?,?)',[h.state.S/2500,h.state.S-2499,h.state.S,h.eventCount,raw]);}
+    }
+    session(h,a.type==='virtual-reset'?'manual':'auto');
+-   if(['virtual','target'].includes(a.type))target(h,a.id);
++   if(['virtual','target'].includes(a.type)||(a.type==='record'&&before.virtualRound===h.virtualRound&&cents(before.target)!==cents(h.target)))target(h,a.id);
+    if(a.type==='tiers')for(const side of ['current','history'])h.tiers[side].forEach((v,i)=>run('UPDATE configuration SET value=? WHERE key=?',[v,side+'.tier'+(i+1)]));
+    if(a.type==='initial')run("UPDATE configuration SET value=? WHERE key='initial'",[h.initial]);
+   }
++  if(h.twenty)run("INSERT INTO configuration(key,value) VALUES('mobile_twenty_plan',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",[JSON.stringify(h.twenty)]);else run("DELETE FROM configuration WHERE key='mobile_twenty_plan'");
+   if(trigger)run(trigger);db.run('COMMIT');onProgress(entries.length,entries.length);const bytes=db.export();const manifest={format:'zdb-sqlite-backup',version:1,database_sha256:await digestBytes(bytes),database_size:bytes.length,schema_version:3};return zipSync({'database.sqlite':bytes,'manifest.json':strToU8(JSON.stringify(manifest))});
+  }catch(error){try{db.run('ROLLBACK');}catch{}throw error;}finally{db.close();}
+ }
+diff --git a/lib/store.mjs b/lib/store.mjs
+index 52149c5..baede02 100644
+--- a/lib/store.mjs
++++ b/lib/store.mjs
+@@ -40,7 +40,7 @@ export async function appendMany(id,actions,expectedSeq=null){
+   const daily=new Map();
+   for(const input of actions){
+    if(!input||typeof input.id!=='string'||typeof input.type!=='string'||!input.at)throw Error('备份记录不完整');
+-   if(['period','virtual-reset','target','initial'].includes(input.type))t.objectStore('checkpoints').put({book:id,seq:b.seq,at:input.at,head:b.head,reason:'操作前自动备份'});
++   if(['period','virtual-reset','target','initial','twenty-plan'].includes(input.type))t.objectStore('checkpoints').put({book:id,seq:b.seq,at:input.at,head:b.head,reason:'操作前自动备份'});
+    const result=apply(b.head,input),a={...input,seq:b.seq+1};b.seq=a.seq;b.head=result.head;b.updated=a.at;
+    t.objectStore('events').add({...a,book:id});
+    if(result.row){
+diff --git a/lib/twenty-plan.mjs b/lib/twenty-plan.mjs
+new file mode 100644
+index 0000000..1dca01d
+--- /dev/null
++++ b/lib/twenty-plan.mjs
+@@ -0,0 +1,40 @@
++// Confirmed 2026-10-24 template. All money arithmetic uses integer cents.
++export const BASE_ADDITIONS=Object.freeze([0,0,0,1,2,3,6,6,10,10,15,15,25,25,20,20,30,30,332,450]);
++const parse=value=>{
++ const s=String(value??'').trim();if(!/^\d+(\.\d{1,2})?$/.test(s))throw Error('目标利润须为正数，最多两位小数');
++ const [a,b='']=s.split('.');const n=BigInt(a)*100n+BigInt(b.padEnd(2,'0'));
++ if(n<=0n||n>100000000000000n)throw Error('目标利润超出支持范围');return n;
++};
++const div=(n,d)=>{const sign=n<0n?-1n:1n;n=n<0n?-n:n;return sign*((n+d/2n)/d);};
++const amount=n=>{const sign=n<0n?'-':'';n=n<0n?-n:n;return sign+String(n/100n)+'.'+String(n%100n).padStart(2,'0');};
++const signed=value=>{const s=String(value??0);return s.startsWith('-')?-parse(s.slice(1)):/^0+(\.0{1,2})?$/.test(s)?0n:parse(s);};
++export function scalePlan(goal){
++ const target=parse(goal),minimum=div(target*15n,1000n),cap=div(target*85n,1000n);
++ if(minimum<1n)throw Error('目标金额太小，起始下注须至少0.01元');
++ let base=0n,prior=0n;
++ const rows=BASE_ADDITIONS.map((add,i)=>{base+=BigInt(add);const cumulative=div(target*base,1000n),addition=cumulative-prior;prior=cumulative;return {level:i+1,addition:amount(addition),cumulative:amount(cumulative)};});
++ return {goal:amount(target),minimum:amount(minimum),cap:amount(cap),rows};
++}
++// A level is the current Player lead plus one: before the fourth consecutive loss,
++// deficit=3 and the fourth template addition is available. A level applies once.
++export function pendingPlan(h){
++ const config=h.twenty;if(!config?.enabled)return {level:0,addition:'0.00'};
++ const level=Math.max(1,1-Math.min(0,h.state.F));
++ if(level>20||level<=(config.reached||0))return {level,addition:'0.00'};
++ return {level,addition:scalePlan(config.goal).rows[level-1].addition};
++}
++export function planAdvice(h){
++ if(!h.twenty?.enabled)return null;
++ const plan=scalePlan(h.twenty.goal),pending=pendingPlan(h),deficit=Math.max(0,-h.state.F);
++ const real=signed(h.state.L)-signed(h.anchorProfit),target=signed(h.target)+signed(pending.addition);
++ const need=target-real,average=deficit?div(need>0n?need:0n,BigInt(deficit)):0n;
++ const minimum=parse(plan.minimum),cap=parse(plan.cap),recovery=div(average*100n,95n);
++ const required=pending.level<=3?minimum:recovery>minimum?recovery:minimum;
++ return {...pending,goal:plan.goal,minimum:plan.minimum,cap:plan.cap,required:amount(required),stake:amount(required>cap?cap:required),limited:required>cap,netAverage:amount(average)};
++}
++export function simulatePlan(goal){
++ const plan=scalePlan(goal),min=parse(plan.minimum),cap=parse(plan.cap);let loss=0n;
++ const rows=plan.rows.map(row=>{const cumulative=signed(row.cumulative),average=row.level<=3?0n:div(loss+cumulative,BigInt(row.level-1));const required=row.level<=3?min:div(average*100n,95n);const stake=required<min?min:required>cap?cap:required;loss+=stake;return {...row,stake:amount(stake),loss:amount(loss),limited:required>cap};});
++ const average=div(loss+parse(plan.goal),20n),required=div(average*100n,95n),stake=required<min?min:required>cap?cap:required;
++ return {...plan,rows,loss:amount(loss),average:amount(average),nextStake:amount(stake),nextRequired:amount(required),limited:required>cap};
++}
+diff --git a/public/app-version.json b/public/app-version.json
+index c7b0e6f..4ff7f3c 100644
+--- a/public/app-version.json
++++ b/public/app-version.json
+@@ -1 +1 @@
+-{"version":"2026.10.24.2"}
++{"version":"2026.10.24.3"}
+diff --git a/tests/shared-sync.mjs b/tests/shared-sync.mjs
+index 41a894d..25b1555 100644
+--- a/tests/shared-sync.mjs
++++ b/tests/shared-sync.mjs
+@@ -56,11 +56,15 @@ const updated=await a.client.publish(copy.id,a.client.snapshot());assert.equal(u
+ // Undo is another preserved revision and propagates; local-only source remains retained.
+ const journal=await a.raw.allEvents(updated.id);journal.splice(journal.findLastIndex(e=>e.type==='record'),1);const undo=await a.raw.importJournal('撤销验证',journal);const undone=await a.client.publish(undo.id,a.client.snapshot());assert.equal(undone.head.state.S,1002);assert.deepEqual((await ipad.client.sync()).book.head,undone.head);
+ // Same-account settings, cash and virtual changes propagate too.
+-for(const [type,value] of [['cash','100'],['virtual','25'],['tiers',{current:['15','90','180','200'],history:['30','100','300','400']}]])await a.client.mutate(a.raw.action(type,value));
++for(const [type,value] of [['twenty-plan',{enabled:true,goal:'1500'}],['cash','100'],['virtual','25'],['tiers',{current:['15','90','180','200'],history:['30','100','300','400']}]])await a.client.mutate(a.raw.action(type,value));
+ assert.deepEqual((await b.client.sync()).book.head,(await a.client.sync()).book.head);
++// Plan settings and atomically-applied virtual additions propagate and survive lost acknowledgements.
++for(let i=0;i<5;i++)await a.client.mutate(a.raw.action('record',{result:'P',bet:'22.50'}));
++assert.deepEqual((await b.client.sync()).book.head,(await a.client.sync()).book.head);
++await a.client.mutate(a.raw.action('twenty-plan',{enabled:false,goal:'1500'}));
+ // Reusing a device with a different sign-in must not copy the prior account's shared book.
+ assert.equal((await other.client.sync()).book.head.state.S,0);
+-a.switchAccount('owner-b');assert.equal((await a.client.sync(first.book.id)).book.head.state.S,0);a.switchAccount('owner-a');assert.equal((await a.client.sync()).book.head.state.S,1002);
++a.switchAccount('owner-b');assert.equal((await a.client.sync(first.book.id)).book.head.state.S,0);a.switchAccount('owner-a');assert.equal((await a.client.sync()).book.head.state.S,1007);
+ const raceA=await device('race-a','race-owner'),raceB=await device('race-b','race-owner');
+ const [raceOne,raceTwo]=await Promise.all([raceA.client.sync(raceA.local.id),raceB.client.sync(raceB.local.id)]);assert.equal(raceOne.book.sharedId,raceTwo.book.sharedId);assert.ok(await raceA.raw.getBook(raceA.local.id));assert.ok(await raceB.raw.getBook(raceB.local.id));
+ const legacy=await device('legacy-source','legacy-owner');let seed=await legacy.raw.append(legacy.local.id,legacy.raw.action('record',{result:'P',bet:'15'}));await legacy.store.backupCloud(seed.id);
+diff --git a/tests/stream-backup.mjs b/tests/stream-backup.mjs
+index aefc5e1..cf459e4 100644
+--- a/tests/stream-backup.mjs
++++ b/tests/stream-backup.mjs
+@@ -22,4 +22,11 @@ let big=await s.createBook('来源数据库分块');const pieces=Array.from({len
+ const legacy=await s.parseBackup(await s.exportBackup(copy.id));assert.equal(legacy.entries.length,snapshotSeq);
+ const awaitDB=await s.db();const rawBooks=await new Promise((resolve,reject)=>{const request=(awaitDB).transaction('books').objectStore('books').getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});assert.ok(rawBooks.every(b=>b.status!=='importing'));await assert.rejects(s.discardImport(b.id),/只能清理/);
+ console.log(`PASS: ${count.toLocaleString()}-hand streamed Blob backup/restore, fixed snapshot during live writes, no whole-file read, missing-tail/middle/corruption/final-state rejection, original preservation, bounded binary chunks, legacy JSON compatibility; ${((performance.now()-started)/1000).toFixed(1)}s desktop simulator, ${(file.size/1048576).toFixed(1)}MiB backup`);
++const {planAdvice}=await import('../lib/twenty-plan.mjs');
++let planned=await s.createBook('二十口方案备份');planned=await s.append(planned.id,s.action('twenty-plan',{enabled:true,goal:'1500'}));
++for(let i=0;i<20;i++)planned=await s.append(planned.id,s.action('record',{result:'P',bet:planAdvice(planned.head).stake}));
++planned=await s.append(planned.id,s.action('virtual','12.34'));
++const plannedFile=await v2.exportStreamBackup(planned.id),plannedCopy=await v2.importStreamBackup(plannedFile,'二十口恢复副本');
++assert.deepEqual(plannedCopy.head,planned.head);assert.equal((await s.rowPage(plannedCopy.id)).length,20);
++console.log('PASS: complete twenty-plan journal and manual additions preserved by streamed backup/restore');
+ (await s.db()).close();
+diff --git a/tests/twenty-plan.mjs b/tests/twenty-plan.mjs
+new file mode 100644
+index 0000000..035cd9a
+--- /dev/null
++++ b/tests/twenty-plan.mjs
+@@ -0,0 +1,53 @@
++import assert from 'node:assert/strict';
++import {apply,freshHead,cents,money,virtualView,interval,preview} from '../lib/engine.mjs';
++import {scalePlan,simulatePlan,planAdvice} from '../lib/twenty-plan.mjs';
++const action=(type,value)=>({type,value});
++const configured=goal=>apply(freshHead(),action('twenty-plan',{enabled:true,goal})).head;
++const oracle=['15.00','15.00','15.00','16.14','16.88','17.68','18.89','19.94','21.39','22.68','24.38','25.93','28.24','30.38','32.00','33.52','35.60','37.57','57.08','82.18'];
++for(const goal of ['1000','1500','2000','3000','1379.27','0.34','999999.99']){
++ const plan=scalePlan(goal),trial=simulatePlan(goal);assert.equal(plan.rows.reduce((a,r)=>a+cents(r.addition),0n),cents(goal));
++ let h=configured(goal),previousTarget=0n;
++ for(let n=0;n<20;n++){
++  const before=structuredClone(h),advice=planAdvice(h),view=virtualView(h);
++  assert.equal(advice.stake,trial.rows[n].stake);assert.equal(view.funds,money(cents(h.initial)+cents(h.state.L)));
++  assert.equal(interval(h).lower,advice.stake);assert.deepEqual(h,before,'reading a plan must not write a pending addition');
++  const win=preview(h,advice.stake);assert.equal(cents(win.loseProfit),cents(view.profit)-cents(advice.stake));
++  h=apply(h,action('record',{result:'P',bet:advice.stake})).head;
++  assert.equal(cents(h.target)-previousTarget,cents(trial.rows[n].addition));previousTarget=cents(h.target);
++  if(goal==='1000')assert.equal(advice.stake,oracle[n]);
++ }
++ assert.equal(h.target,plan.goal);assert.equal(money(-cents(h.state.L)),trial.loss);assert.equal(planAdvice(h).stake,trial.nextStake);
++ if(goal==='1000'){assert.equal(trial.loss,'565.48');assert.equal(trial.average,'78.27');assert.equal(trial.nextStake,'82.39');}
++}
++for(const goal of ['0','-1','abc','1.001','1e3','0.01','1000000000001'])assert.throws(()=>scalePlan(goal));
++// Mixed paths: returning to an already executed level cannot add it again.
++let h=configured('1000');for(let i=0;i<4;i++)h=apply(h,action('record',{result:'P',bet:planAdvice(h).stake})).head;
++assert.equal(h.target,'1.00');h=apply(h,action('record',{result:'B',bet:'20'})).head;
++assert.equal(h.target,'3.00');assert.equal(planAdvice(h).addition,'0.00');
++h=apply(h,action('record',{result:'P',bet:'20'})).head;assert.equal(h.target,'3.00');assert.equal(planAdvice(h).addition,'0.00');
++// Manual adjustments and target changes never rewrite real losses or committed additions.
++h=apply(h,action('virtual','7')).head;const real=h.state.L,committed=h.target;
++h=apply(h,action('twenty-plan',{enabled:true,goal:'2000'})).head;assert.equal(h.target,committed);assert.equal(h.state.L,real);
++h=apply(h,action('target','4')).head;assert.equal(h.target,'4.00');assert.equal(h.state.L,real);
++h=apply(h,action('twenty-plan',{enabled:false,goal:'2000'})).head;assert.equal(planAdvice(h),null);
++h=apply(h,action('record',{result:'P',bet:'15'})).head;assert.equal(h.target,'4.00');
++// Upper bound limits advice, never changes the recorded amount the user actually entered.
++h=configured('1000');h=apply(h,action('virtual','10000')).head;
++for(let i=0;i<3;i++)h=apply(h,action('record',{result:'P',bet:'15'})).head;
++assert.equal(planAdvice(h).limited,true);assert.equal(planAdvice(h).stake,'85.00');
++h=apply(h,action('record',{result:'P',bet:'90'})).head;assert.equal(h.state.D,'-90.00');
++// Disable, virtual reset and round restart keep manual control and reset the high-water mark.
++h=apply(h,action('virtual-reset')).head;assert.equal(h.target,'0.00');assert.equal(h.twenty.reached,0);
++h=apply(h,action('record',{result:'P',bet:'15',manual:true})).head;assert.equal(h.target,'0.00');assert.equal(h.twenty.reached,0);
++// Replay/save restore and random path real-account isolation.
++for(let seed=1;seed<=50;seed++){
++ let plain=freshHead(),planned=configured('1500'),journal=[],rng=seed;
++ for(let i=0;i<200;i++){
++  rng=(Math.imul(rng,1664525)+1013904223)>>>0;const a=action('record',{result:rng%7<3?'B':'P',bet:String(15+rng%30),manual:i%47===0});
++  journal.push(a);plain=apply(plain,a).head;planned=apply(planned,a).head;
++  assert.equal(planned.state.L,plain.state.L);assert.equal(planned.state.S,plain.state.S);assert.equal(virtualView(planned).funds,virtualView(plain).funds);
++  if(i%29===0)planned=JSON.parse(JSON.stringify(planned));
++ }
++ let replay=configured('1500');for(const a of journal)replay=apply(replay,a).head;assert.deepEqual(replay,planned);
++}
++console.log('PASS: baseline oracle; arbitrary-goal cent reconciliation; live/preview/simulation parity; mixed-path once-only additions; manual edits; cap; 10,000 real-account isolation and replay records');
+diff --git a/tests/windows-roundtrip.mjs b/tests/windows-roundtrip.mjs
+index 6fea960..30b97b5 100644
+--- a/tests/windows-roundtrip.mjs
++++ b/tests/windows-roundtrip.mjs
+@@ -43,3 +43,15 @@ console.log('PASS: original virtual entry reduction order, legacy unknown dates
+ const zeroStake=[{id:crypto.randomUUID(),type:'import-head',value:freshHead(),at:'2026-10-23T12:00:00Z',day:''},{id:crypto.randomUUID(),type:'raw',value:{a:'P',b:-15,c:0,_rules:'20261020'},at:'2026-10-23T12:00:00Z',day:'2026-10-23'}];
+ const zeroHead=(await windowsEntries(await unpackWindows(await exportWindows(zeroStake)))).at(-1).value;assert.equal(zeroHead.state.S,1);assert.equal(zeroHead.turnover,'0.00');assert.equal(zeroHead.state.L,'0.00');
+ console.log('PASS: legacy negative stake counts as zero effective turnover, preserving the original payload');
++
++// Optional twenty-plan metadata and automatic virtual entries survive Windows interchange.
++const {planAdvice}=await import('../lib/twenty-plan.mjs');
++let twentyHead=freshHead();const twentyEntries=[];
++function twentyAction(type,value){const a={id:crypto.randomUUID(),type,value,at:'2026-10-24T22:00:00Z',day:'2026-10-24'};twentyEntries.push(a);twentyHead=apply(twentyHead,a).head;}
++twentyAction('import-head',freshHead());twentyAction('twenty-plan',{enabled:true,goal:'1000'});
++for(let i=0;i<20;i++)twentyAction('record',{result:'P',bet:planAdvice(twentyHead).stake});
++twentyAction('virtual','5');
++const twentyRestored=(await windowsEntries(await unpackWindows(await exportWindows(twentyEntries)))).at(-1).value;
++assert.deepEqual(twentyRestored.twenty,twentyHead.twenty);assert.equal(twentyRestored.target,'1005.00');assert.deepEqual(twentyRestored.state,twentyHead.state);
++assert.equal(planAdvice(twentyRestored).stake,planAdvice(twentyHead).stake);
++console.log('PASS: twenty-plan settings, committed automatic and manual virtual amounts survive Windows interchange');
