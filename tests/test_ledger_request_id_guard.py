@@ -102,5 +102,45 @@ class LedgerRequestIdGuardTests(TestCase):
         self.assertEqual(self.signature(), before)
 
 
+    def test_direct_decimal_strings_persist_numeric_values_for_replay(self):
+        # ledger_engine.numeric() intentionally ignores strings; modern
+        # direct-entry amounts must be normalized before persistence.
+        self.ledger.record("string-stake", dict(self.event, a="P", b="0.01"))
+        row = self.ledger.store.db.execute(
+            "SELECT payload,state FROM events WHERE request_id='string-stake'"
+        ).fetchone()
+        import json
+        from ledger_engine import step, zero
+        payload = json.loads(row[0])
+        saved = json.loads(row[1])
+        self.assertEqual(payload["b"], 0.01)
+        self.assertEqual(saved["L"], "-0.01")
+        replayed, valid = step(zero(), payload, 11, self.ledger.initial)
+        self.assertTrue(valid)
+        self.assertEqual(replayed["L"], saved["L"])
+        before = self.signature()
+        self.ledger.record("string-stake", dict(self.event, a="P", b="0.01"))
+        self.assertEqual(self.signature(), before)
+
+    def test_modern_cash_string_is_not_silently_ignored(self):
+        self.ledger.record("cash-cent", dict(self.event, a=None, b=None, u="0.01"))
+        self.assertEqual(self.ledger.store.status()["state"]["V"], "0.01")
+        self.ledger.record("cash-negative", dict(self.event, a=None, b=None, u="-0.01"))
+        self.assertEqual(self.ledger.store.status()["state"]["V"], "0.00")
+        before = self.signature()
+        self.ledger.record("cash-negative", dict(self.event, a=None, b=None, u="-0.01"))
+        self.assertEqual(self.signature(), before)
+
+    def test_modern_invalid_cash_does_not_change_real_ledger(self):
+        before = self.signature()
+        for cash in ("0.001", "NaN", "Infinity", "not-money",
+                     "1000000000.01", "-1000000000.01", "", None):
+            with self.subTest(cash=repr(cash)):
+                with self.assertRaises(ValueError):
+                    self.ledger.record("bad-cash-" + repr(cash),
+                                       dict(self.event, a=None, b=None, u=cash))
+                self.assertEqual(self.signature(), before)
+
+
 if __name__ == "__main__":
     main()
