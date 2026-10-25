@@ -110,8 +110,14 @@ class Controller:
             raise ValueError('下注金额不能为负数')
         event={'a':result,'b':stake,'c':1 if manual else 0,'_rules':'20261020'}
         if cash is not None:event['u']=amount(cash)
+        # Only an omitted ID creates a new real event. An explicitly blank or
+        # non-string retry ID must never silently become a new UUID: doing so
+        # could double-book an actual B/P bet after a network/UI retry.
+        if request_id is None:
+            request_id=uuid.uuid4().hex
+        elif not isinstance(request_id,str) or not request_id.strip():
+            raise ValueError('真实下注提交编号无效')
         self.virtual.session()
-        request_id=request_id or uuid.uuid4().hex
         try:response=self.auto.record(request_id,event)
         except Exception as error:
             existing=self.ledger.store.db.execute('SELECT payload FROM events WHERE request_id=?',(request_id,)).fetchone()
