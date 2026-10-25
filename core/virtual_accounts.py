@@ -94,8 +94,12 @@ class VirtualAccounts:
         # Resolve a retry before choosing the *current* round. The same
         # request may be replayed after a B=P reset or a process restart:
         # it must never create a second entry or move the original entry.
-        request_id=request_id or uuid.uuid4().hex
-        if not isinstance(request_id,str) or not request_id:
+        # None requests a fresh generated ID; an explicitly supplied blank
+        # or non-string ID is invalid. Coalescing falsey values to a UUID
+        # would silently turn a retry into an additional virtual entry.
+        if request_id is None:
+            request_id=uuid.uuid4().hex
+        if not isinstance(request_id,str) or not request_id.strip():
             raise ValueError('虚拟追加提交编号无效')
         previous=self.db.execute('SELECT amount FROM virtual_entries WHERE request_id=?',(request_id,)).fetchone()
         if previous:
