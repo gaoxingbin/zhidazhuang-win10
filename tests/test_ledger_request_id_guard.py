@@ -131,6 +131,22 @@ class LedgerRequestIdGuardTests(TestCase):
         self.ledger.record("cash-negative", dict(self.event, a=None, b=None, u="-0.01"))
         self.assertEqual(self.signature(), before)
 
+    def test_direct_decimal_values_are_normalized_before_json_storage(self):
+        from decimal import Decimal
+        import json
+        self.ledger.record(
+            "decimal-money",
+            dict(self.event, a="P", b=Decimal("0.01"), u=Decimal("0.02")),
+        )
+        payload = json.loads(self.ledger.store.db.execute(
+            "SELECT payload FROM events WHERE request_id='decimal-money'"
+        ).fetchone()[0])
+        self.assertEqual(payload["b"], 0.01)
+        self.assertEqual(payload["u"], 0.02)
+        state = self.ledger.store.status()["state"]
+        self.assertEqual(state["L"], "-0.01")
+        self.assertEqual(state["V"], "0.02")
+
     def test_modern_invalid_cash_does_not_change_real_ledger(self):
         before = self.signature()
         for cash in ("0.001", "NaN", "Infinity", "not-money",
