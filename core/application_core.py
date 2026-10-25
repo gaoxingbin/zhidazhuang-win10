@@ -29,8 +29,13 @@ class Ledger:
                 try:parsed=Decimal(str(stake))
                 except (InvalidOperation,ValueError,TypeError):
                     raise ValueError('下注金额无效，不能作为零元下注保存')
-                if not parsed.is_finite() or parsed<0:
-                    raise ValueError('下注金额无效或为负数，不能作为零元下注保存')
+                # Match the Controller's modern money boundary: a direct
+                # caller must not persist sub-cent losses or stakes above
+                # the supported single-entry limit. Legacy replay is intact.
+                if (not parsed.is_finite() or parsed < 0 or
+                        parsed > Decimal('1000000000') or
+                        parsed != parsed.quantize(Decimal('.01'))):
+                    raise ValueError('下注金额无效、为负数、超过十亿或包含不足一分的小数')
         payload=json.dumps(event,ensure_ascii=False,sort_keys=True,allow_nan=False)
         existing=self.store.db.execute('SELECT id,payload,state FROM events WHERE request_id=?',(request_id,)).fetchone()
         if existing:
