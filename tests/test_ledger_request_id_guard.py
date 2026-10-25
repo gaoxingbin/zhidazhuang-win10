@@ -59,5 +59,27 @@ class LedgerRequestIdGuardTests(TestCase):
         self.assertEqual(self.signature(), before)
 
 
+    def test_modern_negative_and_nonfinite_bets_cannot_become_zero(self):
+        # Direct Ledger callers must get the same fail-closed protection as
+        # Controller callers. This is not a change to legacy replay rules.
+        before = self.signature()
+        for bet in (-1, "-0.01", "-100.00", "NaN", "Infinity", "-Infinity", "invalid"):
+            with self.subTest(bet=repr(bet)):
+                with self.assertRaisesRegex(ValueError, "下注金额无效"):
+                    self.ledger.record(
+                        "invalid-stake-" + str(bet),
+                        dict(self.event, b=bet),
+                    )
+                self.assertEqual(self.signature(), before)
+
+    def test_modern_zero_observation_remains_valid(self):
+        self.ledger.record("zero-observation", dict(self.event, b=0))
+        self.assertEqual(self.ledger.store.status()["count"], 1)
+        self.assertEqual(self.ledger.store.status()["state"]["D"], "0.00")
+        before = self.signature()
+        self.ledger.record("zero-observation", dict(self.event, b=0))
+        self.assertEqual(self.signature(), before)
+
+
 if __name__ == "__main__":
     main()
