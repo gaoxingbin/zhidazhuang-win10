@@ -8,12 +8,25 @@ on:
       - core/**
       - tests/test_unified_3m_replay.py
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   native-generated-replay:
     runs-on: windows-2022
     timeout-minutes: 240
     steps:
+      - name: Confirm authorized private branch before touching any fixture
+        shell: pwsh
+        env:
+          ZDB_PRIVATE: ${{ github.event.repository.private }}
+          ZDB_BRANCH: ${{ github.ref_name }}
+        run: |
+          if ($env:ZDB_PRIVATE -ne 'true' -or $env:ZDB_BRANCH -ne '81858-turnover-weighted-average-20261024') {
+            throw 'Wrong repository visibility or branch; no test run'
+          }
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
