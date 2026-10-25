@@ -25,9 +25,13 @@ class Ledger:
             raise ValueError('缺少唯一提交编号')
         # Preserve retries of already persisted events verbatim, including
         # older events written before modern direct-call normalization.
-        raw_payload=json.dumps(event,ensure_ascii=False,sort_keys=True,allow_nan=False)
+        try:
+            raw_payload=json.dumps(event,ensure_ascii=False,sort_keys=True,allow_nan=False)
+        except (TypeError,ValueError):
+            # Decimal inputs require normalization before JSON serialization.
+            raw_payload=None
         existing=self.store.db.execute('SELECT id,payload,state FROM events WHERE request_id=?',(request_id,)).fetchone()
-        if existing and existing[1]==raw_payload:
+        if existing and raw_payload is not None and existing[1]==raw_payload:
             return json.loads(existing[2])
         # Controller.amount() produces numeric values. Direct Ledger callers
         # may pass valid decimal strings, which ledger_engine.numeric() would
