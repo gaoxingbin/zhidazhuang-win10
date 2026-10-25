@@ -114,6 +114,52 @@ class MixedRoundOracleTests(unittest.TestCase):
                     c.close(False)
 
 
+    def test_real_event_retry_ids_cannot_double_book_after_round_reset(self):
+        """An explicit invalid retry ID must not become a new real bet."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "synthetic-real-idempotency"
+            c = Controller(root)
+            try:
+                before = c.snapshot()
+                db = c.ledger.store.db
+                events = db.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+                sessions = db.execute("SELECT COUNT(*) FROM virtual_sessions").fetchone()[0]
+                for invalid in ("", "   ", 0, False, [], {}):
+                    with self.subTest(request_id=repr(invalid)):
+                        with self.assertRaises(ValueError):
+                            c.record("B", "1.00", request_id=invalid)
+                        after = c.snapshot()
+                        self.assertEqual(after["state"], before["state"])
+                        self.assertEqual(after["funds"], before["funds"])
+                        self.assertEqual(db.execute(
+                            "SELECT COUNT(*) FROM events").fetchone()[0], events)
+                        self.assertEqual(db.execute(
+                            "SELECT COUNT(*) FROM virtual_sessions").fetchone()[0], sessions)
+                request = "synthetic-real-bet-retry-001"
+                c.record("B", "1.00", request_id=request)
+                c.record("P", "1.00")  # automatic B=P reset
+                settled = c.snapshot()
+                count = db.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+                retry = c.record("B", "1.00", request_id=request)
+                self.assertEqual(retry["state"], settled["state"])
+                self.assertEqual(retry["funds"], settled["funds"])
+                self.assertEqual(db.execute(
+                    "SELECT COUNT(*) FROM events").fetchone()[0], count)
+                with self.assertRaises(ValueError):
+                    c.record("B", "2.00", request_id=request)
+                self.assertEqual(db.execute(
+                    "SELECT COUNT(*) FROM events").fetchone()[0], count)
+                c.close(False)
+                c = Controller(root)
+                again = c.record("B", "1.00", request_id=request)
+                self.assertEqual(again["state"], settled["state"])
+                self.assertEqual(again["funds"], settled["funds"])
+                self.assertEqual(c.ledger.store.db.execute(
+                    "SELECT COUNT(*) FROM events").fetchone()[0], count)
+            finally:
+                c.close(False)
+
+
     def test_virtual_append_retry_after_round_reset_and_reopen(self):
         """An old request ID must not create a new-round virtual addition."""
         with tempfile.TemporaryDirectory() as folder:
