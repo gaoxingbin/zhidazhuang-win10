@@ -129,6 +129,13 @@ class Controller:
             if existing[0]!=json.dumps(event,ensure_ascii=False,sort_keys=True,allow_nan=False):
                 raise ValueError('提交编号冲突')
             return self.snapshot()
+        # Fail closed at the valid-hand capacity BEFORE opening a new virtual
+        # session.  A rejected 3,000,001st B/P must not change virtual state.
+        # Keep the persisted-ID retry check above this guard: an already saved
+        # hand may be retried safely even after the limit has been reached.
+        # Cash-only events do not consume a B/P hand and remain permitted.
+        if result in ('B', 'P') and self.ledger.store.status()['count'] >= self.ledger.store.limit:
+            raise ValueError('已达到当前版本300万口容量，历史数据保留，请等待经验证的升级版本')
         self.virtual.session()
         try:response=self.auto.record(request_id,event)
         except Exception as error:
