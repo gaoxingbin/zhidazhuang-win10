@@ -1,0 +1,101 @@
+{
+  "archive_sha256": "b46f3cb3d69bf02974a1b37f8400d1142d443e92728c641c6a33016d9d0ab0c0",
+  "source_commit": "7d580af74e888c7cadae8e00bc683a5d67772ded",
+  "dependency_environment": "existing pinned workspace dependencies reused; fresh dependency installation unverified",
+  "scope": "exact distributed archive extracted and verified locally; not real iPhone or GitHub-hosted runner",
+  "results": [
+    {
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit",
+        "--incremental",
+        "false"
+      ],
+      "exit_code": 0,
+      "seconds": 8.11
+    },
+    {
+      "command": [
+        "node",
+        "tests/twenty-plan.mjs"
+      ],
+      "exit_code": 0,
+      "seconds": 1.31
+    },
+    {
+      "command": [
+        "node",
+        "tests/engine-parity.mjs"
+      ],
+      "exit_code": 0,
+      "seconds": 0.22
+    },
+    {
+      "command": [
+        "node",
+        "tests/preview-parity.mjs"
+      ],
+      "exit_code": 0,
+      "seconds": 0.61
+    },
+    {
+      "command": [
+        "node",
+        "tests/history-preview.mjs"
+      ],
+      "exit_code": 0,
+      "seconds": 0.09
+    },
+    {
+      "command": [
+        "node",
+        "tests/shared-sync.mjs"
+      ],
+      "exit_code": 0,
+      "seconds": 5.84
+    },
+    {
+      "command": [
+        "node",
+        "tests/windows-roundtrip.mjs"
+      ],
+      "exit_code": 0,
+      "seconds": 1.82
+    },
+    {
+      "command": [
+        "node",
+        "tests/stream-backup.mjs"
+      ],
+      "exit_code": 0,
+      "seconds": 10.23
+    },
+    {
+      "command": [
+        "node",
+        "tests/app-update.mjs"
+      ],
+      "exit_code": 0,
+      "seconds": 0.1
+    },
+    {
+      "command": [
+        "node",
+        "scripts/build-mobile.mjs"
+      ],
+      "exit_code": 0,
+      "seconds": 10.94
+    }
+  ],
+  "all_passed": true,
+  "github_ci": {
+    "run_id": 40157734982,
+    "status": "failed before runner allocation",
+    "runner_name": "",
+    "steps": [],
+    "logs": "404 BlobNotFound",
+    "cause": "not available from accessible API responses"
+  },
+  "production_modified": false
+}
