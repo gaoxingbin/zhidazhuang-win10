@@ -140,15 +140,25 @@ class MixedRoundOracleTests(unittest.TestCase):
                 c.record("P", "1.00")  # automatic B=P reset
                 settled = c.snapshot()
                 count = db.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+                # A retry after B=P must not create a ghost virtual session
+                # for the next round, even if the real event is idempotent.
+                session_count = db.execute(
+                    "SELECT COUNT(*) FROM virtual_sessions").fetchone()[0]
                 retry = c.record("B", "1.00", request_id=request)
                 self.assertEqual(retry["state"], settled["state"])
                 self.assertEqual(retry["funds"], settled["funds"])
                 self.assertEqual(db.execute(
                     "SELECT COUNT(*) FROM events").fetchone()[0], count)
+                self.assertEqual(db.execute(
+                    "SELECT COUNT(*) FROM virtual_sessions").fetchone()[0],
+                    session_count)
                 with self.assertRaises(ValueError):
                     c.record("B", "2.00", request_id=request)
                 self.assertEqual(db.execute(
                     "SELECT COUNT(*) FROM events").fetchone()[0], count)
+                self.assertEqual(db.execute(
+                    "SELECT COUNT(*) FROM virtual_sessions").fetchone()[0],
+                    session_count)
                 c.close(False)
                 c = Controller(root)
                 again = c.record("B", "1.00", request_id=request)
@@ -156,6 +166,9 @@ class MixedRoundOracleTests(unittest.TestCase):
                 self.assertEqual(again["funds"], settled["funds"])
                 self.assertEqual(c.ledger.store.db.execute(
                     "SELECT COUNT(*) FROM events").fetchone()[0], count)
+                self.assertEqual(c.ledger.store.db.execute(
+                    "SELECT COUNT(*) FROM virtual_sessions").fetchone()[0],
+                    session_count)
             finally:
                 c.close(False)
 
