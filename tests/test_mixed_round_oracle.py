@@ -158,6 +158,43 @@ class MixedRoundOracleTests(unittest.TestCase):
                 c.close(False)
 
 
+    def test_virtual_append_rejects_blank_or_falsey_explicit_retry_ids(self):
+        """An invalid caller-supplied retry ID must not become a fresh UUID."""
+        with tempfile.TemporaryDirectory() as folder:
+            c = Controller(Path(folder) / "synthetic-invalid-virtual-id")
+            try:
+                before = c.snapshot()
+                db = c.ledger.store.db
+                entries = db.execute(
+                    "SELECT COUNT(*) FROM virtual_entries").fetchone()[0]
+                sessions = db.execute(
+                    "SELECT COUNT(*) FROM virtual_sessions").fetchone()[0]
+                for invalid in ("", "   ", 0, False, [], {}):
+                    with self.subTest(request_id=repr(invalid)):
+                        with self.assertRaises(ValueError):
+                            c.append_virtual("12.34", request_id=invalid)
+                        after = c.snapshot()
+                        self.assertEqual(after["state"], before["state"])
+                        self.assertEqual(after["funds"], before["funds"])
+                        self.assertEqual(after["virtual"]["target"],
+                                         before["virtual"]["target"])
+                        self.assertEqual(db.execute(
+                            "SELECT COUNT(*) FROM virtual_entries"
+                        ).fetchone()[0], entries)
+                        self.assertEqual(db.execute(
+                            "SELECT COUNT(*) FROM virtual_sessions"
+                        ).fetchone()[0], sessions)
+                # Omitting the ID remains a valid new request.
+                accepted = c.append_virtual("12.34")
+                self.assertEqual(
+                    Decimal(accepted["virtual"]["target"]), Decimal("12.34"))
+                self.assertEqual(db.execute(
+                    "SELECT COUNT(*) FROM virtual_entries"
+                ).fetchone()[0], entries + 1)
+            finally:
+                c.close(False)
+
+
     def test_mixed_batch_boundary_history_edit_and_restore(self):
         """2500/2501 rollover, round changes, virtual remap and immutable source.
 
