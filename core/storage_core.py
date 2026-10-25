@@ -80,7 +80,7 @@ class Store:
             finally:self._writer_lock.close()
 
     def append(self,request_id,payload,state,valid):
-        if not isinstance(request_id,str) or not request_id: raise ValueError('缺少唯一提交编号')
+        if not isinstance(request_id,str) or not request_id.strip(): raise ValueError('缺少唯一提交编号')
         if not isinstance(valid,bool): raise ValueError('有效标记必须为布尔值')
         count=state.get('S')
         if isinstance(count,bool) or not isinstance(count,int) or count<0:
