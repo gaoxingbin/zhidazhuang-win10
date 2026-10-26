@@ -1,0 +1,46 @@
+{
+  "platform": "linux",
+  "windows_native_verified": false,
+  "checks": [
+    {
+      "test": "test_turnover_periods.py",
+      "passed": true,
+      "output": "dated turnover: dates, inclusive range, unknown history, period isolation, atomic stamps, retry, backup/restore/import and accounting preservation passed\n"
+    },
+    {
+      "test": "test_turnover.py",
+      "passed": true,
+      "output": "turnover: exact decimal, zero/0.1, B/P, commission independence, virtual/cash exclusion, rounds, export, reopen, 2501 rows and corrections passed\n"
+    },
+    {
+      "test": "test_desktop_actions.py",
+      "passed": true,
+      "output": "desktop handler checks passed 10\n"
+    },
+    {
+      "test": "test_controller.py",
+      "passed": true,
+      "output": "controller tests passed 9\n"
+    },
+    {
+      "test": "test_corrections.py",
+      "passed": true,
+      "output": "correction checks passed 8\n"
+    },
+    {
+      "test": "test_profile_restore.py",
+      "passed": true,
+      "output": "profile restore tests passed 3\n"
+    },
+    {
+      "test": "test_virtual_integration.py",
+      "passed": true,
+      "output": "latest workbook integration passed 26\n"
+    },
+    {
+      "test": "test_three_assets_example.py",
+      "passed": true,
+      "output": "{\"status\": \"passed\", \"real_assets\": \"30100.00\", \"initial_assets\": \"30000\", \"virtual_assets\": \"30000.00\", \"real_profit\": \"100.00\", \"virtual_target\": \"100\", \"windows_verified\": false}\n"
+    }
+  ]
+}

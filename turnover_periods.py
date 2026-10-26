@@ -35,7 +35,10 @@ def initialize(db):
         raise
 
 
-def new_period(controller):
+def new_period(controller, name=''):
+    name = name.strip()
+    if len(name)>100:
+        raise ValueError('流水期名称最多100字')
     initialize(controller.ledger.store.db)
     # Full database backup includes stamps and every old period.
     controller.backup_now()
@@ -46,7 +49,7 @@ def new_period(controller):
         db.execute('UPDATE turnover_periods SET end_utc=?,end_day=? WHERE end_utc IS NULL',(now,today))
         number = db.execute("SELECT COUNT(*) FROM turnover_periods WHERE id!='legacy'").fetchone()[0]+1
         identity = uuid.uuid4().hex
-        db.execute('INSERT INTO turnover_periods VALUES(?,?,?,?,NULL,NULL)',(identity,'第'+str(number)+'期',now,today))
+        db.execute('INSERT INTO turnover_periods VALUES(?,?,?,?,NULL,NULL)',(identity,name or '第'+str(number)+'期',now,today))
     return identity
 
 
@@ -122,13 +125,38 @@ def dated_report(database, period=None, start='', end='', page=0, destination=No
         db.close()
 
 
+def export_daily(database, destination, period=None, start='', end=''):
+    if Path(destination).resolve()==Path(database).resolve():
+        raise ValueError('不能覆盖数据库')
+    data=dated_report(database,period,start,end)
+    with Path(destination).open('w',encoding='utf-8-sig',newline='') as output:
+        writer=csv.writer(output)
+        writer.writerow(['日期','当天流水'])
+        writer.writerows(data['daily'])
+    return data
+
+
 def show(app):
     if app.busy or not app.controller:return
     existing=getattr(app,'turnover_window',None)
-    if existing is not None and existing.winfo_exists():existing.lift();return
+    if existing is not None and existing.winfo_exists():
+        existing.deiconify();existing.lift()
+        app.turnover_toggle.configure(text='收起流水 ▴')
+        app.turnover_load_current()
+        return
     tk,ttk=app.tk,app.ttk
     window=tk.Toplevel(app.root);app.turnover_window=window
-    window.title('只打庄81858 流水 · 日期统计与独立分期')
+    window.title('只打庄81858 记账流水 · 日期统计与独立分期')
+    window.transient(app.root)
+    def hide():
+        pending=getattr(app,'turnover_refresh_after',None)
+        if pending:
+            app.root.after_cancel(pending);app.turnover_refresh_after=None
+        window.withdraw()
+        app.turnover_toggle.configure(text='记账流水 ▾')
+    app.turnover_hide=hide
+    window.protocol('WM_DELETE_WINDOW',hide)
+    app.turnover_toggle.configure(text='收起流水 ▴')
     window.geometry('1060x660');window.minsize(680,480)
     summary=tk.StringVar(value='正在读取流水……')
     ttk.Label(window,textvariable=summary,font=('Microsoft YaHei',12,'bold'),wraplength=1000).pack(fill='x',padx=12,pady=8)
@@ -142,6 +170,10 @@ def show(app):
     ttk.Label(filters,text='结束日期').grid(row=1,column=2,pady=5)
     ttk.Entry(filters,textvariable=end,width=12).grid(row=1,column=3,padx=4)
     ttk.Label(filters,text='格式：2026-10-23').grid(row=1,column=0,columnspan=2,sticky='w')
+    period_name=tk.StringVar()
+    ttk.Label(filters,text='新一期名称').grid(row=2,column=0,sticky='w')
+    ttk.Entry(filters,textvariable=period_name,width=22).grid(row=2,column=1,padx=4,pady=4)
+    ttk.Label(filters,text='可留空，最多100字').grid(row=2,column=2,columnspan=3,sticky='w')
     notebook=ttk.Notebook(window);app.turnover_notebook=notebook;notebook.pack(fill='both',expand=True,padx=10,pady=5)
     def table(title,headers):
         frame=ttk.Frame(notebook);notebook.add(frame,text=title)
@@ -166,9 +198,11 @@ def show(app):
         database=app.controller.ledger.path
         def done(data):
             if not window.winfo_exists():return
+            if data['page']>=data['pages']:
+                load(data['pages']-1);return
             state.update(page=data['page'],pages=data['pages'],active=data['active'])
             choices={'全部流水':None}
-            for p in data['periods']:choices[p['name']+('（进行中）' if p['end_utc'] is None else '（已结束）')]=p['id']
+            for index,p in enumerate(data['periods'],1):choices[str(index)+' · '+p['name']+('（进行中）' if p['end_utc'] is None else '（已结束）')]=p['id']
             state['choices']=choices;combo['values']=list(choices)
             selected.set(next(k for k,v in choices.items() if v==data['selected_period']))
             for tree in (daily,detail,periods_tree):tree.delete(*tree.get_children())
@@ -180,8 +214,13 @@ def show(app):
         app.submit(lambda:dated_report(database,period,a,b,page),done,'正在查询日期与分期流水……')
     def finish():
         if app.busy:return
+        name=period_name.get().strip()
+        if len(name)>100:
+            app.messagebox.showerror('名称过长','流水期名称最多100字',parent=window);return
         if not app.messagebox.askyesno('结束本期，开始新一期','只结束当前流水期，新一期从零累计。牌局、资金和历史记录不变。结束前会完整备份。继续吗？',parent=window):return
-        app.submit(lambda:new_period(app.controller),lambda _:load(active=True) if window.winfo_exists() else None,'正在备份并开启新一期流水……')
+        def done(_):
+            if window.winfo_exists():period_name.set('');load(active=True)
+        app.submit(lambda:new_period(app.controller,name),done,'正在备份并开启新一期流水……')
     def export():
         if app.busy:return
         destination=app.filedialog.asksaveasfilename(parent=window,title='导出所选日期和流水期明细',defaultextension='.csv',initialfile='只打庄81858_日期流水.csv',filetypes=[('中文表格','*.csv')])
@@ -190,8 +229,31 @@ def show(app):
         app.submit(lambda:dated_report(database,p,a,b,destination=destination),lambda _:app.messagebox.showinfo('导出完成','所选范围流水明细已导出。',parent=window) if window.winfo_exists() else None,'正在导出流水……')
     ttk.Button(filters,text='查询 / 刷新',command=lambda:load()).grid(row=0,column=4,padx=5)
     ttk.Button(filters,text='查看当前期',command=lambda:load(active=True)).grid(row=1,column=4,padx=5)
+    def daily_export():
+        if app.busy:return
+        destination=app.filedialog.asksaveasfilename(parent=window,title='导出所选每日流水',defaultextension='.csv',initialfile='只打庄81858_每日流水.csv',filetypes=[('中文表格','*.csv')])
+        if not destination:return
+        p,a,b=options();database=app.controller.ledger.path
+        app.submit(lambda:export_daily(database,destination,p,a,b),lambda _:app.messagebox.showinfo('导出完成','所选范围每日流水已导出。',parent=window) if window.winfo_exists() else None,'正在导出每日流水……')
     for text,fn in [('上一页',lambda:load(max(0,state['page']-1))),('下一页',lambda:load(min(state['pages']-1,state['page']+1))),('导出所选明细',export),('结束本期，开始新一期',finish)]:ttk.Button(bar,text=text,command=fn).pack(side='left',padx=4)
+    ttk.Button(bar,text='导出每日流水',command=daily_export).pack(side='left',padx=4)
+    ttk.Button(bar,text='收起流水',command=hide).pack(side='right',padx=4)
     app.turnover_tree=detail;app.turnover_summary=summary;app.turnover_load=load
     app.turnover_daily_tree=daily;app.turnover_period_tree=periods_tree
     app.turnover_start=start;app.turnover_end=end;app.turnover_selector=selected;app.turnover_finish=finish
+    app.turnover_period_name=period_name
+    app.turnover_load_current=lambda:load(state['page'])
+    def refresh_visible():
+        app.turnover_refresh_after=None
+        if not window.winfo_exists() or window.state()=='withdrawn' or getattr(app,'ui_closed',False):return
+        if app.busy or getattr(app,'history_pending',False):
+            app.turnover_refresh_after=app.root.after(150,refresh_visible);return
+        load(state['page'])
+    def schedule_refresh():
+        if not window.winfo_exists() or window.state()=='withdrawn':return
+        pending=getattr(app,'turnover_refresh_after',None)
+        if pending:app.root.after_cancel(pending)
+        app.turnover_refresh_after=app.root.after(150,refresh_visible)
+    app.schedule_turnover_refresh=schedule_refresh
     load(active=True)
+

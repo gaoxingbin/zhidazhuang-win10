@@ -92,6 +92,7 @@ class Desktop:
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
         self.suppress_live=False;self.live_calculation()
+        if hasattr(self,'schedule_turnover_refresh'):self.schedule_turnover_refresh()
         for window,load in list(getattr(self,'summary_windows',[])):
             if window.winfo_exists():self.root.after(150,load)
         self.summary_windows=[(w,fn) for w,fn in getattr(self,'summary_windows',[]) if w.winfo_exists()]
@@ -331,6 +332,12 @@ class Desktop:
         from turnover_periods import show
         show(self)
 
+    def toggle_turnover(self):
+        window=getattr(self,'turnover_window',None)
+        if window is not None and window.winfo_exists() and window.state()!='withdrawn':
+            self.turnover_hide()
+        else:self.turnover()
+
     def overview(self):
         from desktop_history_ui import summary_window
         summary_window(self)
@@ -471,9 +478,19 @@ def main():
                     with patch('tkinter.filedialog.askopenfilename',return_value=backup_path[0]),patch('tkinter.messagebox.askyesno',return_value=True):app.restore_backup()
                 elif stage[0]==8:
                     assert app.view['funds']=='2140.00' and len(app.tree.get_children())==3;app.graph()
-                else:
+                elif stage[0]==9:
                     canvases=[child for window in root.winfo_children() for child in window.winfo_children() if child.winfo_class()=='Canvas']
                     assert canvases and any(canvas.find_all() for canvas in canvases)
+                    app.turnover()
+                elif stage[0]==10:
+                    assert app.turnover_window.state()=='normal' and len(app.turnover_tree.get_children())==3
+                    app.toggle_turnover()
+                elif stage[0]==11:
+                    assert app.turnover_window.state()=='withdrawn'
+                    app.turnover()
+                else:
+                    assert app.turnover_window.state()=='normal' and len(app.turnover_tree.get_children())==3
+                    app.turnover_hide()
                     root.destroy=lambda:finish('passed');app.close();return
                 stage[0]+=1;root.after(100,drive)
             except Exception as error:finish('failed',repr(error))
@@ -481,8 +498,9 @@ def main():
     # The v0.5.2 derivative MUST NOT open or modify v0.5.1's live records.
     # Only the startup data directory differs; all financial algorithms are unchanged.
     import os
-    isolated=args.data_directory or str(Path(os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData'/'Local')))/'ZhiDaZhuang16-Compact-v0522-LiuShuiDates')
+    isolated=args.data_directory or str(Path(os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData'/'Local')))/'ZhiDaZhuang16-Compact-v0522-LedgerToggle')
     Desktop(root,isolated);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())
+
 

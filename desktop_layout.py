@@ -9,7 +9,7 @@ def build(app,root,directory):
     app.tk=tk;app.ttk=ttk;app.messagebox=messagebox;app.filedialog=filedialog;app.root=root
     app.executor=ThreadPoolExecutor(max_workers=1);app.controller=None;app.busy=False;app.suppress_live=False
     app.action_widgets=[];app.edit_widgets=[];app.history_pending=False
-    root.title(APP_NAME+' — 只打庄81858 v'+APP_VERSION+'（数字紧凑·日期分期流水版 33/67）')
+    root.title(APP_NAME+' — 只打庄81858 v'+APP_VERSION+'（数字紧凑·记账流水收起版 33/67）')
     sw=root.winfo_screenwidth();sh=root.winfo_screenheight()
     width=max(1,round(sw/3));height=min(sh,max(500,sh-80))
     root.geometry(f'{width}x{height}+{max(0,sw-width-8)}+20');root.minsize(min(340,width),min(500,height));root.resizable(True,True)
@@ -77,6 +77,9 @@ def build(app,root,directory):
             zoom_button.configure(text='还原 ↙')
     zoom_button=ttk.Button(header_tools,text='放大 ↗',command=toggle_zoom)
     zoom_button.pack(side='right',padx=2);app.zoom_button=zoom_button
+    ledger_button=ttk.Button(header_tools,text='记账流水 ▾',command=app.toggle_turnover,style='RecordTools.TButton')
+    ledger_button.pack(side='right',padx=2);app.turnover_toggle=ledger_button
+    app.action_widgets.append(ledger_button)
 
     app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
     bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,sticky='ew',pady=(0,1));app.bet_controls=bet_controls
@@ -345,4 +348,5 @@ def build(app,root,directory):
     panes.bind('<Configure>',resized,add='+');root.after(150,fit_top)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
+
 
