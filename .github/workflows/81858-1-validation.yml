@@ -33,6 +33,9 @@ jobs:
       - name: Verify direct virtual amount writes reject malformed money without ledger changes
         shell: pwsh
         run: python -m unittest discover -s tests -p 'test_virtual_money_input_guard.py' -v
+      - name: Verify weighted average includes historical real losses and virtual additions
+        shell: pwsh
+        run: python -m unittest discover -s tests -p 'test_weighted_average_carryover.py' -v
       - name: Reconcile every displayed virtual-profit row
         shell: pwsh
         run: python test_weighted_loss_plan.py
