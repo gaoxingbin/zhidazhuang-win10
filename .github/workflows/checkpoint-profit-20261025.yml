@@ -1,0 +1,41 @@
+name: Checkpoint profit Windows candidate 20261025
+on:
+  push:
+    branches: [81858-checkpoint-profit-20261025]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Formula and account isolation tests
+        run: python tests/test_checkpoint_profit_20261025.py
+      - name: Native UI smoke test
+        run: python desktop_app.py --ui-smoke-test native-ui-checkpoint.json
+      - name: Build portable candidate
+        run: |
+          python -m pip install pyinstaller==6.16.0
+          python -m PyInstaller --noconfirm --windowed --onedir --name ZhiDaZhuang16 --paths core desktop_app.py
+      - name: Test packaged application
+        shell: pwsh
+        run: |
+          $p=Start-Process dist/ZhiDaZhuang16/ZhiDaZhuang16.exe -ArgumentList '--ui-smoke-test packaged-ui-checkpoint.json' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Packaged UI smoke failed' }
+          $r=Get-Content packaged-ui-checkpoint.json -Raw | ConvertFrom-Json
+          if ($r.status -ne 'passed') { throw 'Packaged UI report failed' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: 81858-checkpoint-profit-Windows-test-candidate
+          path: |
+            dist/ZhiDaZhuang16/
+            native-ui-checkpoint.json
+            packaged-ui-checkpoint.json
+          retention-days: 90

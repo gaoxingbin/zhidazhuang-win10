@@ -163,9 +163,6 @@ class Desktop:
             for side in ('current','history'):
                 values=[amount(value.get()) for value in self.tiers[side]]
                 data=interval(state,values,side=='current')
-                if side=='current' and getattr(self,'rebuilt_plan_active',False) is True:
-                    live=getattr(self,'_rebuilt_live',None)
-                    if live:data['text']=live['mode']+' '+str(live['stake'])+'元；'+live['status']
                 self.sides[side]['average'].set(str(data['average']));self.sides[side]['interval'].set(data['text'])
                 if hasattr(self,'tier_text'):self.tier_text[side].set('－'.join(str(v) for v in values[:3])+' // '+str(values[3]))
             p=preview(state,amount(self.bet.get() if self.bet.get().strip() else 0),self.direction.get())
@@ -250,8 +247,8 @@ class Desktop:
         goal=self.progression_goal.get() if getattr(self,'rebuilt_plan_active',False) is True else None
         current=[v.get() for v in self.tiers['current']];history=[v.get() for v in self.tiers['history']]
         def task():
-            if goal is not None:self.controller.set_target_goal(goal)
             self.controller.set_tiers(current,history)
+            if goal is not None:self.controller.set_target_goal(goal)
             return self.controller.record(result,bet,manual),self.controller.batch_rows()
         def done(data):
             if result in ('B','P'):self.manual.set(False)
@@ -459,8 +456,9 @@ class Desktop:
             amount(value if value.strip() else 0)
         except ValueError as error:self.messagebox.showerror('设置尚未保存',str(error));return
         def task():
+            self.controller.set_tiers(current,history)
             if goal is not None:self.controller.set_target_goal(goal)
-            self.controller.set_tiers(current,history);self.controller.save_preview(value,direction)
+            self.controller.save_preview(value,direction)
             self.controller.close(True)
         self.submit(task,done,'正在关闭前备份并核对，完成后自动退出……')
 
@@ -544,7 +542,7 @@ def main():
     # The v0.5.2 derivative MUST NOT open or modify v0.5.1's live records.
     # Only the startup data directory differs; all financial algorithms are unchanged.
     import os
-    isolated=args.data_directory or str(Path(os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData'/'Local')))/'ZhiDaZhuang81858-1-Weighted-v0522')
+    isolated=args.data_directory or str(Path(os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData'/'Local')))/'ZhiDaZhuang81858-1-Checkpoint-20261025')
     Desktop(root,isolated);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())

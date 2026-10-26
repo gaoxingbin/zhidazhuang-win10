@@ -52,8 +52,7 @@ class Controller:
         progression=None
         if goal:
             from target_progression import live_advice
-            anchor_profit=Decimal(str(state['L']))-Decimal(virtual['real_round_profit'])
-            effective_real=Decimal(virtual['real_round_profit'])+min(Decimal('0'),anchor_profit)
+            effective_real=Decimal(virtual['real_round_profit'])
             progression=live_advice(state,goal,peak,virtual['target'],effective_real)
             virtual=dict(virtual,manual_target=virtual['target'],planned_target=str(progression['planned_target']),
                          target=str(progression['effective_target']))
@@ -62,10 +61,6 @@ class Controller:
         strategy=dict(state,I=virtual['profit'])
         display=self.controls.view(strategy,preview_amount,direction)
         if progression:
-            current=display['current']
-            current.update(lower=progression['stake'],upper=progression['stake'],
-                           text=progression['mode']+' '+str(progression['stake'])+'元')
-            if '无法达到' in progression['status']:current['text']=progression['status']
             progression={k:str(v) if isinstance(v,Decimal) else v for k,v in progression.items()}
         return {'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,
                 'virtual':virtual,'strategy_state':strategy,
@@ -92,10 +87,13 @@ class Controller:
         text=str(value).strip()
         if text:
             from target_progression import build_plan
-            text=str(build_plan(amount(text,positive=True))['target'])
+            plan=build_plan(amount(text,positive=True))
+            text=str(plan['target'])
         self.ledger.store._check_main_file()
         with self.ledger.store.db:
             self.ledger.store.db.execute("INSERT OR REPLACE INTO configuration VALUES('target.goal',?)",(text,))
+        if text:
+            for index,value in enumerate(plan['tiers'],1):self.controls.set_tier('current',index,value)
         return self.snapshot()
 
     def record(self,result,bet=None,manual=False,cash=None,request_id=None):

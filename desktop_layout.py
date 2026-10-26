@@ -254,13 +254,15 @@ def build(app,root,directory):
                 target_row_status.set('填写预盈后，自动生成新分摊明细。')
                 return
             result=build_plan(text)
+            if not app.goal_loading:
+                for variable,value in zip(app.tiers['current'],result['tiers']):variable.set(str(value))
             for row in result['rows']:
                 n=row['hand']
                 next_stake=result['rows'][n]['stake'] if n<20 else result['recovery']
                 weighted=money((row['loss_total']+row['virtual_total'])/Decimal(n))
                 target_rows.item('target-hand-'+str(n),values=(n,str(row['stake']),str(row['win_net']),
                     str(row['added']),str(row['virtual_total']),str(row['loss_total']),str(weighted),str(next_stake)))
-            target_row_status.set('重建方案：每口输后新增用于下一口；同一差口深度不重复追加；手工追加另计。')
+            target_row_status.set('下风＝本回合闲减庄；5/10/15/20关口每回合各追加一次；手工追加另计。')
             target_details.set('指定路径：前20口全输累计 '+str(result['loss_total'])
                 +'；目标 '+str(result['target'])+'；随后20口每口 '+str(result['recovery'])
                 +' 全庄赢，扣佣净利 '+str(result['cap_net_if_all_win'])+'；与目标差额 '+str(result['difference_from_target'])+'。'+result['status']+'。混合输赢按真实账目重算。')
@@ -272,7 +274,7 @@ def build(app,root,directory):
                 anchor=Decimal(str(state['L']))-real
                 manual=v.get('manual_target',v['target'])
                 advice=live_advice(state,text,actual.get('target_peak',max(0,-int(state['F']))),manual,
-                                   real+min(Decimal('0'),anchor))
+                                   real)
                 app._rebuilt_live=advice
                 app.target_next_stake.set(advice['mode']+'：'+str(advice['stake'])+'元；'+advice['status'])
                 if hasattr(app,'follow_target') and app.follow_target.get():
@@ -382,7 +384,7 @@ def build(app,root,directory):
     tierbox=ttk.Frame(current);tierbox.grid(row=3,column=0,columnspan=4,sticky='ew',pady=(1,1))
     for i,var in enumerate(app.tiers['current']):
         tierbox.columnconfigure(i,weight=1)
-        entry=ttk.Entry(tierbox,textvariable=var,width=4,justify='right');entry.grid(row=0,column=i,sticky='ew',padx=1);app.edit_widgets.append((entry,'normal'))
+        entry=ttk.Entry(tierbox,textvariable=var,width=4,justify='right',foreground='#c92336' if i==3 else '#222222');entry.grid(row=0,column=i,sticky='ew',padx=1);app.edit_widgets.append((entry,'normal'))
     compact=ttk.Frame(current);compact.grid(row=4,column=0,columnspan=4,sticky='ew');app.core_current=compact
     app.preview_totals={kind:tk.StringVar(value='—') for kind in ('win','loss')}
     app.preview_averages={kind:tk.StringVar(value='—') for kind in ('win','loss')}

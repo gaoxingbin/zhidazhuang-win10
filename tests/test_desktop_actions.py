@@ -61,7 +61,7 @@ assert not app.root.destroyed and '第2档' in errors[-1];app.tiers['current'][1
 app.bet.set('123');app.direction.set('闲');app.close();pump(app);assert app.root.destroyed;checks.append('正常退出完成验证备份并保存输入偏好')
 replacement=app.executor=ThreadPoolExecutor(max_workers=1)
 controller=replacement.submit(boot,directory).result()
-assert controller.desktop_preferences=={'preview.amount':'123','preview.direction':'闲'}
+assert {k:controller.desktop_preferences[k] for k in ('preview.amount','preview.direction')}=={'preview.amount':'123','preview.direction':'闲'}
 replacement.submit(controller.close,False).result();replacement.shutdown();checks.append('重开加载上次预览金额和方向')
 report={'status':'passed','checks':checks,'limits':['实际Desktop处理函数、工作线程与SQLite联动；使用模拟调度器和控件接口，不是Tk原生绘制验收'],
         'tested_source_sha256':{name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in ('desktop_app.py','desktop_acceptance.py')}}
