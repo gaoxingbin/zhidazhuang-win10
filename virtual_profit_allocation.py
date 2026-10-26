@@ -9,6 +9,8 @@ def allocation_rows(goal):
         raise ValueError('请输入有效的预期盈利')
     if not value.is_finite() or value <= 0:
         raise ValueError('预期盈利必须为正数')
+    if value < Decimal('0.01'):
+        raise ValueError('预期盈利不得低于0.01')
     try:
         ratio = value / Decimal('1000')
         total = Decimal('0.00')
