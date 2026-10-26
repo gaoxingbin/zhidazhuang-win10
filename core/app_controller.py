@@ -65,6 +65,10 @@ class Controller:
             current=display['current']
             current.update(lower=progression['stake'],upper=progression['stake'],
                            text=progression['mode']+' '+str(progression['stake'])+'元')
+            # Include carried historical REAL losses and both planned/manual
+            # virtual targets in the visible weighted average. The preview
+            # state and actual B/P ledger remain untouched.
+            current['average']=-progression['net_average']
             if '无法达到' in progression['status']:current['text']=progression['status']
             progression={k:str(v) if isinstance(v,Decimal) else v for k,v in progression.items()}
         return {'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,
