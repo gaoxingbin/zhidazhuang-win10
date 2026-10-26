@@ -101,6 +101,9 @@ def build(app,root,directory):
     # On an especially narrow screen the existing top horizontal scroll
     # lets the user reach this field without changing other controls.
     goal_panel.grid(row=0,column=5,sticky='w',padx=(3,0))
+    from virtual_profit_allocation import attach_allocation_panel
+    allocation_panel=attach_allocation_panel(app,bet_controls,tk,ttk)
+    allocation_panel.grid(row=1,column=5,sticky='nw',padx=(3,0))
     app.target_summary=tk.StringVar(value='预盈换算：请输入目标')
     target_window=tk.Toplevel(root)
     target_window.withdraw()
