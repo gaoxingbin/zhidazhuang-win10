@@ -44,7 +44,7 @@ class VirtualProfitPreviewTests(unittest.TestCase):
 
     def test_invalid_values_fail_closed(self):
         for bad in ("", "abc", "0", "-1", "NaN", "Infinity",
-                    "-Infinity", None, "1e99999"):
+                    "-Infinity", None, "1e99999", "0.0001", "1e-99999"):
             with self.subTest(value=repr(bad)), self.assertRaises(ValueError):
                 allocation_rows(bad)
 
