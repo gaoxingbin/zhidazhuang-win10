@@ -12,7 +12,7 @@ source_fixture=ROOT/'core/原版只读测试资料/庄16左右注码区改动(1)
 if not source_fixture.exists():
     commands=[c for c in commands if c[0]!='core/run_regressions.py']
     results.append({'command':['core/run_regressions.py'],'status':'not_run','reason':'私有构建包不含个人Excel；原始文件导入回归须在本地授权副本另验'})
-for command in [['tests/test_file_stamp.py'],['tests/test_windows_uninstaller_discovery.py']]+commands+[['tests/test_batch_delivery.py']]+[['tests/test_desktop_actions.py'],['tests/test_virtual_integration.py'],['tests/test_capacity_fail_closed.py'],['tests/test_ledger_request_id_guard.py'],['tests/test_virtual_money_input_guard.py'],['tests/test_three_assets_example.py'],['tests/test_windows_delivery.py']]+[['test_weighted_loss_plan.py'],['tests/test_twenty_hand_table_columns.py']]+[['-m','unittest','discover','-s','tests','-p','test_*target*.py','-v']]:
+for command in [['tests/test_file_stamp.py'],['tests/test_windows_uninstaller_discovery.py']]+commands+[['tests/test_batch_delivery.py']]+[['tests/test_desktop_actions.py'],['tests/test_virtual_integration.py'],['tests/test_capacity_fail_closed.py'],['tests/test_ledger_request_id_guard.py'],['tests/test_virtual_money_input_guard.py'],['tests/test_weighted_average_carryover.py'],['tests/test_three_assets_example.py'],['tests/test_windows_delivery.py']]+[['test_weighted_loss_plan.py'],['tests/test_twenty_hand_table_columns.py']]+[['-m','unittest','discover','-s','tests','-p','test_*target*.py','-v']]:
     if args.headless and command[0] in native_tests:
         results.append({'command':command,'status':'not_run','reason':'Explicit headless mode; native widgets require a separate display/Windows run'})
         report_path.write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
