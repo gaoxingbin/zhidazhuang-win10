@@ -1,14 +1,22 @@
-name: Checkpoint profit Windows candidate 20261025
+name: Checkpoint profit Windows installer candidate 20261025
 on:
   push:
     branches: [81858-checkpoint-profit-20261025]
+    paths:
+      - '.github/workflows/checkpoint-profit-20261025.yml'
+      - 'build/**'
+      - 'core/**'
+      - '*.py'
+      - 'tests/**'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   build:
     runs-on: windows-2022
-    timeout-minutes: 25
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -27,15 +35,61 @@ jobs:
       - name: Test packaged application
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           $p=Start-Process dist/ZhiDaZhuang16/ZhiDaZhuang16.exe -ArgumentList '--ui-smoke-test packaged-ui-checkpoint.json' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'Packaged UI smoke failed' }
           $r=Get-Content packaged-ui-checkpoint.json -Raw | ConvertFrom-Json
           if ($r.status -ne 'passed') { throw 'Packaged UI report failed' }
+      - name: Prepare separate checkpoint installer and acceptance identity
+        shell: python
+        run: |
+          from pathlib import Path
+          original_id='B8F18581-8185-4858-9302-202610248161'
+          checkpoint_id='D49767D8-5A39-4DA3-BE81-202610250020'
+          old_label='只打庄81858-1 加权平均独立版'
+          new_label='只打庄81858-1 下风关口独立版'
+          text=Path('build/installer.iss').read_text(encoding='utf-8')
+          text=text.replace(original_id,checkpoint_id).replace('只打庄81858-1（加权平均独立版）','只打庄81858-1（下风关口独立版）')
+          text=text.replace(old_label,new_label).replace('ZhiDaZhuang81858-1-Weighted-v0522','ZhiDaZhuang81858-1-Checkpoint-20261025')
+          text=text.replace('ZhiDaZhuang-81858-1-Weighted-v0522-Setup','ZhiDaZhuang-81858-1-Checkpoint-20261025-Setup')
+          Path('build/checkpoint-installer.iss').write_text(text,encoding='utf-8-sig')
+          text=Path('build/windows_acceptance.py').read_text(encoding='utf-8')
+          text=text.replace(original_id,checkpoint_id).replace(old_label,new_label)
+          Path('build/checkpoint_windows_acceptance.py').write_text(text,encoding='utf-8')
+      - name: Compile Setup EXE with Inno Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $compiler = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $compiler) { throw 'Inno Setup compiler unavailable on Windows runner' }
+          & $compiler "/DBuildRoot=$env:GITHUB_WORKSPACE" build/checkpoint-installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
+          python -c "import sys;sys.path.insert(0,'build');from windows_acceptance import assert_pe_x64;assert_pe_x64('dist/ZhiDaZhuang16/ZhiDaZhuang16.exe')"
+      - name: Install launch reinstall uninstall and retained-data checks
+        run: python build/checkpoint_windows_acceptance.py --installer installer/ZhiDaZhuang-81858-1-Checkpoint-20261025-Setup.exe --output checkpoint-installation-test --isolated-windows-vm
+      - name: Record artifact hash and verification limits
+        shell: python
+        run: |
+          import hashlib,json,os,platform
+          from pathlib import Path
+          p=Path('installer/ZhiDaZhuang-81858-1-Checkpoint-20261025-Setup.exe')
+          acceptance=json.loads(Path('checkpoint-installation-test/installer-acceptance.json').read_text(encoding='utf-8'))
+          if acceptance['status']!='passed':raise RuntimeError('Installer acceptance did not pass')
+          report=dict(source_commit=os.environ['GITHUB_SHA'],sha256=hashlib.sha256(p.read_bytes()).hexdigest(),platform=platform.platform(),windows_server_installation='passed',windows_10_real_machine='not_tested',release_approved=False)
+          Path('installer/verification.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+          Path('installer/使用说明.txt').write_text('这是下风关口独立测试安装版。Windows Server 自动安装检查通过；Windows 10 实机尚未验收，不能称为正式交付。安装位置、快捷方式、数据目录独立。原版和原数据不自动迁移。',encoding='utf-8')
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: 81858-checkpoint-profit-Windows-test-candidate
+          name: 81858-checkpoint-profit-Setup-test-candidate
+          path: installer/
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: 81858-checkpoint-Windows-diagnostics
           path: |
-            dist/ZhiDaZhuang16/
             native-ui-checkpoint.json
             packaged-ui-checkpoint.json
+            checkpoint-installation-test/
           retention-days: 90
