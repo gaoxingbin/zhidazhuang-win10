@@ -9,14 +9,17 @@ def allocation_rows(goal):
         raise ValueError('请输入有效的预期盈利')
     if not value.is_finite() or value <= 0:
         raise ValueError('预期盈利必须为正数')
-    ratio = value / Decimal('1000')
-    total = Decimal('0.00')
-    rows = []
-    for checkpoint, base in ((5, '5'), (10, '25'), (15, '70'), (20, '1000')):
-        added = (Decimal(base) * ratio).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
-        total += added
-        rows.append((checkpoint, added, total))
-    return rows
+    try:
+        ratio = value / Decimal('1000')
+        total = Decimal('0.00')
+        rows = []
+        for checkpoint, base in ((5, '5'), (10, '25'), (15, '70'), (20, '1000')):
+            added = (Decimal(base) * ratio).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
+            total += added
+            rows.append((checkpoint, added, total))
+        return rows
+    except (InvalidOperation, OverflowError) as exc:
+        raise ValueError('预期盈利金额超出可计算范围') from exc
 
 def attach_allocation_panel(app, parent, tk, ttk):
     """Attach a collapsed preview to the existing sole expected-profit input."""
@@ -39,7 +42,7 @@ def attach_allocation_panel(app, parent, tk, ttk):
     app.virtual_allocation_values = values
     status = tk.StringVar(value='')
     ttk.Label(body, textvariable=status).grid(row=5, column=0, columnspan=3, sticky='w')
-    ttk.Label(body, text='下分＝本回合闲口数－庄口数；同一回合每档只追加一次。').grid(
+    ttk.Label(body, text='下分＝本回合闲口数－庄口数；此处仅预览，不自动追加或改动账户。').grid(
         row=6, column=0, columnspan=3, sticky='w')
     def refresh(*_):
         try:
@@ -47,7 +50,9 @@ def attach_allocation_panel(app, parent, tk, ttk):
             for (_, added, total), (added_var, total_var) in zip(rows, values):
                 added_var.set(format(added, '.2f'))
                 total_var.set(format(total, '.2f'))
-            status.set('')
+            # These are four independent additions, not a 1000-total split.
+            # Keep the user aware that this panel is preview-only.
+            status.set('四档分别新增，合计 '+format(rows[-1][2], '.2f')+'；仅供试算，不自动记账')
         except (ValueError, ArithmeticError):
             for added_var, total_var in values:
                 added_var.set('—')
