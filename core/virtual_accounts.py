@@ -1,5 +1,5 @@
 """Independent virtual target ledger; never writes real events or chart values."""
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import json,sqlite3,time,uuid
 from backup_core import backup,restore,integrity,file_sha256
@@ -7,6 +7,19 @@ from file_guard import WriterLock
 from ledger_engine import zero,funds
 
 BASELINE_SHA256='9a6eb633ee5be38d5fbdb6bef917e07ed5f187d9db9584a155189aaa4d7ac654'
+
+
+def _virtual_money(raw, *, allow_zero=False, error='虚拟金额无效'):
+    """Fail closed for direct callers before creating or editing any entries."""
+    try:
+        value = Decimal(str(raw).strip())
+        if (not value.is_finite() or value > Decimal('1000000000')
+                or (value < 0 if allow_zero else value <= 0)
+                or value != value.quantize(Decimal('.01'))):
+            raise ValueError(error)
+    except (InvalidOperation, OverflowError, TypeError, ValueError) as exc:
+        raise ValueError(error) from exc
+    return value
 
 def enable(workspace,hook=None):
     from upgrade_core import atomic_json,logical_fingerprint
@@ -89,8 +102,7 @@ class VirtualAccounts:
             self.db.execute("INSERT OR REPLACE INTO configuration VALUES('virtual.revision',?)",(uuid.uuid4().hex,))
         return self.view()
     def append(self,value,request_id=None):
-        value=Decimal(str(value))
-        if not value.is_finite() or value<=0 or value!=value.quantize(Decimal('.01')):raise ValueError('追加利润须为正数且最多两位小数')
+        value=_virtual_money(value,error='追加利润须为正数且最多两位小数')
         # Resolve a retry before choosing the *current* round. The same
         # request may be replayed after a B=P reset or a process restart:
         # it must never create a second entry or move the original entry.
@@ -122,8 +134,7 @@ class VirtualAccounts:
             old=self.db.execute('SELECT amount FROM virtual_entries WHERE request_id=?',(request_id,)).fetchone()
             if not old:raise ValueError('该虚拟追加记录已不存在，请刷新历史再操作')
             if new_value is not None:
-                value=Decimal(str(new_value))
-                if not value.is_finite() or value<=0 or value!=value.quantize(Decimal('.01')):raise ValueError('虚拟追加金额须为正数，最多两位小数；清零请选删除')
+                value=_virtual_money(new_value,error='虚拟追加金额须为正数，最多两位小数；清零请选删除')
                 new_value=str(value)
             rows.append((request_id,old[0],new_value))
         if len({r[0] for r in rows})!=len(rows):raise ValueError('同一笔虚拟追加不能重复修改')
@@ -144,8 +155,7 @@ class VirtualAccounts:
 
     def set_total(self,total):
         """Set the effective current target, not add another profit entry."""
-        target=Decimal(str(total))
-        if not target.is_finite() or target<0 or target!=target.quantize(Decimal('.01')):raise ValueError('本回合虚拟追加总额须为非负数，最多两位小数')
+        target=_virtual_money(total,allow_zero=True,error='本回合虚拟追加总额须为非负数，最多两位小数')
         session=self.session()
         before=self.view()
         old_total=Decimal(str(before['target']))
