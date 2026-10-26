@@ -29,3 +29,15 @@
 本地Linux检查结果见delivery_reports/81858-ledger-toggle-local.json；完整导入12项和Windows构建安全合同5项本地通过。此报告不代表Windows原生界面或安装验收。
 Windows流水隐藏/重开/持续记录/自动刷新和完整安装回归由独立工作流81858-ledger-toggle-release.yml执行。只有成功后才上传本次安装包，沿用的旧安装包不是本次交付。
 Windows Server构建检查与用户真实Windows10测试严格区分。未通过Windows10实机验收前始终标为测试候选。
+
+## 本轮实际结果
+
+代码提交：f274227355550e2e582b69c4d76af651e514ab54。
+GitHub Actions运行40382524064，job121782229177：completed/failure，steps=null，尚未执行任何测试步骤。日志读取返回404 BlobNotFound，artifacts为空。
+https://github.com/gaoxingbin/zhidazhuang-win10/actions/runs/40382524064
+
+本地8组脚本全部通过，另有完整导入12项、Windows安全合同5项通过；35个core文件Git blob SHA与基准完全相同。
+本轮未生成Setup.exe，未执行Windows原生隐藏/重开、冻结程序及安装回归，也未进行Windows10实机验收。
+需要可工作的授权Windows构建执行环境才能继续打包。现有接口没有提供失败的具体账户或服务原因，不能推断为欠费、配额或权限问题；不应反复重跑同一失败环境来代替处理。
+
+恢复时从本分支最新检查点继续，运行81858-ledger-toggle-release.yml。旧版日期流水安装包仍保留，但没有本轮新增按钮和期名/导出功能，不作为本轮新包交付。
