@@ -165,7 +165,11 @@ class Desktop:
                 data=interval(state,values,side=='current')
                 if side=='current' and getattr(self,'rebuilt_plan_active',False) is True:
                     live=getattr(self,'_rebuilt_live',None)
-                    if live:data['text']=live['mode']+' '+str(live['stake'])+'元；'+live['status']
+                    if live:
+                        data['text']=live['mode']+' '+str(live['stake'])+'元；'+live['status']
+                        # Do not replace the carryover-aware average with the
+                        # legacy current-round-only calculation on refresh.
+                        data['average']=-live['net_average']
                 self.sides[side]['average'].set(str(data['average']));self.sides[side]['interval'].set(data['text'])
                 if hasattr(self,'tier_text'):self.tier_text[side].set('－'.join(str(v) for v in values[:3])+' // '+str(values[3]))
             p=preview(state,amount(self.bet.get() if self.bet.get().strip() else 0),self.direction.get())
