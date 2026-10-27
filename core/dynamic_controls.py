@@ -14,14 +14,20 @@ def average(state,current):
 
 def interval(state,tiers,current):
     avg=average(state,current)
-    upper=rounded(decimal(tiers[2])*Decimal('.85')/10,0)*10
-    lower=rounded(abs(avg)*Decimal('1.5')) if isinstance(avg,Decimal) else ''
-    if lower=='': text='—'
-    elif lower>upper:text='超出常规区间'
+    upper=rounded(decimal(tiers[3])*Decimal('.90')/10,0)*10
+    if isinstance(avg,Decimal):
+        base=abs(avg)
+        values=[rounded(base*Decimal('1.2')),rounded(base*Decimal('1.5')),
+                rounded(base*Decimal('2')),upper]
+        def fmt(value):
+            return format(value,'.0f') if value==rounded(value,0) else format(value,'.2f')
+        text=' / '.join(fmt(value) for value in values)+'元'
+        lower=values[0]
     else:
-        lower_text=format(lower,'.0f') if lower==rounded(lower,0) else format(lower,'.2f')
-        text=lower_text+'～'+format(upper,'.0f')+'元'
-    return {'average':avg,'lower':lower,'upper':upper,'special':decimal(tiers[3]),'text':text}
+        values=[]
+        lower=''
+        text='—'
+    return {'average':avg,'lower':lower,'upper':upper,'special':decimal(tiers[3]),'text':text,'levels':values}
 
 def preview(state,amount,direction):
     result={a:'' for a in 'B5 B6 B9 I7 K7 I8 K8 I9 K9'.split()}
