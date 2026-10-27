@@ -17,7 +17,6 @@ def interval(state,tiers,current):
     upper=rounded(decimal(tiers[2])*Decimal('.85')/10,0)*10
     lower=rounded(abs(avg)*Decimal('1.5')) if isinstance(avg,Decimal) else ''
     if lower=='': text='—'
-    elif lower>upper:text='超出常规区间'
     else:
         lower_text=format(lower,'.0f') if lower==rounded(lower,0) else format(lower,'.2f')
         text=lower_text+'～'+format(upper,'.0f')+'元'
