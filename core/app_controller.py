@@ -45,12 +45,30 @@ class Controller:
 
     def snapshot(self,preview_amount=None,direction='庄'):
         status=self.ledger.store.status();state=status['state'] or zero()
-        virtual=self.virtual.view();strategy=dict(state,I=virtual['profit'])
+        virtual=self.virtual.view()
+        from profit_plan import strategy as profit_strategy
+        goal=self.profit_goal()
+        strategy=profit_strategy(dict(state,I=virtual['profit']),goal)
         display=self.controls.view(strategy,preview_amount,direction)
         return {'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,
-                'virtual':virtual,'strategy_state':strategy,
+                'virtual':virtual,'strategy_state':strategy,'profit_goal':goal,
                 'tiers':{side:self.controls.tiers(side) for side in ('current','history')},
                 'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning}
+
+    def profit_goal(self):
+        row=self.ledger.store.db.execute("SELECT value FROM configuration WHERE key='profit.goal'").fetchone()
+        return row[0] if row else '1000'
+
+    def set_profit_goal(self,value):
+        from profit_plan import plan
+        value=amount(value,positive=True);data=plan(value)
+        self.ledger.store._check_main_file()
+        with self.ledger.store.db:
+            self.ledger.store.db.execute("INSERT OR REPLACE INTO configuration VALUES('profit.goal',?)",(str(value),))
+            for side in ('current','history'):
+                for i,tier in enumerate(data['tiers'],1):
+                    self.ledger.store.db.execute('UPDATE configuration SET value=? WHERE key=?',(str(tier),side+'.tier'+str(i)))
+        return self.snapshot()
 
     def record(self,result,bet=None,manual=False,cash=None,request_id=None):
         if self.blocked:raise ValueError('上一批备份未完成，请先点“重试备份”或选择其他备份目录')
@@ -238,3 +256,4 @@ def overview_data(s,initial,last=None,last_funds=None):
             'round_capital':str(balance-real),'settled_rounds':last['W'] if last else 0,
             'last_profit':str(last['X']) if last else '0','last_funds':str(last_funds) if last else str(initial),
             'cash_total':s['V'],'lead':'庄领先' if s['K']>0 else '闲领先' if s['K']<0 else '相等','lead_count':abs(s['K'])}
+

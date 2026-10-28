@@ -8,17 +8,20 @@ def rounded(value,places=2):
 def average(state,current):
     diff=state['F'] if current else state['K']
     profit=decimal(state['I'] if current else state['L'])
-    if current:return profit if diff==0 else rounded(profit/abs(diff))
+    if current:
+        if state.get('_weighted'):return rounded(abs(profit) if diff==0 else abs(profit)/abs(diff),0)
+        return profit if diff==0 else rounded(profit/abs(diff))
     if state['S']==0:return '—'
     return '已归零' if diff==0 else rounded(profit/abs(diff))
 
 def interval(state,tiers,current):
     avg=average(state,current)
-    upper=rounded(decimal(tiers[3])*Decimal('.90')/10,0)*10
+    from profit_plan import ceil_ten
+    upper=ceil_ten(decimal(tiers[3])*Decimal('.90'))
     if isinstance(avg,Decimal):
         base=abs(avg)
-        values=[rounded(base*Decimal('1.2')),rounded(base*Decimal('1.5')),
-                rounded(base*Decimal('2')),upper]
+        values=[ceil_ten(base*Decimal('1.2')),ceil_ten(base*Decimal('1.5')),
+                ceil_ten(base*Decimal('2')),upper]
         def fmt(value):
             return format(value,'.0f') if value==rounded(value,0) else format(value,'.2f')
         text=' / '.join(fmt(value) for value in values)+'元'
@@ -51,7 +54,7 @@ class Controls:
         self.ledger=ledger
         with ledger.store.db:
             for side in ('current','history'):
-                for index,default in enumerate(('30','100','200','300'),1):
+                for index,default in enumerate(('15','100','200','250'),1):
                     ledger.store.db.execute('INSERT OR IGNORE INTO configuration VALUES(?,?)',(side+'.tier'+str(index),default))
 
     def tiers(self,side):
@@ -68,3 +71,4 @@ class Controls:
         return {'current':interval(state,self.tiers('current'),True),
                 'history':interval(state,self.tiers('history'),False),
                 'preview':preview(state,amount,direction)}
+

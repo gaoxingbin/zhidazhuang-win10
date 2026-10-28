@@ -66,7 +66,7 @@ class Desktop:
     def load_preferences(self,controller):
         preferences=getattr(controller,'desktop_preferences',{})
         self.suppress_live=True
-        self.bet.set(preferences.get('preview.amount','30'));self.direction.set(preferences.get('preview.direction','庄'))
+        self.bet.set(preferences.get('preview.amount','15'));self.direction.set(preferences.get('preview.direction','庄'))
         self.suppress_live=False
 
     def replaced(self,data):
@@ -77,7 +77,9 @@ class Desktop:
         if data[3]:self.messagebox.showerror('操作未完成，原历史已保留',data[3])
 
     def render(self,view):
-        self.suppress_live=True;self.view=view;s=view['state'];self.notice.set(view.get('warning') or ('本口已保存，但本批归档/校验未成功；当前记录保留，已停止继续录入。请重试备份：'+view['backup'].get('error','') if view['backup_blocked'] else '记录已自动保存。开发验收版：Windows 10实机验收尚未完成。'))
+        self.suppress_live=True;self.view=view;s=view['state'];
+        if hasattr(self,'expected_profit'):self.expected_profit.set(str(view.get('profit_goal','1000')))
+        self.notice.set(view.get('warning') or ('本口已保存，但本批归档/校验未成功；当前记录保留，已停止继续录入。请重试备份：'+view['backup'].get('error','') if view['backup_blocked'] else '记录已自动保存。开发验收版：Windows 10实机验收尚未完成。'))
         for side in ('current','history'):
             current=side=='current';count=s['G'] if current else s['S'];banker=s['H'] if current else s['J']
             values={'count':count,'bp':str(banker)+' / '+str(count-banker),'rate':format(Decimal(banker)/count*100,'.2f')+'%' if count else '—',
@@ -105,7 +107,8 @@ class Desktop:
         if self.suppress_live or not hasattr(self,'view'):return
         from dynamic_controls import interval,preview
         try:
-            state=self.view['strategy_state']
+            from profit_plan import strategy as profit_strategy
+            state=profit_strategy(dict(self.view['state'],I=self.view['virtual']['profit']),self.expected_profit.get() or self.view.get('profit_goal','1000'))
             for side in ('current','history'):
                 values=[amount(value.get()) for value in self.tiers[side]]
                 data=interval(state,values,side=='current')
@@ -156,6 +159,58 @@ class Desktop:
                     for group in (self.preview_totals,self.preview_averages,self.history_totals,self.history_averages):
                         group[kind].set('—')
 
+    def profit_goal_changed(self,*_):
+        if self.suppress_live or not hasattr(self,'view'):return
+        from profit_plan import plan
+        try:data=plan(self.expected_profit.get())
+        except (ValueError,ArithmeticError):return
+        self.suppress_live=True
+        if self.view['state']['F']==0:self.bet.set(str(data['start']))
+        for side in ('current','history'):
+            for var,value in zip(self.tiers[side],data['tiers']):var.set(str(value))
+        self.suppress_live=False
+        self.live_calculation()
+        if hasattr(self,'profit_save_timer'):self.root.after_cancel(self.profit_save_timer)
+        self.profit_save_timer=self.root.after(500,self.save_profit_goal)
+
+    def save_profit_goal(self):
+        if not self.controller:return
+        if self.busy:
+            self.profit_save_timer=self.root.after(150,self.save_profit_goal);return
+        value=self.expected_profit.get()
+        self.submit(lambda:self.controller.set_profit_goal(value),self.render,'正在保存预盈联动设置……')
+
+    def profit_distribution(self):
+        from profit_plan import plan
+        data=plan(self.expected_profit.get())
+        window=getattr(self,'profit_window',None)
+        if window is not None and window.winfo_exists():
+            window.event_generate('<<ProfitClose>>');return
+        from tkinter import Toplevel
+        from tkinter import ttk
+        window=Toplevel(self.root);self.profit_window=window
+        window.title('预盈分布');window.transient(self.root)
+        def update(*_):
+            try:data=plan(self.expected_profit.get())
+            except (ValueError,ArithmeticError):return
+            for widgets,row in zip(cells,data['rows']):
+                for widget,key in zip(widgets,('count','extra','total')):widget.configure(text=str(row[key]))
+        for col,title in enumerate(('下分口数','本档新增','累计虚增')):
+            ttk.Label(window,text=title).grid(row=0,column=col,padx=14,pady=6)
+        cells=[]
+        for index,row in enumerate(data['rows'],1):
+            widgets=[]
+            for col,key in enumerate(('count','extra','total')):
+                w=ttk.Label(window,text=str(row[key]));w.grid(row=index,column=col,padx=14,pady=6);widgets.append(w)
+            cells.append(widgets)
+        token=self.expected_profit.trace_add('write',update)
+        def close():
+            self.expected_profit.trace_remove('write',token);window.destroy()
+        window.protocol('WM_DELETE_WINDOW',close)
+        window.bind('<<ProfitClose>>',lambda e:close())
+        window.bind('<Destroy>',lambda e:self.expected_profit.trace_remove('write',token) if e.widget is window and token in [t[1] for t in self.expected_profit.trace_info()] else None)
+        ttk.Button(window,text='收起',command=close).grid(row=5,column=0,columnspan=3,pady=8)
+
     def refresh(self):
         if not self.controller:return
         def task():return self.controller.snapshot(),self.controller.batch_rows()
@@ -189,9 +244,10 @@ class Desktop:
 
     def record(self,result):
         if not self.controller:return
-        bet=self.bet.get();manual=self.manual.get()
+        bet=self.bet.get();manual=self.manual.get();goal=self.expected_profit.get()
         current=[v.get() for v in self.tiers['current']];history=[v.get() for v in self.tiers['history']]
         def task():
+            if str(self.controller.profit_goal())!=str(goal):self.controller.set_profit_goal(goal)
             self.controller.set_tiers(current,history)
             return self.controller.record(result,bet,manual),self.controller.batch_rows()
         def done(data):
@@ -498,9 +554,10 @@ def main():
     # The v0.5.2 derivative MUST NOT open or modify v0.5.1's live records.
     # Only the startup data directory differs; all financial algorithms are unchanged.
     import os
-    isolated=args.data_directory or str(Path(os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData'/'Local')))/'ZhiDaZhuang16-Compact-v0522-LedgerToggle')
+    isolated=args.data_directory or str(Path(os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData'/'Local')))/'ZhiDaZhuang16-ProfitOther-20261027')
     Desktop(root,isolated);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())
+
 
 

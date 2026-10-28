@@ -9,7 +9,7 @@ def build(app,root,directory):
     app.tk=tk;app.ttk=ttk;app.messagebox=messagebox;app.filedialog=filedialog;app.root=root
     app.executor=ThreadPoolExecutor(max_workers=1);app.controller=None;app.busy=False;app.suppress_live=False
     app.action_widgets=[];app.edit_widgets=[];app.history_pending=False
-    root.title(APP_NAME+' — 只打庄81858电脑版-3 v'+APP_VERSION+'（紧凑·记账流水可收起 33/67）')
+    root.title('预盈及其他修改版 — '+APP_NAME+' — 只打庄81858电脑版-3 v'+APP_VERSION+'（紧凑·记账流水可收起 33/67）')
     sw=root.winfo_screenwidth();sh=root.winfo_screenheight()
     width=max(1,round(sw/3));height=min(sh,max(500,sh-80))
     root.geometry(f'{width}x{height}+{max(0,sw-width-8)}+20');root.minsize(min(340,width),min(500,height));root.resizable(True,True)
@@ -81,7 +81,7 @@ def build(app,root,directory):
     ledger_button.pack(side='right',padx=2);app.turnover_toggle=ledger_button
     app.action_widgets.append(ledger_button)
 
-    app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
+    app.bet=tk.StringVar(value='15');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
     bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,sticky='ew',pady=(0,1));app.bet_controls=bet_controls
     ttk.Label(bet_controls,text='下一注：',style='CoreLabel.TLabel').grid(row=0,column=0,sticky='w')
     entry=ttk.Entry(bet_controls,textvariable=app.bet,width=7,justify='center');entry.grid(row=0,column=1,padx=2);app.edit_widgets.append((entry,'normal'))
@@ -90,12 +90,11 @@ def build(app,root,directory):
     for column,text,result,color in [(3,'记录庄 B','B','#c92336'),(4,'记录闲 P','P','#1558bb')]:
         button=tk.Button(bet_controls,text=text,fg=color,font=app.ui_fonts['record_button'],padx=6,pady=1,command=lambda r=result:app.record(r))
         button.grid(row=0,column=column,padx=2,sticky='ew');app.record_buttons.append(button)
-    # "预赢" is an independent, ephemeral on-screen note ONLY.
-    # It is not an input to app.bet, preview, Controller, account calculations
-    # or the database. Do NOT persist it in a sidecar/settings/backup file.
-    app.expected_profit=tk.StringVar(value='')
+    # Expected-profit input scales the plan and persists through the controller.
+    app.expected_profit=tk.StringVar(value='1000')
+    app.expected_profit.trace_add('write',app.profit_goal_changed)
     goal_panel=ttk.Frame(bet_controls);app.expected_profit_panel=goal_panel
-    ttk.Label(goal_panel,text='预赢：',style='CoreLabel.TLabel').pack(side='left')
+    ttk.Label(goal_panel,text='预盈：',style='CoreLabel.TLabel').pack(side='left')
     goal_entry=ttk.Entry(goal_panel,textvariable=app.expected_profit,width=7,justify='center')
     goal_entry.pack(side='left');app.expected_profit_entry=goal_entry
     # Always on the RIGHT of the "记录闲 P" action, never below it.
@@ -111,7 +110,7 @@ def build(app,root,directory):
     assets=ttk.LabelFrame(summary_panels,text='本回合资产',padding=(4,1));assets.grid(row=0,column=2,sticky='nsew')
     app.current_panel=current;app.assets_panel=assets
     app.sides={side:{key:tk.StringVar(value='—') for key in ('count','bp','rate','diff','profit','average','interval')} for side in ('current','history')}
-    app.tiers={side:[tk.StringVar(value=value) for value in ('30','100','200','300')] for side in ('current','history')}
+    app.tiers={side:[tk.StringVar(value=value) for value in ('15','100','200','250')] for side in ('current','history')}
     app.tier_text={side:tk.StringVar(value='—') for side in ('current','history')}
     current.columnconfigure(1,weight=0);current.columnconfigure(3,weight=0)
     fields=[(0,0,'已开','count'),(0,2,'庄/闲','bp'),(1,0,'胜率','rate'),(1,2,'庄闲差','diff'),(2,0,'做盘盈亏','profit')]
@@ -136,7 +135,7 @@ def build(app,root,directory):
             ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='w',padx=(0,2),pady=1)
     # Combine two short live figures in one row; the same StringVars,
     # update callbacks and financial formulas remain completely unchanged.
-    for column,label,value in [(0,'平均差：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
+    for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
         ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
     ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
@@ -174,7 +173,7 @@ def build(app,root,directory):
     for label,fn in [('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]:
         b=ttk.Button(controls,text=label,command=fn);control_widgets.append(b);app.action_widgets.append(b)
     tools=ttk.Frame(top)
-    operations=[('逐笔追加虚拟利润',app.append_virtual),('重新做盘（仅虚拟）',app.reset_virtual),('虚拟追加历史',app.virtual_history),('资金存取',app.cash),('初始资金',app.initial),('完整导出/备份',app.backup),('自动导入旧版',app.import_complete),('选择文件导入',lambda:app.import_complete(True)),('恢复备份',app.restore_backup),('按口号更正',app.correct_history),('重试备份',app.retry),('自动自检',app.check),('历史回合',app.rounds),('走势图',app.graph),('导出历史',app.export),('流水统计',app.turnover)]
+    operations=[('预盈分布',app.profit_distribution),('逐笔追加虚拟利润',app.append_virtual),('重新做盘（仅虚拟）',app.reset_virtual),('虚拟追加历史',app.virtual_history),('资金存取',app.cash),('初始资金',app.initial),('完整导出/备份',app.backup),('自动导入旧版',app.import_complete),('选择文件导入',lambda:app.import_complete(True)),('恢复备份',app.restore_backup),('按口号更正',app.correct_history),('重试备份',app.retry),('自动自检',app.check),('历史回合',app.rounds),('走势图',app.graph),('导出历史',app.export),('流水统计',app.turnover)]
     buttons=[]
     for label,fn in operations:
         b=ttk.Button(tools,text=label,command=fn);buttons.append(b);app.action_widgets.append(b)
@@ -308,12 +307,12 @@ def build(app,root,directory):
         app.action_widgets.append(b)
     body.columnconfigure(0,weight=1);body.columnconfigure(1,weight=1)
     extra=ttk.LabelFrame(body,text='回合与预览',padding=3)
-    extra.grid(row=8,column=0,columnspan=2,sticky='ew',pady=3)
+    extra.grid(row=9,column=0,columnspan=2,sticky='ew',pady=3)
     next_round=ttk.Checkbutton(extra,text='下一口重开回合',variable=app.manual)
     next_round.grid(row=0,column=0,columnspan=3,sticky='w');app.edit_widgets.append((next_round,'normal'))
     for i,(text,handler) in enumerate([('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]):
         b=ttk.Button(extra,text=text,command=handler);b.grid(row=1,column=i,padx=1);app.action_widgets.append(b)
-    ttk.Button(body,text='关闭',command=tools_popup.withdraw).grid(row=9,column=0,columnspan=2,sticky='e')
+    ttk.Button(body,text='关闭',command=tools_popup.withdraw).grid(row=10,column=0,columnspan=2,sticky='e')
     def toggle_tools():
         if tools_popup.state()!='withdrawn':
             tools_popup.withdraw();return
@@ -348,5 +347,6 @@ def build(app,root,directory):
     panes.bind('<Configure>',resized,add='+');root.after(150,fit_top)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
+
 
 
