@@ -1,0 +1,43 @@
+from pathlib import Path
+import sys,tempfile,unittest
+sys.path[:0]=[str(Path(__file__).resolve().parents[1]),str(Path(__file__).resolve().parents[1]/'core')]
+from modification_one import Summary,D,net,duration
+from desktop_app import boot
+class Requirements(unittest.TestCase):
+ def test_nodes_and_integer_rounding(self):
+  s=Summary()
+  for _ in range(20):s.record('P',-15)
+  v=s.view();self.assertEqual(v['target'],'1100');self.assertEqual(v['average'],'70');self.assertEqual(v['dynamic'],list(range(91,176,7)))
+  s.record('B',D('14.25'));s.record('P',-15);self.assertEqual(s.target,D(1100))
+  doubled=Summary(goal=D(2000))
+  for _ in range(20):doubled.record('P',-30)
+  self.assertEqual(doubled.target,D(2200));self.assertEqual(doubled.view()['average'],'140')
+ def test_direction(self):
+  self.assertEqual(net('B',100,'B'),D(95));self.assertEqual(net('P',100,'P'),D(100));self.assertEqual(net('B',100,'P'),D(-100))
+ def test_repeated_peak(self):
+  s=Summary()
+  for r in 'BBP BPP'.replace(' ',''):s.record(r,0)
+  self.assertEqual([(x['peak'],x['to_peak'],x['to_zero']) for x in s.returns],[(2,2,4),(2,4,2)])
+ def test_money_boundary_is_not_bp_zero(self):
+  s=Summary();s.record('P',-100);s.virtual(200);s.record('B',95)
+  self.assertEqual(len(s.returns),1);self.assertEqual(len(s.money_rounds),0);self.assertEqual(s.money_peak,D(100))
+  s.record('B',305);self.assertEqual(s.money_rounds[0]['max_assets'],'100')
+ def test_clock(self):
+  for n,h,m in [(1050,10,'30'),(1500,15,'0'),(1540,15,'24')]:
+   t=duration(n,100);self.assertEqual((t['hours'],t['minutes']),(h,m))
+  self.assertEqual(duration(1100,110)['hours'],10)
+ def test_persistence_and_independent_parameters(self):
+  root=tempfile.mkdtemp();c=boot(root)
+  c.modification.set('history.goal','2000')
+  for _ in range(20):v=c.record('P',15)
+  self.assertEqual(v['modification']['current']['target'],'1100');self.assertEqual(v['modification']['history']['target'],'2200');self.assertEqual(D(v['funds']),D(1700))
+  c.modification.set('clock.rate','100');c.modification.finish_clock();c.record('B',100)
+  clock=c.snapshot()['modification']['clock'];self.assertEqual([x['count'] for x in clock],[1,20])
+  c.modification.set('clock.rate','110');self.assertEqual(c.snapshot()['modification']['clock'][1]['rate'],'100')
+  c.close(False);c=boot(root);self.assertEqual(c.snapshot()['modification']['clock'][0]['count'],1);self.assertEqual(c.modification.interval(1,20)['profit'],'-300');c.close(False)
+ def test_wage_losses_and_stages(self):
+  c=boot(tempfile.mkdtemp());c.record('P',100);c.modification.set('wage.rate','100');c.record('B',100)
+  self.assertIsNone(c.snapshot()['modification']['wage_total']['hourly'])
+  c.modification.set('wage.rate','90');c.record('B',100)
+  v=c.snapshot()['modification'];self.assertEqual([x['count'] for x in v['wages']],[2,1]);self.assertEqual(v['wage_total']['profit'],'90.00');c.close(False)
+if __name__=='__main__':unittest.main()

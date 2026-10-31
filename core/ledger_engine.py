@@ -24,8 +24,9 @@ def step(previous,event,row,initial='2000'):
     if new_rules:bet=max(Decimal(0),decimal(bet)) if numeric(bet) else Decimal(0)
     valid=norm in ('B','P') and (new_rules or (numeric(bet) and decimal(bet)>0))
     q['E']=norm if valid else ''
-    q['D']=((decimal(bet)*Decimal('.95')).quantize(Decimal('.01'),rounding=ROUND_HALF_UP)
-            if norm=='B' else -decimal(bet)) if valid else ''
+    direction=event.get('_direction','B')
+    q['D']=((decimal(bet)*(Decimal('.95') if direction=='B' else Decimal(1))).quantize(Decimal('.01'),rounding=ROUND_HALF_UP)
+            if norm==direction else -decimal(bet)) if valid else ''
     cash=event.get('u')
     q['V']=prev['V']+(decimal(cash) if numeric(cash) else 0)
     for c in 'W X Y Z AB AC AD'.split():q[c]=''
@@ -55,3 +56,4 @@ def step(previous,event,row,initial='2000'):
 
 def funds(state,initial='2000'):
     return str(decimal(initial)+decimal(state['L'])+decimal(state['V']))
+

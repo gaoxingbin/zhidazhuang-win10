@@ -13,6 +13,13 @@ def desktop_controller(directory):
     controller=Controller(directory)
     from turnover_periods import initialize
     initialize(controller.ledger.store.db)
+    from edition import DIRECTION
+    existing=controller.modification.settings()['direction']
+    if existing!=DIRECTION and controller.ledger.store.status()['count']:
+        controller.close(False)
+        raise ValueError('此账本属于另一投注方向，请使用对应软件打开；原数据保留')
+    with controller.ledger.store.db:
+        controller.ledger.store.db.execute("UPDATE modification_settings SET value=? WHERE key='direction'",(DIRECTION,))
     controller.desktop_preferences=dict(controller.ledger.store.db.execute("SELECT key,value FROM configuration WHERE key IN ('preview.amount','preview.direction')"))
     return controller
 
@@ -66,7 +73,7 @@ class Desktop:
     def load_preferences(self,controller):
         preferences=getattr(controller,'desktop_preferences',{})
         self.suppress_live=True
-        self.bet.set(preferences.get('preview.amount','30'));self.direction.set(preferences.get('preview.direction','庄'))
+        self.bet.set(preferences.get('preview.amount','15'));self.direction.set(preferences.get('preview.direction','庄'))
         self.suppress_live=False
 
     def replaced(self,data):
@@ -92,6 +99,7 @@ class Desktop:
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
         self.suppress_live=False;self.live_calculation()
+        if hasattr(self,'modification_ui'):self.modification_ui.render(view['modification'])
         for window,load in list(getattr(self,'summary_windows',[])):
             if window.winfo_exists():self.root.after(150,load)
         self.summary_windows=[(w,fn) for w,fn in getattr(self,'summary_windows',[]) if w.winfo_exists()]
@@ -145,6 +153,7 @@ class Desktop:
                     for kind in ('win','loss'):
                         for group in (self.preview_totals,self.preview_averages,self.history_totals,self.history_averages):
                             group[kind].set('—')
+            if hasattr(self,'modification_ui'):self.modification_ui.live()
         except ValueError:
             if hasattr(self,'win_preview'):
                 self.win_preview.set('假如赢：输入金额或注码无效')
@@ -188,10 +197,11 @@ class Desktop:
 
     def record(self,result):
         if not self.controller:return
-        bet=self.bet.get();manual=self.manual.get()
+        bet=self.bet.get();manual=self.manual.get();goal=self.expected_profit.get()
         current=[v.get() for v in self.tiers['current']];history=[v.get() for v in self.tiers['history']]
         def task():
             self.controller.set_tiers(current,history)
+            self.controller.modification.set('current.goal',goal)
             return self.controller.record(result,bet,manual),self.controller.batch_rows()
         def done(data):
             if result in ('B','P'):self.manual.set(False)
@@ -381,7 +391,10 @@ class Desktop:
             self.submit(lambda:(self.controller.chart('recent_settled_profit'),self.controller.chart('recent_settled_total')) if series=='recent_settled_history' else self.controller.chart(series),lambda points:draw(points,title),'正在读取真实曲线数据……')
         self.chart_windows=getattr(self,'chart_windows',[])+[(window,load)]
         canvas.bind('<Configure>',lambda e:draw(window.last_points,window.last_title) if hasattr(window,'last_points') else None)
-        self.ttk.Button(bar,text='显示曲线',command=load).pack(side='left',padx=10);load()
+        self.ttk.Button(bar,text='显示曲线',command=load).pack(side='left',padx=10)
+        if hasattr(self,'modification_ui'):
+            self.ttk.Button(bar,text='庄闲回归明细',command=self.modification_ui.open_details).pack(side='left')
+        load()
 
     def close(self):
         if self.busy or getattr(self,'history_pending',False):self.notice.set('正在保存或核对，请等待当前操作完成后再退出。');return
@@ -481,8 +494,9 @@ def main():
     # The v0.5.2 derivative MUST NOT open or modify v0.5.1's live records.
     # Only the startup data directory differs; all financial algorithms are unchanged.
     import os
-    isolated=args.data_directory or str(Path(os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData'/'Local')))/'ZhiDaZhuang16-Compact-v0522-LiuShuiDates')
+    isolated=args.data_directory or str(Path(os.environ.get('LOCALAPPDATA',str(Path.home()/'AppData'/'Local')))/__import__('edition').PROFILE)
     Desktop(root,isolated);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())
+
 

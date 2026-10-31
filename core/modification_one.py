@@ -1,0 +1,171 @@
+"""Modification one projections. Decimal money; raw B/P results never swapped.
+Manual time, money recovery and B/P return boundaries are independent.
+"""
+from decimal import Decimal, ROUND_HALF_UP
+from dataclasses import dataclass, field
+import json
+D=Decimal
+NODES=((5,D(10)),(10,D(20)),(15,D(70)),(20,D(1000)))
+DEFAULT_DISCIPLINE=['利润来自于下风中的码动与胜率的回归。','做好应对下风六百口、历时三百小时的思想与资金准备。','以上两点是只打{side}操盘的核心理论，请务必悟透并执行。']
+def integer(x):return int(D(str(x)).quantize(D(1),rounding=ROUND_HALF_UP))
+def positive(value):
+    try:v=D(str(value))
+    except Exception:raise ValueError('请输入有效正数')
+    if not v.is_finite() or v<=0:raise ValueError('请输入有效正数')
+    return v
+
+def net(result,stake,direction='B'):
+    stake=D(str(stake))
+    return (stake*(D('.95') if direction=='B' else D(1))).quantize(D('.01'),rounding=ROUND_HALF_UP) if result==direction else -stake
+
+def duration(count,rate):
+    if rate in ('',None):return None
+    rate=positive(rate)
+    # Keep fractional minutes rather than inventing a rounding rule.
+    minutes=D(count)*60/rate;hours=int(minutes//60)
+    return {'hours':hours,'minutes':str(minutes-D(hours)*60),'hours_decimal':str(D(count)/rate)}
+
+@dataclass
+class Summary:
+    direction:str='B'
+    goal:D=D(1000)
+    count:int=0
+    diff:int=0
+    real:D=D(0)
+    target:D=D(0)
+    reached:set=field(default_factory=set)
+    money_number:int=1
+    money_real:D=D(0)
+    money_target:D=D(0)
+    money_peak:D=D(0)
+    money_active:bool=False
+    money_rounds:list=field(default_factory=list)
+    return_number:int=1
+    return_diff:int=0
+    return_start:int=0
+    return_peak:int=0
+    return_positions:list=field(default_factory=list)
+    return_side:str=''
+    returns:list=field(default_factory=list)
+    def virtual(self,amount):
+        amount=D(str(amount));self.target+=amount;self.money_target+=amount
+        if self.money_target-self.money_real>0:self.money_active=True
+    def record(self,result,profit):
+        self.count+=1;self.diff+=1 if result==self.direction else -1
+        profit=D(str(profit));self.real+=profit;self.money_real+=profit
+        deficit=max(0,-self.diff)
+        for threshold,value in NODES:
+            if deficit>=threshold and threshold not in self.reached:
+                self.reached.add(threshold);self.virtual(value*self.goal/1000)
+        self.money_peak=max(self.money_peak,-self.money_real)
+        outstanding=self.money_target-self.money_real
+        if outstanding>0:self.money_active=True
+        if self.money_active and outstanding<=0:
+            self.money_rounds.append({'number':self.money_number,'max_assets':str(self.money_peak),'end':self.count})
+            self.money_number+=1;self.money_real=D(0);self.money_target=D(0);self.money_peak=D(0);self.money_active=False
+        self.return_diff+=1 if result=='B' else -1
+        peak=abs(self.return_diff)
+        if peak>self.return_peak:
+            self.return_peak=peak;self.return_positions=[self.count];self.return_side=result
+        elif peak and peak==self.return_peak:self.return_positions.append(self.count)
+        if self.return_diff==0 and self.return_peak:
+            for pos in self.return_positions:
+                self.returns.append({'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'to_peak':pos-self.return_start,'to_zero':self.count-pos,'total':self.count-self.return_start})
+            self.return_number+=1;self.return_start=self.count;self.return_peak=0;self.return_positions=[]
+    def view(self):
+        need=self.target-self.real;deficit=max(0,-self.diff)
+        avg=need/D(deficit) if deficit and need>0 else None
+        return {'count':self.count,'diff':self.diff,'real':str(self.real),'target':str(self.target),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':[integer(avg*D(i)/10) for i in range(13,26)] if avg is not None else [],'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'money_number':self.money_number,'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':[{'deficit':n,'addition':str(a*self.goal/1000),'cumulative':str(sum(v for k,v in NODES if k<=n)*self.goal/1000)} for n,a in NODES]}
+
+class Rules:
+    """Projections are rebuilt from corrected valid events, never from stale totals."""
+    def __init__(self,controller):
+        self.controller=controller;self.db=controller.ledger.store.db
+        with self.db:
+            self.db.execute('CREATE TABLE IF NOT EXISTS modification_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
+            for k,v in [('direction','B'),('current.goal','1000'),('history.goal','1000'),('clock.rate',''),('clock.boundaries','[]'),('wage.segments','[]')]:self.db.execute('INSERT OR IGNORE INTO modification_settings VALUES(?,?)',(k,v))
+        self.cache=None;self.replay=None
+    def settings(self):return dict(self.db.execute('SELECT key,value FROM modification_settings'))
+    def set(self,key,value):
+        if key not in ('current.goal','history.goal','clock.rate','discipline','wage.rate'):raise ValueError('设置项无效')
+        if key.endswith('.goal'):value=str(positive(value))
+        if key=='clock.rate' and value!='':value=str(positive(value))
+        if key=='discipline':
+            if not isinstance(value,str) or len(value)>10000:raise ValueError('文案过长')
+        if key=='wage.rate':
+            value=str(positive(value));settings=self.settings();segments=json.loads(settings['wage.segments'])
+            anchor=self.latest_id()
+            if not segments:segments=[{'after':0,'rate':value}]
+            elif segments[-1]['rate']!=value:segments.append({'after':anchor,'rate':value})
+            key='wage.segments';value=json.dumps(segments)
+        if self.settings().get(key)==str(value):return
+        self.controller.ledger.store._check_main_file()
+        with self.db:self.db.execute('INSERT OR REPLACE INTO modification_settings VALUES(?,?)',(key,str(value)))
+        self.cache=None
+    def latest_id(self):return self.db.execute('SELECT COALESCE(MAX(id),0) FROM events').fetchone()[0]
+    def finish_clock(self):
+        settings=self.settings();bounds=json.loads(settings['clock.boundaries']);last=bounds[-1]['end'] if bounds else 0;end=self.latest_id()
+        if not self.db.execute('SELECT 1 FROM events WHERE id>? AND id<=? AND valid=1',(last,end)).fetchone():raise ValueError('当前回合没有有效口数')
+        positive(settings['clock.rate'])
+        bounds.append({'end':end,'rate':settings['clock.rate']})
+        with self.db:self.db.execute("UPDATE modification_settings SET value=? WHERE key='clock.boundaries'",(json.dumps(bounds),))
+        self.cache=None
+    def projection(self):
+        settings=self.settings();latest=self.latest_id();signature=(tuple(sorted(settings.items())),tuple(self.db.execute("SELECT key,value FROM configuration WHERE key IN ('virtual.revision','history.revision')")));stamp=(latest,signature)
+        if self.cache and self.cache[0]==stamp:return self.cache[1]
+        direction=settings['direction'];after=0
+        if self.replay and self.replay['signature']==signature and latest>=self.replay['last']:
+            old=self.db.execute('SELECT state FROM events WHERE id=?',(self.replay['last'],)).fetchone()
+            if old and old[0]==self.replay['last_state']:after=self.replay['last']
+        summaries=self.replay['summaries'] if after else {side:Summary(direction,D(settings[side+'.goal'])) for side in ('current','history')}
+        # Anchor manual additions to event IDs, so corrections retain attribution.
+        additions={};timeline={}
+        for anchor,amount,stamp_ns in self.db.execute('SELECT a.event_id,v.amount,v.created_ns FROM virtual_entries v JOIN virtual_entry_anchors a USING(request_id)'):
+            timeline.setdefault(anchor,[]).append((stamp_ns,'addition',D(amount)))
+        for anchor,stamp_ns in self.db.execute("SELECT s.anchor_event,s.created_ns FROM virtual_sessions s JOIN virtual_provenance p ON p.session_id=s.id WHERE p.kind='manual'"):
+            timeline.setdefault(anchor,[]).append((stamp_ns,'reset',D(0)))
+        def anchored(eid):
+            for _,kind,value in sorted(timeline.get(eid,[])):
+                if kind=='reset':
+                    cur=summaries['current'];cur.real=D(0);cur.target=D(0);cur.reached=set()
+                else:
+                    for summary in summaries.values():summary.virtual(value)
+
+        def count_at(eid):
+            row=self.db.execute('SELECT state FROM events WHERE id<=? ORDER BY id DESC LIMIT 1',(eid,)).fetchone()
+            return json.loads(row[0])['S'] if row else 0
+        boundaries=json.loads(settings['clock.boundaries']);clock=[];clock_start=0
+        for i,b in enumerate(boundaries):
+            count=count_at(b['end'])-count_at(clock_start)
+            clock.append({'number':i+1,'count':count,'rate':b['rate'],'time':duration(count,b['rate']),'ended':True});clock_start=b['end']
+        count=count_at(latest)-count_at(clock_start)
+        clock.append({'number':len(clock)+1,'count':count,'rate':settings['clock.rate'],'time':duration(count,settings['clock.rate']),'ended':False})
+        current_round=self.replay['current_round'] if after else None;segments=json.loads(settings['wage.segments']);wages=self.replay['wages'] if after else [dict(s,count=0,profit=D(0)) for s in segments]
+        if not after:anchored(0)
+        for eid,payload,state,valid in self.db.execute('SELECT id,payload,state,valid FROM events WHERE id>? ORDER BY id',(after,)):
+            p=json.loads(payload);s=json.loads(state)
+            if valid:
+                if s['R']!=current_round:
+                    if current_round is not None:
+                        cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.target=D(0);cur.reached=set()
+                    current_round=s['R']
+                profit=D(s['D'])
+                for summary in summaries.values():summary.record(s['E'],profit)
+                if wages:
+                    index=max((i for i,w in enumerate(wages) if eid>w['after']),default=None)
+                    if index is not None:wages[index]['count']+=1;wages[index]['profit']+=profit
+            anchored(eid)
+        self.replay={'signature':signature,'last':latest,'last_state':self.db.execute('SELECT state FROM events WHERE id=?',(latest,)).fetchone()[0] if latest else None,'summaries':summaries,'current_round':current_round,'wages':wages}
+        wages=[dict(w) for w in wages]
+        wage_hours=D(0);wage_profit=D(0);wage_count=0
+        for w in wages:
+            hours=D(w['count'])/D(w['rate']);wage_hours+=hours;wage_profit+=w['profit'];wage_count+=w['count']
+            w['hours']=str(hours);w['hourly']=str(w['profit']/hours) if hours and w['profit']>0 else None;w['profit']=str(w['profit'])
+        total={'count':wage_count,'profit':str(wage_profit),'hours':str(wage_hours),'hourly':str(wage_profit/wage_hours) if wage_hours and wage_profit>0 else None}
+        result={side:s.view() for side,s in summaries.items()}
+        result.update(clock=list(reversed(clock)),wages=wages,wage_total=total,settings=settings)
+        self.cache=(stamp,result);return result
+    def interval(self,start,end):
+        if not isinstance(start,int) or not isinstance(end,int) or start<1 or end<start:raise ValueError('请输入有效的起止口号')
+        vals=[D(raw) for raw, in self.db.execute("SELECT json_extract(state,'$.D') FROM events WHERE valid=1 AND global_count BETWEEN ? AND ?",(start,end))]
+        return {'start':start,'end':end,'count':len(vals),'profit':str(sum(vals,D(0))),'average':str(sum(vals,D(0))/len(vals)) if vals else None}

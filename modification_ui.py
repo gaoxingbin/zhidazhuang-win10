@@ -1,0 +1,172 @@
+"""Widgets extending the preserved desktop dashboard."""
+from decimal import Decimal
+from core.modification_one import DEFAULT_DISCIPLINE,Summary,D,positive
+from edition import NAME,DIRECTION
+
+class ModificationUI:
+    def __init__(self,app,top,assets,tools):
+        self.app=app;tk=app.tk;ttk=app.ttk;self.data=None
+        # The entire stack shares the functional panel centerline.
+        header=ttk.Frame(top);header.grid(row=0,column=0,sticky='ew')
+        for child in list(top.grid_slaves(column=0)):
+            if child is not header:child.grid_configure(row=int(child.grid_info()['row'])+1)
+        self.banner=tk.Canvas(header,height=74,highlightthickness=0,bg='#d9d9d9');self.banner.pack(fill='x')
+        self.banner.bind('<Configure>',self.draw_banner);self.banner.bind('<Button-1>',lambda e:self.toggle_discipline())
+        self.discipline=tk.Text(header,height=5,wrap='word',foreground='#68421c',font=('Microsoft YaHei',11,'bold'))
+        self.discipline_controls=ttk.Frame(header)
+        ttk.Button(self.discipline_controls,text='保存条文',command=self.save_discipline).pack(anchor='e')
+        self.discipline_open=False
+        self.goal=app.expected_profit;self.goal.set('1000');self.goal.trace_add('write',lambda *_:self.live())
+        app.expected_profit_entry.bind('<FocusOut>',lambda e:self.save_goal())
+        app.expected_profit_entry.bind('<Return>',lambda e:self.save_goal())
+        self.dynamic=app.tk.StringVar(value='—')
+        ttk.Label(app.current_panel,textvariable=self.dynamic,wraplength=0,font=('Microsoft YaHei',11,'bold')).grid(row=5,column=0,columnspan=4,sticky='w')
+        # Same line as existing effective-count / 3000000, not another tool area.
+        count_row=app.asset_rows[6][3].master
+        ttk.Button(count_row,text='▾',width=2,command=self.toggle_clock).pack(side='left')
+        self.clock_frame=ttk.Frame(assets);self.clock_rate=tk.StringVar();self.clock_text=tk.StringVar()
+        row=ttk.Frame(self.clock_frame);row.pack(fill='x');ttk.Label(row,text='一小时＝').pack(side='left')
+        rate=ttk.Entry(row,textvariable=self.clock_rate,width=7);rate.pack(side='left');ttk.Label(row,text='口').pack(side='left')
+        self.clock_rate.trace_add('write',lambda *_:self.clock_live())
+        rate.bind('<FocusOut>',lambda e:self.save_setting('clock.rate',self.clock_rate.get()));rate.bind('<Return>',lambda e:self.save_setting('clock.rate',self.clock_rate.get()))
+        ttk.Label(self.clock_frame,textvariable=self.clock_text,wraplength=240).pack(anchor='w')
+        ttk.Button(self.clock_frame,text='结束本回合',command=self.end_clock).pack(anchor='w')
+        self.old_clock=ttk.LabelFrame(self.clock_frame,text='已结束回合（点击查看）');self.old_clock.pack(fill='x')
+        self.clock_open=False
+        # Existing tools remain untouched. New controls append in their own row.
+        ttk.Button(tools,text='修改一：明细、曲线与区间统计',command=self.open_details).grid(row=10,column=0,columnspan=2,sticky='ew')
+        self.details=None
+    def draw_banner(self,event=None):
+        c=self.banner;c.delete('all');x=c.winfo_width()/2
+        c.create_polygon(x-4,4,x+4,4,x,9,fill='#b58b28',outline='')
+        for text,y,size in [(NAME.rsplit('-',1)[0],25,12),('定盘令',52,16)]:
+            item=c.create_text(x,y,text=text,font=('Microsoft YaHei',size,'bold'),fill='#b58b28')
+            left,_,right,_=c.bbox(item);c.move(item,x-(left+right)/2,0)
+    def toggle_discipline(self):
+        self.discipline_open=not self.discipline_open
+        if self.discipline_open:self.discipline.pack(fill='x');self.discipline_controls.pack(fill='x')
+        else:self.discipline.pack_forget();self.discipline_controls.pack_forget()
+    def save_discipline(self):self.save_setting('discipline',self.discipline.get('1.0','end-1c'))
+    def save_setting(self,key,value):
+        a=self.app
+        if not a.controller or a.busy:return
+        def task():a.controller.modification.set(key,value);return a.controller.snapshot()
+        a.submit(task,a.render,'正在保存设置并重算……')
+    def save_goal(self):
+        if not self.app.suppress_live:self.save_setting('current.goal',self.goal.get())
+    def render(self,data):
+        self.data=data
+        a=self.app;a.suppress_live=True
+        if a.root.focus_get() is not a.expected_profit_entry:self.goal.set(data['settings']['current.goal'])
+        self.clock_rate.set(data['settings']['clock.rate'])
+        if not self.discipline_open:
+            self.discipline.delete('1.0','end');self.discipline.insert('1.0',data['settings'].get('discipline') or '\n'.join(t.format(side='庄' if DIRECTION=='B' else '闲') for t in DEFAULT_DISCIPLINE))
+        for side in ('current','history'):
+            a.sides[side]['average'].set(data[side]['average']);a.sides[side]['interval'].set(' / '.join(map(str,data[side]['dynamic'][:3])) or '—')
+        a.suppress_live=False;self.live();self.clock_live()
+        self.dynamic.set(' / '.join(map(str,data['current']['dynamic'][:3])) or '—')
+        for widget in self.old_clock.winfo_children():widget.destroy()
+        for row in data['clock'][1:]:
+            self.app.ttk.Button(self.old_clock,text='第'+str(row['number'])+'回合 ▸',command=lambda r=row:self.app.messagebox.showinfo('本回合已结束',self.clock_label(r))).pack(anchor='w')
+        if self.details and self.details.winfo_exists():self.refresh_details()
+    def live(self):
+        if self.data is None:return
+        try:
+            # Preview goal changes immediately; committed records still keep actual cash.
+            current=self.data['current'];goal=positive(self.goal.get());old=D(self.data['settings']['current.goal']);target=D(current['target'])
+            if old:target+=(goal-old)*sum(D(r['addition'])/old for r in current['distribution'] if r['deficit']<=max(0,-current['diff']))
+            avg=(target-D(current['real']))/max(1,-current['diff']) if current['diff']<0 and target>D(current['real']) else None
+            from core.modification_one import integer
+            self.app.sides['current']['average'].set(str(integer(avg)) if avg is not None else '—')
+            text=' / '.join(str(integer(avg*D(i)/10)) for i in (13,14,15)) if avg is not None else '—'
+            self.app.sides['current']['interval'].set(text);self.dynamic.set(text)
+            from core.modification_one import net,integer,NODES
+            stake=D(str(self.app.bet.get() or 0))
+            for kind,win in [('win',True),('loss',False)]:
+                change=net(DIRECTION,stake,DIRECTION) if win else -stake
+                for side,totals,averages in [('current',self.app.preview_totals,self.app.preview_averages),('history',self.app.history_totals,self.app.history_averages)]:
+                    r=self.data[side];diff=r['diff']+(1 if win else -1);target=D(r['target']);real=D(r['real'])+change
+                    g=goal if side=='current' else D(self.data['settings']['history.goal'])
+                    target+=sum(a*g/1000 for n,a in NODES if -diff>=n and n not in r['reached'])
+                    need=target-real;totals[kind].set(str(-need));averages[kind].set(str(integer(need/(-diff))) if diff<0 and need>0 else '—')
+        except (ValueError,ArithmeticError):pass
+    def toggle_clock(self):
+        self.clock_open=not self.clock_open
+        if self.clock_open:self.clock_frame.pack(fill='x')
+        else:self.clock_frame.pack_forget()
+    def clock_label(self,row,rate=None):
+        from core.modification_one import duration
+        t=duration(row['count'],row['rate'] if rate is None else rate)
+        time='请填写每小时口数' if t is None else str(t['hours'])+'小时'+format(D(t['minutes']),'.2f').rstrip('0').rstrip('.')+'分钟'
+        return '第'+str(row['number'])+'回合｜'+('本回合已结束｜共' if row['ended'] else '本回合进行中｜累计')+str(row['count'])+'口｜折算'+time
+    def clock_live(self):
+        if self.data:
+            try:self.clock_text.set(self.clock_label(self.data['clock'][0],self.clock_rate.get()))
+            except ValueError:self.clock_text.set('请输入每小时有效口数（正数）')
+    def end_clock(self):
+        a=self.app
+        if not a.controller or a.busy:return
+        rate=self.clock_rate.get()
+        def task():a.controller.modification.set('clock.rate',rate);a.controller.modification.finish_clock();return a.controller.snapshot()
+        a.submit(task,a.render,'正在保存手动回合……')
+    def open_details(self):
+        a=self.app;tk=a.tk;ttk=a.ttk
+        if self.details and self.details.winfo_exists():self.details.lift();return
+        self.details=tk.Toplevel(a.root);self.details.title(NAME+' 更多功能');self.details.geometry('760x650')
+        self.side=tk.StringVar(value='current');ttk.Combobox(self.details,textvariable=self.side,values=('current','history'),state='readonly').pack(anchor='w');self.side.trace_add('write',lambda *_:self.refresh_details())
+        params=ttk.Frame(self.details);params.pack(fill='x');ttk.Button(params,text='修改所选系统预盈',command=self.edit_side_goal).pack(side='left');ttk.Button(params,text='设置时薪每小时口数',command=self.wage_rate).pack(side='left')
+        self.start=tk.StringVar(value='1');self.end=tk.StringVar(value=str(a.view['state']['S']))
+        ttk.Label(params,text='区间').pack(side='left');ttk.Entry(params,textvariable=self.start,width=7).pack(side='left');ttk.Entry(params,textvariable=self.end,width=7).pack(side='left');ttk.Button(params,text='查询选中范围',command=self.query).pack(side='left')
+        selected=list(a.tree.selection())
+        if selected:
+            counts=[a.row_by_id[x]['count'] for x in selected if x in a.row_by_id]
+            if counts:self.start.set(str(min(counts)));self.end.set(str(max(counts)))
+        self.result=tk.StringVar();ttk.Label(self.details,textvariable=self.result).pack(anchor='w')
+        self.text=tk.Text(self.details,wrap='none',height=15);self.text.pack(fill='both',expand=True)
+        self.chart_choice=tk.StringVar(value='本回合最大动用资产')
+        selector=ttk.Combobox(self.details,textvariable=self.chart_choice,values=('本回合最大动用资产','时薪'),state='readonly');selector.pack(anchor='w');self.chart_choice.trace_add('write',lambda *_:self.refresh_details())
+        self.chart=tk.Canvas(self.details,height=180,bg='white');self.chart.pack(fill='x');self.refresh_details()
+    def edit_side_goal(self):
+        from tkinter.simpledialog import askstring
+        side=self.side.get();v=askstring('独立预盈','所选系统预盈',initialvalue=self.data['settings'][side+'.goal'],parent=self.details)
+        if v is not None:self.save_setting(side+'.goal',v)
+    def wage_rate(self):
+        from tkinter.simpledialog import askstring
+        v=askstring('时薪统计','一小时＝多少口；修改后开启新阶段',parent=self.details)
+        if v is not None:self.save_setting('wage.rate',v)
+    def query(self):
+        a=self.app
+        try:start=int(self.start.get());end=int(self.end.get())
+        except ValueError:a.messagebox.showerror('区间无效','请输入起止口号');return
+        def done(r):self.result.set(f"第{r['start']}—{r['end']}口｜{r['count']}口｜真实净输赢 {r['profit']}｜平均每口 {r['average'] or '—'}")
+        a.submit(lambda:a.controller.modification.interval(start,end),done,'正在查询真实资金区间……')
+    def refresh_details(self):
+        import json
+        if not self.data:return
+        side=self.side.get();s=self.data[side]
+        self.text.delete('1.0','end')
+        sections=[('动态下注13档',s['dynamic']),('起注基准',str(D(self.data['settings'][side+'.goal'])*15/1000)),('预盈分布',s['distribution']),('本回合最大动用资产',s['max_assets']),('资金回合历史',s['money_rounds']),('庄闲回归（峰值倒序）',s['returns']),('进行中庄闲回归',s['return_current']),('时薪阶段',self.data['wages']),('综合时薪',self.data['wage_total'])]
+        for title,value in sections:
+            self.text.insert('end',title+'\n')
+            if title=='动态下注13档':
+                self.text.insert('end','　'.join('×'+str((13+i)/10)+'：'+str(v) for i,v in enumerate(value)))
+            elif title=='预盈分布':
+                for r in value:self.text.insert('end',f"下风{r['deficit']}口：本档新增 {r['addition']}，累计 {r['cumulative']}\n")
+            elif title=='资金回合历史':
+                for r in value:self.text.insert('end',f"第{r['number']}资金回合：最大动用资产 {r['max_assets']}\n")
+            elif title=='庄闲回归（峰值倒序）':
+                for r in value:self.text.insert('end',f"第{r['number']}回合｜{'庄' if r['side']=='B' else '闲'}领先{r['peak']}口｜到峰值{r['to_peak']}口｜峰值到归零{r['to_zero']}口｜共{r['total']}口\n")
+            elif title=='进行中庄闲回归':self.text.insert('end',f"第{value['number']}回合｜最高领先{value['peak']}口｜累计{value['count']}口")
+            elif title=='时薪阶段':
+                for i,r in enumerate(value,1):self.text.insert('end',f"第{i}阶段｜每小时{r['rate']}口｜累计{r['count']}口｜真实净输赢{r['profit']}｜折算{r['hours']}小时"+(f"｜时薪{r['hourly']}" if r['hourly'] else '')+'\n')
+            elif title=='综合时薪':self.text.insert('end',f"共{value['count']}口｜真实净输赢{value['profit']}｜折算{value['hours']}小时"+(f"｜综合时薪{value['hourly']}" if value['hourly'] else ''))
+            else:self.text.insert('end',str(value))
+            self.text.insert('end','\n\n')
+        self.chart.delete('all');rows=s['money_rounds']+([{'number':s['money_number'],'max_assets':s['max_assets']}] if s['count'] else [])
+        if self.chart_choice.get()=='时薪':rows=[{'number':i+1,'max_assets':w['hourly']} for i,w in enumerate(self.data['wages']) if w['hourly'] is not None]
+        if not rows:return
+        width=max(700,self.chart.winfo_width());maximum=max([D(r['max_assets']) for r in rows]+[D(1)])
+        points=[]
+        for i,r in enumerate(rows):
+            x=35+i*(width-70)/max(1,len(rows)-1);y=145-float(D(r['max_assets'])/maximum)*110;points.extend((x,y));self.chart.create_text(x,y-12,text=r['max_assets']);self.chart.create_text(x,165,text=str(r['number']))
+        if len(points)>2:self.chart.create_line(*points,fill='#b58b28',width=2)

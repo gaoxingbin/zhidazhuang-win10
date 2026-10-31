@@ -9,7 +9,8 @@ def build(app,root,directory):
     app.tk=tk;app.ttk=ttk;app.messagebox=messagebox;app.filedialog=filedialog;app.root=root
     app.executor=ThreadPoolExecutor(max_workers=1);app.controller=None;app.busy=False;app.suppress_live=False
     app.action_widgets=[];app.edit_widgets=[];app.history_pending=False
-    root.title(APP_NAME+' — 只打庄81858 v'+APP_VERSION+'（数字紧凑·日期分期流水版 33/67）')
+    from edition import NAME
+    root.title(NAME)
     sw=root.winfo_screenwidth();sh=root.winfo_screenheight()
     width=max(1,round(sw/3));height=min(sh,max(500,sh-80))
     root.geometry(f'{width}x{height}+{max(0,sw-width-8)}+20');root.minsize(min(340,width),min(500,height));root.resizable(True,True)
@@ -78,7 +79,7 @@ def build(app,root,directory):
     zoom_button=ttk.Button(header_tools,text='放大 ↗',command=toggle_zoom)
     zoom_button.pack(side='right',padx=2);app.zoom_button=zoom_button
 
-    app.bet=tk.StringVar(value='30');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
+    app.bet=tk.StringVar(value='15');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
     bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,sticky='ew',pady=(0,1));app.bet_controls=bet_controls
     ttk.Label(bet_controls,text='下一注：',style='CoreLabel.TLabel').grid(row=0,column=0,sticky='w')
     entry=ttk.Entry(bet_controls,textvariable=app.bet,width=7,justify='center');entry.grid(row=0,column=1,padx=2);app.edit_widgets.append((entry,'normal'))
@@ -92,7 +93,7 @@ def build(app,root,directory):
     # or the database. Do NOT persist it in a sidecar/settings/backup file.
     app.expected_profit=tk.StringVar(value='')
     goal_panel=ttk.Frame(bet_controls);app.expected_profit_panel=goal_panel
-    ttk.Label(goal_panel,text='预赢：',style='CoreLabel.TLabel').pack(side='left')
+    ttk.Label(goal_panel,text='预盈：',style='CoreLabel.TLabel').pack(side='left')
     goal_entry=ttk.Entry(goal_panel,textvariable=app.expected_profit,width=7,justify='center')
     goal_entry.pack(side='left');app.expected_profit_entry=goal_entry
     # Always on the RIGHT of the "记录闲 P" action, never below it.
@@ -343,6 +344,9 @@ def build(app,root,directory):
         if event.widget is panes and event.height>=200 and last_size[0]!=size:
             last_size[0]=size;root.after_idle(fit_top)
     panes.bind('<Configure>',resized,add='+');root.after(150,fit_top)
+    from modification_ui import ModificationUI
+    app.modification_ui=ModificationUI(app,top,assets,body)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
+
 

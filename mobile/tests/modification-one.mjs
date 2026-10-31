@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {freshHead,apply} from '../lib/engine.mjs';
+import {modificationView,foldedTime,wageView} from '../lib/modification-one.mjs';
+let h=freshHead();const go=(type,value)=>{h=apply(h,{type,value,day:'2026-10-30',at:'2026-10-30T22:00:00Z'}).head;};
+for(let i=0;i<20;i++)go('record',{result:'P',bet:'15'});
+assert.equal(h.state.L,'-300.00');assert.equal(modificationView(h.modification).target,'1100.00');assert.equal(modificationView(h.modification).average,'70');assert.deepEqual(modificationView(h.modification).dynamic.slice(0,3),['91','98','105']);
+go('modification',{key:'goal',data:'2000',side:'history'});assert.equal(modificationView(h.modification,'history').target,'2200.00');assert.equal(modificationView(h.modification).target,'1100.00');
+go('modification',{key:'clock-rate',data:'100'});go('modification',{key:'clock-end'});assert.equal(h.modification.clock.ended[0].count,20);go('record',{result:'B',bet:'100'});go('modification',{key:'clock-rate',data:'110'});assert.equal(h.modification.clock.ended[0].rate,'100');assert.equal(h.modification.clock.after,20);
+assert.deepEqual(foldedTime(1050,100),{hours:10,minutes:30});assert.deepEqual(foldedTime(1540,100),{hours:15,minutes:24});
+go('modification',{key:'wage-rate',data:'100'});assert.equal(wageView(h.modification).hourly,null);assert.equal(wageView(h.modification).profit,'-205.00');
+let p=freshHead();p.modification.direction='P';p=apply(p,{type:'record',value:{result:'P',bet:'100'}}).head;assert.equal(p.state.L,'100.00');p=apply(p,{type:'record',value:{result:'B',bet:'100'}}).head;assert.equal(p.state.L,'0.00');
+console.log('modification one: nodes, direction, independent goals, clocks and wages passed');
