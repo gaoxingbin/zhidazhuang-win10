@@ -93,9 +93,10 @@ def drive():
     summary.record('P' if DIRECTION=='B' else 'B',-bet)
    summary_view=summary.view()
    fake_virtual=dict(old_view['virtual'],
-                     auto_goal='1000',auto_added=summary_view['auto_target'],
+                     initial='8000',auto_goal='1000',auto_added=summary_view['auto_target'],
                      manual_added=summary_view['manual_target'],
                      combined_added=str(summary.auto_target+summary.manual_target),
+                     combined_profit=str(summary.real_for_average-summary.auto_target-summary.manual_target),
                      combined_assets=str(Decimal(8000)+summary.real_for_average-summary.auto_target-summary.manual_target),
                      auto_stage_rows=[dict(x,completed=x['deficit'] in summary.reached) for x in summary_view['distribution']])
    mod=dict(old_view['modification'],current=summary_view)
@@ -106,6 +107,9 @@ def drive():
    assert '自动追加累计：1100元'==app.auto_goal_total.get()
    assert '手动0 + 自动1100 = 1100元'==app.auto_goal_combined.get()
    assert '3583' in app.auto_goal_assets.get()
+   assert '本回合虚拟追加：1100' in app.fund_text.get()
+   assert '虚拟做盘资产：3583' in app.fund_text.get()
+   assert '做盘虚拟盈亏：-4417' in app.fund_text.get()
    assert all('已加' in field.get() for field in app.auto_goal_steps)
    assert app.sides['current']['average'].get()=='71'
    assert app.sides['current']['interval'].get()=='93 / 100 / 107'
