@@ -27,9 +27,13 @@ def check_database(path,full=True):
                     if isinstance(value,(int,float)) and not isinstance(value,bool):cash+=Decimal(str(value))
                     if valid_flag:
                         bet=Decimal(str(event.get('b') or 0));direction=str(event.get('a') or '').strip().upper()
+                        # Each immutable event records the wagered side.  Old
+                        # B-only records predate _direction and remain banker bets.
+                        # In a P edition, P pays 1:1 and B loses the full stake.
+                        wager_side=str(event.get('_direction','B')).strip().upper()
                         if event.get('_rules')=='20261020':bet=max(Decimal(0),bet)
-                        expected=(bet*Decimal('.95')).quantize(Decimal('.01'),rounding=ROUND_HALF_UP) if direction=='B' else -bet
-                        per_hand=per_hand and direction in ('B','P') and direction==record['E'] and Decimal(record['D'])==expected
+                        expected=(bet*(Decimal('.95') if wager_side=='B' else Decimal(1))).quantize(Decimal('.01'),rounding=ROUND_HALF_UP) if direction==wager_side else -bet
+                        per_hand=per_hand and direction in ('B','P') and wager_side in ('B','P') and direction==record['E'] and Decimal(record['D'])==expected
                         total+=Decimal(record['D'])
                         valid+=1;banker+=int(direction=='B')
                         if valid%2500==0:
