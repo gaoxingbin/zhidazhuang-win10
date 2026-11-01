@@ -84,7 +84,8 @@ class ModificationUI:
             reached=set(current['reached'])
             old_nodes=dict(goal_nodes(old));new_nodes=dict(goal_nodes(goal))
             target+=sum(new_nodes[n]-old_nodes[n] for n in reached if n in old_nodes)
-            avg=(target-D(current['real']))/max(1,-current['diff']) if current['diff']<0 and target>D(current['real']) else None
+            real_for_average=D(current.get('real_for_average',current['real']))
+            avg=(target-real_for_average)/D(-current['diff']) if current['diff']<0 and target>real_for_average else None
             from core.modification_one import integer
             self.app.sides['current']['average'].set(str(integer(avg)) if avg is not None else '—')
             text=' / '.join(str(integer(avg*D(i)/10)) for i in (13,14,15)) if avg is not None else '—'
@@ -94,7 +95,7 @@ class ModificationUI:
             for kind,win in [('win',True),('loss',False)]:
                 change=net(DIRECTION,stake,DIRECTION) if win else -stake
                 for side,totals,averages in [('current',self.app.preview_totals,self.app.preview_averages),('history',self.app.history_totals,self.app.history_averages)]:
-                    r=self.data[side];diff=r['diff']+(1 if win else -1);target=D(r['target']);real=D(r['real'])+change
+                    r=self.data[side];diff=r['diff']+(1 if win else -1);target=D(r['target']);real=D(r.get('real_for_average',r['real']))+change
                     g=goal if side=='current' else D(self.data['settings']['history.goal'])
                     target+=sum(a for n,a in goal_nodes(g) if -diff>=n and n not in r['reached'])
                     need=target-real;totals[kind].set(str(-need));averages[kind].set(str(integer(need/(-diff))) if diff<0 and need>0 else '—')
