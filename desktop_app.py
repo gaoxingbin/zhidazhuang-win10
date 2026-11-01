@@ -130,7 +130,7 @@ class Desktop:
                            '\n本回合最大动用资产：'+view['modification']['current']['max_assets']+
                            '\n本回合虚拟追加：'+v['combined_added']+
                            '\n自动／手动追加：'+v['auto_added']+' / '+v['manual_added']+
-                           '\n手动虚拟增加：'+'',
+                           '\n手动虚拟增加：',
                            '\n账户回合实盈亏：'+str(s['I'])+
                            '\n做盘虚拟盈亏：'+v['combined_profit'])
         self.effective_count_text.set('有效口数：'+str(s['S'])+' / '+str(view['record_limit']))
@@ -304,9 +304,11 @@ class Desktop:
         row=self.ttk.Frame(frame);row.pack(fill='x',pady=(9,0))
         self.ttk.Label(row,text='本次增加金额（元）：').pack(side='left')
         entered=self.tk.StringVar(value='100')
+        self.quick_virtual_amount=entered
         entry=self.ttk.Entry(row,textvariable=entered,width=14,justify='right')
         entry.pack(side='left',fill='x',expand=True)
         preview=self.tk.StringVar()
+        self.quick_virtual_preview_text=preview
         self.ttk.Label(frame,textvariable=preview,justify='left',wraplength=320).pack(anchor='w',pady=(9,0))
         self.ttk.Label(frame,text='仅增加虚拟做盘目标，不改变真实账户余额。',foreground='#676767',wraplength=320).pack(anchor='w',pady=(5,0))
         actions=self.ttk.Frame(frame);actions.pack(side='bottom',fill='x',pady=(7,0))
@@ -326,7 +328,7 @@ class Desktop:
             try:
                 projected=quick_virtual_preview(v,entered.get())
                 preview.set('追加后手动累计：'+f"{projected['manual_after']:,.2f}"+
-                            ' 元\\n追加后虚拟总额：'+f"{projected['combined_after']:,.2f}"+' 元')
+                            ' 元\n追加后虚拟总额：'+f"{projected['combined_after']:,.2f}"+' 元')
                 save.configure(state='normal')
             except (ValueError,KeyError):
                 preview.set('请输入大于0且最多两位小数的金额。')
