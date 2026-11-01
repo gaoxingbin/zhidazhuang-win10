@@ -54,6 +54,7 @@ for direction in ('B','P'):
             assert second['money_hands']==1
             assert D(second['money_rounds'][-1]['max_assets'])==600
             controller.close(False)
+            controller.workspace.audit.close() # release Windows audit file lock before reopening
             controller=boot(root)
             restored=controller.snapshot()['modification']['current']
             assert restored['money_hands']==1 and D(restored['max_assets'])==20
