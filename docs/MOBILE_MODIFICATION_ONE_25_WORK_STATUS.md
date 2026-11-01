@@ -23,3 +23,14 @@
 4. 完整依赖安装、TypeScript类型检查、完整构建、账号备份/迁移测试、真实iPhone界面验收，之后再谨慎发布新版本到原站点。未经用户确认不得清空或迁移任何真实账户。
 
 接续时以此开发分支和 `修改一(1).md` 为准；旧网站与旧版数据不变。
+
+## 2026-11-01 续开发检查点（手机版B/P独立构建）
+- 完整原站点代码归档缺损仍然存在；本分支从CRC可核对的120份源码恢复，并补齐缺少的 `public/sql-wasm.wasm`（锁定sql.js依赖，684897字节）及通过SQLite完整性验证且无真实记录的 `public/windows-empty.sqlite`。不将合成空库混充用户正式账本。
+- `mobile-full-original/lib/edition.mjs` 允许按 `NEXT_PUBLIC_81858_BET_DIRECTION=B|P` 各自编译。B沿用旧IndexedDB与原云端owner键，P使用不同的IndexedDB名称及带 `P18` 后缀的云端owner键。必须部署为两个独立Site，不能简单让用户在同一个Site切换下注方向。
+- `mobile-full-original/lib/engine.mjs` 支持B下注庄赢净95%、P下注闲赢净100%，B/P原始牌面不互换；首页显示名称、胜率及50/100回归方向同步。B版原有预览方向/赔率保留，P版只打闲的预览方向固定为闲。
+- `mobile-full-original/scripts/prepare-edition.mjs` 在编译时为两个版本分别设置PWA安装名称和ID；`package.json` 原归档缺失的build/dev/start脚本调整为可执行的vinext命令；`vite.config.ts` 实际原生Cloudflare Vite配置及build模块外部化后编译成功。
+- GitHub Actions **41265967154**：B与P两组 `pnpm run build` 均通过，含恢复的数据库二进制、不同PWA manifest身份检查。分别保存临时编译附件 `81858-mobile-B-25-unpublished-build` 和 `81858-mobile-P-25-unpublished-build`（2026-11-15到期）。这是Web构建附件，不是iPhone IPA，也不是已部署的网站。
+- GitHub Actions **41265985254**：新增回归统计及原页面语法测试通过。原站点账号同步未连接真实设备测试，真实账本数据完全未读写。
+- 本次已经成功形成可编译的B/P独立Web候选，但**并不意味着《修改一》前24条已完整接入原站点**。此前GitHub独立 `mobile/` 副本虽包含前24条的部分计算与面板代码，还需要逐条审计、合并与完整账本回放测试。
+- 另外原始ZIP位于damaged wasm之后的Service Worker和其他源文件缺损，离线/更新回退策略无法以现有恢复稿还原验证。真正安全更新用户的 https://zhidazhuang-81858-mobile.calm-drake-3818.chatgpt.site/ 仍需打开原ChatGPT Sites项目，取得原工作区完整源码和发布权限。当前绝不可直接覆盖正式Site。
+- 后续工作顺序：取原Sites完整源码→以本分支的算法和B/P隔离改动为补丁逐条合并1-24条→恢复完整sw及离线/备份测试→使用真实账号在副本验收→原站点发布B版、新独立站点发布P版→用户确认原数据及主屏幕刷新。
