@@ -48,7 +48,23 @@ class Controller:
     def snapshot(self,preview_amount=None,direction='庄'):
         status=self.ledger.store.status();state=status['state'] or zero()
         virtual=self.virtual.view();mod=self.modification.projection()
-        virtual=dict(virtual,target=mod['current']['target'],profit=mod['current']['profit'],assets=str(Decimal(self.ledger.initial)+Decimal(mod['current']['profit'])))
+        current=mod['current']
+        # Automatic goal stages are derived by replay from B/P history. Never
+        # insert them into virtual_entries: doing so would double-charge on
+        # subsequent reloads/corrections and would change the real ledger.
+        automatic=Decimal(current['auto_target'])
+        manual=Decimal(current['manual_target'])
+        combined=automatic+manual
+        real_for_average=Decimal(current['real_for_average'])
+        virtual=dict(virtual,
+                     target=current['target'],profit=current['profit'],
+                     assets=str(Decimal(self.ledger.initial)+Decimal(current['profit'])),
+                     auto_added=str(automatic),manual_added=str(manual),
+                     combined_added=str(combined),
+                     combined_profit=str(real_for_average-combined),
+                     combined_assets=str(Decimal(self.ledger.initial)+real_for_average-combined),
+                     auto_stage_rows=[dict(step,completed=step['deficit'] in current['reached']) for step in current['distribution']],
+                     auto_goal=mod['settings']['current.goal'])
         strategy=dict(state,I=mod['current']['profit'],L=mod['history']['profit'])
         display=self.controls.view(strategy,preview_amount,direction)
         return {'modification':mod,'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,
