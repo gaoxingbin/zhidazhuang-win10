@@ -115,8 +115,8 @@ class Desktop:
                            '\n自动累计追加：'+v['auto_added']+
                            '\n手动追加：'+v['manual_added']+
                            '\n账户回合实盈亏：'+str(s['I'])+
-                           '\n做盘虚拟盈亏：'+v['combined_profit']+
-                           '\n有效口数：'+str(s['S'])+' / '+str(view['record_limit']))
+                           '\n做盘虚拟盈亏：'+v['combined_profit'])
+        self.effective_count_text.set('有效口数：'+str(s['S'])+' / '+str(view['record_limit']))
         self.batch.set(str(view['input_batch']))
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
