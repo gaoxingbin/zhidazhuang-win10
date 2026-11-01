@@ -14,7 +14,7 @@ source = pathlib.Path(sys.argv[1])
 target = pathlib.Path(sys.argv[2])
 raw = source.read_bytes()
 print("Source bytes", len(raw), "SHA256", hashlib.sha256(raw).hexdigest(), flush=True)
-print("ZIP markers", {"local": raw.count(b"PK\\x03\\x04"), "central": raw.count(b"PK\\x01\\x02"), "end": raw.count(b"PK\\x05\\x06")}, flush=True)
+print("ZIP markers", {"local": raw.count(b"PK\x03\x04"), "central": raw.count(b"PK\x01\x02"), "end": raw.count(b"PK\x05\x06")}, flush=True)
 files = {}
 def checked(name, payload):
     rel = pathlib.PurePosixPath(name)
@@ -34,7 +34,7 @@ except zipfile.BadZipFile as exc:
     files.clear()
     pos = 0
     while True:
-        head = raw.find(b'PK\\x03\\x04', pos)
+        head = raw.find(b'PK\x03\x04', pos)
         if head < 0:
             break
         if head + 30 > len(raw):raise ValueError("Truncated local entry")
@@ -61,7 +61,7 @@ except zipfile.BadZipFile as exc:
             raise ValueError("CRC or length mismatch: "+name)
         if flag & 8:
             offset=start+used
-            if raw[offset:offset+4]==b'PK\\x07\\x08':offset+=4
+            if raw[offset:offset+4]==b'PK\x07\x08':offset+=4
             if offset+12>len(raw):raise ValueError("Missing CRC descriptor: "+name)
             dcrc,dcompressed,duncompressed=struct.unpack_from('<III',raw,offset)
             if dcrc!=zlib.crc32(payload) or dcompressed!=used or duncompressed!=len(payload):
