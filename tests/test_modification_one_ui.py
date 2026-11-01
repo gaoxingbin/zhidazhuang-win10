@@ -37,11 +37,21 @@ def drive():
    assert ui.data['clock'][0]['count']==1
    ui.open_details();assert ui.details.winfo_exists();ui.open_recovery();assert ui.recovery_window.winfo_exists()
    assert len(ui.recovery_tree.get_children())==1 and ui.data['recovery']['rows'][0]['peak']==1
+   assert tuple(ui.recovery_tree['columns'])==('value',)
+   parent=ui.recovery_tree.get_children()[0]
+   details=ui.recovery_tree.get_children(parent)
+   assert len(details)==12, 'each recovery metric needs its own vertical row'
+   assert all(len(ui.recovery_tree.item(x,'values'))==1 for x in details)
+   labels=[ui.recovery_tree.item(x,'text') for x in details]
+   assert labels[0]=='回合状态' and labels[1]=='最大下风峰值'
+   assert any('累计回归50%' in label for label in labels)
+   assert any('累计回归100%' in label for label in labels)
    ui.recovery_order.set('small');ui.refresh_recovery();assert len(ui.recovery_tree.get_children())==1
    ui.recovery_rate.set('110');ui.refresh_recovery()
+   assert len(ui.recovery_tree.get_children(ui.recovery_tree.get_children()[0]))==12
    ui.toggle_discipline();root.update_idletasks()
    assert ui.discipline.winfo_ismapped()
-   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','details panel','independent recovery panel and sorting','editable discipline']
+   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','details panel','vertical per-round recovery metrics and sorting','editable discipline']
    finish('passed');return
   stage[0]+=1;root.after(50,drive)
  except Exception:return finish('failed',traceback.format_exc())
