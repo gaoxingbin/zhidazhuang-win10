@@ -31,8 +31,18 @@ def drive():
    for item in ui.banner.find_withtag('centered'):
     left,_,right,_=ui.banner.bbox(item)
     assert abs((left+right)/2-x)<=1,(item,(left+right)/2,x)
-   assert ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'fill').lower()=='#c8191e','vivid gold-red lacquer'
-   assert ui.banner.find_withtag('gold-frame'),'metallic double gilded border'
+   # The actual visible signboard MUST have non-rectangular curved
+   # shoulders. Checking only its red color previously allowed a plain box.
+   assert ui.banner.find_withtag('plaque-outline'),'gilded curved silhouette'
+   assert ui.banner.type(ui.banner.find_withtag('plaque-outline')[0])=='polygon','not a rectangle'
+   assert ui.banner.type(ui.banner.find_withtag('plaque')[0])=='polygon','lacquer surface must be curved'
+   assert ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'smooth')=='1','rounded shoulders'
+   assert ui.banner.find_withtag('gold-scroll'),'cloud scrolls at the plaque ends'
+   assert len(ui.banner.find_withtag('gold-scroll'))==4,'two curls per side'
+   assert ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'fill').lower()=='#db1b1b','vivid gold-red lacquer'
+   assert ui.banner.find_withtag('gold-heading'),'upper 81858 heading must be GOLD'
+   assert ui.banner.itemcget(ui.banner.find_withtag('gold-heading')[0],'fill').lower()=='#e9ac24'
+   assert ui.banner.find_withtag('gold-frame'),'gilded inner curved border'
    assert ui.banner.find_withtag('gold-text'),'calligraphic text visibly painted'
    assert ui.banner.itemcget(ui.banner.find_withtag('gold-text')[0],'fill').lower()=='#ffea89','bright gold text'
    assert ui.plaque_font_family,'Windows Chinese calligraphy fallback'
@@ -215,7 +225,7 @@ def drive():
    assert all(not str(i).startswith(tree.padding_prefix) for i in tree.selection())
    app.record_drag_handlers['release']()
    assert app.record_drag_state['timer'] is None
-   result['checks']=['native window name','black triangle and vivid metallic gold-red plaque with Chinese script and dragon/tiger sprites','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','fixed unscrollable one-third-width dashboard with centered compact banner','effective hands and manual correction controls only in More Functions','blue auto/manual totals adjacent to combined assets','stake tiers editable only in More Functions','62-hand linked auto/manual totals visible once','B/P table retains at least 60 percent of pane','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
+   result['checks']=['native window name','real non-rectangular scalloped gold-red plaque with cloud-scroll ends and gold 81858 heading','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','fixed unscrollable one-third-width dashboard with centered compact banner','effective hands and manual correction controls only in More Functions','blue auto/manual totals adjacent to combined assets','stake tiers editable only in More Functions','62-hand linked auto/manual totals visible once','B/P table retains at least 60 percent of pane','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
    finish('passed');return
   stage[0]+=1;root.after(50,drive)
  except Exception:return finish('failed',traceback.format_exc())
