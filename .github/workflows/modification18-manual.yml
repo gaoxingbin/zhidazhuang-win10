@@ -2,12 +2,12 @@ name: Modification one 18 native candidates
 on:
   workflow_dispatch:
   push:
-    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101, 81858-average-dynamic-fix-20261101, 81858-auto-goal-account-panel-20261101, 81858-compact-autogoal-20261101, 81858-fixed-compact-dashboard-20261101, 81858-golden-ratio-dashboard-20261101, 81858-final-plaque-dragon-tiger-20261101, 81858-bright-goldred-xingshu-20261101, 81858-curved-plaque-gold-heading-20261101, 81858-reference-xingshu-plaque-20261101, 81858-approved-goldglow-cloud-20261101, 81858-assets-unclip-gold-triangle-20261101, 81858-fix-player-reset-20261101, 81858-latest25-unified-menu-playerB-20261101, 81858-latest26-maxdrawdown-assets-20261101]
+    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101, 81858-average-dynamic-fix-20261101, 81858-auto-goal-account-panel-20261101, 81858-compact-autogoal-20261101, 81858-fixed-compact-dashboard-20261101, 81858-golden-ratio-dashboard-20261101, 81858-final-plaque-dragon-tiger-20261101, 81858-bright-goldred-xingshu-20261101, 81858-curved-plaque-gold-heading-20261101, 81858-reference-xingshu-plaque-20261101, 81858-approved-goldglow-cloud-20261101, 81858-assets-unclip-gold-triangle-20261101, 81858-fix-player-reset-20261101, 81858-latest25-unified-menu-playerB-20261101, 81858-latest26-maxdrawdown-assets-20261101, 81858-latest27-manual-fundsclose-bp-range-20261101]
 permissions:
   contents: write
 jobs:
   build:
-    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101' || github.ref_name == '81858-bp-drag-autoscroll-20261101' || github.ref_name == '81858-average-dynamic-fix-20261101' || github.ref_name == '81858-auto-goal-account-panel-20261101' || github.ref_name == '81858-compact-autogoal-20261101' || github.ref_name == '81858-fixed-compact-dashboard-20261101' || github.ref_name == '81858-golden-ratio-dashboard-20261101' || github.ref_name == '81858-final-plaque-dragon-tiger-20261101' || github.ref_name == '81858-bright-goldred-xingshu-20261101' || github.ref_name == '81858-curved-plaque-gold-heading-20261101' || github.ref_name == '81858-reference-xingshu-plaque-20261101' || github.ref_name == '81858-approved-goldglow-cloud-20261101' || github.ref_name == '81858-assets-unclip-gold-triangle-20261101' || github.ref_name == '81858-fix-player-reset-20261101' || github.ref_name == '81858-latest25-unified-menu-playerB-20261101' || github.ref_name == '81858-latest26-maxdrawdown-assets-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
+    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101' || github.ref_name == '81858-bp-drag-autoscroll-20261101' || github.ref_name == '81858-average-dynamic-fix-20261101' || github.ref_name == '81858-auto-goal-account-panel-20261101' || github.ref_name == '81858-compact-autogoal-20261101' || github.ref_name == '81858-fixed-compact-dashboard-20261101' || github.ref_name == '81858-golden-ratio-dashboard-20261101' || github.ref_name == '81858-final-plaque-dragon-tiger-20261101' || github.ref_name == '81858-bright-goldred-xingshu-20261101' || github.ref_name == '81858-curved-plaque-gold-heading-20261101' || github.ref_name == '81858-reference-xingshu-plaque-20261101' || github.ref_name == '81858-approved-goldglow-cloud-20261101' || github.ref_name == '81858-assets-unclip-gold-triangle-20261101' || github.ref_name == '81858-fix-player-reset-20261101' || github.ref_name == '81858-latest25-unified-menu-playerB-20261101' || github.ref_name == '81858-latest26-maxdrawdown-assets-20261101' || github.ref_name == '81858-latest27-manual-fundsclose-bp-range-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
     runs-on: windows-2022
     timeout-minutes: 30
     strategy:
@@ -31,6 +31,8 @@ jobs:
           python tests/test_latest25_player_accounting.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_latest26_max_assets.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest27_manual_range.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_modification_one.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -59,7 +61,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: 81858-26-${{ matrix.direction }}-native-candidate
+          name: 81858-27-${{ matrix.direction }}-native-candidate
           retention-days: 30
           path: |
             build-output/*/installer/*.exe
@@ -71,7 +73,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: 81858-26-*-native-candidate
+          pattern: 81858-27-*-native-candidate
           merge-multiple: true
           path: verified
       - name: Verify native results and create prerelease
@@ -90,13 +92,13 @@ jobs:
               if data.get('status')!='native_candidate_passed': raise SystemExit(f'failed report: {path}')
               installers=list(path.parent.rglob('*-Setup.exe'))
               if len(installers)!=1: raise SystemExit(f'expected one installer beside {path}, got {len(installers)}')
-              shutil.copy2(installers[0],pathlib.Path('release-assets')/('81858-P-B1-Setup.exe' if data['direction']=='P' else '81858-B-26-Setup.exe'))
+              shutil.copy2(installers[0],pathlib.Path('release-assets')/('81858-P-B2-Setup.exe' if data['direction']=='P' else '81858-B-27-Setup.exe'))
           installers=list(pathlib.Path('verified').rglob('*-Setup.exe'))
           if len(installers)!=2: raise SystemExit(f'expected two installers, got {len(installers)}')
           PY
           (cd release-assets && sha256sum *-Setup.exe > SHA256SUMS.txt)
-          TAG="modification-one-26-${GITHUB_SHA::7}"
+          TAG="modification-one-27-${GITHUB_SHA::7}"
           gh release create "$TAG" release-assets/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "只打庄81858-26 / 只打闲81858-B1 最新定盘令最大动用资产版" \
-            --notes "严格继承2026-11-01已确认最新c4df75d定盘令统一34项菜单版本。只把主界面右侧虚拟资产替换为本回合最大动用资产，来自原资金回合真实亏损历史最高值；虚拟资产仍在更多功能作为辅助参考显示。龙虎/金红行书牌匾、原25项统计、B/P历史和回合资产其他行保持不变；只打闲B1版本仍然录入B为赢、P为输、闲赢无5%佣金。保持旧B/P-25活动数据目录与安装应用ID不变，避免跨账户混用；安装前备份原账本。Windows自动测试完成后发布预发布候选，Windows10实机仍待人工验收。SHA256见附件。"
+            --title "只打庄81858-27 / 只打闲81858-B2 最新资金回合手动结束与B/P右键区间统计版" \
+            --notes "在最新458e29f（只打庄26／只打闲B1）定盘令原界面基础开发：新增最大动用资产行旁的手动结束资金回合功能，先备份、确认本回合真实净盈亏与未追回虚拟目标，然后按当前有效口数留下手动回合边界；仅重置资金回合峰值/目标/净额，真实余额、原庄闲胜率回合和全部B/P历史不改，未兑现虚拟利润不计真实盈利。下方B/P表拖选任意口数区间，直接右键展示该选中区间的真实净盈亏、盈利每口均值、亏损每口均值与选中总均值，支持复制；旧更多功能区间查询保留。使用同一原数据目录与应用ID，庄版27，闲版B2；保留龙/虎和定盘令，25条统计/34项菜单及既有财务计算全部不删。Windows候选需通过原生账户兼容/备份/安装/卸载测试；正式实机仍需用户验收，SHA256见附件。"
