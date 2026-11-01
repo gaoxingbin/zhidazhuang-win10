@@ -1,0 +1,18 @@
+name: Compact dashboard native UI smoke
+on:
+  push:
+    branches: [81858-fixed-compact-dashboard-20261101]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Real Windows Tk layout and 25-item acceptance
+        run: python tests/test_modification_one_ui.py
