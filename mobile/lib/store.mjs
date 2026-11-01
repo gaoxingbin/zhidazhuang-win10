@@ -1,4 +1,4 @@
-import {NAMESPACE} from './edition.mjs';
+import {NAMESPACE,DEVICE_KEY} from './edition.mjs';
 import {apply,freshHead,money,cents} from './engine.mjs';
 export function uuid(){if(crypto.randomUUID)return crypto.randomUUID();const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;return [...a].map((v,i)=>([4,6,8,10].includes(i)?'-':'')+v.toString(16).padStart(2,'0')).join('');}
 let connection;
@@ -14,7 +14,7 @@ export async function db(){
  };r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});return connection;
 }
 const complete=t=>new Promise((resolve,reject)=>{t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('保存未完成'));});
-export function device(){let id=localStorage.getItem('81858-device');if(!id){id=uuid();localStorage.setItem('81858-device',id);}return id;}
+export function device(){let id=localStorage.getItem(DEVICE_KEY);if(!id){id=uuid();localStorage.setItem(DEVICE_KEY,id);}return id;}
 export async function books(){const d=await db();return (await request(d.transaction('books').objectStore('books').getAll())).filter(b=>b.status!=='importing').sort((a,b)=>b.updated.localeCompare(a.updated));}
 export async function getBook(id){const d=await db();return request(d.transaction('books').objectStore('books').get(id));}
 export async function ensureActiveBook(){
@@ -41,7 +41,7 @@ export async function appendMany(id,actions,expectedSeq=null){
   const daily=new Map();
   for(const input of actions){
    if(!input||typeof input.id!=='string'||typeof input.type!=='string'||!input.at)throw Error('备份记录不完整');
-   if(['period','virtual-reset','target','initial','twenty-plan'].includes(input.type))t.objectStore('checkpoints').put({book:id,seq:b.seq,at:input.at,head:b.head,reason:'操作前自动备份'});
+   if(['period','virtual-reset','target','initial','twenty-plan','money-close'].includes(input.type))t.objectStore('checkpoints').put({book:id,seq:b.seq,at:input.at,head:b.head,reason:'操作前自动备份'});
    const result=apply(b.head,input),a={...input,seq:b.seq+1};b.seq=a.seq;b.head=result.head;b.updated=a.at;
    t.objectStore('events').add({...a,book:id});
    if(result.row){
