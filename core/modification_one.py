@@ -5,6 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from dataclasses import dataclass, field
 from downwind_recovery import Downwind,rate_value
 import json
+import time
 D=Decimal
 NODES=((5,D(10)),(10,D(20)),(15,D(70)),(20,D(1000)))
 
@@ -65,6 +66,7 @@ class Summary:
     money_target:D=D(0)
     money_peak:D=D(0)
     money_active:bool=False
+    money_start:int=0
     money_rounds:list=field(default_factory=list)
     return_number:int=1
     return_diff:int=0
@@ -73,6 +75,22 @@ class Summary:
     return_positions:list=field(default_factory=list)
     return_side:str=''
     returns:list=field(default_factory=list)
+    def close_money(self,reason='automatic',event_id=None):
+        """Close ONLY this capital cycle. B/P streaks, past cash and history do not reset."""
+        if self.count<=self.money_start:
+            raise ValueError('当前资金回合没有新增有效口数，不能重复结束')
+        remaining=max(D(0),self.money_target-self.money_real)
+        self.money_rounds.append({
+            'number':self.money_number,'max_assets':str(self.money_peak),
+            'end':self.count,'end_event':event_id,'type':reason,
+            'hands':self.count-self.money_start,'real_profit':str(self.money_real),
+            'virtual_goal':str(self.money_target),'unrecovered_goal':str(remaining)
+        })
+        self.money_number+=1
+        self.money_start=self.count
+        self.money_real=D(0);self.money_target=D(0)
+        self.money_peak=D(0);self.money_active=False
+
     def virtual(self,amount,source='manual'):
         amount=D(str(amount));self.target+=amount;self.money_target+=amount
         if source=='automatic':self.auto_target+=amount
@@ -90,8 +108,7 @@ class Summary:
         outstanding=self.money_target-self.money_real
         if outstanding>0:self.money_active=True
         if self.money_active and outstanding<=0:
-            self.money_rounds.append({'number':self.money_number,'max_assets':str(self.money_peak),'end':self.count})
-            self.money_number+=1;self.money_real=D(0);self.money_target=D(0);self.money_peak=D(0);self.money_active=False
+            self.close_money('automatic')
         self.return_diff+=1 if result=='B' else -1
         peak=abs(self.return_diff)
         if peak>self.return_peak:
@@ -112,7 +129,7 @@ class Summary:
         for threshold,addition in goal_nodes(self.goal):
             total+=addition
             distribution.append({'deficit':threshold,'addition':str(addition),'cumulative':str(total)})
-        return {'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':[integer(avg*D(i)/10) for i in range(13,26)] if avg is not None else [],'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'money_number':self.money_number,'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
+        return {'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':[integer(avg*D(i)/10) for i in range(13,26)] if avg is not None else [],'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_profit':str(self.money_real),'money_goal':str(self.money_target),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
 
 class Rules:
     """Projections are rebuilt from corrected valid events, never from stale totals."""
@@ -121,7 +138,26 @@ class Rules:
         with self.db:
             self.db.execute('CREATE TABLE IF NOT EXISTS modification_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
             for k,v in [('direction','B'),('current.goal','1000'),('history.goal','1000'),('clock.rate',''),('recovery.rate','100'),('clock.boundaries','[]'),('wage.segments','[]')]:self.db.execute('INSERT OR IGNORE INTO modification_settings VALUES(?,?)',(k,v))
+        with self.db:
+            self.db.execute('CREATE TABLE IF NOT EXISTS money_manual_closures(anchor_event INTEGER PRIMARY KEY, created_ns INTEGER NOT NULL, end_count INTEGER NOT NULL)')
         self.cache=None;self.replay=None
+    def finish_money_round(self):
+        """Explicit manual funding-cycle boundary; never mark unrealized virtual profit as cash."""
+        if self.controller.blocked:raise ValueError('备份核对未完成，暂不可结束资金回合')
+        current=self.projection()['current']
+        if current['money_hands']<=0:raise ValueError('这一资金回合尚无新增有效口数，无法重复结束')
+        last=self.db.execute('SELECT id,state FROM events WHERE valid=1 ORDER BY id DESC LIMIT 1').fetchone()
+        if last is None:raise ValueError('没有可结束的资金回合')
+        anchor=last[0]
+        if self.db.execute('SELECT 1 FROM money_manual_closures WHERE anchor_event=?',(anchor,)).fetchone():
+            raise ValueError('当前口数的资金回合已经手动结束，请先记录下一口')
+        count=json.loads(last[1])['S']
+        self.controller.ledger.store._check_main_file()
+        with self.db:
+            self.db.execute('INSERT INTO money_manual_closures(anchor_event,created_ns,end_count) VALUES(?,?,?)',
+                            (anchor,time.time_ns(),count))
+        self.cache=None;self.replay=None
+        return self.projection()['current']
     def settings(self):return dict(self.db.execute('SELECT key,value FROM modification_settings'))
     def set(self,key,value):
         if key not in ('current.goal','history.goal','clock.rate','recovery.rate','discipline','wage.rate'):raise ValueError('设置项无效')
@@ -163,12 +199,18 @@ class Rules:
             timeline.setdefault(anchor,[]).append((stamp_ns,'addition',D(amount)))
         for anchor,stamp_ns in self.db.execute("SELECT s.anchor_event,s.created_ns FROM virtual_sessions s JOIN virtual_provenance p ON p.session_id=s.id WHERE p.kind='manual'"):
             timeline.setdefault(anchor,[]).append((stamp_ns,'reset',D(0)))
+        for anchor,stamp_ns in self.db.execute('SELECT anchor_event,created_ns FROM money_manual_closures'):
+            timeline.setdefault(anchor,[]).append((stamp_ns,'money_close',D(0)))
         def anchored(eid):
             # Windows' clock can assign an identical timestamp to a manual
             # reset and the entry created immediately after it.  The session
             # reset is the logical boundary and must win that tie.
             for _,kind,value in sorted(timeline.get(eid,[]),key=lambda x:(x[0],0 if x[1]=='reset' else 1)):
-                if kind=='reset':
+                if kind=='money_close':
+                    for summary in summaries.values():
+                        if summary.count>summary.money_start:
+                            summary.close_money('manual',eid)
+                elif kind=='reset':
                     # A virtual-only restart deliberately clears the virtual
                     # profit/subtotal while keeping actual B/P loss as the
                     # average's separate real_for_average input.
