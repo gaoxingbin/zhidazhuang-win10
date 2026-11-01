@@ -9,17 +9,17 @@ D=Decimal
 NODES=((5,D(10)),(10,D(20)),(15,D(70)),(20,D(1000)))
 
 def goal_nodes(goal):
-    """First three additions stay fixed; all remaining allocation goes to hand 20.
+    """Keep early stage amounts proportional; allocate the remaining budget at hand 20.
 
-    Keep the user-approved historical 1,000 => 1,100 baseline unchanged.
-    Other goals use 5% additional provision, not 10% proportional scaling.
-    The first three steps are capped for very small goals to prevent negatives.
+    Existing 1,000 => 1,100 remains unchanged. For 2,000 the stages are
+    20, 40, 140 and 1,900, totaling 2,100 rather than 2,200.
     """
     goal=positive(goal)
     total=D(1100) if goal==D(1000) else (goal*D('1.05')).quantize(D('0.01'),rounding=ROUND_HALF_UP)
     left=total;result=[]
     for threshold,amount in NODES[:3]:
-        allocated=min(left,amount)
+        # Keep the original proportional scaling of the first three stages.
+        allocated=min(left,(amount*goal/D(1000)).quantize(D('0.01'),rounding=ROUND_HALF_UP))
         result.append((threshold,allocated))
         left-=allocated
     result.append((20,left))
