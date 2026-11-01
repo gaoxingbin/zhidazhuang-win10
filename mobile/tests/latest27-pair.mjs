@@ -5,7 +5,7 @@ import {freshHead,apply,virtualView} from '../lib/engine.mjs';
 import {actualResult,visibleResult} from '../lib/result-symbols.mjs';
 import {selectedInterval} from '../lib/selected-interval.mjs';
 function step(head,type,value){return apply(head,{type,value,day:'2026-11-01',at:'2026-11-01T20:00:00Z'});}
-assert.equal(NAME,DIRECTION==='B'?'只打庄81858手机版-27':'只打闲81858手机版-B2');
+assert.equal(NAME,DIRECTION==='B'?'只打庄81858手机版-29':'只打闲81858手机版-B4');
 assert.equal(NAMESPACE,'modification18-'+DIRECTION);
 assert.equal(actualResult('B',DIRECTION),DIRECTION==='P'?'P':'B');
 assert.equal(visibleResult(actualResult('B',DIRECTION),DIRECTION),'B');
