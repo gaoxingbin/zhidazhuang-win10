@@ -50,4 +50,12 @@ const assets=fs.readFileSync(new URL('mobile/app/desktop28-assets.tsx',root),'ut
 for(const term of ['本回合资产','初始资产','最大动用资产','虚拟追加','自动／手动追加','手动虚拟增加','账户实盈亏','做盘盈亏'])assert.ok(assets.includes(term),term);
 const layout=fs.readFileSync(new URL('mobile/app/page.tsx',root),'utf8');
 for(const term of ['desktop28-dashboard-columns','desktop28-bp-keyboard','desktop28-stake-controls','desktop28-manual-preview','manualMoneyClose','selectedInterval'])assert.ok(layout.includes(term),term);
+const sections=(await import('../lib/desktop25.mjs')).DESKTOP25;
+const menus=(await import('../lib/desktop34.mjs')).DESKTOP34;
+assert.equal(sections.length,25,'all desktop 25 topics');
+assert.equal(menus.length,34,'all desktop 34 commands');
+assert.equal(new Set(menus.map(x=>x.key)).size,34,'all 34 keys distinct');
+assert.ok(fs.readFileSync(new URL('mobile/app/all25-panel.tsx',root),'utf8').includes('DESKTOP25.map'));
+assert.ok(fs.readFileSync(new URL('mobile/app/desktop34-menu.tsx',root),'utf8').includes('DESKTOP34.map'));
+assert.ok(layout.includes('Desktop34Menu')&&layout.includes('invokeDesktop34'));
 console.log('MOBILE_DESKTOP28_B3_PARITY_AND_PLAQUE_PASSED',DIRECTION);
