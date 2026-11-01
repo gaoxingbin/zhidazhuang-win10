@@ -19,6 +19,36 @@ class Requirements(unittest.TestCase):
   nodes=goal_nodes(D(1500));self.assertEqual([a for _,a in nodes],[D(15),D(30),D(105),D(1425)])
   self.assertEqual(sum((a for _,a in nodes),D(0)),D(1575))
   self.assertTrue(all(a>=0 for _,a in goal_nodes(D(20))))
+ def test_ten_losing_hands_and_virtual_only_restart(self):
+  c=boot(tempfile.mkdtemp())
+  c.modification.set('current.goal','2000')
+  for _ in range(10):c.record('P',50)
+  view=c.snapshot()
+  mod=view['modification']['current']
+  self.assertEqual(view['state']['F'],-10)
+  self.assertEqual(D(mod['real']),D(-500))
+  self.assertEqual(D(mod['target']),D(60)) # 20 + 40 from goal 2000
+  self.assertEqual(mod['average'],'56')
+  self.assertEqual(mod['dynamic'][:3],[73,78,84])
+  self.assertEqual(D(view['funds']),D(1500))
+  # A virtual-only reset cannot wipe 10 real losing hands.
+  c.reset_virtual()
+  reset=c.snapshot()['modification']['current']
+  self.assertEqual(D(reset['real']),D(-500))
+  self.assertEqual(D(reset['target']),D(0))
+  self.assertEqual(reset['average'],'50')
+  c.append_virtual(50)
+  view=c.snapshot();mod=view['modification']['current']
+  self.assertEqual(D(mod['real']),D(-500))
+  self.assertEqual(D(mod['target']),D(50))
+  self.assertEqual(mod['diff'],-10)
+  self.assertEqual(mod['average'],'55')
+  self.assertEqual(mod['dynamic'][:3],[72,77,83])
+  self.assertEqual(D(view['funds']),D(1500))
+  # Already reached 5/10 stages must not automatically charge again.
+  c.record('P',50)
+  self.assertEqual(D(c.snapshot()['modification']['current']['target']),D(50))
+  c.close(False)
  def test_direction(self):
   self.assertEqual(net('B',100,'B'),D(95));self.assertEqual(net('P',100,'P'),D(100));self.assertEqual(net('B',100,'P'),D(-100))
  def test_repeated_peak(self):
