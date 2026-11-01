@@ -52,7 +52,7 @@ def build(app,root,directory):
     top.columnconfigure(0,weight=1)
     compact_asset_labels=[True]
     asset_aliases={'本回合账户资产':'本回合资产','初始账户资产':'初始资产',
-                   '虚拟做盘资产':'虚拟资产','本回合虚拟追加':'虚拟追加',
+                   '本回合最大动用资产':'最大动用资产','本回合虚拟追加':'虚拟追加',
                    '账户回合实盈亏':'账户实盈亏','做盘虚拟盈亏':'做盘盈亏',
                    '自动累计追加':'自动累计追加','手动追加':'手动追加'}
     # All information is always visible without moving any scrollbars.
