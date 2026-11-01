@@ -204,7 +204,16 @@ class All25Panel:
         self.info[1].set(f"所选预盈：{settings[side+'.goal']}\n四档虚拟追加总额：{total}\n"+
             '\n'.join(f"下风{r['deficit']}口｜本档新增{r['addition']}｜累计{r['cumulative']}" for r in distribution))
         dynamic=s['dynamic']
-        self.info[2].set('\n'.join(f"第{i+1}档 ×{(13+i)/10:.1f}：{dynamic[i] if i<len(dynamic) else '—'}" for i in range(13))+
+        downwind=max(0,-int(s['diff']))
+        net_real=Decimal(s['real'])
+        virtual_added=Decimal(s['target'])
+        outstanding=virtual_added-net_real
+        breakdown=(f"当前下风：{downwind}口｜真实净盈亏：{net_real}元｜实际虚拟追加：{virtual_added}元\n"
+                   f"平均差＝(虚拟追加 {virtual_added}－真实净盈亏 {net_real}) ÷ {downwind if downwind else '无下风'}"
+                   f"＝{s['average']}元" if downwind and outstanding>0
+                   else f"当前下风：{downwind}口｜真实净盈亏：{net_real}元｜实际虚拟追加：{virtual_added}元\n当前无正数平均负，动态下注不显示。")
+        self.info[2].set(breakdown+'\n'+'\n'.join(
+            f"第{i+1}档 ×{(13+i)/10:.1f}：{dynamic[i] if i<len(dynamic) else '—'}" for i in range(13))+
             '\n\n'+ '\n'.join(f"注码区间第{i+1}档（手填）：{self.app.tiers[side][i].get()}" for i in range(4)))
         histories=s['returns'];current=s['return_current']
         group=f"已完成峰值记录{len(histories)}笔；进行中第{current['number']}回合，当前最高峰值{current['peak']}口"
