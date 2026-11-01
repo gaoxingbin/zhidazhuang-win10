@@ -10,9 +10,17 @@ class ModificationUI:
         header=ttk.Frame(top);header.grid(row=0,column=0,sticky='ew')
         for child in list(top.grid_slaves(column=0)):
             if child is not header:child.grid_configure(row=int(child.grid_info()['row'])+1)
-        # Keep both the title and 定盘令 visible within one compact 34px header.
-        self.banner=tk.Canvas(header,height=35,highlightthickness=0,bg='#d9d9d9');self.banner.pack(fill='x')
-        self.banner.bind('<Configure>',self.draw_banner);self.banner.bind('<Button-1>',lambda e:self.toggle_discipline())
+        # The approved ceremonial design is a REAL Tk canvas in the app,
+        # not merely a generated picture. The black arrow, golden heading,
+        # red/gold plaque and the two small animal motifs are all visible.
+        from plaque_art import DRAGON_PNG,TIGER_PNG
+        self.dragon_icon=tk.PhotoImage(master=app.root,data=DRAGON_PNG)
+        self.tiger_icon=tk.PhotoImage(master=app.root,data=TIGER_PNG)
+        self.banner=tk.Canvas(header,height=44,highlightthickness=0,bg='#edf2fa',
+                              cursor='hand2',bd=0)
+        self.banner.pack(fill='x')
+        self.banner.bind('<Configure>',self.draw_banner)
+        self.banner.bind('<Button-1>',lambda e:self.toggle_discipline())
         self.discipline=tk.Text(header,height=5,wrap='word',foreground='#68421c',font=('Microsoft YaHei',11,'bold'))
         self.discipline_controls=ttk.Frame(header)
         ttk.Button(self.discipline_controls,text='保存条文',command=self.save_discipline).pack(anchor='e')
@@ -45,11 +53,53 @@ class ModificationUI:
         self.details=None
         self.recovery_window=None
     def draw_banner(self,event=None):
-        c=self.banner;c.delete('all');x=c.winfo_width()/2
-        c.create_polygon(x-3,1,x+3,1,x,5,fill='#b58b28',outline='')
-        for text,y,size in [(NAME.rsplit('-',1)[0],13,8),('定盘令',28,11)]:
-            item=c.create_text(x,y,text=text,font=('Microsoft YaHei',size,'bold'),fill='#b58b28')
-            left,_,right,_=c.bbox(item);c.move(item,x-(left+right)/2,0)
+        c=self.banner;c.delete('all')
+        w=max(1,c.winfo_width());h=max(1,c.winfo_height());x=w/2
+        # Center everything: the central arrow, the software emblem and
+        # 定盘令 are symmetric; animal PNGs flank them without displacing
+        # the title. The canvas scales vertically into the golden area.
+        tiny=h<58
+        plaque_width=max(102,min(218,w-116))
+        heading_y=max(12,round(h*.26))
+        plaque_top=max(22,round(h*.42))
+        plaque_bottom=h-3
+        if plaque_bottom<plaque_top+14:plaque_bottom=plaque_top+14
+        px1=x-plaque_width/2;px2=x+plaque_width/2
+        arrow_width=4 if tiny else 5
+        if self.discipline_open:
+            c.create_polygon(x,1,x-arrow_width,8,x+arrow_width,8,
+                             fill='#101010',outline='#101010',tags='centered')
+        else:
+            c.create_polygon(x-arrow_width,1,x+arrow_width,1,x,8,
+                             fill='#101010',outline='#101010',tags='centered')
+        heading_size=9 if tiny else min(13,max(10,round(h*.145)))
+        c.create_text(x,heading_y,text=NAME.rsplit('-',1)[0],
+                      font=('Microsoft YaHei',heading_size,'bold'),
+                      fill='#815006',tags='centered')
+        # An ornamental red signboard with a double gilded frame and
+        # genuinely gold enlarged characters.
+        c.create_rectangle(px1,plaque_top,px2,plaque_bottom,fill='#8a1717',
+                           outline='#d49a26',width=3,tags='plaque')
+        if plaque_bottom-plaque_top>=22:
+            c.create_rectangle(px1+4,plaque_top+4,px2-4,plaque_bottom-4,
+                               outline='#f6d472',width=1,tags='plaque')
+        word_size=min(24,max(12,round((plaque_bottom-plaque_top)*.53)))
+        c.create_text(x,(plaque_top+plaque_bottom)/2,
+                      text='定盘令',font=('Microsoft YaHei',word_size,'bold'),
+                      fill='#ffe18a',tags='centered')
+        # Left green Qinglong and right white Baihu artwork comes from the
+        # approved mockup; keep canvas references alive on self.
+        icon_y=(plaque_top+plaque_bottom)/2
+        if w>=270:
+            c.create_image(px1-27,icon_y,image=self.dragon_icon,tags='dragon')
+            c.create_image(px2+27,icon_y,image=self.tiger_icon,tags='tiger')
+        # Small gilded scroll flourishes between the plaque and two icons.
+        for sign in (-1,1):
+            xx=(px1 if sign==-1 else px2)+sign*7
+            c.create_arc(xx-7,icon_y-7,xx+7,icon_y+7,
+                         start=10 if sign<0 else 170,extent=270,
+                         style='arc',outline='#bd841b',width=2)
+        c.tag_bind('plaque','<Button-1>',lambda e:self.toggle_discipline())
     def toggle_discipline(self):
         self.discipline_open=not self.discipline_open
         if self.discipline_open:self.discipline.pack(fill='x');self.discipline_controls.pack(fill='x')
