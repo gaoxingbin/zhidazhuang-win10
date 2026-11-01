@@ -37,7 +37,7 @@ def drive():
    assert ui.data['clock'][0]['count']==1
    ui.open_details();assert ui.details.winfo_exists();ui.open_recovery();assert ui.recovery_window.winfo_exists()
    assert len(ui.recovery_tree.get_children())==1 and ui.data['recovery']['rows'][0]['peak']==1
-   assert tuple(ui.recovery_tree['columns'])==('value',)
+   assert ui.recovery_tree['columns'] in (('value',),'value')
    parent=ui.recovery_tree.get_children()[0]
    details=ui.recovery_tree.get_children(parent)
    assert len(details)==12, 'each recovery metric needs its own vertical row'
