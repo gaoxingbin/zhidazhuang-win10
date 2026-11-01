@@ -148,10 +148,13 @@ def drive():
     bottom_y=app.record_tools_bar.winfo_rooty()
     dimensions={str(w):{'y':w.winfo_rooty(),'bottom':w.winfo_rooty()+w.winfo_height(),
                          'height':w.winfo_height(),'required':w.winfo_reqheight(),
-                         'x':w.winfo_rootx(),'width':w.winfo_width()}
-                for w in (root,app.panes,app.dashboard,app.current_panel,
-                          app.assets_panel,app.asset_rows[7][2],
-                          app.bet_controls,ui.banner,app.record_tools_bar)}
+                         'x':w.winfo_rootx(),'width':w.winfo_width(),
+                         'manager':w.winfo_manager(),
+                         'grid':w.grid_info() if w.winfo_manager()=='grid' else {}}
+                for w in (root,app.panes,app.dashboard,app.core_reference,app.bet_controls,
+                          app.summary_panels,app.current_panel,app.assets_panel,
+                          app.asset_rows[0][2],app.asset_rows[7][2],
+                          ui.banner,app.record_tools_bar)}
     print('LAYOUT_GEOMETRY '+json.dumps({'bottom_y':bottom_y,'screen':(root.winfo_screenwidth(),root.winfo_screenheight()),'widgets':dimensions},ensure_ascii=False),flush=True)
     for widget in (app.current_panel,app.assets_panel,app.asset_rows[7][2],
                    app.bet_controls,ui.banner):
