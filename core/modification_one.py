@@ -54,6 +54,8 @@ class Summary:
     count:int=0
     diff:int=0
     real:D=D(0)
+    # Real P/B net for the entire current round, unaffected by a virtual-only reset.
+    real_for_average:D=D(0)
     target:D=D(0)
     reached:set=field(default_factory=set)
     money_number:int=1
@@ -74,7 +76,7 @@ class Summary:
         if self.money_target-self.money_real>0:self.money_active=True
     def record(self,result,profit):
         self.count+=1;self.diff+=1 if result==self.direction else -1
-        profit=D(str(profit));self.real+=profit;self.money_real+=profit
+        profit=D(str(profit));self.real+=profit;self.real_for_average+=profit;self.money_real+=profit
         deficit=max(0,-self.diff)
         if deficit>=5 and len(self.reached)<len(NODES):
             for threshold,addition in goal_nodes(self.goal):
@@ -96,13 +98,15 @@ class Summary:
                 self.returns.append({'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'to_peak':pos-self.return_start,'to_zero':self.count-pos,'total':self.count-self.return_start})
             self.return_number+=1;self.return_start=self.count;self.return_peak=0;self.return_positions=[]
     def view(self):
-        need=self.target-self.real;deficit=max(0,-self.diff)
-        avg=need/D(deficit) if deficit and need>0 else None
+        need=self.target-self.real
+        need_average=self.target-self.real_for_average
+        deficit=max(0,-self.diff)
+        avg=need_average/D(deficit) if deficit and need_average>0 else None
         total=D(0);distribution=[]
         for threshold,addition in goal_nodes(self.goal):
             total+=addition
             distribution.append({'deficit':threshold,'addition':str(addition),'cumulative':str(total)})
-        return {'count':self.count,'diff':self.diff,'real':str(self.real),'target':str(self.target),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':[integer(avg*D(i)/10) for i in range(13,26)] if avg is not None else [],'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'money_number':self.money_number,'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
+        return {'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':[integer(avg*D(i)/10) for i in range(13,26)] if avg is not None else [],'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'money_number':self.money_number,'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
 
 class Rules:
     """Projections are rebuilt from corrected valid events, never from stale totals."""
@@ -159,11 +163,12 @@ class Rules:
             # reset is the logical boundary and must win that tie.
             for _,kind,value in sorted(timeline.get(eid,[]),key=lambda x:(x[0],0 if x[1]=='reset' else 1)):
                 if kind=='reset':
-                    # "重新做盘（仅虚拟）" must not erase any real casino loss,
-                    # number of losing hands or already-hit automatic milestones.
-                    # Replaying the real B/P results after a virtual reset must
-                    # still give the same amount of real loss in the average.
+                    # A virtual-only restart deliberately clears the virtual
+                    # profit/subtotal while keeping actual B/P loss as the
+                    # average's separate real_for_average input.
+                    # Never re-charge an automatic 5/10-hand milestone.
                     cur=summaries['current']
+                    cur.real=D(0)
                     cur.target=D(0)
                 else:
                     for summary in summaries.values():summary.virtual(value)
@@ -184,7 +189,7 @@ class Rules:
             if valid:
                 if s['R']!=current_round:
                     if current_round is not None:
-                        cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.target=D(0);cur.reached=set()
+                        cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.reached=set()
                     current_round=s['R']
                 profit=D(s['D'])
                 for summary in summaries.values():summary.record(s['E'],profit)
@@ -196,7 +201,7 @@ class Rules:
                 # made immediately after the boundary still belongs to the
                 # newly opened cycle.
                 if s['F']==0:
-                    cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.target=D(0);cur.reached=set()
+                    cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.reached=set()
                 if wages:
                     index=max((i for i,w in enumerate(wages) if eid>w['after']),default=None)
                     if index is not None:wages[index]['count']+=1;wages[index]['profit']+=profit
