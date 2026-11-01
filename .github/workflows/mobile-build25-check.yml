@@ -49,3 +49,49 @@ jobs:
             mobile-full-original/dist/
             mobile-full-original/public/manifest.webmanifest
           retention-days: 14
+
+  stage:
+    needs: [build]
+    if: success() && github.ref_name == '81858-mobile-full-source-25'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 81858-mobile-*-25-unpublished-build
+          path: staging
+          merge-multiple: false
+      - name: Wrap as persistent web-deployment candidates, not mobile installers
+        shell: bash
+        run: |
+          set -euo pipefail
+          for d in B P; do
+            folder="staging/81858-mobile-${d}-25-unpublished-build"
+            test -d "$folder"
+            (cd "$folder" && zip -qr "../../81858-mobile-${d}-25-WEB-PWA-STAGING.zip" .)
+          done
+          sha256sum 81858-mobile-*-25-WEB-PWA-STAGING.zip > SHA256SUMS-mobile25.txt
+          cat > STAGING-NOT-INSTALLABLE.txt <<'TXT'
+          只打庄81858 / 只打闲81858 手机版 25 — 未上线的 PWA 网站构建副本
+
+          警告：这两份 ZIP 是 Web 服务器部署候选文件，不是 Android APK、不是 iOS IPA，也不能直接在手机上双击安装。
+          不能直接覆盖现有 Sites 网站和用户云端账本。虽然两个方向均构建通过，但《修改一》前24条尚未全部并入完整站点，
+          原站点 service worker 和发布权限仍须从原 ChatGPT Sites 工作区取得后进行复核。
+          用户现有网址仍是旧版本，不能凭刷新启用 25 条新功能。
+
+          请在 ChatGPT Work 模式打开旧 Sites 项目，与私人 GitHub 仓库 branch 81858-mobile-full-source-25 对照合并，
+          然后逐条核对、真实测试、发布两个独立站点。
+          TXT
+      - name: Publish explicitly UNRELEASED development snapshot
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="mobile-25-source-${GITHUB_SHA::7}"
+          gh release create "$TAG" 81858-mobile-*-25-WEB-PWA-STAGING.zip SHA256SUMS-mobile25.txt STAGING-NOT-INSTALLABLE.txt \
+            --title "81858-25 手机版B/P 网站开发构建（未发布、不可直接安装）" \
+            --prerelease \
+            --notes "仅用于ChatGPT Sites/Work继续集成的Web构建候选；不是IPA/APK，未部署网站，也未通过全部25条实机验收。不得覆盖正式用户账本。"
