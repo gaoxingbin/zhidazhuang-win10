@@ -95,6 +95,8 @@ class Desktop:
             for key,value in values.items():self.sides[side][key].set(str(value))
             for variable,value in zip(self.tiers[side],view['tiers'][side]):variable.set(str(value))
         v=view['virtual']
+        if hasattr(self,'virtual_asset_reference'):
+            self.virtual_asset_reference.set('虚拟资产（仅参考）：'+str(v['combined_assets']))
         # Only the auto/manual breakdown appears in the compact grey
         # dashboard. The existing asset lines below show the combined total.
         # These are projections of the same recorded amounts, not extra entries.
