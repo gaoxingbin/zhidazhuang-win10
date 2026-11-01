@@ -50,7 +50,7 @@ def drive():
    from approved_plaque_asset import APPROVED_PLAQUE_IMAGE
    import base64
    artwork=base64.b64decode(APPROVED_PLAQUE_IMAGE)
-   assert artwork.startswith(b'\\x89PNG\\r\\n\\x1a\\n')
+   assert artwork[:8]==bytes((137,80,78,71,13,10,26,10)),'approved PNG image intact'
    assert ui.reference_plaque.width()==238 and ui.reference_plaque.height()==40
    reference=ui.banner.find_withtag('reference-image')
    assert len(reference)==1,'the original image must be displayed'
