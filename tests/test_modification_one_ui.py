@@ -140,7 +140,14 @@ def drive():
    app.render(old_view)
    root.update_idletasks()
    if app.panes.winfo_height()>200:
-    assert app.panes.sashpos(0)<=round(app.panes.winfo_height()*.41), 'top grey zone must remain <=40%'
+    pane_height=app.panes.winfo_height()
+    golden=round(pane_height*.382)
+    allowed_top=round(pane_height*.40)
+    target=min(allowed_top,max(golden,app.dashboard.winfo_reqheight()))
+    assert abs(app.panes.sashpos(0)-target)<=3,(app.panes.sashpos(0),target,golden)
+    assert app.panes.sashpos(0)<=allowed_top+2,'grey upper panel exceeds 40% ceiling'
+    if app.dashboard.winfo_reqheight()<=golden:
+     assert abs(app.panes.sashpos(0)/pane_height-.382)<.006,'golden ratio should be default'
     assert app.panes.winfo_width()<=round(root.winfo_screenwidth()/3)+8
     assert ui.banner.winfo_height()<=36 and ui.banner.winfo_ismapped()
     assert '有效口数' in app.effective_count_text.get()
