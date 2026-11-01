@@ -79,10 +79,10 @@ class ModificationUI:
         arrow_width=4 if tiny else 5
         if self.discipline_open:
             c.create_polygon(x,1,x-arrow_width,7,x+arrow_width,7,
-                             fill='#17120e',outline='#17120e',tags='centered')
+                             fill='#F4C24C',outline='#A56A16',tags=('centered','gold-arrow'))
         else:
             c.create_polygon(x-arrow_width,1,x+arrow_width,1,x,7,
-                             fill='#17120e',outline='#17120e',tags='centered')
+                             fill='#F4C24C',outline='#A56A16',tags=('centered','gold-arrow'))
         heading_y=max(10 if tiny else 14,round(h*.27))
         heading_size=8 if tiny else min(12,max(9,round(h*.14)))
         heading=NAME.rsplit('-',1)[0]
