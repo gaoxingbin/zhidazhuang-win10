@@ -85,10 +85,12 @@ class Desktop:
 
     def render(self,view):
         self.suppress_live=True;self.view=view;s=view['state'];self.notice.set(view.get('warning') or ('本口已保存，但本批归档/校验未成功；当前记录保留，已停止继续录入。请重试备份：'+view['backup'].get('error','') if view['backup_blocked'] else '记录已自动保存。开发验收版：Windows 10实机验收尚未完成。'))
+        from edition import DIRECTION
         for side in ('current','history'):
             current=side=='current';count=s['G'] if current else s['S'];banker=s['H'] if current else s['J']
-            values={'count':count,'bp':str(banker)+' / '+str(count-banker),'rate':format(Decimal(banker)/count*100,'.2f')+'%' if count else '—',
-                    'diff':s['F'] if current else s['K'],'profit':view['virtual']['combined_profit'] if current else s['L'],
+            wins=count-banker if DIRECTION=='P' else banker
+            values={'count':count,'bp':str(wins)+' / '+str(count-wins),'rate':format(Decimal(wins)/count*100,'.2f')+'%' if count else '—',
+                    'diff':(-int(s['F'] if current else s['K'])) if DIRECTION=='P' else (s['F'] if current else s['K']),'profit':view['virtual']['combined_profit'] if current else s['L'],
                     'average':view['display'][side]['average'],'interval':view['display'][side]['text']}
             for key,value in values.items():self.sides[side][key].set(str(value))
             for variable,value in zip(self.tiers[side],view['tiers'][side]):variable.set(str(value))
@@ -203,11 +205,14 @@ class Desktop:
         old_selected=set(self.tree.selection()) if old_ids else set()
         self.row_by_id={str(row['id']):row for row in data['rows']}
         self.batch.set(str(data['batch']));self.tree.delete(*old_ids)
+        from edition import DIRECTION
+        from result_symbols import result_symbol
         for row in data['rows']:
             values=[row[k] for k in ('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')]
+            values[1]=result_symbol(values[1],DIRECTION)
             for index in (2,3,6,7,8):
                 if values[index] is not None and values[index]!='':values[index]=format(Decimal(str(values[index])),'.2f')
-            self.tree.insert('', 'end',iid=str(row['id']),values=values,tags=(row['result'],))
+            self.tree.insert('', 'end',iid=str(row['id']),values=values,tags=(values[1],))
         if hasattr(self.tree,'update_scroll_padding'):self.tree.update_scroll_padding()
         new_ids=self.tree.get_children()
         if new_ids:
@@ -221,10 +226,13 @@ class Desktop:
         if not self.controller:return
         bet=self.bet.get();manual=self.manual.get();goal=self.expected_profit.get()
         current=[v.get() for v in self.tiers['current']];history=[v.get() for v in self.tiers['history']]
+        from edition import DIRECTION
+        from result_symbols import actual_result
+        actual=actual_result(result,DIRECTION)
         def task():
             self.controller.set_tiers(current,history)
             self.controller.modification.set('current.goal',goal)
-            return self.controller.record(result,bet,manual),self.controller.batch_rows()
+            return self.controller.record(actual,bet,manual),self.controller.batch_rows()
         def done(data):
             if result in ('B','P'):self.manual.set(False)
             self.render(data[0]);self.render_rows(data[1])
@@ -335,7 +343,9 @@ class Desktop:
         from tkinter.simpledialog import askinteger,askstring
         count=askinteger('修改错口','请输入要修改的全局口数：',minvalue=1,parent=self.root)
         if count is None:return
-        result=askstring('修改错口','正确结果：B代表庄、P代表闲',parent=self.root)
+        from edition import DIRECTION
+        from result_symbols import actual_result
+        result=askstring('修改错口','正确结果：'+('B代表闲赢、P代表庄输' if DIRECTION=='P' else 'B代表庄、P代表闲'),parent=self.root)
         if result is None:return
         value=askstring('修改错口','正确注额（留空保留原注额）：',parent=self.root)
         if value is None:return
@@ -348,7 +358,10 @@ class Desktop:
             return row[0]
         def found(eid):
             from desktop_history_ui import begin
-            patch={'a':result}
+            visible=result.strip().upper()
+            if visible not in ('B','P'):
+                self.messagebox.showerror('输入错误','结果只能是B或P');return
+            patch={'a':actual_result(visible,DIRECTION)}
             if stake is not None:patch['b']=stake
             begin(self,{eid:patch},reason='按口号更正（与选中口使用同一安全流程）')
         self.submit(lookup,found,'正在定位历史记录……')
