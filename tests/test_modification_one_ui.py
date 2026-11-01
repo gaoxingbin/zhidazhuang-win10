@@ -144,6 +144,13 @@ def drive():
     # Current, accounts, buttons and last asset entry must remain fully
     # visible without any upper-panel scrolling at this native Windows size.
     bottom_y=app.record_tools_bar.winfo_rooty()
+    dimensions={str(w):{'y':w.winfo_rooty(),'bottom':w.winfo_rooty()+w.winfo_height(),
+                         'height':w.winfo_height(),'required':w.winfo_reqheight(),
+                         'x':w.winfo_rootx(),'width':w.winfo_width()}
+                for w in (root,app.panes,app.dashboard,app.current_panel,
+                          app.assets_panel,app.asset_rows[8][2],
+                          app.bet_controls,ui.banner,app.record_tools_bar)}
+    print('LAYOUT_GEOMETRY '+json.dumps({'bottom_y':bottom_y,'screen':(root.winfo_screenwidth(),root.winfo_screenheight()),'widgets':dimensions},ensure_ascii=False),flush=True)
     for widget in (app.current_panel,app.assets_panel,app.asset_rows[8][2],
                    app.bet_controls,ui.banner):
      assert widget.winfo_rooty()+widget.winfo_height()<=bottom_y+2,(widget,widget.winfo_rooty(),bottom_y)
