@@ -22,6 +22,13 @@ jobs:
       - name: Verify TypeScript and JSX
         working-directory: mobile-full-original
         run: pnpm exec tsc --noEmit
-      - name: Verify pure recovery logic
+      - name: Verify pure recovery logic and legacy B settlement
         working-directory: mobile-full-original
-        run: node --test tests/downwind-recovery.test.mjs
+        env:
+          NEXT_PUBLIC_81858_BET_DIRECTION: B
+        run: node --test tests/downwind-recovery.test.mjs tests/edition-direction.test.mjs
+      - name: Verify independent P settlement and cloud/storage isolation
+        working-directory: mobile-full-original
+        env:
+          NEXT_PUBLIC_81858_BET_DIRECTION: P
+        run: node --test tests/downwind-recovery.test.mjs tests/edition-direction.test.mjs
