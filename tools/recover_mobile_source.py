@@ -43,6 +43,7 @@ except zipfile.BadZipFile as exc:
         namebytes = raw[head+30:head+30+namelen]
         name = namebytes.decode('utf-8' if flag & 0x800 else 'cp437')
         start = head+30+namelen+extralen
+        print('LOCAL',len(files),name,'offset',head,'compressed',compressed,'uncompressed',uncompressed,'flags',flag,'method',method,flush=True)
         if flag & 1:raise ValueError("Encrypted checkpoint unsupported")
         if method == 8:
             if flag & 8:
