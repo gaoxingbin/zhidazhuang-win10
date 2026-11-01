@@ -4,7 +4,7 @@
  */
 export const DIRECTION=process.env.NEXT_PUBLIC_81858_BET_DIRECTION==='P'?'P':'B';
 export const BRAND=DIRECTION==='P'?'只打闲81858':'只打庄81858';
-export const NAME=DIRECTION==='P'?'只打闲81858手机版-B2':'只打庄81858手机版-27';
+export const NAME=DIRECTION==='P'?'只打闲81858手机版-B4':'只打庄81858手机版-29';
 export const NAMESPACE='modification18-'+DIRECTION;
 export const ACTIVE_KEY='81858-'+NAMESPACE+'-active';
 export const DEVICE_KEY='81858-'+NAMESPACE+'-device';
