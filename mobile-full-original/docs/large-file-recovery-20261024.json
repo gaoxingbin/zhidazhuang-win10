@@ -1,0 +1,17 @@
+{
+  "result": "PASS",
+  "environment": "desktop fake-indexeddb simulator",
+  "hands": 3000000,
+  "operations": 3000001,
+  "fixtureBytes": 433944579,
+  "exportBytes": 433944573,
+  "profit": "-1125000.00",
+  "turnover": "45030000.00",
+  "originalPreserved": true,
+  "fullAudit": true,
+  "exportChainAndFinalStateVerified": true,
+  "secondsIncludingFixtureGeneration": 1308,
+  "phoneAcceptance": "pending",
+  "realBrowserLargeFileRoundtrip": "pending",
+  "authenticatedProductionCloudEndToEnd": "pending"
+}
