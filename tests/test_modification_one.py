@@ -34,12 +34,15 @@ class Requirements(unittest.TestCase):
   # A virtual-only reset cannot wipe 10 real losing hands.
   c.reset_virtual()
   reset=c.snapshot()['modification']['current']
-  self.assertEqual(D(reset['real']),D(-500))
+  self.assertEqual(D(reset['real']),D(0)) # virtual-only P/L is reset
+  self.assertEqual(D(reset['real_for_average']),D(-500)) # actual casino losses remain
   self.assertEqual(D(reset['target']),D(0))
+  self.assertEqual(D(c.snapshot()['virtual']['profit']),D(0))
   self.assertEqual(reset['average'],'50')
   c.append_virtual(50)
   view=c.snapshot();mod=view['modification']['current']
-  self.assertEqual(D(mod['real']),D(-500))
+  self.assertEqual(D(mod['real']),D(0))
+  self.assertEqual(D(mod['real_for_average']),D(-500))
   self.assertEqual(D(mod['target']),D(50))
   self.assertEqual(mod['diff'],-10)
   self.assertEqual(mod['average'],'55')
