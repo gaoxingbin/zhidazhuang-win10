@@ -17,6 +17,8 @@ class ModificationUI:
         from tkinter import font as tkfont
         self.dragon_icon=tk.PhotoImage(master=app.root,data=DRAGON_PNG)
         self.tiger_icon=tk.PhotoImage(master=app.root,data=TIGER_PNG)
+        from approved_plaque_asset import APPROVED_PLAQUE_IMAGE
+        self.reference_plaque=tk.PhotoImage(master=app.root,data=APPROVED_PLAQUE_IMAGE)
         # Prefer a real Windows 行书/行楷 face when installed. Use a
         # familiar Chinese calligraphic fallback without bundling fonts.
         families={name.lower():name for name in tkfont.families(app.root)}
@@ -62,173 +64,42 @@ class ModificationUI:
         self.details=None
         self.recovery_window=None
     def draw_banner(self,event=None):
-        """Reference layout: deep crimson running-script plaque, animals OUTSIDE."""
-        c=self.banner;c.delete('all')
-        w=max(1,c.winfo_width());h=max(1,c.winfo_height());x=w/2
-        tiny=h<43
-        # Preserve a separate outer lane for both animals and scroll ends.
-        # The previous 218px plaque at 340px width forced the dragon/tiger
-        # into the gold frame; no image should cross that boundary.
-        plaque_width=max(98,min(192,w-146))
-        px1=x-plaque_width/2;px2=x+plaque_width/2
-        top=max(16 if tiny else 21,round(h*(.46 if tiny else .48)))
-        bottom=max(top+9,h-2)
-        bottom=min(h-1,bottom)
-        mid=(top+bottom)/2
-        height=bottom-top
-        arrow_width=4 if tiny else 5
+        """Display approved image art directly; no hand-drawn cloud curls."""
+        c=self.banner
+        c.delete('all')
+        w=max(1,c.winfo_width())
+        h=max(1,c.winfo_height())
+        x=w/2
+        triangle_size=4 if h<44 else 5
         if self.discipline_open:
-            c.create_polygon(x,1,x-arrow_width,7,x+arrow_width,7,
-                             fill='#F4C24C',outline='#A56A16',tags=('centered','gold-arrow'))
+            c.create_polygon(x,1,x-triangle_size,7,x+triangle_size,7,
+                             fill='#F4C24C',outline='#A56A16',
+                             tags=('gold-arrow','centered'))
         else:
-            c.create_polygon(x-arrow_width,1,x+arrow_width,1,x,7,
-                             fill='#F4C24C',outline='#A56A16',tags=('centered','gold-arrow'))
-        heading_y=max(10 if tiny else 14,round(h*.27))
-        heading_size=8 if tiny else min(12,max(9,round(h*.14)))
+            c.create_polygon(x-triangle_size,1,x+triangle_size,1,x,7,
+                             fill='#F4C24C',outline='#A56A16',
+                             tags=('gold-arrow','centered'))
         heading=NAME.rsplit('-',1)[0]
-        c.create_text(x,heading_y+1,text=heading,
-                      font=('Microsoft YaHei',heading_size,'bold'),
-                      fill='#603509',tags='heading-shadow')
+        heading_y=10 if h<45 else 14
+        heading_size=8 if h<45 else 10
         c.create_text(x,heading_y,text=heading,
                       font=('Microsoft YaHei',heading_size,'bold'),
-                      fill='#E9AC24',tags=('centered','gold-heading'))
-        def ornate_outline(left,upper,right,lower,flare=5):
-            """Old-fashioned plaque: raised shoulders and outward curled ends."""
-            cy=(upper+lower)/2
-            hh=max(6,lower-upper)
-            shoulder=min(17,(right-left)*.10)
-            return [
-                left+shoulder,upper,
-                left+shoulder*.52,upper,
-                left+shoulder*.35,upper+hh*.08,
-                left+shoulder*.1,upper+hh*.22,
-                left-flare*.75,upper+hh*.25,
-                left-flare,cy,
-                left-flare*.75,lower-hh*.25,
-                left+shoulder*.1,lower-hh*.22,
-                left+shoulder*.35,lower-hh*.08,
-                left+shoulder*.52,lower,
-                left+shoulder,lower,
-                right-shoulder,lower,
-                right-shoulder*.52,lower,
-                right-shoulder*.35,lower-hh*.08,
-                right-shoulder*.1,lower-hh*.22,
-                right+flare*.75,lower-hh*.25,
-                right+flare,cy,
-                right+flare*.75,upper+hh*.25,
-                right-shoulder*.1,upper+hh*.22,
-                right-shoulder*.35,upper+hh*.08,
-                right-shoulder*.52,upper,
-                right-shoulder,upper
-            ]
-        # Approved mockup: REAL scalloped cloud ears, not two hooked arcs.
-        # All left-hand control points are mirrored mathematically on the
-        # right, so color, height, crest and curls stay exactly symmetric.
-        ear_scale_x=min(1.05,max(.70,height/28.0))
-        ear_scale_y=min(1.10,max(.62,height/25.0))
-        cloud_border=[
-            (1,-4),(-4,-4),(-7,-2),(-10,-4),(-13,-7),
-            (-17,-6),(-19,-3),(-22,-5),(-26,-5),
-            (-28,-2),(-32,-1),(-34,2),(-31,5),
-            (-27,4),(-24,6),(-20,6),(-17,3),
-            (-14,6),(-10,6),(-7,3),(-3,4),(1,3)
-        ]
-        # Compound curling strokes give the ear its recognisable 祥云 form.
-        cloud_curls=[
-            [(1,0),(-5,-3),(-10,-2),(-12,1),(-9,3),(-6,1),(-8,-1),(-10,0)],
-            [(-12,-2),(-16,-5),(-21,-3),(-24,1),(-21,4),(-17,3),(-19,0),(-21,1)],
-            [(-24,-1),(-28,-3),(-32,0),(-31,3),(-29,3)]
-        ]
-        for side in (-1,1):
-            origin=px1 if side==-1 else px2
-            tag='scroll-left' if side==-1 else 'scroll-right'
-            def mirror(points):
-                return [(origin+side*(-dx)*ear_scale_x,
-                         mid+dy*ear_scale_y) for dx,dy in points]
-            # The left coordinates extend to negative x; the right is an
-            # exact reflection, not a separately approximated cloud.
-            cloud_pts=mirror(cloud_border)
-            c.create_polygon(cloud_pts,fill='#C68717',
-                             outline='#75400C',width=1.1,smooth=True,
-                             splinesteps=18,tags=('gold-scroll',tag,'cloud-ear'))
-            inner=[(dx*.87,dy*.72) for dx,dy in cloud_border]
-            c.create_line(mirror(inner),fill='#FFDE72',width=1.5,
-                          smooth=True,splinesteps=18,
-                          joinstyle='round',tags=('gold-scroll',tag,'cloud-highlight'))
-            for stroke in cloud_curls:
-                pts=mirror(stroke)
-                c.create_line(pts,fill='#81500F',width=3,
-                              smooth=True,splinesteps=18,
-                              capstyle='round',joinstyle='round',
-                              tags=('gold-scroll',tag,'cloud-curl-shadow'))
-                c.create_line(pts,fill='#FFD15E',width=1.6,
-                              smooth=True,splinesteps=18,
-                              capstyle='round',joinstyle='round',
-                              tags=('gold-scroll',tag,'cloud-curl'))
-        # Layered raised gold rim around the distinctive scalloped silhouette.
-        c.create_polygon(ornate_outline(px1,top,px2,bottom,5.2),
-                         smooth=True,splinesteps=16,
-                         fill='#C98A25',outline='#794006',width=2,
-                         tags=('plaque-outline','gold-edge'))
-        c.create_polygon(ornate_outline(px1+2,top+2,px2-2,bottom-2,3.5),
-                         smooth=True,splinesteps=16,
-                         fill='#F6CD64',outline='#F8DE89',width=1,
-                         tags='gold-inset')
-        # The dark ruby ends are the base, rather than the entire face.
-        c.create_polygon(ornate_outline(px1+4,top+3,px2-4,bottom-3,2),
-                         smooth=True,splinesteps=16,
-                         fill='#890C13',outline='#5D090F',width=1.2,
-                         tags=('plaque','goldred'))
-        # A soft, non-striped gold-red spotlight directly behind 定盘令:
-        # pixel gradient rises at the center and gently darkens towards
-        # both ends and upper/lower borders. Pure Tk, no third-party images.
-        if height>=15:
-            gw=max(1,int(px2-px1-30))
-            gh=max(1,int(height-8))
-            img=self.app.tk.PhotoImage(master=self.app.root,width=gw,height=gh)
-            rows=[]
-            for j in range(gh):
-                vertical=abs((j+.5)/gh*2-1)
-                row=[]
-                for i in range(gw):
-                    distance=abs((i+.5)/gw*2-1)
-                    intensity=max(0.,1-distance**1.6)**1.15
-                    intensity*=max(.42,1-.40*vertical**2)
-                    # Gold-red center, never pale yellow or muddy black.
-                    r=round(139+107*intensity)
-                    g=round(14+78*intensity)
-                    bb=round(20-7*intensity)
-                    row.append('#%02x%02x%02x'%(r,g,bb))
-                rows.append('{'+ ' '.join(row) +'}')
-            img.put(' '.join(rows))
-            self._banner_glow=img
-            c.create_image(x,mid,image=img,tags='lacquer-glow')
-        else:
-            self._banner_glow=None
-        if height>=18:
-            c.create_line(px1+16,top+4,px2-16,top+4,
-                          fill='#D7662C',width=1,tags='lacquer-highlight')
-            c.create_line(px1+15,bottom-3,px2-15,bottom-3,
-                          fill='#5D0A11',width=1,tags='lacquer-shadow')
-        c.create_line(ornate_outline(px1+5,top+4,px2-5,bottom-4,1),
-                      smooth=True,splinesteps=16,fill='#E7AC41',
-                      width=1,tags='gold-frame')
-        word_size=min(25,max(10,round(height*.72)))
-        c.create_text(x,mid+1,text='定盘令',
-                      font=(self.plaque_font_family,word_size,'bold'),
-                      fill='#74320B',tags='gold-text-shadow')
-        c.create_text(x,mid,text='定盘令',
-                      font=(self.plaque_font_family,word_size,'bold'),
-                      fill='#FFE990',tags=('centered','gold-text'))
-        # Keep approved dragon (left) and tiger (right) EXACTLY as before.
+                      fill='#E9AC24',tags=('gold-heading','centered'))
+        # The original approved plaque pixels include the entire seamless
+        # golden border, cloud curls, crimson spotlight and bright 行书.
+        # NO polygon approximation and NO new Tk text overlay on the plaque.
+        art=self.reference_plaque
+        art_half=art.width()/2
+        art_y=min(h-art.height()/2-1,max(22,h*.67))
+        # Draw animals first. The signboard overlays their inner edges to
+        # prevent any animal covering or entering the actual plaque face.
         if w>=270:
-            dragon_half=self.dragon_icon.width()/2
-            tiger_half=self.tiger_icon.width()/2
-            dragon_x=max(dragon_half,px1-49)
-            tiger_x=min(w-tiger_half,px2+49)
-            c.create_image(dragon_x,mid,image=self.dragon_icon,tags='dragon')
-            c.create_image(tiger_x,mid,image=self.tiger_icon,tags='tiger')
-        # Canvas click toggles the discipline panel just once.
+            dragon_x=max(self.dragon_icon.width()/2,x-art_half-23)
+            tiger_x=min(w-self.tiger_icon.width()/2,x+art_half+23)
+            c.create_image(dragon_x,art_y,image=self.dragon_icon,tags='dragon')
+            c.create_image(tiger_x,art_y,image=self.tiger_icon,tags='tiger')
+        c.create_image(x,art_y,image=art,
+                       tags=('plaque','reference-image','centered'))
     def toggle_discipline(self):
         self.discipline_open=not self.discipline_open
         if self.discipline_open:self.discipline.pack(fill='x');self.discipline_controls.pack(fill='x')
