@@ -24,14 +24,14 @@ def drive():
    ui.draw_banner();x=ui.banner.winfo_width()/2
    for item in ui.banner.find_all():
     left,_,right,_=ui.banner.bbox(item);assert abs((left+right)/2-x)<=.5
-   app.bet.set('100');app.record('P' if DIRECTION=='B' else 'B')
+   app.bet.set('100');app.record_buttons[1].invoke()
   elif stage[0]==1:
    assert Decimal(app.view['funds'])==1900;assert app.view['state']['E']==('P' if DIRECTION=='B' else 'B')
    ui.toggle_clock();ui.clock_rate.set('100');ui.end_clock()
   elif stage[0]==2:
    assert ui.data['clock'][1]['count']==1
    assert ui.data['clock'][0]['count']==0
-   app.record(DIRECTION)
+   app.record_buttons[0].invoke()
   elif stage[0]==3:
    assert Decimal(app.view['funds'])==(Decimal(1995) if DIRECTION=='B' else Decimal(2000))
    assert ui.data['clock'][0]['count']==1
@@ -42,3 +42,4 @@ def drive():
   stage[0]+=1;root.after(50,drive)
  except Exception:return finish('failed',traceback.format_exc())
 root.after(50,drive);root.mainloop()
+

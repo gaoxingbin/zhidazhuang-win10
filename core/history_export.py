@@ -3,6 +3,7 @@ import csv,hashlib,json
 from pathlib import Path
 import sqlite3
 from decimal import Decimal
+from result_notation import translate
 
 def connect(path):return sqlite3.connect(Path(path).resolve().as_uri()+'?mode=ro',uri=True)
 
@@ -13,15 +14,18 @@ def export_history(database,destination,start_count=1,end_count=None):
         raise ValueError('结束口数无效')
     db=connect(database);count=0
     try:
+        setting=db.execute("SELECT value FROM modification_settings WHERE key='direction'").fetchone() if db.execute("SELECT 1 FROM sqlite_master WHERE name='modification_settings'").fetchone() else None
+        direction=setting[0] if setting else 'B'
         query='SELECT id,state FROM events WHERE valid=1 AND global_count>=?'
         args=[start_count]
         if end_count is not None:query+=' AND global_count<=?';args.append(end_count)
         query+=' ORDER BY id'
         with Path(destination).open('x',encoding='utf-8-sig',newline='') as f:
             writer=csv.writer(f)
-            writer.writerow(['事件序号','全局有效口数','庄闲','本口盈亏','所属回合','本回合差','历史差','历史盈亏','累计资金存取'])
+            writer.writerow(['事件序号','全局有效口数','结果（B=闲赢/P=庄输）' if direction=='P' else '庄闲','本口盈亏','所属回合','本回合差','历史差','历史盈亏','累计资金存取'])
             for event_id,raw in db.execute(query,args):
                 state=json.loads(raw)
+                state['E']=translate(state['E'],direction)
                 writer.writerow([event_id]+[state[k] for k in 'S E D R F K L V'.split()]);count+=1
         return count
     finally:db.close()
@@ -63,3 +67,4 @@ def recover_source(database,sha256,destination):
         if hashlib.sha256(raw).hexdigest()!=sha256:raise ValueError('原始档案校验失败')
         with Path(destination).open('xb') as f:f.write(raw)
     finally:db.close()
+

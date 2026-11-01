@@ -139,7 +139,8 @@ def run(controller, emit=None):
             ref.record(result, profit)
         if f == 0:
             cur.reset(True)
-        v = c.record(result, stake, manual=manual, cash=transfer)
+        # Exercise the new visible B=win/P=loss input on every generated hand.
+        v = c.record_input('B' if result=='P' else 'P', stake, manual=manual, cash=transfer)
         wages[-1]['count'] += 1
         wages[-1]['profit'] += profit
         state = v['state']
@@ -408,3 +409,4 @@ if __name__ == '__main__':
     print(json.dumps(report, ensure_ascii=False), flush=True)
     if report.get('status') != 'passed':
         raise SystemExit(1)
+

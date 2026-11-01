@@ -8,6 +8,11 @@ from app_controller import Controller,amount
 from upgrade_core import Workspace
 from health_check import check_database
 from version_policy import APP_VERSION,RELEASE_RECORD_LIMIT,APP_NAME,EXCEL_STANDARD
+from result_notation import translate,legend
+
+def displayed_result(raw):
+    from edition import DIRECTION
+    return translate(raw,DIRECTION)
 
 def desktop_controller(directory):
     controller=Controller(directory)
@@ -73,7 +78,8 @@ class Desktop:
     def load_preferences(self,controller):
         preferences=getattr(controller,'desktop_preferences',{})
         self.suppress_live=True
-        self.bet.set(preferences.get('preview.amount','15'));self.direction.set(preferences.get('preview.direction','庄'))
+        from edition import DIRECTION
+        self.bet.set(preferences.get('preview.amount','15'));self.direction.set('闲' if DIRECTION=='P' else preferences.get('preview.direction','庄'))
         self.suppress_live=False
 
     def replaced(self,data):
@@ -185,9 +191,10 @@ class Desktop:
         self.batch.set(str(data['batch']));self.tree.delete(*old_ids)
         for row in data['rows']:
             values=[row[k] for k in ('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')]
+            values[1]=displayed_result(row['result'])
             for index in (2,3,6,7,8):
                 if values[index] is not None and values[index]!='':values[index]=format(Decimal(str(values[index])),'.2f')
-            self.tree.insert('', 'end',iid=str(row['id']),values=values,tags=(row['result'],))
+            self.tree.insert('', 'end',iid=str(row['id']),values=values,tags=(values[1],))
         if hasattr(self.tree,'update_scroll_padding'):self.tree.update_scroll_padding()
         new_ids=self.tree.get_children()
         if new_ids:
@@ -204,7 +211,7 @@ class Desktop:
         def task():
             self.controller.set_tiers(current,history)
             self.controller.modification.set('current.goal',goal)
-            return self.controller.record(result,bet,manual),self.controller.batch_rows()
+            return self.controller.record_input(result,bet,manual),self.controller.batch_rows()
         def done(data):
             if result in ('B','P'):self.manual.set(False)
             self.render(data[0]);self.render_rows(data[1])
@@ -315,8 +322,11 @@ class Desktop:
         from tkinter.simpledialog import askinteger,askstring
         count=askinteger('修改错口','请输入要修改的全局口数：',minvalue=1,parent=self.root)
         if count is None:return
-        result=askstring('修改错口','正确结果：B代表庄、P代表闲',parent=self.root)
+        from edition import DIRECTION
+        result=askstring('修改错口','正确结果：'+legend(DIRECTION),parent=self.root)
         if result is None:return
+        try:result=translate(result,DIRECTION)
+        except ValueError as error:self.messagebox.showerror('输入结果',str(error));return
         value=askstring('修改错口','正确注额（留空保留原注额）：',parent=self.root)
         if value is None:return
         try:stake=amount(value) if value.strip() else None
@@ -500,5 +510,6 @@ def main():
     Desktop(root,isolated);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())
+
 
 
