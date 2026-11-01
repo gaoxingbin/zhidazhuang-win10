@@ -2,12 +2,12 @@ name: Modification one 18 native candidates
 on:
   workflow_dispatch:
   push:
-    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101, 81858-average-dynamic-fix-20261101, 81858-auto-goal-account-panel-20261101, 81858-compact-autogoal-20261101, 81858-fixed-compact-dashboard-20261101, 81858-golden-ratio-dashboard-20261101, 81858-final-plaque-dragon-tiger-20261101]
+    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101, 81858-average-dynamic-fix-20261101, 81858-auto-goal-account-panel-20261101, 81858-compact-autogoal-20261101, 81858-fixed-compact-dashboard-20261101, 81858-golden-ratio-dashboard-20261101, 81858-final-plaque-dragon-tiger-20261101, 81858-bright-goldred-xingshu-20261101]
 permissions:
   contents: write
 jobs:
   build:
-    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101' || github.ref_name == '81858-bp-drag-autoscroll-20261101' || github.ref_name == '81858-average-dynamic-fix-20261101' || github.ref_name == '81858-auto-goal-account-panel-20261101' || github.ref_name == '81858-compact-autogoal-20261101' || github.ref_name == '81858-fixed-compact-dashboard-20261101' || github.ref_name == '81858-golden-ratio-dashboard-20261101' || github.ref_name == '81858-final-plaque-dragon-tiger-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
+    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101' || github.ref_name == '81858-bp-drag-autoscroll-20261101' || github.ref_name == '81858-average-dynamic-fix-20261101' || github.ref_name == '81858-auto-goal-account-panel-20261101' || github.ref_name == '81858-compact-autogoal-20261101' || github.ref_name == '81858-fixed-compact-dashboard-20261101' || github.ref_name == '81858-golden-ratio-dashboard-20261101' || github.ref_name == '81858-final-plaque-dragon-tiger-20261101' || github.ref_name == '81858-bright-goldred-xingshu-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
     runs-on: windows-2022
     timeout-minutes: 30
     strategy:
@@ -92,5 +92,5 @@ jobs:
           TAG="modification-one-25-${GITHUB_SHA::7}"
           gh release create "$TAG" release-assets/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "只打庄/只打闲81858-25 红金定盘令龙虎黄金比例整合版 Windows候选" \
-            --notes "基于已通过Windows实机自动安装验收的71db6dc黄金比例B/P整合版，保留修改一25条、账户及虚拟追加计算、动态下注13档、记录拖选和更多功能。正式实现用户已批准的效果图：定盘令居中黑色展开三角、标题只打庄/只打闲81858居中、金色双边红底金字牌匾、左侧青龙右侧白虎透明小图（从用户确认的AI设计图素材裁切），可展开/收起原定盘令纪律。自动累计追加及手动追加显示蓝色，正常屏幕资金数字更大更粗。灰色区优先38.2%、最高40%，仅B/P区滚动；动态牌匾填补之前资产下面的闲置空间。仅修改UI，不变真实/虚拟资金算法、历史账本、安装目录和数据库。Windows B/P测试与安装通过后发布候选，用户实机仍需核对。安装前完整备份账本，SHA256见附件。"
+            --title "只打庄/只打闲81858-25 鲜亮金红行书定盘令龙虎版 Windows候选" \
+            --notes "在已发布142ebf0金红定盘令龙虎整合版上仅升级牌匾配色与标题字体：旧深红改为更鲜艳的朱红/金红漆底，加入金红层次、高光与明亮双金边；定盘令文字优先选择 Windows 已安装的华文行楷/STXingkai，若机器没有行书字体则自动回退楷体等中文字体，不捆绑或外发字体文件。黑色三角、只打庄/只打闲81858居中标题、左青龙右白虎图案和展开纪律保持。B/P两版继承全部修改一25条、黄金比例灰区38.2%最多40%、下方B/P可滚动账本、蓝色自动/手动追加和历史账本；计算、资金与数据库没有修改。两版在Windows原生计算、账本迁移、UI和隔离安装验收后发布候选；本机屏幕仍需实际检查。安装前完整备份账本，SHA256见附件。"
