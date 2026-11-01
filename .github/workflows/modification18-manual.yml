@@ -4,7 +4,7 @@ on:
   push:
     branches: [81858-modification-one-18]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     if: github.repository == 'gaoxingbin/zhidazhuang-win10' && github.ref_name == '81858-modification-one-18' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
@@ -57,3 +57,36 @@ jobs:
             build-output/*/installer/*.exe
             build-output/*/build-status.json
             build-output/*/installed-check.json
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 81858-18-*-native-candidate
+          merge-multiple: true
+          path: verified
+      - name: Verify native results and create prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,pathlib
+          reports=list(pathlib.Path('verified').rglob('build-status.json'))
+          if len(reports)!=2: raise SystemExit(f'expected two build reports, got {len(reports)}')
+          for path in reports:
+              data=json.loads(path.read_text(encoding='utf-8'))
+              if data.get('status')!='native_candidate_passed': raise SystemExit(f'failed report: {path}')
+          installers=list(pathlib.Path('verified').rglob('*-Setup.exe'))
+          if len(installers)!=2: raise SystemExit(f'expected two installers, got {len(installers)}')
+          PY
+          mkdir release-assets
+          find verified -name '*-Setup.exe' -exec cp '{}' release-assets/ \;
+          (cd release-assets && sha256sum *-Setup.exe > SHA256SUMS.txt)
+          TAG="modification-one-18-${GITHUB_SHA::7}"
+          gh release create "$TAG" release-assets/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "只打庄/只打闲81858-18 Windows候选版" \
+            --notes "Windows原生矩阵已通过：计算与旧账迁移、Tk界面、PyInstaller、Inno安装、静默安装、安装后独立数据库自检及卸载。物理Windows 10与iPhone长期实机仍未认证；SHA256见附件。"
