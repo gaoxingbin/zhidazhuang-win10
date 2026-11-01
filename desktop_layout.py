@@ -177,15 +177,15 @@ def build(app,root,directory):
     app.align_assets=align_assets
     app.fund_text.trace_add('write',align_assets);align_assets()
     virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=(1,0))
-    for text,command in [('修改虚拟追加',app.edit_virtual_total),('追加归零',app.zero_virtual_total)]:
-        b=ttk.Button(virtual_edit_bar,text='修改追加' if text=='修改虚拟追加' else text,command=command,style='RecordTools.TButton');b.pack(side='left',padx=1);app.action_widgets.append(b)
+    for label,command in [('修改手动追加',app.edit_virtual_total),('手动归零',app.zero_virtual_total)]:
+        b=ttk.Button(virtual_edit_bar,text=label,command=command,style='RecordTools.TButton');b.pack(side='left',padx=1);app.action_widgets.append(b)
     controls=ttk.Frame(top)
     checkbox=ttk.Checkbutton(controls,text='下一口重开回合',variable=app.manual);app.edit_widgets.append((checkbox,'normal'))
     control_widgets=[checkbox]
     for label,fn in [('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]:
         b=ttk.Button(controls,text=label,command=fn);control_widgets.append(b);app.action_widgets.append(b)
     tools=ttk.Frame(top)
-    operations=[('逐笔追加虚拟利润',app.append_virtual),('重新做盘（仅虚拟）',app.reset_virtual),('虚拟追加历史',app.virtual_history),('资金存取',app.cash),('初始资金',app.initial),('完整导出/备份',app.backup),('自动导入旧版',app.import_complete),('选择文件导入',lambda:app.import_complete(True)),('恢复备份',app.restore_backup),('按口号更正',app.correct_history),('重试备份',app.retry),('自动自检',app.check),('历史回合',app.rounds),('走势图',app.graph),('导出历史',app.export),('流水统计',app.turnover)]
+    operations=[('逐笔手动追加虚拟利润',app.append_virtual),('重新做盘（仅虚拟）',app.reset_virtual),('虚拟追加历史',app.virtual_history),('资金存取',app.cash),('初始资金',app.initial),('完整导出/备份',app.backup),('自动导入旧版',app.import_complete),('选择文件导入',lambda:app.import_complete(True)),('恢复备份',app.restore_backup),('按口号更正',app.correct_history),('重试备份',app.retry),('自动自检',app.check),('历史回合',app.rounds),('走势图',app.graph),('导出历史',app.export),('流水统计',app.turnover)]
     buttons=[]
     for label,fn in operations:
         b=ttk.Button(tools,text=label,command=fn);buttons.append(b);app.action_widgets.append(b)
