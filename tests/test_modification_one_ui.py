@@ -35,7 +35,7 @@ def drive():
   elif stage[0]==3:
    assert Decimal(app.view['funds'])==(Decimal(1995) if DIRECTION=='B' else Decimal(2000))
    assert ui.data['clock'][0]['count']==1
-   ui.open_details();assert ui.details.winfo_exists();ui.toggle_discipline()
+   ui.open_details();assert ui.details.winfo_exists();ui.toggle_discipline();root.update_idletasks()
    assert ui.discipline.winfo_ismapped()
    result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','details panel','editable discipline']
    finish('passed');return
