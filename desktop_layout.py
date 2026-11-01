@@ -54,7 +54,7 @@ def build(app,root,directory):
     asset_aliases={'本回合账户资产':'本回合资产','初始账户资产':'初始资产',
                    '本回合最大动用资产':'最大动用资产','本回合虚拟追加':'虚拟追加',
                    '账户回合实盈亏':'账户实盈亏','做盘虚拟盈亏':'做盘盈亏',
-                   '自动累计追加':'自动累计追加','手动追加':'手动追加'}
+                   '自动／手动追加':'自／手追加','手动虚拟增加':'手动增加'}
     # All information is always visible without moving any scrollbars.
     # Abbreviate only captions if necessary; never abbreviate numeric values.
     def size_content(event=None):
@@ -139,8 +139,10 @@ def build(app,root,directory):
         ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
     app.fund_text=tk.StringVar(value='账户检查中……')
-    # Auto/manual are inserted immediately after 本回合虚拟追加 in one
-    # nine-row asset stack. There is no separate 运营追加 heading or box.
+    # Keep the original eight right-side asset lines and their height.
+    # Display automatic/manual values together in one line. The freed
+    # manual line hosts a one-click manual virtual addition popup.
+    # Accounting formulas and the 34-action More Functions menu are unchanged.
     app.auto_goal_total=tk.StringVar(value='自动累计追加：—')
     app.auto_goal_manual=tk.StringVar(value='手动追加：—')
     asset_grid=ttk.Frame(assets);asset_grid.pack(fill='x',anchor='nw')
@@ -164,11 +166,17 @@ def build(app,root,directory):
         label.pack(side='left')
         number.pack(side='left')
         if i==2:
-            # Only on the max capital drawdown line; no extra dashboard row.
+            # Retain the manual close button beside this funding-cycle maximum.
             app.finish_money_button=ttk.Button(line,text='结束回合',
                 command=app.manual_finish_money_round,style='RecordTools.TButton')
             app.finish_money_button.pack(side='left',padx=(3,0))
             app.action_widgets.append(app.finish_money_button)
+        elif i==5:
+            # Reuse the original hand-addition row: no extra dashboard height.
+            app.quick_virtual_button=ttk.Button(line,text='＋追加',
+                command=app.quick_add_virtual,style='RecordTools.TButton')
+            app.quick_virtual_button.pack(side='left',padx=(3,0))
+            app.action_widgets.append(app.quick_virtual_button)
         app.asset_rows.append((caption,value,label,number))
     def align_assets(*_):
         lines=app.fund_text.get().splitlines()
