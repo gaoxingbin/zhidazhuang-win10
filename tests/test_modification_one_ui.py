@@ -31,7 +31,11 @@ def drive():
    for item in ui.banner.find_withtag('centered'):
     left,_,right,_=ui.banner.bbox(item)
     assert abs((left+right)/2-x)<=1,(item,(left+right)/2,x)
-   assert ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'fill')=='#8a1717'
+   assert ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'fill').lower()=='#c8191e','vivid gold-red lacquer'
+   assert ui.banner.find_withtag('gold-frame'),'metallic double gilded border'
+   assert ui.banner.find_withtag('gold-text'),'calligraphic text visibly painted'
+   assert ui.banner.itemcget(ui.banner.find_withtag('gold-text')[0],'fill').lower()=='#ffea89','bright gold text'
+   assert ui.plaque_font_family,'Windows Chinese calligraphy fallback'
    assert str(app.asset_rows[4][2].cget('foreground'))=='#164cc3','auto blue'
    assert str(app.asset_rows[4][3].cget('foreground'))=='#164cc3','auto amount blue'
    app.bet.set('100');app.record('P' if DIRECTION=='B' else 'B')
@@ -211,7 +215,7 @@ def drive():
    assert all(not str(i).startswith(tree.padding_prefix) for i in tree.selection())
    app.record_drag_handlers['release']()
    assert app.record_drag_state['timer'] is None
-   result['checks']=['native window name','black triangle and red-gold plaque with transparent left-dragon/right-tiger sprites','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','fixed unscrollable one-third-width dashboard with centered compact banner','effective hands and manual correction controls only in More Functions','blue auto/manual totals adjacent to combined assets','stake tiers editable only in More Functions','62-hand linked auto/manual totals visible once','B/P table retains at least 60 percent of pane','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
+   result['checks']=['native window name','black triangle and vivid metallic gold-red plaque with Chinese script and dragon/tiger sprites','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','fixed unscrollable one-third-width dashboard with centered compact banner','effective hands and manual correction controls only in More Functions','blue auto/manual totals adjacent to combined assets','stake tiers editable only in More Functions','62-hand linked auto/manual totals visible once','B/P table retains at least 60 percent of pane','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
    finish('passed');return
   stage[0]+=1;root.after(50,drive)
  except Exception:return finish('failed',traceback.format_exc())
