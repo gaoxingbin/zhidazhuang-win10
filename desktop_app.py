@@ -93,18 +93,12 @@ class Desktop:
             for key,value in values.items():self.sides[side][key].set(str(value))
             for variable,value in zip(self.tiers[side],view['tiers'][side]):variable.set(str(value))
         v=view['virtual']
-        # Automatic stage allocations are displayed independently and counted
-        # exactly once in the combined virtual reference. No cash is moved.
-        if hasattr(self,'auto_goal_head'):
-            self.auto_goal_head.set('预盈设置：'+str(v['auto_goal'])+'元')
-            for i,(variable,stage) in enumerate(zip(self.auto_goal_steps,v['auto_stage_rows'])):
-                marker='已加' if stage['completed'] else '未到'
-                variable.set('下风'+str(stage['deficit'])+'口：+'+str(stage['addition'])+
-                             '　累计'+str(stage['cumulative'])+'　['+marker+']')
-            self.auto_goal_total.set('自动追加累计：'+v['auto_added']+'元')
-            self.auto_goal_combined.set('手动'+v['manual_added']+' + 自动'+v['auto_added']+
-                                        ' = '+v['combined_added']+'元')
-            self.auto_goal_assets.set('综合虚拟参考资产：'+v['combined_assets']+'元')
+        # Only the auto/manual breakdown appears in the compact grey
+        # dashboard. The existing asset lines below show the combined total.
+        # These are projections of the same recorded amounts, not extra entries.
+        if hasattr(self,'auto_goal_total'):
+            self.auto_goal_total.set('自动累计追加：'+v['auto_added']+'元')
+            self.auto_goal_manual.set('手动追加：'+v['manual_added']+'元')
         # The main asset lines show the integrated virtual reference. The
         # "运营自动追加" box above explains the same amount in its four
         # stages: it is a breakdown, never an extra addition.
