@@ -136,11 +136,11 @@ def build(app,root,directory):
     app.auto_goal_manual=tk.StringVar(value='手动追加：—')
     asset_grid=ttk.Frame(assets);asset_grid.pack(fill='x',anchor='nw')
     app.asset_rows=[]
-    for i in range(9):
+    for i in range(8):
         caption=tk.StringVar(value='');value=tk.StringVar(value='—')
         line=ttk.Frame(asset_grid);line.pack(anchor='w',fill='x')
         label=ttk.Label(line,textvariable=caption,anchor='w')
-        number=ttk.Label(line,textvariable=value,font=app.ui_fonts['fund_compact' if i==8 else 'fund'],anchor='w')
+        number=ttk.Label(line,textvariable=value,font=app.ui_fonts['fund_compact' if i==7 else 'fund'],anchor='w')
         label.pack(side='left')
         number.pack(side='left')
         app.asset_rows.append((caption,value,label,number))
@@ -155,9 +155,9 @@ def build(app,root,directory):
             caption.set(shown+'：' if separator else shown);value.set(shown_number if separator else '')
     app.align_assets=align_assets
     app.fund_text.trace_add('write',align_assets);align_assets()
-    virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=0)
-    for label,command in [('修改手动追加',app.edit_virtual_total),('手动归零',app.zero_virtual_total)]:
-        b=ttk.Button(virtual_edit_bar,text=label,command=command,style='RecordTools.TButton');b.pack(side='left',padx=0);app.action_widgets.append(b)
+    # Move less-frequent actions to More Functions, keeping every fund
+    # value visible and leaving no extra buttons inside the grey dashboard.
+    app.effective_count_text=tk.StringVar(value='有效口数：—')
     controls=ttk.Frame(top)
     checkbox=ttk.Checkbutton(controls,text='下一口重开回合',variable=app.manual);app.edit_widgets.append((checkbox,'normal'))
     control_widgets=[checkbox]
@@ -398,6 +398,7 @@ def build(app,root,directory):
     body.columnconfigure(0,weight=1);body.columnconfigure(1,weight=1)
     extra=ttk.LabelFrame(body,text='回合、预览与注码区间',padding=3)
     extra.grid(row=8,column=0,columnspan=2,sticky='ew',pady=3)
+    app.more_extra=extra
     next_round=ttk.Checkbutton(extra,text='下一口重开回合',variable=app.manual)
     next_round.grid(row=0,column=0,columnspan=3,sticky='w');app.edit_widgets.append((next_round,'normal'))
     for i,(text,handler) in enumerate([('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]):
@@ -408,6 +409,11 @@ def build(app,root,directory):
         entry=ttk.Entry(tierbox,textvariable=var,width=6,justify='right')
         entry.grid(row=0,column=i,padx=1)
         app.edit_widgets.append((entry,'normal'))
+    for i,(label,fn) in enumerate([('修改手动追加',app.edit_virtual_total),('手动归零',app.zero_virtual_total)]):
+        b=ttk.Button(extra,text=label,command=fn)
+        b.grid(row=3,column=i,sticky='w',padx=1,pady=2)
+        app.action_widgets.append(b)
+    ttk.Label(extra,textvariable=app.effective_count_text).grid(row=4,column=0,columnspan=2,sticky='w',pady=1)
     ttk.Button(body,text='关闭',command=tools_popup.withdraw).grid(row=11,column=0,columnspan=2,sticky='e',pady=9)
     def scroll_tool(event):
         if event.delta:
