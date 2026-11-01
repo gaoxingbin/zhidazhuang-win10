@@ -236,6 +236,9 @@ class Controller:
     def export(self,destination,kind='history'):
         functions={'history':export_history,'rounds':export_rounds,'cash':export_cash_events}
         if kind not in functions:raise ValueError('导出类别无效')
+        if kind=='history':
+            return export_history(self.ledger.path,destination,
+                symbol_direction=self.modification.settings()['direction'])
         return functions[kind](self.ledger.path,destination)
 
     def self_check(self,full=True):return check_database(self.ledger.path,full)
