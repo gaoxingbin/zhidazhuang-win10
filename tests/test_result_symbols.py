@@ -3,6 +3,7 @@ from pathlib import Path
 from decimal import Decimal as D
 from unittest.mock import patch
 import csv, json, sys, tempfile, unittest
+from types import SimpleNamespace
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT),str(ROOT/'core')]
 from desktop_app import boot
@@ -38,6 +39,19 @@ class Symbols(unittest.TestCase):
             self.assertEqual([r['result'] for r in b.batch_rows()['rows']],list('BBBP'))
             self.assertEqual(b.self_check(True)['status'],'passed')
         finally:b.close(False);b.workspace.audit.close()
+
+    def test_preferences_do_not_query_worker_database_on_ui_thread(self):
+        from desktop_app import Desktop
+        class Value:
+            def set(self,value):self.value=value
+        app=SimpleNamespace(bet=Value(),direction=Value())
+        # No database-capable object is supplied to this UI callback.
+        controller=SimpleNamespace(desktop_preferences={'preview.amount':'15','preview.direction':'庄'})
+        for direction,expected in [('P','闲'),('B','庄')]:
+            with patch('edition.DIRECTION',direction):Desktop.load_preferences(app,controller)
+            self.assertEqual(app.direction.value,expected)
+            self.assertEqual(app.bet.value,'15')
+            self.assertFalse(app.suppress_live)
 
     def test_player_BBBP_full_win_without_commission(self):
         for symbol in 'BBBP':self.c.record_symbol(symbol,15)

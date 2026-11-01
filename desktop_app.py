@@ -71,9 +71,10 @@ class Desktop:
         self.refresh()
 
     def load_preferences(self,controller):
+        from edition import DIRECTION
         preferences=getattr(controller,'desktop_preferences',{})
         self.suppress_live=True
-        self.bet.set(preferences.get('preview.amount','15'));self.direction.set('闲' if controller.modification.settings()['direction']=='P' else preferences.get('preview.direction','庄'))
+        self.bet.set(preferences.get('preview.amount','15'));self.direction.set('闲' if DIRECTION=='P' else preferences.get('preview.direction','庄'))
         self.suppress_live=False
 
     def replaced(self,data):
