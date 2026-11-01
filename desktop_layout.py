@@ -140,8 +140,21 @@ def build(app,root,directory):
     ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
     ttk.Label(compact,textvariable=app.tier_text['current'],style='CoreValue.TLabel',anchor='e').grid(row=3,column=2,columnspan=2,sticky='w',pady=0)
     app.fund_text=tk.StringVar(value='账户检查中……')
-    # Each amount starts immediately after its own colon, leaving no blank value column.
-    # Accounting values and all seven original asset lines stay unchanged.
+    # Visible, permanently expanded automatic goal-accrual ledger above the
+    # seven original fund rows. No extra modal or second nested panel.
+    auto_panel=ttk.LabelFrame(assets,text='运营自动追加',padding=(4,3))
+    auto_panel.pack(fill='x',anchor='nw',pady=(0,4))
+    app.auto_goal_head=tk.StringVar(value='运营分档检查中……')
+    ttk.Label(auto_panel,textvariable=app.auto_goal_head,anchor='w',font=('Microsoft YaHei',9,'bold')).pack(anchor='w')
+    app.auto_goal_steps=[tk.StringVar(value='—') for _ in range(4)]
+    for var in app.auto_goal_steps:
+        ttk.Label(auto_panel,textvariable=var,anchor='w',font=('Microsoft YaHei',9)).pack(anchor='w')
+    app.auto_goal_total=tk.StringVar(value='自动追加累计：—')
+    app.auto_goal_combined=tk.StringVar(value='手动+自动合计：—')
+    app.auto_goal_assets=tk.StringVar(value='综合虚拟参考资产：—')
+    for var in (app.auto_goal_total,app.auto_goal_combined,app.auto_goal_assets):
+        ttk.Label(auto_panel,textvariable=var,anchor='w',font=('Microsoft YaHei',9,'bold')).pack(anchor='w')
+    # Keep the original seven real/virtual account lines and their buttons.
     asset_grid=ttk.Frame(assets);asset_grid.pack(fill='x',anchor='nw')
     app.asset_rows=[]
     for i in range(7):
