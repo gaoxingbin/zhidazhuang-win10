@@ -159,7 +159,12 @@ class Rules:
             # reset is the logical boundary and must win that tie.
             for _,kind,value in sorted(timeline.get(eid,[]),key=lambda x:(x[0],0 if x[1]=='reset' else 1)):
                 if kind=='reset':
-                    cur=summaries['current'];cur.real=D(0);cur.target=D(0);cur.reached=set()
+                    # "重新做盘（仅虚拟）" must not erase any real casino loss,
+                    # number of losing hands or already-hit automatic milestones.
+                    # Replaying the real B/P results after a virtual reset must
+                    # still give the same amount of real loss in the average.
+                    cur=summaries['current']
+                    cur.target=D(0)
                 else:
                     for summary in summaries.values():summary.virtual(value)
 
