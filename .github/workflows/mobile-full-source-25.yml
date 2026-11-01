@@ -1,0 +1,55 @@
+name: Prepare isolated full mobile source 25
+on:
+  push:
+    branches:
+      - 81858-mobile-full-source-25
+    paths:
+      - .github/workflows/mobile-full-source-25.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack-original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Retrieve exact full source checkpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin mobile-81858:refs/remotes/origin/mobile-81858
+          git show origin/mobile-81858:downloads/81858-mobile-v2026.10.24.2-source.zip > /tmp/81858-mobile-full-source.zip
+      - name: Verify archive safety and materialize as isolated source
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,pathlib,hashlib
+          source=pathlib.Path('/tmp/81858-mobile-full-source.zip')
+          dest=pathlib.Path('mobile-full-original')
+          print('Original archive SHA256:',hashlib.sha256(source.read_bytes()).hexdigest())
+          with zipfile.ZipFile(source) as z:
+              members=z.infolist()
+              for m in members:
+                  pp=pathlib.PurePosixPath(m.filename)
+                  if pp.is_absolute() or '..' in pp.parts or '\\' in m.filename:
+                      raise SystemExit('Unsafe archive entry '+m.filename)
+              z.extractall(dest)
+          files=[f for f in dest.rglob('*') if f.is_file()]
+          print('Extracted source files:',len(files))
+          print('Representative source paths:')
+          for p in files[:70]: print(str(p))
+          PY
+      - name: Save isolated source to development branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "81858 mobile-source checkpoint"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile-full-original
+          if git diff --cached --quiet; then echo "Checkpoint already present"; exit 0; fi
+          git commit -m "mobile25: preserve extracted original 177-file mobile site checkpoint"
+          git push origin HEAD:81858-mobile-full-source-25
