@@ -6,14 +6,15 @@ import path from 'node:path';
 const [dir,side] = process.argv.slice(2);
 if(!dir||!['B','P'].includes(side))throw Error('Usage: node prepare-dual-edition.mjs <site-staging> <B|P>');
 const brand=side==='B'?'只打庄81858':'只打闲81858';
-const version=side==='B'?'27':'B2';
+const version=side==='B'?'29':'B4';
 const manifestPath=path.join(dir,'public','manifest.webmanifest');
 const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
 Object.assign(manifest,{name:brand+' 手机版-'+version,short_name:brand,
- id:side==='B'?'/81858-B27':'/81858-PB2',start_url:'/',scope:'/',lang:'zh-CN',
+ // Stable PWA install identities preserve existing homescreen icons on upgrade.
+ id:side==='B'?'/':'/81858-P25',start_url:'/',scope:'/',lang:'zh-CN',
  display:'standalone'});
 fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
-const buildVersion='2026.11.01.27';
+const buildVersion='2026.11.01.29';
 fs.writeFileSync(path.join(dir,'public','app-version.json'),JSON.stringify({version:buildVersion,side,edition:version},null,2)+'\n');
 const update=path.join(dir,'lib','app-update.mjs');
 if(fs.existsSync(update)){
