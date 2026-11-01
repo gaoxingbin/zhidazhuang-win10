@@ -62,6 +62,9 @@ def drive():
    assert len(ui.recovery_tree.get_children(ui.recovery_tree.get_children()[0]))==12
    ui.toggle_discipline();root.update_idletasks()
    assert ui.discipline.winfo_ismapped()
+   # Restore the normally collapsed rules before strict fixed dashboard checks.
+   ui.toggle_discipline();root.update_idletasks()
+   assert not ui.discipline.winfo_ismapped()
    # Explicit native display test for the user's ten losing hands scenario:
    # no old unadjusted average or dynamic stakes may overwrite the model.
    from modification_one import Summary
