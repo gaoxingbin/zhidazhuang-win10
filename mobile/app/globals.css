@@ -82,3 +82,35 @@
 .round-record-table tbody tr[role="button"],.table-wrap tbody tr[role="button"]{cursor:pointer;touch-action:pan-y}
 .function-sheet button{max-width:100%;white-space:normal;text-align:left}
 @media(max-width:620px){.mobile-range-tools{font-size:12px}.mobile-range-tools button{flex:1 1 auto}.round-record-scroll{max-height:60vh;overflow:auto}}
+
+/* Original Windows-28 / Player-B3 ceremonial heading: identical approved
+   238x40 lacquer plaque and transparent dragon/tiger artwork, not CSS redraw. */
+.approved-desktop-plaque{display:flex!important;width:100%;padding:4px 0 2px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;background:#edf2fa!important;overflow:hidden;min-height:77px;border:0!important}
+.approved-desktop-plaque .gold-triangle{display:block;color:#f4c24c;text-shadow:0 1px #a56a16;font-size:13px;line-height:8px;height:9px}
+.approved-desktop-plaque .plaque-edition-heading{display:block;text-align:center!important;color:#e9ac24;font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:12px!important;font-weight:750;line-height:14px!important;letter-spacing:.02em}
+.approved-desktop-plaque .plaque-art-row{display:flex;align-items:center;justify-content:center;gap:0;max-width:100%;height:40px;min-width:0;position:relative}
+.approved-desktop-plaque img{display:block;object-fit:contain;flex-shrink:0;max-width:none}
+.approved-desktop-plaque .plaque-approved-image{width:238px;height:40px;z-index:2;position:relative;filter:none}
+.approved-desktop-plaque .plaque-animal{object-fit:contain;position:relative;z-index:1;margin-right:-8px}
+.approved-desktop-plaque .plaque-animal.tiger{margin-left:-8px;margin-right:0}
+.approved-desktop-plaque .plaque-animal.dragon{width:45px;height:34px}
+.approved-desktop-plaque .plaque-animal.tiger{width:46px;height:32px}
+@media(max-width:342px){.approved-desktop-plaque .plaque-approved-image{width:218px;height:auto;aspect-ratio:238/40}.approved-desktop-plaque .plaque-animal.dragon{width:38px}.approved-desktop-plaque .plaque-animal.tiger{width:38px}.approved-desktop-plaque .plaque-art-row{height:37px}}
+.desktop28-asset-grid{display:grid;grid-template-columns:1fr;gap:0;margin:5px 0 8px;background:#f4f5f7;border:1px solid #a8aeb4;border-radius:6px;padding:3px 6px}
+.desktop28-asset-grid .desktop28-asset-line{display:grid;grid-template-columns:minmax(105px,1fr) minmax(0,1.1fr) auto;align-items:center;min-height:22px;gap:3px;font-size:11px;line-height:1.35}
+.desktop28-asset-line .asset-desc{font-size:10px;color:#343c48;white-space:nowrap}
+.desktop28-asset-line .asset-amount{font-size:11px;font-weight:700;min-width:0;overflow-wrap:anywhere;text-align:left;font-variant-numeric:tabular-nums}
+.desktop28-asset-line .asset-row-button{font-size:10px;padding:4px 7px;border:1px solid #a9b2bb;border-radius:5px;background:#fff;color:#2b333c;white-space:nowrap;min-height:28px}
+.desktop28-asset-line .asset-row-button:disabled{opacity:.45}
+.desktop28-asset-line.is-virtual .asset-desc,.desktop28-asset-line.is-virtual .asset-amount{color:#164cc3}
+.desktop28-asset-line.is-profit-negative .asset-amount{color:#c92336}
+.desktop28-asset-line.is-profit-positive .asset-amount{color:#146b43}
+.desktop28-asset-caption{font-size:10px;color:#5f6870;margin:4px 0}
+.desktop28-manual-preview{display:flex;flex-direction:column;gap:5px;margin-top:6px;padding:10px;border:1px solid #d0b770;border-radius:7px;background:#fff9e8;font-size:13px}
+.desktop28-manual-preview .preview-row{display:flex;justify-content:space-between;gap:8px}
+.desktop28-manual-preview b{font-variant-numeric:tabular-nums}
+.desktop28-preview-note{font-size:11px;color:#62656b}
+.desktop28-stake-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 3px;background:#f3f5f7;border:1px solid #b6c0ca;border-radius:6px}
+.desktop28-stake-controls .small-stake-btn{padding:5px 8px;min-height:29px;background:#e5edf6;border:1px solid #b3c1d1;border-radius:4px;color:#264765}
+.desktop28-stake-controls .small-stake-btn:focus-visible{outline:2px solid #caa04d}
+@media(max-width:550px){.desktop28-asset-grid{padding:4px}.desktop28-asset-grid .desktop28-asset-line{grid-template-columns:minmax(89px,.92fr) minmax(78px,1.1fr) auto;min-height:25px}.desktop28-asset-line .asset-row-button{padding:4px 5px}}
