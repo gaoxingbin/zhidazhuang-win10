@@ -296,6 +296,59 @@ class Desktop:
         if self.messagebox.askyesno('重新做盘','仅重开虚拟做盘，保留真实资金、庄闲差和全部历史。继续？'):
             self.submit(lambda:self.controller.reset_virtual(),self.render,'正在备份并重新做盘……')
 
+    def manual_finish_money_round(self):
+        """Close the financing cycle without touching real money or the B/P round."""
+        if self.busy or not self.controller or not hasattr(self,'view'):return
+        stats=self.view['modification']['current']
+        if stats.get('money_hands',0)<=0:
+            self.messagebox.showinfo('手动结束资金回合','当前资金回合没有新的有效口数，不能重复结束。',parent=self.root)
+            return
+        from decimal import Decimal as D
+        actual=D(stats['money_profit']);target=D(stats['money_goal'])
+        remaining=max(D(0),target-actual)
+        title='手动结束资金回合'
+        text=(f"当前资金回合：第{stats['money_number']}回合\\n"
+              f"已记录：{stats['money_hands']}口\\n"
+              f"最大真实动用资产：{stats['max_assets']}\\n"
+              f"本回合真实净盈亏：{actual}\\n"
+              f"资金回合目标：{target}\\n"
+              f"尚未追回的目标：{remaining}\\n\\n"
+              "确认提前结束并归入历史吗？\\n"
+              "下一资金回合的最大动用资产、资金净盈亏与资金目标将从零计算。\\n"
+              "不会删除B/P记录、不会修改真实账户余额，也不会把未实现目标记为盈利。")
+        if not self.messagebox.askyesno(title,text,parent=self.root):return
+        self.submit(lambda:self.controller.finish_money_round(),self.render,'正在备份并手动结算当前资金回合……')
+
+    def show_selected_interval(self,event):
+        """Right click directly displays statistics for highlighted B/P hands."""
+        from interval_selection import summarize,report
+        if self.busy or not self.controller:return 'break'
+        selected=[self.row_by_id[str(i)] for i in self.tree.selection()
+                  if str(i) in getattr(self,'row_by_id',{})]
+        # When no blue range exists, right-clicking a real hand selects it.
+        if not selected:
+            hit=self.tree.identify_row(event.y)
+            if hit and hit in getattr(self,'row_by_id',{}):
+                self.tree.selection_set((hit,))
+                selected=[self.row_by_id[hit]]
+        if not selected:
+            self.messagebox.showinfo('B/P区间统计','请先在下方B/P表中拖选起始和结束记录。',parent=self.root)
+            return 'break'
+        data=summarize(selected);content=report(data)
+        menu=self.tk.Menu(self.root,tearoff=0)
+        for line in content.splitlines():
+            menu.add_command(label=line,state='disabled')
+        menu.add_separator()
+        menu.add_command(label='复制区间统计',command=lambda:self.copy_interval_summary(content))
+        try:menu.tk_popup(event.x_root,event.y_root)
+        finally:menu.grab_release()
+        return 'break'
+
+    def copy_interval_summary(self,content):
+        self.root.clipboard_clear()
+        self.root.clipboard_append(content)
+        self.notice.set('B/P选中区间统计已复制')
+
     def virtual_history(self):
         from desktop_history_ui import detail_history
         detail_history(self,'virtual')
