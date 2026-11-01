@@ -1,6 +1,7 @@
 """Native Tk acceptance. Run on Windows; no passing report without a display."""
 from pathlib import Path
 import json,sys,tempfile,time,traceback
+from types import SimpleNamespace
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT),str(ROOT/'core')]
 import tkinter as tk
 from desktop_app import Desktop
@@ -61,7 +62,31 @@ def drive():
    assert len(ui.recovery_tree.get_children(ui.recovery_tree.get_children()[0]))==12
    ui.toggle_discipline();root.update_idletasks()
    assert ui.discipline.winfo_ismapped()
-   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline']
+   # Synthetic view rows exercise selection/scroll only; they are not ledger records.
+   tree=app.tree
+   base=tuple(tree.get_children())
+   for n in range(105):
+    tree.insert('','end',iid='drag-test-'+str(n),values=(n+100,'P',10,-10,1,'','','','',''))
+   tree.update_scroll_padding();tree.yview_moveto(0);root.update_idletasks()
+   first=base[0]
+   xywh=tree.bbox(first)
+   assert xywh, 'first B/P row must be in view'
+   down=SimpleNamespace(x=35,y=xywh[1]+max(2,xywh[3]//2),state=0)
+   app.record_drag_handlers['press'](down)
+   assert app.record_drag_state['anchor']==first
+   before=tree.yview()[0]
+   app.record_drag_handlers['drag'](SimpleNamespace(y=tree.winfo_height()+100))
+   for tick in range(12):
+    timer=app.record_drag_state['timer']
+    if timer is not None:
+     tree.after_cancel(timer);app.record_drag_state['timer']=None
+    app.record_drag_handlers['tick']()
+   assert tree.yview()[0]>before, 'holding drag below viewport must scroll downward'
+   assert len(tree.selection())>20, 'off-screen B/P rows must join multi-selection'
+   assert all(not str(i).startswith(tree.padding_prefix) for i in tree.selection())
+   app.record_drag_handlers['release']()
+   assert app.record_drag_state['timer'] is None
+   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
    finish('passed');return
   stage[0]+=1;root.after(50,drive)
  except Exception:return finish('failed',traceback.format_exc())
