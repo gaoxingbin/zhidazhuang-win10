@@ -30,27 +30,43 @@ class Requirements(unittest.TestCase):
   self.assertEqual(D(mod['target']),D(60)) # 20 + 40 from goal 2000
   self.assertEqual(mod['average'],'56')
   self.assertEqual(mod['dynamic'][:3],[73,78,84])
+  self.assertEqual(D(mod['auto_target']),D(60))
+  self.assertEqual(D(mod['manual_target']),D(0))
   self.assertEqual(D(view['funds']),D(1500))
-  # A virtual-only reset cannot wipe 10 real losing hands.
+  # Manually add 50; this and the automatic 60 must both be counted.
+  c.append_virtual(50)
+  v=c.snapshot()['modification']['current']
+  self.assertEqual(D(v['target']),D(110))
+  self.assertEqual(D(v['manual_target']),D(50))
+  self.assertEqual(D(v['auto_target']),D(60))
+  self.assertEqual(v['average'],'61')
+  self.assertEqual(v['dynamic'][:3],[79,85,92])
+  self.assertEqual(D(c.snapshot()['funds']),D(1500))
+  # A virtual-only reset still leaves actual losses and accrued automatic steps.
   c.reset_virtual()
   reset=c.snapshot()['modification']['current']
   self.assertEqual(D(reset['real']),D(0)) # virtual-only P/L is reset
   self.assertEqual(D(reset['real_for_average']),D(-500)) # actual casino losses remain
   self.assertEqual(D(reset['target']),D(0))
+  self.assertEqual(D(reset['auto_target']),D(60))
+  self.assertEqual(D(reset['manual_target']),D(0))
   self.assertEqual(D(c.snapshot()['virtual']['profit']),D(0))
-  self.assertEqual(reset['average'],'50')
+  self.assertEqual(reset['average'],'56')
   c.append_virtual(50)
   view=c.snapshot();mod=view['modification']['current']
   self.assertEqual(D(mod['real']),D(0))
   self.assertEqual(D(mod['real_for_average']),D(-500))
   self.assertEqual(D(mod['target']),D(50))
+  self.assertEqual(D(mod['manual_target']),D(50))
+  self.assertEqual(D(mod['auto_target']),D(60))
   self.assertEqual(mod['diff'],-10)
-  self.assertEqual(mod['average'],'55')
-  self.assertEqual(mod['dynamic'][:3],[72,77,83])
+  self.assertEqual(mod['average'],'61')
+  self.assertEqual(mod['dynamic'][:3],[79,85,92])
   self.assertEqual(D(view['funds']),D(1500))
   # Already reached 5/10 stages must not automatically charge again.
   c.record('P',50)
   self.assertEqual(D(c.snapshot()['modification']['current']['target']),D(50))
+  self.assertEqual(D(c.snapshot()['modification']['current']['auto_target']),D(60))
   c.close(False)
  def test_direction(self):
   self.assertEqual(net('B',100,'B'),D(95));self.assertEqual(net('P',100,'P'),D(100));self.assertEqual(net('B',100,'P'),D(-100))
