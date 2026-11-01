@@ -61,6 +61,17 @@ class ModificationUI:
         all_features.grid(row=9,column=0,columnspan=2,sticky='ew',pady=3)
         from modification_all25_ui import All25Panel
         self.all25=All25Panel(self,all_features)
+        # Preserve all 25 reporting items; fold them until the user opens them.
+        all_features.grid_remove()
+        def toggle_all25():
+            if all_features.winfo_ismapped():
+                all_features.grid_remove()
+                show_all25.configure(text='展开原25条详细统计 ▾')
+            else:
+                all_features.grid()
+                show_all25.configure(text='收起原25条详细统计 ▴')
+        show_all25=ttk.Button(tools,text='展开原25条详细统计 ▾',command=toggle_all25)
+        show_all25.grid(row=8,column=0,columnspan=2,sticky='ew',pady=4)
         self.details=None
         self.recovery_window=None
     def draw_banner(self,event=None):
