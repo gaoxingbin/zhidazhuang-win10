@@ -2,12 +2,12 @@ name: Modification one 18 native candidates
 on:
   workflow_dispatch:
   push:
-    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101, 81858-average-dynamic-fix-20261101]
+    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101, 81858-average-dynamic-fix-20261101, 81858-auto-goal-account-panel-20261101]
 permissions:
   contents: write
 jobs:
   build:
-    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101' || github.ref_name == '81858-bp-drag-autoscroll-20261101' || github.ref_name == '81858-average-dynamic-fix-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
+    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101' || github.ref_name == '81858-bp-drag-autoscroll-20261101' || github.ref_name == '81858-average-dynamic-fix-20261101' || github.ref_name == '81858-auto-goal-account-panel-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
     runs-on: windows-2022
     timeout-minutes: 30
     strategy:
@@ -92,5 +92,5 @@ jobs:
           TAG="modification-one-25-${GITHUB_SHA::7}"
           gh release create "$TAG" release-assets/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "只打庄/只打闲81858-25 加权平均负与动态下注校正 Windows候选" \
-            --notes "本候选保留全25条同窗功能、预盈5%分档规则、B/P连续拖选与批量删除确认。修复“重新做盘（仅虚拟）”错误清空加权平均负的真实亏损基数，同时保留原版虚拟做盘盈亏归零及已到达的自动虚增档位。加权平均负按照(虚拟追加－真实净盈亏)／下风口数重算，13档按实际平均差×1.3至×2.5四舍五入。示例：预盈2000元、10口P每口亏50元，真实亏500元、自动虚增60元，手动未追加时加权平均负56；手动虚拟做盘再追加50元时加权平均负(500+50+60)/10=61，主界面前三档79/85/92，其余10档在更多功能显示。手动重做虚拟盘只清零其本身的虚拟小计，不清除真实亏损和已达档自动虚增记录。新界面第2条直接显示计算拆分。原始真实账户不受影响。仅Windows自动测试后发布，物理Win10和手机Sites仍未验收。升级前请完整备份。SHA256见附件。"
+            --title "只打庄/只打闲81858-25 运营自动追加同窗整合 Windows候选" \
+            --notes "沿用08e08de及之前的25条同窗、加权平均负、预盈5%分档、动态下注13档、B/P连续拖选等完整功能。新增本回合资产上方【运营自动追加】可见区域：分别显示下风5/10/15/20口的本档新增、累计、是否已触发，自动追加累计、手动+自动总额与综合虚拟参考资产。预盈1000元到20口自动增10/20/70/1000合计1100；62口真实亏3317时实账4683不变，平均负(3317+1100)/62取整71，动态前三档93/100/107。手动重做盘只清理原虚拟小计，运营自动追加仍独立显示并计入综合虚拟参考资产，不写成第二笔真实DB虚拟追加，不会重复累加。Windows B/P独立自动测试通过才发布，物理Windows10和手机仍需验收。升级前备份。SHA256见附件。"
