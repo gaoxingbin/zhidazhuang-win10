@@ -28,6 +28,19 @@ def drive():
    assert ui.banner.find_withtag('dragon') and ui.banner.find_withtag('tiger')
    assert ui.dragon_icon.width()>30 and ui.tiger_icon.width()>30
    assert ui.banner.find_withtag('centered')
+   # The tiny top toggle is golden whether open or closed.
+   arrow=ui.banner.find_withtag('gold-arrow')
+   assert len(arrow)==1,'single centered golden toggle triangle'
+   assert ui.banner.itemcget(arrow[0],'fill').lower()=='#f4c24c'
+   # Eight asset lines must be within the existing upper card; do not
+   # change the B/P sash or button positions just to unclip the final row.
+   root.update_idletasks()
+   assert len(app.asset_rows)==8,'eight retained asset figures'
+   last_caption=app.asset_rows[-1][2]
+   last_value=app.asset_rows[-1][3]
+   assert last_caption.winfo_ismapped() and last_value.winfo_ismapped()
+   assert max(last_caption.winfo_rooty()+last_caption.winfo_height(),
+              last_value.winfo_rooty()+last_value.winfo_height()) <= (app.panes.winfo_rooty()+app.panes.sashpos(0)),'last asset row must not be clipped by B/P pane'
    for item in ui.banner.find_withtag('centered'):
     left,_,right,_=ui.banner.bbox(item)
     assert abs((left+right)/2-x)<=1,(item,(left+right)/2,x)
