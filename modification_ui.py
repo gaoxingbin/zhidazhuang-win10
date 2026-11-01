@@ -121,23 +121,51 @@ class ModificationUI:
                 right-shoulder*.52,upper,
                 right-shoulder,upper
             ]
-        # Golden curls live in their own narrow lane beside the frame.
-        # Draw them first, behind the signboard, like the lower 行书 example.
-        scroll_radius=min(8.5,max(4.5,height*.28))
-        for sign in (-1,1):
-            anchor=px1-12 if sign<0 else px2+12
-            c.create_arc(anchor-scroll_radius,mid-scroll_radius,
-                         anchor+scroll_radius,mid+scroll_radius,
-                         start=10 if sign<0 else 170,extent=300,
-                         style='arc',outline='#BD791B',width=3,
-                         tags='gold-scroll')
-            outer=anchor+sign*scroll_radius*.95
-            r=scroll_radius*.70
-            c.create_arc(outer-r,mid-r,outer+r,mid+r,
-                         start=85 if sign<0 else 265,extent=260,
-                         style='arc',outline='#E6AD45',width=2.2,
-                         tags='gold-scroll')
-        # Gold metal lip, deep lacquer center: no orange sheen or plain box.
+        # Approved mockup: REAL scalloped cloud ears, not two hooked arcs.
+        # All left-hand control points are mirrored mathematically on the
+        # right, so color, height, crest and curls stay exactly symmetric.
+        ear_scale_x=min(1.05,max(.70,height/28.0))
+        ear_scale_y=min(1.10,max(.62,height/25.0))
+        cloud_border=[
+            (1,-4),(-4,-4),(-7,-2),(-10,-4),(-13,-7),
+            (-17,-6),(-19,-3),(-22,-5),(-26,-5),
+            (-28,-2),(-32,-1),(-34,2),(-31,5),
+            (-27,4),(-24,6),(-20,6),(-17,3),
+            (-14,6),(-10,6),(-7,3),(-3,4),(1,3)
+        ]
+        # Compound curling strokes give the ear its recognisable 祥云 form.
+        cloud_curls=[
+            [(1,0),(-5,-3),(-10,-2),(-12,1),(-9,3),(-6,1),(-8,-1),(-10,0)],
+            [(-12,-2),(-16,-5),(-21,-3),(-24,1),(-21,4),(-17,3),(-19,0),(-21,1)],
+            [(-24,-1),(-28,-3),(-32,0),(-31,3),(-29,3)]
+        ]
+        for side in (-1,1):
+            origin=px1 if side==-1 else px2
+            tag='scroll-left' if side==-1 else 'scroll-right'
+            def mirror(points):
+                return [(origin+side*(-dx)*ear_scale_x,
+                         mid+dy*ear_scale_y) for dx,dy in points]
+            # The left coordinates extend to negative x; the right is an
+            # exact reflection, not a separately approximated cloud.
+            cloud_pts=mirror(cloud_border)
+            c.create_polygon(cloud_pts,fill='#C68717',
+                             outline='#75400C',width=1.1,smooth=True,
+                             splinesteps=18,tags=('gold-scroll',tag,'cloud-ear'))
+            inner=[(dx*.87,dy*.72) for dx,dy in cloud_border]
+            c.create_line(mirror(inner),fill='#FFDE72',width=1.5,
+                          smooth=True,splinesteps=18,
+                          joinstyle='round',tags=('gold-scroll',tag,'cloud-highlight'))
+            for stroke in cloud_curls:
+                pts=mirror(stroke)
+                c.create_line(pts,fill='#81500F',width=3,
+                              smooth=True,splinesteps=18,
+                              capstyle='round',joinstyle='round',
+                              tags=('gold-scroll',tag,'cloud-curl-shadow'))
+                c.create_line(pts,fill='#FFD15E',width=1.6,
+                              smooth=True,splinesteps=18,
+                              capstyle='round',joinstyle='round',
+                              tags=('gold-scroll',tag,'cloud-curl'))
+        # Layered raised gold rim around the distinctive scalloped silhouette.
         c.create_polygon(ornate_outline(px1,top,px2,bottom,5.2),
                          smooth=True,splinesteps=16,
                          fill='#C98A25',outline='#794006',width=2,
@@ -146,14 +174,40 @@ class ModificationUI:
                          smooth=True,splinesteps=16,
                          fill='#F6CD64',outline='#F8DE89',width=1,
                          tags='gold-inset')
+        # The dark ruby ends are the base, rather than the entire face.
         c.create_polygon(ornate_outline(px1+4,top+3,px2-4,bottom-3,2),
                          smooth=True,splinesteps=16,
-                         fill='#860B14',outline='#5D090F',width=1.2,
+                         fill='#890C13',outline='#5D090F',width=1.2,
                          tags=('plaque','goldred'))
-        # Restrained burgundy highlights match the REFERENCE, not orange-red.
+        # A soft, non-striped gold-red spotlight directly behind 定盘令:
+        # pixel gradient rises at the center and gently darkens towards
+        # both ends and upper/lower borders. Pure Tk, no third-party images.
+        if height>=15:
+            gw=max(1,int(px2-px1-30))
+            gh=max(1,int(height-8))
+            img=self.app.tk.PhotoImage(master=self.app.root,width=gw,height=gh)
+            rows=[]
+            for j in range(gh):
+                vertical=abs((j+.5)/gh*2-1)
+                row=[]
+                for i in range(gw):
+                    distance=abs((i+.5)/gw*2-1)
+                    intensity=max(0.,1-distance**1.6)**1.15
+                    intensity*=max(.42,1-.40*vertical**2)
+                    # Gold-red center, never pale yellow or muddy black.
+                    r=round(139+107*intensity)
+                    g=round(14+78*intensity)
+                    bb=round(20-7*intensity)
+                    row.append('#%02x%02x%02x'%(r,g,bb))
+                rows.append('{'+ ' '.join(row) +'}')
+            img.put(' '.join(rows))
+            self._banner_glow=img
+            c.create_image(x,mid,image=img,tags='lacquer-glow')
+        else:
+            self._banner_glow=None
         if height>=18:
             c.create_line(px1+16,top+4,px2-16,top+4,
-                          fill='#B53C32',width=1,tags='lacquer-highlight')
+                          fill='#D7662C',width=1,tags='lacquer-highlight')
             c.create_line(px1+15,bottom-3,px2-15,bottom-3,
                           fill='#5D0A11',width=1,tags='lacquer-shadow')
         c.create_line(ornate_outline(px1+5,top+4,px2-5,bottom-4,1),
@@ -162,12 +216,11 @@ class ModificationUI:
         word_size=min(25,max(10,round(height*.72)))
         c.create_text(x,mid+1,text='定盘令',
                       font=(self.plaque_font_family,word_size,'bold'),
-                      fill='#5B1B09',tags='gold-text-shadow')
+                      fill='#74320B',tags='gold-text-shadow')
         c.create_text(x,mid,text='定盘令',
                       font=(self.plaque_font_family,word_size,'bold'),
-                      fill='#FFD66A',tags=('centered','gold-text'))
-        # The dragon and tiger are separate flank ornaments, NEVER painted
-        # over the plaque or its text, even in the narrow 340px window.
+                      fill='#FFE990',tags=('centered','gold-text'))
+        # Keep approved dragon (left) and tiger (right) EXACTLY as before.
         if w>=270:
             dragon_half=self.dragon_icon.width()/2
             tiger_half=self.tiger_icon.width()/2
