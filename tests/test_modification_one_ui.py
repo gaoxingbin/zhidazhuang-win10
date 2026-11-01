@@ -72,6 +72,8 @@ def drive():
    xywh=tree.bbox(first)
    assert xywh, 'first B/P row must be in view'
    down=SimpleNamespace(x=35,y=xywh[1]+max(2,xywh[3]//2),state=0)
+   # Preserve an earlier blue multi-selection while extending the drag.
+   tree.selection_set((first,'drag-test-0'))
    app.record_drag_handlers['press'](down)
    assert app.record_drag_state['anchor']==first
    before=tree.yview()[0]
@@ -83,6 +85,7 @@ def drive():
     app.record_drag_handlers['tick']()
    assert tree.yview()[0]>before, 'holding drag below viewport must scroll downward'
    assert len(tree.selection())>20, 'off-screen B/P rows must join multi-selection'
+   assert 'drag-test-0' in tree.selection(), 'a preselected blue row must remain selected'
    assert all(not str(i).startswith(tree.padding_prefix) for i in tree.selection())
    app.record_drag_handlers['release']()
    assert app.record_drag_state['timer'] is None
