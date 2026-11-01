@@ -1,0 +1,58 @@
+name: Restore verified mobile development assets
+on:
+  push:
+    branches: [81858-mobile-full-source-25]
+    paths: ['.github/workflows/mobile-restore25-assets.yml']
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@11.25.0
+      - name: Install pinned dependencies
+        working-directory: mobile-full-original
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Restore pinned sql.js WebAssembly and fresh blank template (no user records)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import pathlib,hashlib,sqlite3,sys,tempfile,shutil
+          base=pathlib.Path('mobile-full-original/public')
+          source=pathlib.Path('mobile-full-original/node_modules/sql.js/dist/sql-wasm.wasm')
+          raw=source.read_bytes()
+          assert len(raw)==684897,(len(raw),'unexpected version of wasm')
+          assert raw.startswith(b'\x00asm'), 'not a wasm binary'
+          (base/'sql-wasm.wasm').write_bytes(raw)
+          print('Pinned sql.js WebAssembly SHA256:',hashlib.sha256(raw).hexdigest())
+          sys.path.insert(0,str(pathlib.Path('core').resolve()))
+          from application_core import Ledger
+          with tempfile.TemporaryDirectory() as d:
+              p=pathlib.Path(d)/'blank.sqlite'
+              ledger=Ledger(p,initial='2000')
+              ledger.close()
+              assert sqlite3.connect(p).execute('PRAGMA integrity_check').fetchone()==('ok',)
+              with sqlite3.connect(p) as db:
+                  assert db.execute('SELECT COUNT(*) FROM events').fetchone()[0]==0
+                  assert db.execute("SELECT value FROM configuration WHERE key='initial'").fetchone()[0]=='2000'
+              shutil.copyfile(p,base/'windows-empty.sqlite')
+              print('Blank Windows template SHA256:',hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - name: Commit only verified generated assets to isolated development branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "81858 asset restoration"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile-full-original/public/sql-wasm.wasm mobile-full-original/public/windows-empty.sqlite
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "mobile25: restore verified sql.js WASM and an empty Windows SQLite import/export template"
+          git push origin HEAD:81858-mobile-full-source-25
