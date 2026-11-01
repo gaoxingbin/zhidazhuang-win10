@@ -297,9 +297,21 @@ def build(app,root,directory):
     history_popup.protocol('WM_DELETE_WINDOW',hide_history)
     ttk.Button(hw,text='收起历史 ×',command=hide_history).pack(anchor='e')
     tools_popup=tk.Toplevel(root);tools_popup.withdraw()
-    tools_popup.title('更多功能（原版操作）');tools_popup.geometry('470x450')
+    tools_popup.title('更多功能｜原版操作 + 修改一25条')
     tools_popup.transient(root);app.tools_popup=tools_popup
-    body=ttk.Frame(tools_popup,padding=8);body.pack(fill='both',expand=True)
+    # One vertically scrollable surface for original tools and all 25 sections.
+    outer=ttk.Frame(tools_popup,padding=5);outer.pack(fill='both',expand=True)
+    outer.columnconfigure(0,weight=1);outer.rowconfigure(0,weight=1)
+    more_canvas=tk.Canvas(outer,highlightthickness=0,borderwidth=0)
+    more_scroll=ttk.Scrollbar(outer,orient='vertical',command=more_canvas.yview)
+    more_canvas.configure(yscrollcommand=more_scroll.set)
+    more_canvas.grid(row=0,column=0,sticky='nsew')
+    more_scroll.grid(row=0,column=1,sticky='ns')
+    body=ttk.Frame(more_canvas,padding=8)
+    item=more_canvas.create_window((0,0),window=body,anchor='nw')
+    body.bind('<Configure>',lambda e:more_canvas.configure(scrollregion=more_canvas.bbox('all')))
+    more_canvas.bind('<Configure>',lambda e:more_canvas.itemconfigure(item,width=e.width))
+    app.more_canvas=more_canvas
     for i,(name,handler) in enumerate(operations):
         b=ttk.Button(body,text=name,command=handler)
         b.grid(row=i//2,column=i%2,padx=2,pady=3,sticky='ew')
@@ -311,11 +323,23 @@ def build(app,root,directory):
     next_round.grid(row=0,column=0,columnspan=3,sticky='w');app.edit_widgets.append((next_round,'normal'))
     for i,(text,handler) in enumerate([('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]):
         b=ttk.Button(extra,text=text,command=handler);b.grid(row=1,column=i,padx=1);app.action_widgets.append(b)
-    ttk.Button(body,text='关闭',command=tools_popup.withdraw).grid(row=9,column=0,columnspan=2,sticky='e')
+    ttk.Button(body,text='关闭',command=tools_popup.withdraw).grid(row=11,column=0,columnspan=2,sticky='e',pady=9)
+    def scroll_tool(event):
+        if event.delta:
+            more_canvas.yview_scroll(-int(event.delta/120) if abs(event.delta)>=120 else (-1 if event.delta>0 else 1),'units')
+        return 'break'
+    def bind_more_wheel(widget):
+        # Leave text widgets and the scrollbar to handle their own scrolling.
+        if not isinstance(widget,(tk.Text,ttk.Scrollbar)):
+            widget.bind('<MouseWheel>',scroll_tool,add='+')
+        for child in widget.winfo_children():bind_more_wheel(child)
     def toggle_tools():
         if tools_popup.state()!='withdrawn':
             tools_popup.withdraw();return
-        tools_popup.geometry(f'470x450+{max(0,root.winfo_rootx()-470)}+{max(0,root.winfo_rooty()+70)}')
+        w=min(780,root.winfo_screenwidth()-35)
+        h=min(730,root.winfo_screenheight()-95)
+        tools_popup.geometry(f'{w}x{h}+{max(0,root.winfo_rootx()-w)}+{max(0,root.winfo_rooty()+35)}')
+        more_canvas.yview_moveto(0)
         tools_popup.deiconify();tools_popup.lift()
     tools_popup.protocol('WM_DELETE_WINDOW',tools_popup.withdraw)
     more=ttk.Button(header_tools,text='更多功能 ▾',command=toggle_tools)
@@ -346,6 +370,7 @@ def build(app,root,directory):
     panes.bind('<Configure>',resized,add='+');root.after(150,fit_top)
     from modification_ui import ModificationUI
     app.modification_ui=ModificationUI(app,top,assets,body)
+    bind_more_wheel(body)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
 
