@@ -44,13 +44,33 @@ def drive():
    assert dragon_bbox[2]<plaque_bbox[0]-4,('dragon overlaps plaque',dragon_bbox,plaque_bbox)
    assert tiger_bbox[0]>plaque_bbox[2]+4,('tiger overlaps plaque',tiger_bbox,plaque_bbox)
    assert ui.banner.find_withtag('gold-scroll'),'cloud scrolls at the plaque ends'
-   assert len(ui.banner.find_withtag('gold-scroll'))==4,'two curls per side'
-   assert ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'fill').lower()=='#860b14','reference deep crimson lacquer; reject orange-red'
-   assert ui.banner.find_withtag('gold-heading'),'upper 81858 heading must be GOLD'
+   assert len(ui.banner.find_withtag('gold-scroll'))>=12,'scalloped cloud ears need multiple curls on both sides'
+   assert ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'fill').lower()=='#890c13','deep wine-red edges'
+   assert ui.banner.find_withtag('cloud-ear'),'full billowing cloud silhouette exists'
+   assert len(ui.banner.find_withtag('cloud-ear'))==2,'exactly one cloud ear each side'
+   assert len(ui.banner.find_withtag('cloud-curl'))==6,'three golden curled waves on each side'
+   left=ui.banner.bbox(*ui.banner.find_withtag('scroll-left'))
+   right=ui.banner.bbox(*ui.banner.find_withtag('scroll-right'))
+   middle=ui.banner.winfo_width()/2
+   assert left and right
+   assert abs(left[1]-right[1])<=2 and abs(left[3]-right[3])<=2,(left,right)
+   assert abs((left[0]+right[2])/2-middle)<=2,(left,right,middle)
+   assert abs((left[2]+right[0])/2-middle)<=2,(left,right,middle)
+   # The approved reference has a gold-red illuminated center and dark sides.
+   if ui._banner_glow is not None:
+    glow=ui._banner_glow
+    w0,h0=glow.width(),glow.height()
+    center=glow.get(w0//2,h0//2)
+    left_edge=glow.get(0,h0//2)
+    right_edge=glow.get(w0-1,h0//2)
+    assert center[0]>left_edge[0]+40 and center[1]>left_edge[1]+35,(center,left_edge)
+    assert left_edge==right_edge,(left_edge,right_edge)
+    assert ui.banner.find_withtag('lacquer-glow'),'glowing lacquer pixels painted to Tk canvas'
+      assert ui.banner.find_withtag('gold-heading'),'upper 81858 heading must be GOLD'
    assert ui.banner.itemcget(ui.banner.find_withtag('gold-heading')[0],'fill').lower()=='#e9ac24'
    assert ui.banner.find_withtag('gold-frame'),'gilded inner curved border'
    assert ui.banner.find_withtag('gold-text'),'calligraphic text visibly painted'
-   assert ui.banner.itemcget(ui.banner.find_withtag('gold-text')[0],'fill').lower()=='#ffd66a','reference warm-gold 行书 text'
+   assert ui.banner.itemcget(ui.banner.find_withtag('gold-text')[0],'fill').lower()=='#ffe990','approved luminous golden-yellow 行书 text'
    assert ui.plaque_font_family,'Windows Chinese calligraphy fallback'
    assert str(app.asset_rows[4][2].cget('foreground'))=='#164cc3','auto blue'
    assert str(app.asset_rows[4][3].cget('foreground'))=='#164cc3','auto amount blue'
