@@ -275,7 +275,10 @@ def build(app,root,directory):
         drag_state['anchor']=item
         drag_state['rows']=rows
         drag_state['index']={item:i for i,item in enumerate(rows)}
-        drag_state['base']=set(app.tree.selection()) if e.state&4 else set()
+        selected_before=set(app.tree.selection())
+        # Clicking within an existing blue selection should extend it,
+        # not throw away the previously highlighted P/B rows.
+        drag_state['base']=selected_before if (e.state&4 or item in selected_before) else set()
         drag_state['y']=e.y
     def endpoint(y):
         rows=drag_state['rows']
