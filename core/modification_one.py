@@ -7,6 +7,24 @@ from downwind_recovery import Downwind,rate_value
 import json
 D=Decimal
 NODES=((5,D(10)),(10,D(20)),(15,D(70)),(20,D(1000)))
+
+def goal_nodes(goal):
+    """First three additions stay fixed; all remaining allocation goes to hand 20.
+
+    Keep the user-approved historical 1,000 => 1,100 baseline unchanged.
+    Other goals use 5% additional provision, not 10% proportional scaling.
+    The first three steps are capped for very small goals to prevent negatives.
+    """
+    goal=positive(goal)
+    total=D(1100) if goal==D(1000) else (goal*D('1.05')).quantize(D('0.01'),rounding=ROUND_HALF_UP)
+    left=total;result=[]
+    for threshold,amount in NODES[:3]:
+        allocated=min(left,amount)
+        result.append((threshold,allocated))
+        left-=allocated
+    result.append((20,left))
+    return tuple(result)
+
 DEFAULT_DISCIPLINE=['利润来自于下风中的码动与胜率的回归。','做好应对下风六百口、历时三百小时的思想与资金准备。','以上两点是只打{side}操盘的核心理论，请务必悟透并执行。']
 def integer(x):return int(D(str(x)).quantize(D(1),rounding=ROUND_HALF_UP))
 def positive(value):
@@ -55,9 +73,10 @@ class Summary:
         self.count+=1;self.diff+=1 if result==self.direction else -1
         profit=D(str(profit));self.real+=profit;self.money_real+=profit
         deficit=max(0,-self.diff)
-        for threshold,value in NODES:
-            if deficit>=threshold and threshold not in self.reached:
-                self.reached.add(threshold);self.virtual(value*self.goal/1000)
+        if deficit>=5 and len(self.reached)<len(NODES):
+            for threshold,addition in goal_nodes(self.goal):
+                if deficit>=threshold and threshold not in self.reached:
+                    self.reached.add(threshold);self.virtual(addition)
         self.money_peak=max(self.money_peak,-self.money_real)
         outstanding=self.money_target-self.money_real
         if outstanding>0:self.money_active=True
@@ -76,7 +95,11 @@ class Summary:
     def view(self):
         need=self.target-self.real;deficit=max(0,-self.diff)
         avg=need/D(deficit) if deficit and need>0 else None
-        return {'count':self.count,'diff':self.diff,'real':str(self.real),'target':str(self.target),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':[integer(avg*D(i)/10) for i in range(13,26)] if avg is not None else [],'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'money_number':self.money_number,'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':[{'deficit':n,'addition':str(a*self.goal/1000),'cumulative':str(sum(v for k,v in NODES if k<=n)*self.goal/1000)} for n,a in NODES]}
+        total=D(0);distribution=[]
+        for threshold,addition in goal_nodes(self.goal):
+            total+=addition
+            distribution.append({'deficit':threshold,'addition':str(addition),'cumulative':str(total)})
+        return {'count':self.count,'diff':self.diff,'real':str(self.real),'target':str(self.target),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':[integer(avg*D(i)/10) for i in range(13,26)] if avg is not None else [],'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'money_number':self.money_number,'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
 
 class Rules:
     """Projections are rebuilt from corrected valid events, never from stale totals."""
