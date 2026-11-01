@@ -62,14 +62,14 @@ def drive():
    assert ui.plaque_font_family,'Windows Chinese calligraphy fallback'
    assert str(app.asset_rows[4][2].cget('foreground'))=='#164cc3','auto blue'
    assert str(app.asset_rows[4][3].cget('foreground'))=='#164cc3','auto amount blue'
-   app.bet.set('100');app.record('P' if DIRECTION=='B' else 'B')
+   app.bet.set('100');app.record('P')  # visible P is loss in both editions
   elif stage[0]==1:
    assert Decimal(app.view['funds'])==1900;assert app.view['state']['E']==('P' if DIRECTION=='B' else 'B')
    ui.toggle_clock();ui.clock_rate.set('100');ui.end_clock()
   elif stage[0]==2:
    assert ui.data['clock'][1]['count']==1
    assert ui.data['clock'][0]['count']==0
-   app.record(DIRECTION)
+   app.record('B')  # visible B is win in both editions
   elif stage[0]==3:
    assert Decimal(app.view['funds'])==(Decimal(1995) if DIRECTION=='B' else Decimal(2000))
    assert ui.data['clock'][0]['count']==1
