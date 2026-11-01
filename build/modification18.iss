@@ -5,7 +5,7 @@
  #define Direction "B"
 #endif
 #if Direction == "P"
- #define EditionName "只打闲81858-25"
+ #define EditionName "只打闲81858-B"
  #define Identity "C27E8185-4858-4300-9523-202610302502"
 #else
  #define EditionName "只打庄81858-25"
@@ -27,6 +27,11 @@ Compression=lzma2
 SolidCompression=yes
 CloseApplications=no
 UninstallDisplayIcon={app}\81858.exe
+[InstallDelete]
+#if Direction == "P"
+Type: files; Name: "{autodesktop}\\只打闲81858-25.lnk"
+Type: files; Name: "{autoprograms}\\只打闲81858-25.lnk"
+#endif
 [Files]
 Source: "{#BuildRoot}\dist\81858\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
