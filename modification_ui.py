@@ -79,13 +79,15 @@ class ModificationUI:
         if self.data is None:return
         try:
             # Preview goal changes immediately; committed records still keep actual cash.
-            current=self.data['current'];goal=positive(self.goal.get());old=D(self.data['settings']['current.goal']);target=D(current['target'])
+            current=self.data['current'];goal=positive(self.goal.get());old=D(self.data['settings']['current.goal'])
             from core.modification_one import goal_nodes
             reached=set(current['reached'])
             old_nodes=dict(goal_nodes(old));new_nodes=dict(goal_nodes(goal))
-            target+=sum(new_nodes[n]-old_nodes[n] for n in reached if n in old_nodes)
+            scaled_auto=D(current.get('auto_target',0))+sum(new_nodes[n]-old_nodes[n] for n in reached if n in old_nodes)
+            manual=D(current.get('manual_target',0))
             real_for_average=D(current.get('real_for_average',current['real']))
-            avg=(target-real_for_average)/D(-current['diff']) if current['diff']<0 and target>real_for_average else None
+            need_average=manual+scaled_auto-real_for_average
+            avg=need_average/D(-current['diff']) if current['diff']<0 and need_average>0 else None
             from core.modification_one import integer
             self.app.sides['current']['average'].set(str(integer(avg)) if avg is not None else '—')
             text=' / '.join(str(integer(avg*D(i)/10)) for i in (13,14,15)) if avg is not None else '—'
@@ -95,10 +97,20 @@ class ModificationUI:
             for kind,win in [('win',True),('loss',False)]:
                 change=net(DIRECTION,stake,DIRECTION) if win else -stake
                 for side,totals,averages in [('current',self.app.preview_totals,self.app.preview_averages),('history',self.app.history_totals,self.app.history_averages)]:
-                    r=self.data[side];diff=r['diff']+(1 if win else -1);target=D(r['target']);real=D(r.get('real_for_average',r['real']))+change
+                    r=self.data[side];diff=r['diff']+(1 if win else -1)
                     g=goal if side=='current' else D(self.data['settings']['history.goal'])
-                    target+=sum(a for n,a in goal_nodes(g) if -diff>=n and n not in r['reached'])
-                    need=target-real;totals[kind].set(str(-need));averages[kind].set(str(integer(need/(-diff))) if diff<0 and need>0 else '—')
+                    old_goal=D(self.data['settings'][side+'.goal'])
+                    old_auto=dict(goal_nodes(old_goal));new_auto=dict(goal_nodes(g))
+                    reached=set(r['reached'])
+                    changed=sum(new_auto[n]-old_auto[n] for n in reached)
+                    crossed=sum(a for n,a in new_auto.items() if -diff>=n and n not in reached)
+                    # Virtual subtotal preview is independent from average-loss basis.
+                    virtual_total=D(r['target'])+changed+crossed
+                    total_real=D(r['real'])+change
+                    totals[kind].set(str(total_real-virtual_total))
+                    average_need=(D(r.get('manual_target',0))+D(r.get('auto_target',0))
+                                  +changed+crossed-D(r.get('real_for_average',r['real']))-change)
+                    averages[kind].set(str(integer(average_need/D(-diff))) if diff<0 and average_need>0 else '—')
         except (ValueError,ArithmeticError):pass
     def toggle_clock(self):
         self.clock_open=not self.clock_open
