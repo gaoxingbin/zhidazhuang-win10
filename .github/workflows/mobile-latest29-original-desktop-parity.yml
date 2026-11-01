@@ -1,0 +1,95 @@
+name: 81858 latest Desktop28-B3 mobile29-B4 full visual candidates
+on:
+  workflow_dispatch:
+  push:
+    branches: [81858-mobile29-B4-full-desktop-parity-20261101]
+permissions:
+  contents: write
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        direction: [B, P]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test Windows-28/B3-derived mobile cash, original PNG and all eight assets
+        env:
+          NEXT_PUBLIC_81858_BET_DIRECTION: ${{ matrix.direction }}
+        run: |
+          node mobile/tests/latest27-pair.mjs
+          node mobile/tests/latest29-desktop-parity.mjs
+          node --check mobile/lib/modification-one.mjs
+          node --check mobile/lib/engine.mjs
+      - name: Fetch full approved previous mobile project as compilation scaffold
+        uses: actions/checkout@v4
+        with:
+          ref: 81858-mobile-full-source-25
+          path: source-scaffold
+      - name: Overlay newest 28/B3 desktop-derived mobile source and exact images
+        env:
+          NEXT_PUBLIC_81858_BET_DIRECTION: ${{ matrix.direction }}
+        run: |
+          mkdir -p handoff/site handoff/out
+          cp -a source-scaffold/mobile-full-original/. handoff/site/
+          cp -a mobile/app/. handoff/site/app/
+          rm -f handoff/site/app/downwind-recovery.tsx
+          cp -a mobile/lib/. handoff/site/lib/
+          cp -a mobile/tests/. handoff/site/tests/
+          cp -a mobile/public/. handoff/site/public/
+          node mobile/scripts/prepare-dual-edition.mjs handoff/site "${{ matrix.direction }}"
+          test -s handoff/site/public/approved-plaque.png
+          test -s handoff/site/public/approved-dragon.png
+          test -s handoff/site/public/approved-tiger.png
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - name: Install dependencies
+        working-directory: handoff/site
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck & compile production mobile site
+        working-directory: handoff/site
+        env:
+          NEXT_PUBLIC_81858_BET_DIRECTION: ${{ matrix.direction }}
+          CI: 'true'
+        run: |
+          pnpm exec tsc --noEmit
+          pnpm build
+      - name: Archive portable source, no node_modules or build cache
+        run: |
+          SIDE="${{ matrix.direction }}"
+          if [ "$SIDE" = B ]; then VERSION=29; else VERSION=B4; fi
+          printf 'Parent Windows version: Banker28 PlayerB3\nMobile candidate version: %s%s\nGit commit: %s\n' "$SIDE" "$VERSION" "$GITHUB_SHA" >handoff/site/BUILD-PROVENANCE.txt
+          printf '未部署到手机站点：必须先核对旧账本备份、独立B/P站点及云同步，发布后才可在Safari添加主屏幕。\n' >handoff/site/README-81858-CN.txt
+          cd handoff
+          zip -q -r "out/81858-${SIDE}${VERSION}-Sites源码.zip" site \
+            -x 'site/node_modules/*' 'site/.git/*' 'site/.next/*' 'site/.vinext/*' 'site/dist/*' 'site/.wrangler/*'
+          ls -lh out/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: latest-81858-${{ matrix.direction }}-mobile29B4
+          path: handoff/out/*.zip
+          retention-days: 30
+          if-no-files-found: error
+  release:
+    needs: [mobile]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: latest-81858-*-mobile29B4
+          path: release-archives
+          merge-multiple: true
+      - name: Publish two separate, explicitly un-deployed PWA source packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="mobile-81858-29-B4-${GITHUB_SHA::7}"
+          gh release create "$TAG" release-archives/*.zip --prerelease --target "$GITHUB_SHA" \
+            --title "只打庄81858手机版-29／只打闲81858手机版-B4 电脑版28/B3原版龙虎云纹复刻候选" \
+            --notes "以最新电脑版只打庄81858-28、只打闲81858-B3为唯一母版；移动端使用与电脑版一致的原始像素金红云纹牌匾、透明龙虎图片、金色标题、灰色资金卡、红B蓝P触控布局及右侧8项资产。含资金归零回合、手动结束、手动虚拟追加与自动追加拆分、追加预览、B/P区间触控统计、时间/回归/时薪等已接入模块，账本数据和方向分离。声明：此为通过测试与网页构建的可部署源码，不是已经上线的手机版站点，不是IPA/APK。原版34项菜单和25项详细统计的完整逐项一致性、真实旧账本数据迁移以及手机实机视觉与云同步仍需专项验收，未验收不得宣称全部完成。\n最新电脑母版是庄28/闲B3；手机版候选29/B4，下次修改继续从最新通过验收的版本接续。"
