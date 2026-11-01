@@ -57,6 +57,8 @@ class Summary:
     # Real P/B net for the entire current round, unaffected by a virtual-only reset.
     real_for_average:D=D(0)
     target:D=D(0)
+    manual_target:D=D(0)
+    auto_target:D=D(0)
     reached:set=field(default_factory=set)
     money_number:int=1
     money_real:D=D(0)
@@ -71,8 +73,10 @@ class Summary:
     return_positions:list=field(default_factory=list)
     return_side:str=''
     returns:list=field(default_factory=list)
-    def virtual(self,amount):
+    def virtual(self,amount,source='manual'):
         amount=D(str(amount));self.target+=amount;self.money_target+=amount
+        if source=='automatic':self.auto_target+=amount
+        else:self.manual_target+=amount
         if self.money_target-self.money_real>0:self.money_active=True
     def record(self,result,profit):
         self.count+=1;self.diff+=1 if result==self.direction else -1
@@ -81,7 +85,7 @@ class Summary:
         if deficit>=5 and len(self.reached)<len(NODES):
             for threshold,addition in goal_nodes(self.goal):
                 if deficit>=threshold and threshold not in self.reached:
-                    self.reached.add(threshold);self.virtual(addition)
+                    self.reached.add(threshold);self.virtual(addition,'automatic')
         self.money_peak=max(self.money_peak,-self.money_real)
         outstanding=self.money_target-self.money_real
         if outstanding>0:self.money_active=True
@@ -99,14 +103,16 @@ class Summary:
             self.return_number+=1;self.return_start=self.count;self.return_peak=0;self.return_positions=[]
     def view(self):
         need=self.target-self.real
-        need_average=self.target-self.real_for_average
+        # Each source is counted exactly once, even after a virtual-only reset:
+        # physical losses + manual virtual entries + automatically accrued stages.
+        need_average=self.manual_target+self.auto_target-self.real_for_average
         deficit=max(0,-self.diff)
         avg=need_average/D(deficit) if deficit and need_average>0 else None
         total=D(0);distribution=[]
         for threshold,addition in goal_nodes(self.goal):
             total+=addition
             distribution.append({'deficit':threshold,'addition':str(addition),'cumulative':str(total)})
-        return {'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':[integer(avg*D(i)/10) for i in range(13,26)] if avg is not None else [],'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'money_number':self.money_number,'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
+        return {'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':[integer(avg*D(i)/10) for i in range(13,26)] if avg is not None else [],'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'money_number':self.money_number,'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
 
 class Rules:
     """Projections are rebuilt from corrected valid events, never from stale totals."""
@@ -170,6 +176,10 @@ class Rules:
                     cur=summaries['current']
                     cur.real=D(0)
                     cur.target=D(0)
+                    cur.manual_target=D(0)
+                    # Already attained automatic 5/10/15/20 stages are not
+                    # discarded from the average or charged a second time.
+                    # Only the virtual-account subtotal is reset.
                 else:
                     for summary in summaries.values():summary.virtual(value)
 
@@ -189,7 +199,7 @@ class Rules:
             if valid:
                 if s['R']!=current_round:
                     if current_round is not None:
-                        cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.reached=set()
+                        cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.manual_target=D(0);cur.auto_target=D(0);cur.reached=set()
                     current_round=s['R']
                 profit=D(s['D'])
                 for summary in summaries.values():summary.record(s['E'],profit)
@@ -201,7 +211,7 @@ class Rules:
                 # made immediately after the boundary still belongs to the
                 # newly opened cycle.
                 if s['F']==0:
-                    cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.reached=set()
+                    cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.manual_target=D(0);cur.auto_target=D(0);cur.reached=set()
                 if wages:
                     index=max((i for i,w in enumerate(wages) if eid>w['after']),default=None)
                     if index is not None:wages[index]['count']+=1;wages[index]['profit']+=profit
