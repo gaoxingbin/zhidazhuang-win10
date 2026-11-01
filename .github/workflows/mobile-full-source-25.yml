@@ -29,26 +29,11 @@ jobs:
           if head -c 50 /tmp/81858-mobile-full-source.zip | grep -qa 'git-lfs.github.com'; then
             git show origin/mobile-81858:downloads/81858-mobile-v2026.10.24.2-source.zip | git lfs smudge > /tmp/81858-mobile-full-source.zip
           fi
-      - name: Verify archive safety and materialize as isolated source
+      - name: Verify and recover original source checkpoint
         shell: bash
         run: |
-          python - <<'PY'
-          import zipfile,pathlib,hashlib
-          source=pathlib.Path('/tmp/81858-mobile-full-source.zip')
-          dest=pathlib.Path('mobile-full-original')
-          print('Original archive SHA256:',hashlib.sha256(source.read_bytes()).hexdigest())
-          with zipfile.ZipFile(source) as z:
-              members=z.infolist()
-              for m in members:
-                  pp=pathlib.PurePosixPath(m.filename)
-                  if pp.is_absolute() or '..' in pp.parts or '\\' in m.filename:
-                      raise SystemExit('Unsafe archive entry '+m.filename)
-              z.extractall(dest)
-          files=[f for f in dest.rglob('*') if f.is_file()]
-          print('Extracted source files:',len(files))
-          print('Representative source paths:')
-          for p in files[:70]: print(str(p))
-          PY
+          set -euo pipefail
+          python tools/recover_mobile_source.py /tmp/81858-mobile-full-source.zip mobile-full-original
       - name: Save isolated source to development branch
         shell: bash
         run: |
