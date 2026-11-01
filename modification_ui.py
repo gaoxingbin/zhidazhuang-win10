@@ -188,8 +188,8 @@ class ModificationUI:
         if order=='small':rows.sort(key=lambda x:(x['peak'],-x['number']))
         elif order=='large':rows.sort(key=lambda x:(-x['peak'],-x['number']))
         self.recovery_info.set('全部回合：'+str(len(rows))+'；小时＝口数÷每小时口数。'+(' 请填写有效正数。' if rate is None else ''))
-        tree=self.recovery_tree;old=tree.yview()[0] if tree.get_children() else 0
-        tree.delete(*tree.get_children())
+        tree=self.recovery_tree;children=tree.get_children();old=tree.yview()[0] if children else 0
+        if children:tree.delete(*children)
         def hours(count):
             if count is None or rate is None:return '—'
             return str((Decimal(count)/rate).quantize(Decimal('.01')))
