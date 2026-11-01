@@ -36,7 +36,7 @@ def drive():
    assert ui.banner.find_withtag('plaque-outline'),'gilded curved silhouette'
    assert ui.banner.type(ui.banner.find_withtag('plaque-outline')[0])=='polygon','not a rectangle'
    assert ui.banner.type(ui.banner.find_withtag('plaque')[0])=='polygon','lacquer surface must be curved'
-   assert ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'smooth')=='1','rounded shoulders'
+   assert str(ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'smooth')).lower() in ('1','true'),'rounded shoulders'
    assert ui.banner.find_withtag('gold-scroll'),'cloud scrolls at the plaque ends'
    assert len(ui.banner.find_withtag('gold-scroll'))==4,'two curls per side'
    assert ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'fill').lower()=='#db1b1b','vivid gold-red lacquer'
