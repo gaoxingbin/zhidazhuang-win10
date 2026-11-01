@@ -105,8 +105,15 @@ def drive():
    app.render(preview_view)
    assert '自动累计追加：1100元'==app.auto_goal_total.get()
    assert '手动追加：0元'==app.auto_goal_manual.get()
-   assert not hasattr(app,'auto_goal_steps') # four stages must not occupy the dashboard
-   assert not hasattr(app,'auto_goal_assets') # don't show a redundant reference asset
+   assert len(app.asset_rows)==9,'same asset panel must include auto and manual'
+   assert app.asset_rows[3][0].get().startswith(('虚拟追加','本回合虚拟追加'))
+   assert app.asset_rows[4][0].get().startswith('自动累计追加')
+   assert app.asset_rows[5][0].get().startswith('手动追加')
+   assert app.asset_rows[4][1].get()=='1100'
+   assert app.asset_rows[5][1].get()=='0'
+   assert app.top_scroll is None,'top dashboard must not require scroll'
+   assert not hasattr(app,'auto_goal_steps') # no verbose breakdown
+   assert not hasattr(app,'auto_goal_assets') # no redundant asset
    assert '本回合虚拟追加：1100' in app.fund_text.get()
    assert '虚拟做盘资产：3583' in app.fund_text.get()
    assert '做盘虚拟盈亏：-4417' in app.fund_text.get()
@@ -122,13 +129,28 @@ def drive():
    app.render(preview_view)
    assert '自动累计追加：1100元'==app.auto_goal_total.get()
    assert '手动追加：200元'==app.auto_goal_manual.get()
+   assert app.asset_rows[4][1].get()=='1100'
+   assert app.asset_rows[5][1].get()=='200'
    assert '本回合虚拟追加：1300' in app.fund_text.get()
    assert '虚拟做盘资产：3383' in app.fund_text.get()
    assert '做盘虚拟盈亏：-4617' in app.fund_text.get()
    app.render(old_view)
    root.update_idletasks()
    if app.panes.winfo_height()>200:
-    assert app.panes.sashpos(0)<=round(app.panes.winfo_height()*.43), 'top grey zone leaves room for B/P'
+    assert app.panes.sashpos(0)<=round(app.panes.winfo_height()*.41), 'top grey zone must remain <=40%'
+    assert app.panes.winfo_width()<=round(root.winfo_screenwidth()/3)+8
+    assert ui.banner.winfo_height()<=36 and ui.banner.winfo_ismapped()
+    assert not ui.dynamic.winfo_ismapped() if hasattr(ui.dynamic,'winfo_ismapped') else True
+    # Current, accounts, buttons and last asset entry must remain fully
+    # visible without any upper-panel scrolling at this native Windows size.
+    bottom_y=app.record_tools_bar.winfo_rooty()
+    for widget in (app.current_panel,app.assets_panel,app.asset_rows[8][2],
+                   app.bet_controls,ui.banner):
+     assert widget.winfo_rooty()+widget.winfo_height()<=bottom_y+2,(widget,widget.winfo_rooty(),bottom_y)
+    assert app.assets_panel.winfo_rootx()+app.assets_panel.winfo_width()<=root.winfo_rootx()+root.winfo_width()+2,'assets extend past the right edge'
+    # Stakes are editable only inside More Functions, not as duplicated main tiers.
+    assert len(ui.all25.cards)==25
+    assert not app.current_panel.grid_slaves(row=4) # no duplicate label below weighted row
    # Synthetic view rows exercise selection/scroll only; they are not ledger records.
    tree=app.tree
    base=tuple(tree.get_children())
@@ -156,7 +178,7 @@ def drive():
    assert all(not str(i).startswith(tree.padding_prefix) for i in tree.selection())
    app.record_drag_handlers['release']()
    assert app.record_drag_state['timer'] is None
-   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','compact 2-line 运营 breakdown no stage detail or redundant reference assets','62-hand linked auto/manual totals visible once','B/P table retains at least 60 percent of pane','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
+   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','fixed unscrollable one-third-width dashboard with centered compact banner','autogoal/manual adjacent inside 9-row asset list','stake tiers editable only in More Functions','62-hand linked auto/manual totals visible once','B/P table retains at least 60 percent of pane','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
    finish('passed');return
   stage[0]+=1;root.after(50,drive)
  except Exception:return finish('failed',traceback.format_exc())
