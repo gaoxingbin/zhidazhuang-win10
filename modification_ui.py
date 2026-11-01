@@ -10,7 +10,8 @@ class ModificationUI:
         header=ttk.Frame(top);header.grid(row=0,column=0,sticky='ew')
         for child in list(top.grid_slaves(column=0)):
             if child is not header:child.grid_configure(row=int(child.grid_info()['row'])+1)
-        self.banner=tk.Canvas(header,height=74,highlightthickness=0,bg='#d9d9d9');self.banner.pack(fill='x')
+        # Keep both the title and 定盘令 visible within one compact 34px header.
+        self.banner=tk.Canvas(header,height=35,highlightthickness=0,bg='#d9d9d9');self.banner.pack(fill='x')
         self.banner.bind('<Configure>',self.draw_banner);self.banner.bind('<Button-1>',lambda e:self.toggle_discipline())
         self.discipline=tk.Text(header,height=5,wrap='word',foreground='#68421c',font=('Microsoft YaHei',11,'bold'))
         self.discipline_controls=ttk.Frame(header)
@@ -20,9 +21,10 @@ class ModificationUI:
         app.expected_profit_entry.bind('<FocusOut>',lambda e:self.save_goal())
         app.expected_profit_entry.bind('<Return>',lambda e:self.save_goal())
         self.dynamic=app.tk.StringVar(value='—')
-        ttk.Label(app.current_panel,textvariable=self.dynamic,wraplength=0,font=('Microsoft YaHei',11,'bold')).grid(row=5,column=0,columnspan=4,sticky='w')
+        # The dynamic top three stakes are already on the same line as
+        # 加权平均负; avoid a redundant second row beneath that display.
         # Same line as existing effective-count / 3000000, not another tool area.
-        count_row=app.asset_rows[6][3].master
+        count_row=app.asset_rows[8][3].master
         ttk.Button(count_row,text='▾',width=2,command=self.toggle_clock).pack(side='left')
         self.clock_frame=ttk.Frame(assets);self.clock_rate=tk.StringVar();self.clock_text=tk.StringVar()
         row=ttk.Frame(self.clock_frame);row.pack(fill='x');ttk.Label(row,text='一小时＝').pack(side='left')
@@ -42,8 +44,8 @@ class ModificationUI:
         self.recovery_window=None
     def draw_banner(self,event=None):
         c=self.banner;c.delete('all');x=c.winfo_width()/2
-        c.create_polygon(x-4,4,x+4,4,x,9,fill='#b58b28',outline='')
-        for text,y,size in [(NAME.rsplit('-',1)[0],25,12),('定盘令',52,16)]:
+        c.create_polygon(x-3,1,x+3,1,x,5,fill='#b58b28',outline='')
+        for text,y,size in [(NAME.rsplit('-',1)[0],13,8),('定盘令',28,11)]:
             item=c.create_text(x,y,text=text,font=('Microsoft YaHei',size,'bold'),fill='#b58b28')
             left,_,right,_=c.bbox(item);c.move(item,x-(left+right)/2,0)
     def toggle_discipline(self):
