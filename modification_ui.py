@@ -136,7 +136,8 @@ class ModificationUI:
             self.recovery_window.lift();return
         self.recovery_window=tk.Toplevel(a.root)
         self.recovery_window.title('下风总口数回归50%与100%统计')
-        self.recovery_window.geometry('1080x610')
+        # Each round is a separate expandable section; each metric occupies one line.
+        self.recovery_window.geometry('640x650')
         bar=ttk.Frame(self.recovery_window);bar.pack(fill='x',padx=8,pady=8)
         self.recovery_order=tk.StringVar(value='latest')
         for value,title in [('latest','最新回合'),('small','从小到大'),('large','从大到小')]:
@@ -156,27 +157,66 @@ class ModificationUI:
         entry.bind('<FocusOut>',save_rate);entry.bind('<Return>',save_rate)
         self.recovery_info=tk.StringVar()
         ttk.Label(self.recovery_window,textvariable=self.recovery_info).pack(anchor='w',padx=8)
+        ttk.Label(self.recovery_window,text='点击回合左侧的小三角，逐项查看口数和小时。每项单独一行。',
+                  foreground='#555555').pack(anchor='w',padx=8,pady=(0,4))
         area=ttk.Frame(self.recovery_window);area.pack(fill='both',expand=True,padx=8,pady=8)
-        headings=[
-            ('number','回合',80),('state','状态',120),('peak','下风峰值',95),
-            ('to_peak','到峰值口数',105),('to_peak_time','到峰值小时',105),
-            ('peak_to_half','峰值→50%口数',135),('peak_to_half_time','峰值→50%小时',135),
-            ('total_half','累计50%口数',130),('total_half_time','累计50%小时',130),
-            ('peak_to_zero','峰值→100%口数',140),('peak_to_zero_time','峰值→100%小时',140),
-            ('total_zero','累计100%口数',135),('total_zero_time','累计100%小时',135)]
-        columns=[x[0] for x in headings]
-        self.recovery_tree=ttk.Treeview(area,columns=columns,show='headings')
-        for key,label,width in headings:
-            self.recovery_tree.heading(key,text=label)
-            self.recovery_tree.column(key,width=width,stretch=False,anchor='center')
+        # A two-column vertical detail list replaces the old 13-column wide table.
+        self.recovery_tree=ttk.Treeview(area,columns=('value',),show='tree headings',selectmode='browse')
+        self.recovery_tree.heading('#0',text='回合 / 统计项目')
+        self.recovery_tree.heading('value',text='统计数值')
+        self.recovery_tree.column('#0',width=375,minwidth=285,stretch=True,anchor='w')
+        self.recovery_tree.column('value',width=160,minwidth=125,stretch=False,anchor='e')
         vertical=ttk.Scrollbar(area,orient='vertical',command=self.recovery_tree.yview)
-        horizontal=ttk.Scrollbar(area,orient='horizontal',command=self.recovery_tree.xview)
-        self.recovery_tree.configure(yscrollcommand=vertical.set,xscrollcommand=horizontal.set)
+        self.recovery_tree.configure(yscrollcommand=vertical.set)
         self.recovery_tree.grid(row=0,column=0,sticky='nsew')
         vertical.grid(row=0,column=1,sticky='ns')
-        horizontal.grid(row=1,column=0,sticky='ew')
         area.grid_columnconfigure(0,weight=1);area.grid_rowconfigure(0,weight=1)
+        self.recovery_tree.bind('<<TreeviewOpen>>',self.expand_recovery)
+        self.recovery_rows={}
+        self.recovery_first_render=True
         self.refresh_recovery()
+
+    def recovery_fields(self,row,rate):
+        from decimal import Decimal
+        def count(number):
+            return '未完成' if number is None else str(number)+'口'
+        def hours(number):
+            if number is None:return '未完成'
+            if rate is None:return '—'
+            return str((Decimal(number)/rate).quantize(Decimal('.01')))+'小时'
+        return [
+            ('回合状态',row['state']),
+            ('最大下风峰值',str(row['peak'])+'口'),
+            ('到达最高峰值：实际口数',count(row['to_peak'])),
+            ('到达最高峰值：折算时间',hours(row['to_peak'])),
+            ('峰值到回归50%：实际口数',count(row['peak_to_half'])),
+            ('峰值到回归50%：折算时间',hours(row['peak_to_half'])),
+            ('本轮累计回归50%：实际口数',count(row['total_half'])),
+            ('本轮累计回归50%：折算时间',hours(row['total_half'])),
+            ('峰值到回归100%：实际口数',count(row['peak_to_zero'])),
+            ('峰值到回归100%：折算时间',hours(row['peak_to_zero'])),
+            ('本轮累计回归100%：实际口数',count(row['total_zero'])),
+            ('本轮累计回归100%：折算时间',hours(row['total_zero'])),
+        ]
+
+    def populate_recovery(self,parent):
+        if parent not in self.recovery_rows:return
+        tree=self.recovery_tree
+        children=tree.get_children(parent)
+        # Only create the twelve detail lines when this round is opened.
+        if children and not str(children[0]).endswith('.placeholder'):return
+        for child in children:tree.delete(child)
+        from decimal import Decimal
+        from downwind_recovery import rate_value
+        try:rate=Decimal(rate_value(self.recovery_rate.get()))
+        except ValueError:rate=None
+        for index,(label,value) in enumerate(self.recovery_fields(self.recovery_rows[parent],rate)):
+            tree.insert(parent,'end',iid=parent+'.field'+str(index),text=label,values=(value,))
+
+    def expand_recovery(self,event=None):
+        if not hasattr(self,'recovery_tree'):return
+        self.populate_recovery(self.recovery_tree.focus())
+
     def refresh_recovery(self):
         if not self.data or not self.recovery_window or not self.recovery_window.winfo_exists() or not hasattr(self,'recovery_tree'):return
         from decimal import Decimal
@@ -187,20 +227,25 @@ class ModificationUI:
         order=self.recovery_order.get()
         if order=='small':rows.sort(key=lambda x:(x['peak'],-x['number']))
         elif order=='large':rows.sort(key=lambda x:(-x['peak'],-x['number']))
-        self.recovery_info.set('全部回合：'+str(len(rows))+'；小时＝口数÷每小时口数。'+(' 请填写有效正数。' if rate is None else ''))
-        tree=self.recovery_tree;children=tree.get_children();old=tree.yview()[0] if children else 0
+        self.recovery_info.set('全部回合：'+str(len(rows))+'；一回合一组，每个项目单独一行。'+(' 请填写有效正数。' if rate is None else ''))
+        tree=self.recovery_tree
+        children=tree.get_children()
+        opened={iid for iid in children if tree.item(iid,'open')}
+        old=tree.yview()[0] if children else 0
         if children:tree.delete(*children)
-        def hours(count):
-            if count is None or rate is None:return '—'
-            return str((Decimal(count)/rate).quantize(Decimal('.01')))
-        def val(count):return '—' if count is None else str(count)
-        for r in rows:
-            v=[r['number'],r['state'],r['peak'],r['to_peak'],hours(r['to_peak']),
-                val(r['peak_to_half']),hours(r['peak_to_half']),
-                val(r['total_half']),hours(r['total_half']),
-                val(r['peak_to_zero']),hours(r['peak_to_zero']),
-                val(r['total_zero']),hours(r['total_zero'])]
-            tree.insert('','end',iid=str(r['number']),values=v)
+        self.recovery_rows={}
+        for row in rows:
+            iid='round-'+str(row['number'])
+            self.recovery_rows[iid]=row
+            tree.insert('','end',iid=iid,text='第'+str(row['number'])+'回合',values=('',),open=False)
+            tree.insert(iid,'end',iid=iid+'.placeholder',text='（点击展开）',values=('',))
+        if self.recovery_first_render and rows:
+            opened.add('round-'+str(rows[0]['number']))
+        self.recovery_first_render=False
+        for iid in opened:
+            if iid in self.recovery_rows:
+                self.populate_recovery(iid)
+                tree.item(iid,open=True)
         if rows:tree.yview_moveto(old)
     def edit_side_goal(self):
         from tkinter.simpledialog import askstring
