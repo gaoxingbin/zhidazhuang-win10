@@ -58,6 +58,20 @@ except zipfile.BadZipFile as exc:
                 except zlib.error:
                     if name == 'public/sql-wasm.wasm':
                         print('DAMAGED sql-wasm.wasm: not copying this file; manual replacement needed',flush=True)
+                        candidates=[]
+                        j=start+4
+                        while True:
+                            j=raw.find(b'PK\\x03\\x04',j)
+                            if j<0:break
+                            if j+30<=len(raw):
+                                try:
+                                    f=struct.unpack_from('<IHHHHHIIIHH',raw,j)
+                                    n=raw[j+30:j+30+f[9]].decode('utf-8')
+                                    if 1<=f[9]<=160 and f[8]<20_000_000 and f[7]<20_000_000 and f[6]<2**32 and all(32<=ord(c)<127 for c in n):
+                                        candidates.append((j,n))
+                                except (ValueError,UnicodeError,struct.error):pass
+                            j+=4
+                        print('Resynchronization candidates after damaged wasm:',candidates[:50],flush=True)
                         pos=start+used
                         continue
                     raise
