@@ -12,11 +12,11 @@ class Requirements(unittest.TestCase):
   doubled=Summary(goal=D(2000))
   for _ in range(20):doubled.record('P',-30)
   self.assertEqual(doubled.target,D(2100));self.assertEqual(doubled.view()['average'],'135')
-  self.assertEqual(goal_nodes(D(2000)),((5,D(10)),(10,D(20)),(15,D(70)),(20,D(2000))))
+  self.assertEqual(goal_nodes(D(2000)),((5,D(20)),(10,D(40)),(15,D(140)),(20,D(1900))))
   self.assertEqual(goal_nodes(D(1000)),((5,D(10)),(10,D(20)),(15,D(70)),(20,D(1000))))
   self.assertEqual(doubled.view()['distribution'][-1]['cumulative'],'2100.00')
  def test_smaller_inputs_do_not_go_negative(self):
-  nodes=goal_nodes(D(1500));self.assertEqual([a for _,a in nodes],[D(10),D(20),D(70),D(1475)])
+  nodes=goal_nodes(D(1500));self.assertEqual([a for _,a in nodes],[D(15),D(30),D(105),D(1425)])
   self.assertEqual(sum((a for _,a in nodes),D(0)),D(1575))
   self.assertTrue(all(a>=0 for _,a in goal_nodes(D(20))))
  def test_direction(self):
