@@ -21,12 +21,14 @@ def build(app,root,directory):
     # heavier font on normal/high-resolution Windows screens.
     sizes={'base':8 if laptop else 9,'stats':8 if laptop else 11,
            'fund':8 if laptop else 11,'fund_compact':8 if laptop else 10,
+           'asset_caption':7 if laptop else 9,'asset_value':7 if laptop else 10,
+           'asset_final':7 if laptop else 9,
            'rows':9,'head':9,
            'core_title':9 if laptop else 11,'core_label':8 if laptop else 10,
            'core_value':9 if laptop else 11,
            'preview_label':8 if laptop else 9,'preview_value':8 if laptop else 10,
            'record_button':9 if laptop else 10}
-    bold={'stats','fund','fund_compact','head','core_title','core_label','core_value','record_button'}
+    bold={'stats','fund','fund_compact','asset_value','asset_final','head','core_title','core_label','core_value','record_button'}
     app.ui_fonts={key:tkfont.Font(root,family='Microsoft YaHei',size=size,weight='bold' if key in bold else 'normal') for key,size in sizes.items()}
     style=ttk.Style(root);style.theme_use('clam')
     for kind in ('TLabel','TButton','TCheckbutton','TEntry','TCombobox'):style.configure(kind,font=app.ui_fonts['base'])
@@ -144,8 +146,10 @@ def build(app,root,directory):
     for i in range(8):
         caption=tk.StringVar(value='');value=tk.StringVar(value='—')
         line=ttk.Frame(asset_grid);line.pack(anchor='w',fill='x')
-        label=ttk.Label(line,textvariable=caption,anchor='w')
-        number=ttk.Label(line,textvariable=value,font=app.ui_fonts['fund_compact' if i==7 else 'fund'],anchor='w')
+        # Reduce ONLY the eight asset-line heights; do not change the B/P pane,
+        # its buttons, the ledger or any recorded/accounting value.
+        label=ttk.Label(line,textvariable=caption,font=app.ui_fonts['asset_caption'],anchor='w')
+        number=ttk.Label(line,textvariable=value,font=app.ui_fonts['asset_final' if i==7 else 'asset_value'],anchor='w')
         if i in (4,5):
             label.configure(foreground='#164cc3')
             number.configure(foreground='#164cc3')
