@@ -7,10 +7,10 @@ const to=(head,result,bet='15')=>apply(head,{type:'record',value:{result,bet},at
 test('B and P editions never mix payout direction or cloud namespace',()=>{
  const isP=BET_DIRECTION==='P';
  assert.equal(BRAND,isP?'只打闲81858':'只打庄81858');
- assert.equal(STORAGE_DB,isP?'zhidazhuang-81858-mobile-P18':'zhidazhuang-81858-mobile');
- assert.equal(ACTIVE_KEY,isP?'81858-P18-active':'81858-active');
- assert.equal(DEVICE_KEY,isP?'81858-P18-device':'81858-device');
- assert.equal(ownerOf('user-test-123'),isP?'user-test-123:81858-P18':'user-test-123');
+ assert.equal(STORAGE_DB,isP?'zhidazhuang-81858-mobile-P25':'zhidazhuang-81858-mobile');
+ assert.equal(ACTIVE_KEY,isP?'81858-P25-active':'81858-active');
+ assert.equal(DEVICE_KEY,isP?'81858-P25-device':'81858-device');
+ assert.equal(ownerOf('user-test-123'),isP?'user-test-123:81858-P25':'user-test-123');
  const first=to(freshHead('2000.00'),'P'),second=to(first,'B');
  assert.equal(first.state.S,1);
  assert.equal(first.state.E,'P');
