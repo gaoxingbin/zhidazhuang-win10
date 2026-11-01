@@ -412,6 +412,7 @@ def build(app,root,directory):
     body.bind('<Configure>',lambda e:more_canvas.configure(scrollregion=more_canvas.bbox('all')))
     more_canvas.bind('<Configure>',lambda e:more_canvas.itemconfigure(item,width=e.width))
     app.more_canvas=more_canvas
+    app.virtual_asset_reference=tk.StringVar(value='虚拟资产（仅参考）：—')
     from feature_menu_latest import UnifiedFeatureMenu
     menu_frame=ttk.Frame(body)
     menu_frame.grid(row=0,column=0,columnspan=2,sticky='ew')
