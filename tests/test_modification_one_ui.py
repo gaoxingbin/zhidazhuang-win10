@@ -37,6 +37,9 @@ def drive():
    # change the B/P sash or button positions just to unclip the final row.
    root.update_idletasks()
    assert len(app.asset_rows)==8,'eight retained asset figures'
+   assert app.finish_money_button.cget('text')=='结束回合'
+   assert app.tree.bind('<Button-3>'),'BP selection must show read-only stats on right-click'
+
    last_caption=app.asset_rows[-1][2]
    last_value=app.asset_rows[-1][3]
    assert last_caption.winfo_ismapped() and last_value.winfo_ismapped()
