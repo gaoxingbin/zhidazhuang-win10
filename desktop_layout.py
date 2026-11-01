@@ -134,7 +134,7 @@ def build(app,root,directory):
             ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='w',padx=(0,2),pady=1)
     # Combine two short live figures in one row; the same StringVars,
     # update callbacks and financial formulas remain completely unchanged.
-    for column,label,value in [(0,'平均差：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
+    for column,label,value in [(0,'加权平均互：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
         ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
     ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
@@ -351,7 +351,7 @@ def build(app,root,directory):
     hw=ttk.Frame(history_popup,padding=8);hw.pack(fill='both',expand=True)
     ttk.Label(hw,text='历史统计（使用原版数据）',font=app.ui_fonts['stats']).pack(anchor='w')
     for title,key in [('全局口数','count'),('庄/闲','bp'),('庄胜率','rate'),('庄闲差','diff'),
-                      ('真实累计盈亏','profit'),('平均差','average'),('动态下注','interval')]:
+                      ('真实累计盈亏','profit'),('加权平均互','average'),('动态下注','interval')]:
         line=ttk.Frame(hw);line.pack(fill='x',pady=1)
         ttk.Label(line,text=title+'：',width=14).pack(side='left')
         ttk.Label(line,textvariable=app.sides['history'][key],font=app.ui_fonts['stats']).pack(side='left')
