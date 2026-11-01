@@ -35,6 +35,16 @@ def drive():
   elif stage[0]==3:
    assert Decimal(app.view['funds'])==(Decimal(1995) if DIRECTION=='B' else Decimal(2000))
    assert ui.data['clock'][0]['count']==1
+   # All 25 modification sections live in the original scrollable More Functions window.
+   assert len(ui.all25.cards)==25 and len(ui.all25.info)==25
+   assert [str(i).zfill(2)+'.' in ui.all25.cards[i-1].cget('text') for i in range(1,26)]==[True]*25
+   assert app.tools_popup.title().startswith('更多功能')
+   assert app.more_canvas.winfo_exists()
+   assert '第1回合' in ui.all25.recovery.get('1.0','end-1c')
+   assert '最大下风峰值' in ui.all25.recovery.get('1.0','end-1c')
+   assert '峰值到回归100%' in ui.all25.recovery.get('1.0','end-1c')
+   assert '1.3' in ui.all25.info[2].get() and '2.5' in ui.all25.info[2].get()
+   assert ui.all25.info[19].get() and ui.all25.info[20].get()
    ui.open_details();assert ui.details.winfo_exists();ui.open_recovery();assert ui.recovery_window.winfo_exists()
    assert len(ui.recovery_tree.get_children())==1 and ui.data['recovery']['rows'][0]['peak']==1
    assert ui.recovery_tree['columns'] in (('value',),'value')
@@ -51,7 +61,7 @@ def drive():
    assert len(ui.recovery_tree.get_children(ui.recovery_tree.get_children()[0]))==12
    ui.toggle_discipline();root.update_idletasks()
    assert ui.discipline.winfo_ismapped()
-   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','details panel','vertical per-round recovery metrics and sorting','editable discipline']
+   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline']
    finish('passed');return
   stage[0]+=1;root.after(50,drive)
  except Exception:return finish('failed',traceback.format_exc())
