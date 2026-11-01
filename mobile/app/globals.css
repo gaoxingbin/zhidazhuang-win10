@@ -135,3 +135,18 @@
 .desktop28-bp-keyboard .record-p{background:#2878b7!important;border:1px solid #185889!important;color:white!important}
 .desktop28-bp-keyboard button{font-weight:800}
 @media(max-width:360px){.desktop28-dashboard-columns{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:1px}.desktop28-stats.function-sheet>span,.desktop28-stats.function-sheet>b,.desktop28-stats.function-sheet>button{font-size:9px;padding:2px}.desktop28-dashboard-columns .desktop28-asset-line .asset-amount{font-size:9px}}
+
+/* Full Windows-28/Player-B3 detailed-topic and 34-entry navigation drawers.
+   Both default closed to preserve touch space above the B/P ledger. */
+.desktop25-mobile-reference,.desktop34-index{display:block;max-height:min(60vh,520px);overflow-y:auto;border:1px solid #b7bdc4;background:#f3f5f8;border-radius:5px;margin:7px 0;padding:7px}
+.desktop25-mobile-reference>summary,.desktop34-index>summary{font-weight:750;color:#70491b;padding:6px;cursor:pointer;font-size:12px}
+.desktop25-feature{border-top:1px solid #c9d1d9;padding:7px 4px}
+.desktop25-feature strong{font-size:11px;color:#34455a}
+.desktop25-feature p{font-size:10px;color:#777b83;line-height:1.45;margin:4px 0}
+.desktop25-live-value{font-size:10px;font-weight:650;color:#195986;overflow-wrap:anywhere}
+.desktop34-menu-list{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.desktop34-item{min-width:0}
+.desktop34-item h4{font-size:12px;color:#6c4719;margin:8px 0 3px;grid-column:1 / -1}
+.desktop34-item button{width:100%;min-height:39px;text-align:left;white-space:normal;border:1px solid #b8c8d9;background:white;border-radius:6px;color:#274967;font-size:11px;padding:5px}
+.desktop34-item button:disabled{opacity:.4}
+@media(max-width:345px){.desktop34-menu-list{grid-template-columns:1fr}.desktop34-item h4{font-size:11px}}
