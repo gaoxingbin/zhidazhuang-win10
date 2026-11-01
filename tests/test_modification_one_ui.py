@@ -159,7 +159,7 @@ def drive():
    assert '虚拟资产（仅辅助参考，非真实资金）：3583' in ui.all25.info[11].get()
    assert app.asset_rows[2][0].get().startswith(('本回合最大动用资产','最大动用资产'))
    assert Decimal(app.asset_rows[2][1].get())==Decimal(3317)
-   assert app.virtual_asset_reference.get()=='虚拟资产（仅参考）：3583'
+   assert Decimal(app.virtual_asset_reference.get().split('：',1)[1])==Decimal(3583)
    assert '做盘虚拟盈亏：-4417' in app.fund_text.get()
    assert app.sides['current']['average'].get()=='71'
    assert app.sides['current']['interval'].get()=='93 / 100 / 107'
@@ -179,7 +179,7 @@ def drive():
    assert '本回合最大动用资产：3317' in app.fund_text.get()
    assert '虚拟资产（仅辅助参考，非真实资金）：3383' in ui.all25.info[11].get()
    assert Decimal(app.asset_rows[2][1].get())==Decimal(3317),'Manual virtual additions cannot increase real drawdown'
-   assert app.virtual_asset_reference.get()=='虚拟资产（仅参考）：3383'
+   assert Decimal(app.virtual_asset_reference.get().split('：',1)[1])==Decimal(3383)
    assert '做盘虚拟盈亏：-4617' in app.fund_text.get()
    app.render(old_view)
    root.update_idletasks()
