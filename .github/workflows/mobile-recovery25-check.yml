@@ -1,0 +1,34 @@
+name: Mobile 81858 recovery 25 isolated verification
+on:
+  push:
+    branches: [81858-mobile-full-source-25]
+    paths:
+      - 'mobile-full-original/**'
+      - '.github/workflows/mobile-recovery25-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Recovery 50% and 100% pure rule tests
+        shell: bash
+        run: |
+          node --test mobile-full-original/tests/downwind-recovery.test.mjs
+      - name: Parse-check original mobile page and new component
+        shell: bash
+        run: |
+          npm --prefix /tmp install --no-save --no-audit --ignore-scripts esbuild@0.26.0
+          /tmp/node_modules/.bin/esbuild mobile-full-original/app/page.tsx mobile-full-original/app/downwind-recovery.tsx --bundle --external:* --format=esm --outdir=/tmp/recovery-25-syntax
+      - name: Identify archived-source gaps without claiming deployment
+        shell: bash
+        run: |
+          test ! -f mobile-full-original/public/sql-wasm.wasm
+          echo "Warning: original source ZIP damaged. Missing public/sql-wasm.wasm and files after it."
+          echo "This is a SAFE development copy, not a deployed or validated production website."
