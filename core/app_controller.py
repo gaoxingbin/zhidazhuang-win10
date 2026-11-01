@@ -131,6 +131,15 @@ class Controller:
         if self.blocked:raise ValueError('请先完成备份恢复检查')
         self.backup_now();self.virtual.reset();return self.snapshot()
 
+    def finish_money_round(self):
+        """Manual capital boundary: audit before mutation, preserve real ledger and B/P counts."""
+        if self.blocked:raise ValueError('备份核对未完成，暂不能结束资金回合')
+        current=self.modification.projection()['current']
+        if current['money_hands']<=0:raise ValueError('本资金回合没有新增有效口数')
+        self.backup_now()
+        self.modification.finish_money_round()
+        return self.snapshot()
+
     def save_preview(self,value,direction):
         value=amount(value if str(value).strip() else 0)
         if value<0:raise ValueError('预览金额不能为负数')
