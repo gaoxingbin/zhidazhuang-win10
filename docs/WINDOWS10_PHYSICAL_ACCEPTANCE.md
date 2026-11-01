@@ -1,7 +1,7 @@
 # -18 Windows 10 实体机验收方案与结果登记
 
 核对日期：2026-11-01（America/New_York）。本文件是验收方案，不是验收通过证明。
-当前候选：modification-one-18-8d10b67，提交8d10b67e5fc9d910acc33619704da10c309deff6；prerelease=true。不得称为正式版。
+当前候选：modification-one-18-d626c81，提交d626c816064c726f7a5d10120aab3eaa8a701272；prerelease=true。不得称为正式版。
 原始验收方案针对839fea4，以下历史证据保留；执行实体机验收时使用本页末尾新候选及哈希。
 
 ## 1. 已有证据核对（远程已确认）
@@ -83,3 +83,7 @@
 ## 7. 一万次原生界面复核后的候选更新
 
 最新候选https://github.com/gaoxingbin/zhidazhuang-win10/releases/tag/modification-one-18-8d10b67。已执行的Windows Server 2022一万次主界面及更多功能数据复核见[PLAYER_RANDOM_10000_ACCEPTANCE.md](PLAYER_RANDOM_10000_ACCEPTANCE.md)。修复后的显示差异为0；新增归零后追加及预览专项通过。实体机W01—W11仍待人工执行，不因本轮自动测试而标记通过。实体机下载哈希请以最新报告8d10b67为准，前文历史候选证据保留。
+
+## 10. 只打闲用户记号变更后的候选
+
+当前候选https://github.com/gaoxingbin/zhidazhuang-win10/releases/tag/modification-one-18-d626c81，P输入B=闲赢/P=庄输，旧账金额保留。两版各10000次原生数据复核及P额外按钮、记录表、总览、流水和方向曲线已通过；对应证据和新SHA见[PLAYER_SYMBOL_MAPPING_ACCEPTANCE.md](PLAYER_SYMBOL_MAPPING_ACCEPTANCE.md)。实体机W01—W11仍需人工执行，前文旧版本测试证据保留为历史。手机版未更新。
