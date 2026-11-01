@@ -32,7 +32,7 @@ def drive():
     left,_,right,_=ui.banner.bbox(item)
     assert abs((left+right)/2-x)<=1,(item,(left+right)/2,x)
    assert ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'fill')=='#8a1717'
-   assert app.asset_rows[4][2].cget('foreground')=='#164cc3'
+   assert app.asset_rows[4][2].cget('foreground')=='#164cc3',('auto blue',app.asset_rows[4][2].cget('foreground'),app.asset_rows[4][3].cget('foreground'))
    app.bet.set('100');app.record('P' if DIRECTION=='B' else 'B')
   elif stage[0]==1:
    assert Decimal(app.view['funds'])==1900;assert app.view['state']['E']==('P' if DIRECTION=='B' else 'B')
