@@ -11,10 +11,10 @@ from edition import NAME, DIRECTION
 
 SECTIONS=[
  ('预盈输入与下风虚增','保留原1000元方案。预盈2000元时，虚拟追加合计2100元（预留5%）；前5/10/15口按原比例增加20/40/140元，扣除前三档200元，剩余1900元全部归第20口。'),
- ('动态下注13档与手动注码区间4档','平均差＝（账户真实亏损＋手动做盘虚拟追加＋预盈分档自动追加）÷下风口数；13档为平均差×1.3至×2.5；4档区间独立手动设置。'),
+ ('动态下注13档与手动注码区间4档','加权平均互＝（账户真实亏损＋手动做盘虚拟追加＋预盈分档自动追加）÷下风口数；13档为加权平均互×1.3至×2.5；4档区间独立手动设置。'),
  ('庄闲回归历史记录','零轴起止，记录每回合峰值及从峰值到零轴的有效口数。'),
  ('历史排序与真实资金','历史峰值从大到小排列；最大动用资产只算真实净亏损。'),
- ('加权平均负与预盈分布','下风大于0且待回收为正时计算加权平均负；四个虚增节点独立列出。'),
+ ('加权平均互与预盈分布','下风大于0且待回收为正时计算加权平均互；四个虚增节点独立列出。'),
  ('保留原功能与记录更正','保留原版操作按钮。修改或撤销有效牌面后应重算相应资金和统计。'),
  ('电脑版和安装包命名','展示当前实际版本名称；原需求名与现有发布名不一致的部分不伪称已一致。'),
  ('主界面与更多功能','主界面保留三档动态下注；这里直接显示完整13档和全部25项。'),
@@ -214,7 +214,7 @@ class All25Panel:
                    f"手动虚拟做盘追加：{manual_added}元\n"
                    f"预盈分档自动追加：{auto_added}元\n"
                    f"待回收合计：{outstanding}元\n"
-                   f"平均差＝({-net_real}＋{manual_added}＋{auto_added}) ÷ {downwind}＝{s['average']}元"
+                   f"加权平均互＝({-net_real}＋{manual_added}＋{auto_added}) ÷ {downwind}＝{s['average']}元"
                    if downwind and outstanding>0 else
                    f"当前下风：{downwind}口\n真实净盈亏：{net_real}元\n"
                    f"手动虚拟做盘追加：{manual_added}元\n预盈分档自动追加：{auto_added}元\n"
@@ -228,15 +228,15 @@ class All25Panel:
                   for r in histories]
         self.info[3].set(group+'\n'+'\n'.join(returned[:25]))
         self.info[4].set(f"历史峰值笔数：{len(histories)}｜按峰值降序\n本回合最大动用资产：{s['max_assets']}")
-        self.info[5].set(f"加权平均负：{s['average']}\n"+
+        self.info[5].set(f"加权平均互：{s['average']}\n"+
              '\n'.join(f"下风{r['deficit']}口：新增{r['addition']}，累计{r['cumulative']}" for r in s['distribution']))
         self.info[6].set('原版“按口号更正、恢复备份、流水统计、自动自检”等操作均保留在窗口上半部。')
         self.info[7].set('当前候选：'+NAME+'；本次为界面重排，不改变原有程序编号。')
         self.info[8].set('主界面前三档：'+(' / '.join(map(str,dynamic[:3])) if dynamic else '—')+'\n第4—13档已在第2条完整展示。')
         self.info[9].set('手机版Sites是否已上线本次界面：尚未验证，不标记为完成。')
-        self.info[10].set('\n'.join(f"{key}：有效{data[key]['count']}口｜净差{data[key]['diff']}｜加权平均负{data[key]['average']}"
+        self.info[10].set('\n'.join(f"{key}：有效{data[key]['count']}口｜净差{data[key]['diff']}｜加权平均互{data[key]['average']}"
                                     for key in ('current','history')))
-        self.info[11].set(f"所选系统：{side}\n真实净盈亏（平均差基数）：{s.get('real_for_average',s['real'])}\n虚拟做盘重开后小计：{s['real']}\n手动虚拟追加：{s.get('manual_target',0)}\n预盈自动追加：{s.get('auto_target',0)}\n当前虚拟账面追加小计：{s['target']}\n预盈设置：{settings[side+'.goal']}")
+        self.info[11].set(f"所选系统：{side}\n真实净盈亏（加权平均互基数）：{s.get('real_for_average',s['real'])}\n虚拟做盘重开后小计：{s['real']}\n手动虚拟追加：{s.get('manual_target',0)}\n预盈自动追加：{s.get('auto_target',0)}\n当前虚拟账面追加小计：{s['target']}\n预盈设置：{settings[side+'.goal']}")
         self.info[12].set('\n'.join(returned[:20]) if returned else '没有已完成的庄闲回归峰值记录')
         money=[float(r['max_assets']) for r in s['money_rounds']]+[float(s['max_assets'])]
         self.info[13].set(f"已完成资金回合{len(s['money_rounds'])}个\n当前真实最大动用资产：{s['max_assets']}")
