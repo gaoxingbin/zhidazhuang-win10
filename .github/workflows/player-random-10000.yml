@@ -1,0 +1,29 @@
+name: Player 10000 native data and interface verification
+on:
+  push:
+    branches: [81858-modification-one-18]
+permissions:
+  contents: read
+jobs:
+  player-random-native:
+    if: startsWith(github.event.head_commit.message, 'qa18:')
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Player 10000 records and real Tk widgets
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/test_player_random_10000.py --native-ui
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: player-random-10000-report
+          retention-days: 30
+          path: delivery_reports/player-random-10000.json
