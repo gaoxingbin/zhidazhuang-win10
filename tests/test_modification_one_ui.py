@@ -40,7 +40,7 @@ def drive():
    last_value=app.asset_rows[-1][3]
    assert last_caption.winfo_ismapped() and last_value.winfo_ismapped()
    assert max(last_caption.winfo_rooty()+last_caption.winfo_height(),
-              last_value.winfo_rooty()+last_value.winfo_height()) <= (app.panes.winfo_rooty()+app.panes.sashpos(0)),'last asset row must not be clipped by B/P pane'
+              last_value.winfo_rooty()+last_value.winfo_height()) <= (app.panes.winfo_rooty()+app.panes.sashpos(0)),('last asset row must not be clipped by B/P pane', last_caption.winfo_rooty(), last_caption.winfo_height(), last_value.winfo_rooty(), last_value.winfo_height(), app.panes.winfo_rooty(), app.panes.sashpos(0), ui.banner.winfo_height(), root.geometry(), root.winfo_screenheight())
    for item in ui.banner.find_withtag('centered'):
     left,_,right,_=ui.banner.bbox(item)
     assert abs((left+right)/2-x)<=1,(item,(left+right)/2,x)
