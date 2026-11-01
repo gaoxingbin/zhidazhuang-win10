@@ -73,17 +73,19 @@ jobs:
         run: |
           set -euo pipefail
           python - <<'PY'
-          import json,pathlib
+          import json,pathlib,shutil
+          pathlib.Path('release-assets').mkdir()
           reports=list(pathlib.Path('verified').rglob('build-status.json'))
           if len(reports)!=2: raise SystemExit(f'expected two build reports, got {len(reports)}')
           for path in reports:
               data=json.loads(path.read_text(encoding='utf-8'))
               if data.get('status')!='native_candidate_passed': raise SystemExit(f'failed report: {path}')
+              installers=list(path.parent.rglob('*-Setup.exe'))
+              if len(installers)!=1: raise SystemExit(f'expected one installer beside {path}, got {len(installers)}')
+              shutil.copy2(installers[0],pathlib.Path('release-assets')/f"81858-{data['direction']}-18-Setup.exe")
           installers=list(pathlib.Path('verified').rglob('*-Setup.exe'))
           if len(installers)!=2: raise SystemExit(f'expected two installers, got {len(installers)}')
           PY
-          mkdir release-assets
-          find verified -name '*-Setup.exe' -exec cp '{}' release-assets/ \;
           (cd release-assets && sha256sum *-Setup.exe > SHA256SUMS.txt)
           TAG="modification-one-18-${GITHUB_SHA::7}"
           gh release create "$TAG" release-assets/* \
