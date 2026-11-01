@@ -1,0 +1,20 @@
+{
+  "status": "passed",
+  "platform": "win32",
+  "error": null,
+  "checks": [
+    "old Player row displayed as B",
+    "actual B/P buttons",
+    "full Player payouts",
+    "displayed row colors",
+    "Player preview direction",
+    "overview labels and counts",
+    "selected-row correction",
+    "global-count correction",
+    "selected deletion",
+    "backup restore and reopen"
+  ],
+  "tested_commit": "4aab7cc32f2cc8f8a7b6a084829ebeff29a4cb8d",
+  "workflow_run": 41326882525,
+  "release_publish_status": "blocked_http_403_resource_not_accessible_by_integration"
+}

@@ -1,0 +1,21 @@
+{
+  "status": "native_candidate_passed",
+  "name": "只打闲81858-18",
+  "direction": "P",
+  "installer": "D:\\a\\zhidazhuang-win10\\zhidazhuang-win10\\build-output\\modification18-P\\installer\\只打闲81858-18-Setup.exe",
+  "sha256": "ea7d60e461a60b54400654f62f4770f5e87b0d79918b3e4fc4220cf0ab00c58f",
+  "checks": [
+    "native Tk direction, clock, layout and panel acceptance",
+    "silent installation",
+    "installed EXE isolated database check",
+    "uninstallation",
+    "generated 3m modification projection"
+  ],
+  "not_verified": [
+    "physical Windows10/iPhone",
+    "long-duration"
+  ],
+  "tested_commit": "4aab7cc32f2cc8f8a7b6a084829ebeff29a4cb8d",
+  "workflow_run": 41326882525,
+  "release_publish_status": "blocked_http_403_resource_not_accessible_by_integration"
+}
