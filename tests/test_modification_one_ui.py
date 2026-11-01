@@ -37,14 +37,20 @@ def drive():
    assert ui.banner.type(ui.banner.find_withtag('plaque-outline')[0])=='polygon','not a rectangle'
    assert ui.banner.type(ui.banner.find_withtag('plaque')[0])=='polygon','lacquer surface must be curved'
    assert str(ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'smooth')).lower() in ('1','true'),'rounded shoulders'
-   assert ui.banner.find_withtag('gold-scroll'),'cloud scrolls at the plaque ends'
+   # Both motifs must be completely outside the red/gold plaque, not inside.
+    plaque_bbox=ui.banner.bbox(ui.banner.find_withtag('plaque-outline')[0])
+    dragon_bbox=ui.banner.bbox(ui.banner.find_withtag('dragon')[0])
+    tiger_bbox=ui.banner.bbox(ui.banner.find_withtag('tiger')[0])
+    assert dragon_bbox[2]<plaque_bbox[0]-4,('dragon overlaps plaque',dragon_bbox,plaque_bbox)
+    assert tiger_bbox[0]>plaque_bbox[2]+4,('tiger overlaps plaque',tiger_bbox,plaque_bbox)
+    assert ui.banner.find_withtag('gold-scroll'),'cloud scrolls at the plaque ends'
    assert len(ui.banner.find_withtag('gold-scroll'))==4,'two curls per side'
-   assert ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'fill').lower()=='#db1b1b','vivid gold-red lacquer'
+   assert ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'fill').lower()=='#860b14','reference deep crimson lacquer; reject orange-red'
    assert ui.banner.find_withtag('gold-heading'),'upper 81858 heading must be GOLD'
    assert ui.banner.itemcget(ui.banner.find_withtag('gold-heading')[0],'fill').lower()=='#e9ac24'
    assert ui.banner.find_withtag('gold-frame'),'gilded inner curved border'
    assert ui.banner.find_withtag('gold-text'),'calligraphic text visibly painted'
-   assert ui.banner.itemcget(ui.banner.find_withtag('gold-text')[0],'fill').lower()=='#ffea89','bright gold text'
+   assert ui.banner.itemcget(ui.banner.find_withtag('gold-text')[0],'fill').lower()=='#ffd66a','reference warm-gold 行书 text'
    assert ui.plaque_font_family,'Windows Chinese calligraphy fallback'
    assert str(app.asset_rows[4][2].cget('foreground'))=='#164cc3','auto blue'
    assert str(app.asset_rows[4][3].cget('foreground'))=='#164cc3','auto amount blue'
