@@ -1,0 +1,101 @@
+name: 81858 mobile 27 and B2 candidate pair
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 81858-latest27-mobile-pair-20261101
+permissions:
+  contents: write
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        direction: [B, P]
+    steps:
+      - name: Checkout latest desktop 27/B2 source
+        uses: actions/checkout@v4
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify dual-edition accounting and manual fund cycles
+        env:
+          NEXT_PUBLIC_81858_BET_DIRECTION: ${{ matrix.direction }}
+        run: |
+          node mobile/tests/latest27-pair.mjs
+          node --check mobile/lib/engine.mjs
+          node --check mobile/lib/modification-one.mjs
+          node --check mobile/lib/result-symbols.mjs
+          node --check mobile/lib/selected-interval.mjs
+      - name: Checkout complete earlier mobile project as build scaffold
+        uses: actions/checkout@v4
+        with:
+          ref: 81858-mobile-full-source-25
+          path: site-scaffold
+      - name: Assemble latest 27/B2 mobile modules onto complete site framework
+        env:
+          NEXT_PUBLIC_81858_BET_DIRECTION: ${{ matrix.direction }}
+        run: |
+          mkdir -p build-mobile/site
+          cp -a site-scaffold/mobile-full-original/. build-mobile/site/
+          cp -a mobile/app/. build-mobile/site/app/
+          cp -a mobile/lib/. build-mobile/site/lib/
+          cp -a mobile/tests/. build-mobile/site/tests/
+          node mobile/scripts/prepare-dual-edition.mjs build-mobile/site "${{ matrix.direction }}"
+          test -f build-mobile/site/package.json
+          test -f build-mobile/site/app/modification-panel.tsx
+          test -f build-mobile/site/lib/selected-interval.mjs
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - name: Install locked dependencies
+        working-directory: build-mobile/site
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck / build deployable site
+        working-directory: build-mobile/site
+        env:
+          NEXT_PUBLIC_81858_BET_DIRECTION: ${{ matrix.direction }}
+          CI: 'true'
+        run: |
+          pnpm exec tsc --noEmit
+          pnpm build
+      - name: Package source and deployment output
+        env:
+          NEXT_PUBLIC_81858_BET_DIRECTION: ${{ matrix.direction }}
+        run: |
+          mkdir -p build-mobile/artifacts
+          SIDE="${{ matrix.direction }}"
+          if [ "$SIDE" = B ]; then VERSION=27; else VERSION=B2; fi
+          printf 'Source built from latest desktop 27/B2 code at %s\n' "$GITHUB_SHA" >build-mobile/site/BUILD-ORIGIN.txt
+          printf 'Mobile edition %s / %s\nIndependent cloud owner + local storage\nNot deployed to user phone\n' "$SIDE" "$VERSION" >>build-mobile/site/BUILD-ORIGIN.txt
+          cd build-mobile
+          zip -q -r "artifacts/81858-mobile-${SIDE}${VERSION}-source.zip" site -x 'site/node_modules/*' 'site/.git/*' 'site/.vinext/cache/*'
+          ls -lh artifacts/*
+      - name: Upload verified mobile source/build archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: 81858-mobile-${{ matrix.direction }}-latest27-B2
+          path: build-mobile/artifacts/*.zip
+          retention-days: 30
+          if-no-files-found: error
+  publish:
+    needs: [mobile]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout release source
+        uses: actions/checkout@v4
+      - name: Download B/P build bundles
+        uses: actions/download-artifact@v4
+        with:
+          pattern: 81858-mobile-*-latest27-B2
+          path: mobile-bundles
+          merge-multiple: true
+      - name: Create private candidate release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="mobile-81858-27-B2-${GITHUB_SHA::7}"
+          gh release create "$TAG" mobile-bundles/*.zip --target "$GITHUB_SHA" --prerelease --title "只打庄81858手机版-27 / 只打闲81858手机版-B2 双端源码测试版" --notes "基于最新电脑 d0edb41 资金回合27/B2版移植的移动网页源码。庄与闲分开编译、分开存储，加入手动结束资金回合、最大动用资产、手机触控区间统计、B赢P输且闲赢100%和原有定盘令及功能模块。已做构建与程序逻辑测试；这是源代码/部署包，不是已经上线的手机网站或可直接安装的APK/IPA。必须配置独立的站点、登录与云端数据库后才能使用与手机桌面安装。用户须完成实机验收。"
