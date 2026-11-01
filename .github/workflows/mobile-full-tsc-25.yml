@@ -1,0 +1,27 @@
+name: Mobile full source 25 TypeScript verification
+on:
+  push:
+    branches: [81858-mobile-full-source-25]
+    paths: ['mobile-full-original/**','.github/workflows/mobile-full-tsc-25.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@11.25.0
+      - name: Install project dependencies without scripts
+        working-directory: mobile-full-original
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Verify TypeScript and JSX
+        working-directory: mobile-full-original
+        run: pnpm exec tsc --noEmit
+      - name: Verify pure recovery logic
+        working-directory: mobile-full-original
+        run: node --test tests/downwind-recovery.test.mjs
