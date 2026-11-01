@@ -41,6 +41,13 @@ def enable(workspace,hook=None):
                     for sid,r,a in db.execute('SELECT id,real_round,anchor_event FROM virtual_sessions ORDER BY id').fetchall():
                         db.execute('INSERT INTO virtual_provenance VALUES(?,?,?,?)',(sid,r,a,'manual' if previous_round==r else 'auto'));previous_round=r
                     db.execute('CREATE TABLE virtual_entry_anchors(request_id TEXT PRIMARY KEY,event_id INTEGER NOT NULL)')
+                    # Schema 2 did not store a per-entry event anchor.  Preserve
+                    # every old entry by attaching it to its owning session's
+                    # known opening anchor; leaving this table empty makes the
+                    # modification-one replay silently drop migrated targets.
+                    db.execute('''INSERT INTO virtual_entry_anchors(request_id,event_id)
+                                  SELECT v.request_id,s.anchor_event
+                                  FROM virtual_entries v JOIN virtual_sessions s ON s.id=v.session_id''')
                     db.execute('CREATE INDEX virtual_session_round_lookup ON virtual_sessions(real_round,created_ns,id)')
                     db.execute('CREATE INDEX virtual_entries_time_lookup ON virtual_entries(created_ns,request_id)')
                     db.execute('PRAGMA user_version=3');db.commit()
@@ -179,3 +186,4 @@ class VirtualAccounts:
     def rows(self,limit=1000,offset=0):
         if not isinstance(limit,int) or not 1<=limit<=10000 or type(offset)!=int or offset<0:raise ValueError('查询范围无效')
         return [dict(zip(('request_id','session','amount','created_ns','round','original_round'),row)) for row in self.db.execute('SELECT v.request_id,v.session_id,v.amount,v.created_ns,s.real_round,p.origin_round FROM virtual_entries v JOIN virtual_sessions s ON s.id=v.session_id JOIN virtual_provenance p ON p.session_id=s.id ORDER BY v.created_ns DESC,v.request_id DESC LIMIT ? OFFSET ?',(limit,offset))]
+

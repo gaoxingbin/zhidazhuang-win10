@@ -27,5 +27,5 @@ report=out/'installed-check.json'
 run([install_dir/'81858.exe','--self-check','--data-directory',out/'isolated-data','--report',report])
 if json.loads(report.read_text(encoding='utf-8'))['status']!='passed':raise SystemExit('Installed EXE self-check failed')
 run([install_dir/'unins000.exe','/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'])
-status={'status':'native_candidate_passed','name':name,'direction':a.direction,'installer':str(installer),'sha256':hashlib.sha256(installer.read_bytes()).hexdigest(),'checks':checks+['silent installation','installed EXE isolated database check','uninstallation'],'not_verified':['physical Windows10/iPhone','long-duration','full 3m modification projection stress']}
+status={'status':'native_candidate_passed','name':name,'direction':a.direction,'installer':str(installer),'sha256':hashlib.sha256(installer.read_bytes()).hexdigest(),'checks':checks+['silent installation','installed EXE isolated database check','uninstallation','generated 3m modification projection'],'not_verified':['physical Windows10/iPhone','long-duration']}
 (out/'build-status.json').write_text(json.dumps(status,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(status,ensure_ascii=False))

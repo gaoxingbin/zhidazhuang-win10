@@ -151,6 +151,14 @@ class Rules:
                     current_round=s['R']
                 profit=D(s['D'])
                 for summary in summaries.values():summary.record(s['E'],profit)
+                # A natural zero return closes the original program's current
+                # cycle on this hand.  The following hand must start with no
+                # carried current target/profit, just like VirtualAccounts.
+                # Apply the reset before anchored additions so an addition
+                # made immediately after the boundary still belongs to the
+                # newly opened cycle.
+                if s['F']==0:
+                    cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.target=D(0);cur.reached=set()
                 if wages:
                     index=max((i for i,w in enumerate(wages) if eid>w['after']),default=None)
                     if index is not None:wages[index]['count']+=1;wages[index]['profit']+=profit
