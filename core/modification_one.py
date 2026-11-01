@@ -15,7 +15,10 @@ def goal_nodes(goal):
     20, 40, 140 and 1,900, totaling 2,100 rather than 2,200.
     """
     goal=positive(goal)
-    total=D(1100) if goal==D(1000) else (goal*D('1.05')).quantize(D('0.01'),rounding=ROUND_HALF_UP)
+    if goal==D(1000):
+        # Retain both the original amounts and their numeric representation.
+        return NODES
+    total=(goal*D('1.05')).quantize(D('0.01'),rounding=ROUND_HALF_UP)
     left=total;result=[]
     for threshold,amount in NODES[:3]:
         # Keep the original proportional scaling of the first three stages.
