@@ -17,10 +17,15 @@ def build(app,root,directory):
     root.minsize(min(340,width),min(500,height));root.resizable(True,True)
     # Compact typography at laptop resolution; retain legibility on large screens.
     laptop=sh<=800
-    sizes={'base':8 if laptop else 9,'stats':8 if laptop else 9,
-           'fund':8 if laptop else 9,'fund_compact':8,'rows':9,'head':9,
-           'core_title':9 if laptop else 10,'core_label':8 if laptop else 9,
-           'core_value':9,'preview_label':8,'preview_value':8,'record_button':9}
+    # Keep 1024x768 usable; give all account amounts a truly larger,
+    # heavier font on normal/high-resolution Windows screens.
+    sizes={'base':8 if laptop else 9,'stats':8 if laptop else 11,
+           'fund':8 if laptop else 11,'fund_compact':8 if laptop else 10,
+           'rows':9,'head':9,
+           'core_title':9 if laptop else 11,'core_label':8 if laptop else 10,
+           'core_value':9 if laptop else 11,
+           'preview_label':8 if laptop else 9,'preview_value':8 if laptop else 10,
+           'record_button':9 if laptop else 10}
     bold={'stats','fund','fund_compact','head','core_title','core_label','core_value','record_button'}
     app.ui_fonts={key:tkfont.Font(root,family='Microsoft YaHei',size=size,weight='bold' if key in bold else 'normal') for key,size in sizes.items()}
     style=ttk.Style(root);style.theme_use('clam')
@@ -141,6 +146,9 @@ def build(app,root,directory):
         line=ttk.Frame(asset_grid);line.pack(anchor='w',fill='x')
         label=ttk.Label(line,textvariable=caption,anchor='w')
         number=ttk.Label(line,textvariable=value,font=app.ui_fonts['fund_compact' if i==7 else 'fund'],anchor='w')
+        if i in (4,5):
+            label.configure(foreground='#164cc3')
+            number.configure(foreground='#164cc3')
         label.pack(side='left')
         number.pack(side='left')
         app.asset_rows.append((caption,value,label,number))
@@ -445,11 +453,21 @@ def build(app,root,directory):
     def fit_top():
         if not panes.winfo_exists() or panes.winfo_height()<200:return
         height=panes.winfo_height()
-        # Golden-section dashboard: 38.2% grey above, 61.8% B/P below.
-        # If the native Tk account labels need a little more room, allow at
-        # most 40% above, without hiding any numeric row or adding scrollbars.
+        # Keep 38.2/61.8 by default. Use the otherwise empty grey space
+        # ABOVE the account cards to enlarge the ornamental plaque instead
+        # of leaving a large dead zone below the cards.
         golden=round(height*.382)
         ceiling=round(height*.40)
+        if hasattr(app,'modification_ui'):
+            banner=app.modification_ui.banner
+            req_other=max(0,top.winfo_reqheight()-banner.winfo_reqheight())
+            # On a short display reduce the plaque as needed to leave all
+            # account rows visible. On a tall display fill the unused area.
+            target_banner=max(33,min(150,golden-req_other-2))
+            if target_banner!=int(banner.cget('height')):
+                banner.configure(height=target_banner)
+                root.after_idle(fit_top)
+                return
         need=top.winfo_reqheight()
         panes.sashpos(0,min(ceiling,max(golden,need)))
     # Prevent users accidentally dragging the dividing sash. Only the B/P
