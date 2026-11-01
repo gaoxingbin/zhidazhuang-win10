@@ -1,0 +1,33 @@
+name: Mobile 81858 B-P build-only candidate
+on:
+  push:
+    branches: [81858-mobile-full-source-25]
+    paths: ['mobile-full-original/**','.github/workflows/mobile-build25-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        direction: [B, P]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_81858_BET_DIRECTION: ${{ matrix.direction }}
+    defaults:
+      run:
+        working-directory: mobile-full-original
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@11.25.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Verify sql.js source runtime asset presence in npm dependency
+        run: |
+          node -e "const fs=require('fs'); const p='node_modules/sql.js/dist/sql-wasm.wasm'; console.log('sql-wasm.wasm in dependency:',fs.existsSync(p),fs.existsSync(p)?fs.statSync(p).size:'absent');"
+      - name: Compile separate B/P mobile site (build-only, no deployment)
+        run: pnpm exec vinext build
