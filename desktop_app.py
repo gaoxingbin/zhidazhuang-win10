@@ -88,7 +88,7 @@ class Desktop:
         for side in ('current','history'):
             current=side=='current';count=s['G'] if current else s['S'];banker=s['H'] if current else s['J']
             values={'count':count,'bp':str(banker)+' / '+str(count-banker),'rate':format(Decimal(banker)/count*100,'.2f')+'%' if count else '—',
-                    'diff':s['F'] if current else s['K'],'profit':view['virtual']['profit'] if current else s['L'],
+                    'diff':s['F'] if current else s['K'],'profit':view['virtual']['combined_profit'] if current else s['L'],
                     'average':view['display'][side]['average'],'interval':view['display'][side]['text']}
             for key,value in values.items():self.sides[side][key].set(str(value))
             for variable,value in zip(self.tiers[side],view['tiers'][side]):variable.set(str(value))
@@ -105,8 +105,20 @@ class Desktop:
             self.auto_goal_combined.set('手动'+v['manual_added']+' + 自动'+v['auto_added']+
                                         ' = '+v['combined_added']+'元')
             self.auto_goal_assets.set('综合虚拟参考资产：'+v['combined_assets']+'元')
-        if hasattr(self,'profit_indicator'):self.profit_indicator.configure(foreground='#c92336' if Decimal(v['profit'])<0 else '#111111')
-        self.fund_text.set('本回合账户资产：'+view['funds']+'\n初始账户资产：'+v['initial']+'\n虚拟做盘资产：'+v['assets']+'\n本回合虚拟追加：'+v['target']+'\n账户回合实盈亏：'+str(s['I'])+'\n做盘虚拟盈亏：'+v['profit']+'\n有效口数：'+str(s['S'])+' / '+str(view['record_limit']))
+        # The main asset lines show the integrated virtual reference. The
+        # "运营自动追加" box above explains the same amount in its four
+        # stages: it is a breakdown, never an extra addition.
+        # Keep original session-only virtual values available in the controller
+        # and existing virtual session history/restart behavior.
+        if hasattr(self,'profit_indicator'):self.profit_indicator.configure(
+            foreground='#c92336' if Decimal(v['combined_profit'])<0 else '#111111')
+        self.fund_text.set('本回合账户资产：'+view['funds']+
+                           '\n初始账户资产：'+v['initial']+
+                           '\n虚拟做盘资产：'+v['combined_assets']+
+                           '\n本回合虚拟追加：'+v['combined_added']+
+                           '\n账户回合实盈亏：'+str(s['I'])+
+                           '\n做盘虚拟盈亏：'+v['combined_profit']+
+                           '\n有效口数：'+str(s['S'])+' / '+str(view['record_limit']))
         self.batch.set(str(view['input_batch']))
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
