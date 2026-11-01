@@ -86,7 +86,9 @@ def build(app,root,directory):
     entry=ttk.Entry(bet_controls,textvariable=app.bet,width=6,justify='center');entry.grid(row=0,column=1,padx=1);app.edit_widgets.append((entry,'normal'))
     entry=ttk.Combobox(bet_controls,textvariable=app.direction,values=('庄','闲'),state='readonly',width=2);entry.grid(row=0,column=2,padx=1);app.edit_widgets.append((entry,'readonly'))
     app.record_buttons=[]
-    for column,text,result,color in [(3,'记录庄 B','B','#c92336'),(4,'记录闲 P','P','#1558bb')]:
+    from edition import DIRECTION
+    p_view=DIRECTION=='P'
+    for column,text,result,color in [(3,'记录赢 B' if p_view else '记录庄 B','B','#c92336'),(4,'记录输 P' if p_view else '记录闲 P','P','#1558bb')]:
         button=tk.Button(bet_controls,text=text,fg=color,font=app.ui_fonts['record_button'],padx=2,pady=0,command=lambda r=result:app.record(r))
         button.grid(row=0,column=column,padx=1,sticky='ew');app.record_buttons.append(button)
     # "预赢" is an independent, ephemeral on-screen note ONLY.
@@ -113,7 +115,7 @@ def build(app,root,directory):
     app.tiers={side:[tk.StringVar(value=value) for value in ('30','100','200','300')] for side in ('current','history')}
     app.tier_text={side:tk.StringVar(value='—') for side in ('current','history')}
     current.columnconfigure(1,weight=0);current.columnconfigure(3,weight=0)
-    fields=[(0,0,'已开','count'),(0,2,'庄/闲','bp'),(1,0,'胜率','rate'),(1,2,'庄闲差','diff'),(2,0,'做盘盈亏','profit')]
+    fields=[(0,0,'已开','count'),(0,2,'赢/输' if p_view else '庄/闲','bp'),(1,0,'胜率','rate'),(1,2,'赢输差' if p_view else '庄闲差','diff'),(2,0,'做盘盈亏','profit')]
     for row,column,label,key in fields:
         ttk.Label(current,text=label+'：').grid(row=row,column=column,sticky='w')
         w=ttk.Label(current,textvariable=app.sides['current'][key],font=app.ui_fonts['stats'],anchor='w')
@@ -208,7 +210,7 @@ def build(app,root,directory):
     bar.bind('<Configure>',lambda e:wrap_buttons(record_tools,e.width))
     table=ttk.Frame(lower);table.pack(fill='both',expand=True,padx=1,pady=1)
     columns=('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')
-    labels=('全局口数','庄闲','注额','本口盈亏','回合号','回合差','回合真实盈亏','累计真实盈亏','真实总资金','结算类型')
+    labels=('全局口数','记号' if p_view else '庄闲','注额','本口盈亏','回合号','回合差','回合真实盈亏','累计真实盈亏','真实总资金','结算类型')
     class ScrollableRecords(ttk.Treeview):
         """Treeview with visual-only trailing scroll space for any record count.
 
@@ -395,7 +397,7 @@ def build(app,root,directory):
     history_popup.protocol('WM_DELETE_WINDOW',hide_history)
     ttk.Button(hw,text='收起历史 ×',command=hide_history).pack(anchor='e')
     tools_popup=tk.Toplevel(root);tools_popup.withdraw()
-    tools_popup.title('更多功能｜原版操作 + 修改一25条')
+    tools_popup.title('更多功能｜34项分类操作及完整25条统计')
     tools_popup.transient(root);app.tools_popup=tools_popup
     # One vertically scrollable surface for original tools and all 25 sections.
     outer=ttk.Frame(tools_popup,padding=5);outer.pack(fill='both',expand=True)
@@ -410,28 +412,24 @@ def build(app,root,directory):
     body.bind('<Configure>',lambda e:more_canvas.configure(scrollregion=more_canvas.bbox('all')))
     more_canvas.bind('<Configure>',lambda e:more_canvas.itemconfigure(item,width=e.width))
     app.more_canvas=more_canvas
-    for i,(name,handler) in enumerate(operations):
-        b=ttk.Button(body,text=name,command=handler)
-        b.grid(row=i//2,column=i%2,padx=2,pady=3,sticky='ew')
-        app.action_widgets.append(b)
+    from feature_menu_latest import UnifiedFeatureMenu
+    menu_frame=ttk.Frame(body)
+    menu_frame.grid(row=0,column=0,columnspan=2,sticky='ew')
+    app.unified_menu=UnifiedFeatureMenu(app,menu_frame)
     body.columnconfigure(0,weight=1);body.columnconfigure(1,weight=1)
-    extra=ttk.LabelFrame(body,text='回合、预览与注码区间',padding=3)
-    extra.grid(row=8,column=0,columnspan=2,sticky='ew',pady=3)
+    extra=ttk.LabelFrame(body,text='注码区间、有效口数与时薪',padding=3)
+    extra.grid(row=1,column=0,columnspan=2,sticky='ew',pady=3)
     app.more_extra=extra
-    next_round=ttk.Checkbutton(extra,text='下一口重开回合',variable=app.manual)
-    next_round.grid(row=0,column=0,columnspan=3,sticky='w');app.edit_widgets.append((next_round,'normal'))
-    for i,(text,handler) in enumerate([('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]):
-        b=ttk.Button(extra,text=text,command=handler);b.grid(row=1,column=i,padx=1);app.action_widgets.append(b)
+    # 34 numbered actions above are canonical; editable four tiers remain here.
     ttk.Label(extra,text='注码区间（4档手动输入）：').grid(row=2,column=0,sticky='w')
     tierbox=ttk.Frame(extra);tierbox.grid(row=2,column=1,columnspan=2,sticky='w')
     for i,var in enumerate(app.tiers['current']):
         entry=ttk.Entry(tierbox,textvariable=var,width=6,justify='right')
         entry.grid(row=0,column=i,padx=1)
         app.edit_widgets.append((entry,'normal'))
-    for i,(label,fn) in enumerate([('修改手动追加',app.edit_virtual_total),('手动归零',app.zero_virtual_total)]):
-        b=ttk.Button(extra,text=label,command=fn)
-        b.grid(row=3,column=i,sticky='w',padx=1,pady=2)
-        app.action_widgets.append(b)
+    save_tiers=ttk.Button(extra,text='保存四档注码',command=app.save_tiers)
+    save_tiers.grid(row=3,column=0,columnspan=2,sticky='w',pady=2)
+    app.action_widgets.append(save_tiers)
     ttk.Label(extra,textvariable=app.effective_count_text).grid(row=4,column=0,columnspan=2,sticky='w',pady=1)
     ttk.Button(body,text='关闭',command=tools_popup.withdraw).grid(row=11,column=0,columnspan=2,sticky='e',pady=9)
     def scroll_tool(event):
