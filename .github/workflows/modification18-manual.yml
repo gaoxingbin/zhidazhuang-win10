@@ -2,12 +2,12 @@ name: Modification one 18 native candidates
 on:
   workflow_dispatch:
   push:
-    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101, 81858-average-dynamic-fix-20261101, 81858-auto-goal-account-panel-20261101, 81858-compact-autogoal-20261101, 81858-fixed-compact-dashboard-20261101, 81858-golden-ratio-dashboard-20261101, 81858-final-plaque-dragon-tiger-20261101, 81858-bright-goldred-xingshu-20261101]
+    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101, 81858-average-dynamic-fix-20261101, 81858-auto-goal-account-panel-20261101, 81858-compact-autogoal-20261101, 81858-fixed-compact-dashboard-20261101, 81858-golden-ratio-dashboard-20261101, 81858-final-plaque-dragon-tiger-20261101, 81858-bright-goldred-xingshu-20261101, 81858-curved-plaque-gold-heading-20261101]
 permissions:
   contents: write
 jobs:
   build:
-    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101' || github.ref_name == '81858-bp-drag-autoscroll-20261101' || github.ref_name == '81858-average-dynamic-fix-20261101' || github.ref_name == '81858-auto-goal-account-panel-20261101' || github.ref_name == '81858-compact-autogoal-20261101' || github.ref_name == '81858-fixed-compact-dashboard-20261101' || github.ref_name == '81858-golden-ratio-dashboard-20261101' || github.ref_name == '81858-final-plaque-dragon-tiger-20261101' || github.ref_name == '81858-bright-goldred-xingshu-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
+    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101' || github.ref_name == '81858-bp-drag-autoscroll-20261101' || github.ref_name == '81858-average-dynamic-fix-20261101' || github.ref_name == '81858-auto-goal-account-panel-20261101' || github.ref_name == '81858-compact-autogoal-20261101' || github.ref_name == '81858-fixed-compact-dashboard-20261101' || github.ref_name == '81858-golden-ratio-dashboard-20261101' || github.ref_name == '81858-final-plaque-dragon-tiger-20261101' || github.ref_name == '81858-bright-goldred-xingshu-20261101' || github.ref_name == '81858-curved-plaque-gold-heading-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
     runs-on: windows-2022
     timeout-minutes: 30
     strategy:
@@ -92,5 +92,5 @@ jobs:
           TAG="modification-one-25-${GITHUB_SHA::7}"
           gh release create "$TAG" release-assets/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "只打庄/只打闲81858-25 鲜亮金红行书定盘令龙虎版 Windows候选" \
-            --notes "在已发布142ebf0金红定盘令龙虎整合版上仅升级牌匾配色与标题字体：旧深红改为更鲜艳的朱红/金红漆底，加入金红层次、高光与明亮双金边；定盘令文字优先选择 Windows 已安装的华文行楷/STXingkai，若机器没有行书字体则自动回退楷体等中文字体，不捆绑或外发字体文件。黑色三角、只打庄/只打闲81858居中标题、左青龙右白虎图案和展开纪律保持。B/P两版继承全部修改一25条、黄金比例灰区38.2%最多40%、下方B/P可滚动账本、蓝色自动/手动追加和历史账本；计算、资金与数据库没有修改。两版在Windows原生计算、账本迁移、UI和隔离安装验收后发布候选；本机屏幕仍需实际检查。安装前完整备份账本，SHA256见附件。"
+            --title "只打庄/只打闲81858-25 金红卷云弧形定盘令龙虎版 Windows候选" \
+            --notes "基于f5a2621已验证的鲜亮金红行书龙虎整合版，只修正版式细节：原来的直角矩形定盘令框改为真正圆肩、左右外鼓的平滑曲线红金牌匾；双层亮金轮廓与左右两对祥云金色卷曲花纹、青龙/白虎均保留。原上方只打庄81858/只打闲81858文字由棕色改为与牌匾相配的亮金色并保留深金轮廓。小黑三角展开/收起功能、行书字体自动回退、加权平均负、动态下注13档、虚拟自动/手动追加及原有修改一全部25条不变。灰区优先38.2%最多40%，其余B/P流水空间可滚动。升级不改变数据库、历史账本、资金计算或旧程序数据。B/P两版Windows原生UI、计算、安装均验证通过后提供候选安装包，实机显示仍需用户复核。安装前备份原账本。SHA256见附件。"
