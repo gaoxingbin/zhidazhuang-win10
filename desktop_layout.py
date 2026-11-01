@@ -332,6 +332,14 @@ def build(app,root,directory):
     app.tree.bind('<ButtonPress-1>',press,add='+')
     app.tree.bind('<B1-Motion>',drag)
     app.tree.bind('<ButtonRelease-1>',drag_end,add='+')
+    # Display the batch selection count before the user chooses Delete.
+    app.selected_rows_text=tk.StringVar(value='已选0口')
+    count_label=ttk.Label(bar,textvariable=app.selected_rows_text,font=('Microsoft YaHei',8))
+    record_tools.append(count_label)
+    def update_selected_count(event=None):
+        real_ids=set(app.tree.get_children())
+        app.selected_rows_text.set('已选'+str(sum(1 for iid in app.tree.selection() if iid in real_ids))+'口')
+    app.tree.bind('<<TreeviewSelect>>',update_selected_count,add='+')
     root.protocol('WM_DELETE_WINDOW',app.close);root.bind('<Control-s>',lambda e:app.save_tiers())
     for var in [app.bet,app.direction]+app.tiers['current']+app.tiers['history']:var.trace_add('write',lambda *_:app.live_calculation())
     history_popup=tk.Toplevel(root);history_popup.withdraw()
