@@ -238,7 +238,8 @@ class All25Panel:
                                     for key in ('current','history')))
         unified_target=Decimal(s.get('manual_target','0'))+Decimal(s.get('auto_target','0'))
         actual_profit=Decimal(s.get('real_for_average',s['real']))
-        self.info[11].set(f"所选系统：{side}\n真实账户净盈亏：{actual_profit}\n手动虚拟追加：{s.get('manual_target',0)}\n预盈自动追加：{s.get('auto_target',0)}\n本回合虚拟追加总计（只算一次）：{unified_target}\n原虚拟重开后小计：{s['target']}\n预盈设置：{settings[side+'.goal']}")
+        virtual_balance=(self.app.view.get('virtual',{}).get('combined_assets','—') if side=='current' and hasattr(self.app,'view') else '请切换当前系统查看')
+        self.info[11].set(f"所选系统：{side}\n真实账户净盈亏：{actual_profit}\n手动虚拟追加：{s.get('manual_target',0)}\n预盈自动追加：{s.get('auto_target',0)}\n本回合虚拟追加总计（只算一次）：{unified_target}\n虚拟资产（仅辅助参考，非真实资金）：{virtual_balance}\n原虚拟重开后小计：{s['target']}\n预盈设置：{settings[side+'.goal']}")
         self.info[12].set('\n'.join(returned[:20]) if returned else '没有已完成的庄闲回归峰值记录')
         money=[float(r['max_assets']) for r in s['money_rounds']]+[float(s['max_assets'])]
         self.info[13].set(f"已完成资金回合{len(s['money_rounds'])}个\n当前真实最大动用资产：{s['max_assets']}")
