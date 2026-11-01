@@ -1,5 +1,5 @@
 {
-  "status": "windows_prerelease_available_mobile_source_validated_not_published",
+  "status": "windows_prerelease_player_virtual_reset_fixed_mobile_not_published",
   "python_requirements": 7,
   "controller_checks": 9,
   "legacy_virtual_integration": 26,
@@ -21,15 +21,19 @@
   "windows_native_ui": "passed_windows_server_2022_B_and_P",
   "installer": "passed_install_selfcheck_uninstall_B_and_P",
   "windows_release": {
-    "tag": "modification-one-18-839fea4",
+    "tag": "modification-one-18-c6a1d02",
+    "commit": "c6a1d02c747a7c9eb9c9544cacce67698bf7556b",
     "prerelease": true,
+    "workflow_run": 41320326096,
     "B": {
       "file": "81858-B-18-Setup.exe",
-      "sha256": "d970a147d41823bad3fa6488dc3877a1fa7095940fd64fee3e1626f7d24aaba3"
+      "sha256": "c8313195be05c993a0050ecdf75b4a830adf23cc65bac0d475048757614e051b",
+      "size": 12370449
     },
     "P": {
       "file": "81858-P-18-Setup.exe",
-      "sha256": "5b3ad1adac2f16156311842a07e3af5fc982ea991a1caf80eb0cd32f0aff7fc2"
+      "sha256": "8508adfed5389cafa972df4a5e69f797cd6b17607e03a5d043536df54eda9951",
+      "size": 12369590
     }
   },
   "mobile_published": false,
@@ -41,21 +45,37 @@
   "physical_windows10_long_run": "not_verified",
   "physical_windows10_uninstall": "not_verified",
   "player_manual_virtual_reset_report": {
-    "status": "reproduced_source_fixed_linux_regression_passed_windows_build_pending",
+    "status": "reproduced_fixed_windows_regression_passed_new_prerelease_available",
     "root_cause": "health_check assumed Banker instead of per-event _direction",
     "test": "tests/test_player_virtual_reset.py",
     "operation_scenarios": 8,
     "real_ledger_unchanged": true,
     "backup_reopen_restore": "passed_generated_B_and_P",
     "corrupt_data_rejected": true,
-    "old_release_contains_fix": false
+    "old_release_contains_fix": false,
+    "fix_commit": "685ee6d13b8213d7937718ebe832771680e6cd55",
+    "release_tag": "modification-one-18-c6a1d02",
+    "windows_server_2022": "passed_B_and_P",
+    "original_user_database": "not_verified",
+    "physical_windows10": "not_verified"
   },
   "release_metadata_recheck": {
     "assets_uploaded": true,
-    "asset_digests_match_status": true,
-    "binary_hash_recomputed": false,
-    "workflow_run": 41256955343,
+    "workflow_run": 41320326096,
     "jobs_B_P_publish": "success",
+    "binary_hash_recomputed_locally": false,
     "physical_tests_executed": false
+  },
+  "previous_windows_release": {
+    "tag": "modification-one-18-839fea4",
+    "prerelease": true,
+    "B": {
+      "file": "81858-B-18-Setup.exe",
+      "sha256": "d970a147d41823bad3fa6488dc3877a1fa7095940fd64fee3e1626f7d24aaba3"
+    },
+    "P": {
+      "file": "81858-P-18-Setup.exe",
+      "sha256": "5b3ad1adac2f16156311842a07e3af5fc982ea991a1caf80eb0cd32f0aff7fc2"
+    }
   }
 }
