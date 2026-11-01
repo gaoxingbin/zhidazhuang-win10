@@ -203,7 +203,7 @@ def run(controller, emit=None):
     for kind in ('history', 'rounds', 'cash'):
         c.export(destination/(kind+'.csv'), kind)
         assert (destination/(kind+'.csv')).stat().st_size > 0
-    before = json.loads(json.dumps(c.snapshot()))
+    before = deepcopy(c.snapshot())
     archive = c.backup_now()
     assert archive['verification']['status'] == 'passed'
     workspace = c.workspace
@@ -241,6 +241,7 @@ def native():
     app = Desktop(root, tempfile.mkdtemp(prefix='81858-native-random-'))
     errors = []
     findings = {}
+    root.report_callback_exception = lambda kind, value, tb: errors.append(''.join(traceback.format_exception(kind, value, tb)))
     app.messagebox.showerror = lambda title, message: errors.append(str(message))
     deadline = time.monotonic()+1200
     while app.busy or app.controller is None or not hasattr(app, 'view'):
