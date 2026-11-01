@@ -38,7 +38,18 @@ def drive():
    root.update_idletasks()
    assert len(app.asset_rows)==8,'eight retained asset figures'
    assert app.finish_money_button.cget('text')=='结束回合'
+   assert app.quick_virtual_button.cget('text')=='＋追加'
    assert app.tree.bind('<Button-3>'),'BP selection must show read-only stats on right-click'
+   # The shortcut must open the actual native input dialog, never More Functions.
+   app.quick_virtual_button.invoke();popup=app.quick_virtual_dialog
+   assert popup.title()=='手动虚拟追加'
+   assert app.quick_virtual_amount.get()=='100'
+   app.quick_virtual_amount.set('125.50')
+   assert '追加后手动累计' in app.quick_virtual_preview_text.get()
+   assert '追加后虚拟总额' in app.quick_virtual_preview_text.get()
+   app.quick_virtual_amount.set('-1')
+   assert '请输入大于0' in app.quick_virtual_preview_text.get()
+   popup.destroy()
 
    last_caption=app.asset_rows[-1][2]
    last_value=app.asset_rows[-1][3]
@@ -150,14 +161,16 @@ def drive():
    assert '手动追加：0元'==app.auto_goal_manual.get()
    assert len(app.asset_rows)==8,'auto/manual embedded and effective count moved to More Functions'
    assert app.asset_rows[3][0].get().startswith(('虚拟追加','本回合虚拟追加'))
-   assert app.asset_rows[4][0].get().startswith('自动累计追加')
-   assert app.asset_rows[5][0].get().startswith('手动追加')
-   assert app.asset_rows[4][1].get()=='1100'
-   assert app.asset_rows[5][1].get()=='0'
+   assert app.asset_rows[4][0].get().startswith(('自／手追加','自动／手动追加'))
+   assert app.asset_rows[5][0].get().startswith(('手动增加','手动虚拟增加'))
+   assert app.asset_rows[4][1].get()=='1100 / 0'
+   assert app.asset_rows[5][1].get()==''
    assert app.top_scroll is None,'top dashboard must not require scroll'
    assert not hasattr(app,'auto_goal_steps') # no verbose breakdown
    assert not hasattr(app,'auto_goal_assets') # no redundant asset
    assert '本回合虚拟追加：1100' in app.fund_text.get()
+   assert '自动／手动追加：1100 / 0' in app.fund_text.get()
+   assert '手动虚拟增加：' in app.fund_text.get()
    assert '本回合最大动用资产：3317' in app.fund_text.get()
    assert '虚拟资产（仅辅助参考，非真实资金）：3583' in ui.all25.info[11].get()
    assert app.asset_rows[2][0].get().startswith(('本回合最大动用资产','最大动用资产'))
@@ -176,9 +189,10 @@ def drive():
    app.render(preview_view)
    assert '自动累计追加：1100元'==app.auto_goal_total.get()
    assert '手动追加：200元'==app.auto_goal_manual.get()
-   assert app.asset_rows[4][1].get()=='1100'
-   assert app.asset_rows[5][1].get()=='200'
+   assert app.asset_rows[4][1].get()=='1100 / 200'
+   assert app.asset_rows[5][1].get()==''
    assert '本回合虚拟追加：1300' in app.fund_text.get()
+   assert '自动／手动追加：1100 / 200' in app.fund_text.get()
    assert '本回合最大动用资产：3317' in app.fund_text.get()
    assert '虚拟资产（仅辅助参考，非真实资金）：3383' in ui.all25.info[11].get()
    assert Decimal(app.asset_rows[2][1].get())==Decimal(3317),'Manual virtual additions cannot increase real drawdown'
