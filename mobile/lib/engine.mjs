@@ -1,5 +1,6 @@
 import {DIRECTION} from './edition.mjs';
-import {freshModification,recordModification,virtualModification,updateModification,modificationView} from './modification-one.mjs';
+import {actualResult} from './result-symbols.mjs';
+import {freshModification,recordModification,virtualModification,updateModification,modificationView,manuallyCloseMoney} from './modification-one.mjs';
 import {pendingPlan,planAdvice,scalePlan} from './twenty-plan.mjs';
 // Money is stored as decimal strings and calculated in integer cents.
 export const fields='D E F G H I J K L M N R S T V W X Y Z AA AB AC AD AE'.split(' ');
@@ -38,7 +39,7 @@ export function apply(h,action){
  h=structuredClone(h);let row=null;const v=action.value,s=h.state;h.modification??=freshModification(DIRECTION);const m=h.modification;
  if(action.type==='record'||action.type==='cash'||action.type==='raw'){
   if(action.type==='record'&&!h.modification&&h.twenty?.enabled&&!v.manual&&['B','P'].includes(v.result)){const pending=pendingPlan(h);h.target=add(h.target,pending.addition);h.twenty.reached=Math.max(h.twenty.reached||0,Math.min(20,pending.level));}
-  const event=action.type==='raw'?v:action.type==='cash'?{a:null,b:null,c:0,u:Number(money(cents(v))),_rules:'20261020'}:{a:v.result,b:Number(money(cents(v.bet))),c:v.manual?1:0,_rules:'20261020',_direction:m.direction};
+  const event=action.type==='raw'?v:action.type==='cash'?{a:null,b:null,c:0,u:Number(money(cents(v))),_rules:'20261020'}:{a:actualResult(v.result,DIRECTION),b:Number(money(cents(v.bet))),c:v.manual?1:0,_rules:'20261020',_direction:m.direction};
   if(action.type==='record'&&cents(v.bet)<0n)throw Error('下注金额不能小于0');
   if(['B','P'].includes(String(event.a).toUpperCase())&&s.S>=3000000)throw Error('已达到300万口目标容量，请先完整备份');
   const boundary=s.S>0&&s.S%2500===0&&['B','P'].includes(s.E);const inputRow=boundary?11:(s._input_row??10)+1;
@@ -47,6 +48,8 @@ export function apply(h,action){
   const desired=next.S===0?1:next.R+Number(next.F===0);
   if(desired!==h.virtualRound){h.virtualRound=desired;h.anchorEvent=next.F===0?h.eventCount:h.eventCount-1;h.anchorProfit=next.F===0?String(next.L):String(s.L);h.target='0.00';if(h.twenty)h.twenty.reached=0;h.session=h.nextSession++;}
   if(valid){recordModification(m,next.E,next.D,{restart:previous.F===0||!!event.c});h.turnover=add(h.turnover,Math.max(0,event.b||0));row={number:next.S,result:next.E,bet:money(cents(event.b||0)),profit:next.D,round:next.R,funds:virtualView(h).funds,history:next.L,roundProfit:next.T,diff:next.F,end:next.Y,periodId:h.periodId,day:action.day||'',at:action.at,turnover:h.turnover};}
+ }else if(action.type==='money-close'){
+   manuallyCloseMoney(m);
  }else if(action.type==='modification'){updateModification(m,v,s.S);
  }else if(action.type==='twenty-plan'){
   if(typeof v?.enabled!=='boolean')throw Error('方案开关无效');const plan=scalePlan(v.goal);
