@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys,tempfile,unittest
 sys.path[:0]=[str(Path(__file__).resolve().parents[1]),str(Path(__file__).resolve().parents[1]/'core')]
-from modification_one import Summary,D,net,duration
+from modification_one import Summary,D,net,duration,goal_nodes
 from desktop_app import boot
 class Requirements(unittest.TestCase):
  def test_nodes_and_integer_rounding(self):
@@ -11,7 +11,14 @@ class Requirements(unittest.TestCase):
   s.record('B',D('14.25'));s.record('P',-15);self.assertEqual(s.target,D(1100))
   doubled=Summary(goal=D(2000))
   for _ in range(20):doubled.record('P',-30)
-  self.assertEqual(doubled.target,D(2200));self.assertEqual(doubled.view()['average'],'140')
+  self.assertEqual(doubled.target,D(2100));self.assertEqual(doubled.view()['average'],'135')
+  self.assertEqual(goal_nodes(D(2000)),((5,D(10)),(10,D(20)),(15,D(70)),(20,D(2000))))
+  self.assertEqual(goal_nodes(D(1000)),((5,D(10)),(10,D(20)),(15,D(70)),(20,D(1000))))
+  self.assertEqual(doubled.view()['distribution'][-1]['cumulative'],'2100.00')
+ def test_smaller_inputs_do_not_go_negative(self):
+  nodes=goal_nodes(D(1500));self.assertEqual([a for _,a in nodes],[D(10),D(20),D(70),D(1475)])
+  self.assertEqual(sum((a for _,a in nodes),D(0)),D(1575))
+  self.assertTrue(all(a>=0 for _,a in goal_nodes(D(20))))
  def test_direction(self):
   self.assertEqual(net('B',100,'B'),D(95));self.assertEqual(net('P',100,'P'),D(100));self.assertEqual(net('B',100,'P'),D(-100))
  def test_repeated_peak(self):
@@ -30,7 +37,12 @@ class Requirements(unittest.TestCase):
   root=tempfile.mkdtemp();c=boot(root)
   c.modification.set('history.goal','2000')
   for _ in range(20):v=c.record('P',15)
-  self.assertEqual(v['modification']['current']['target'],'1100');self.assertEqual(v['modification']['history']['target'],'2200');self.assertEqual(D(v['funds']),D(1700))
+  self.assertEqual(v['modification']['current']['target'],'1100');self.assertEqual(D(v['modification']['history']['target']),D(2100));self.assertEqual(D(v['funds']),D(1700))
+  c.modification.set('current.goal','2000')
+  self.assertEqual(D(c.snapshot()['modification']['current']['target']),D(2100))
+  self.assertEqual(D(c.snapshot()['funds']),D(1700))
+  c.modification.set('current.goal','1000')
+  self.assertEqual(D(c.snapshot()['modification']['current']['target']),D(1100))
   c.modification.set('clock.rate','100');c.modification.finish_clock();c.record('B',100)
   clock=c.snapshot()['modification']['clock'];self.assertEqual([x['count'] for x in clock],[1,20])
   c.modification.set('clock.rate','110');self.assertEqual(c.snapshot()['modification']['clock'][1]['rate'],'100')
