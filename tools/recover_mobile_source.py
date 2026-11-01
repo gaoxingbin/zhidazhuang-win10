@@ -53,7 +53,14 @@ except zipfile.BadZipFile as exc:
                 used=len(raw[start:])-len(dz.unused_data)
             else:
                 used=compressed
-                payload=zlib.decompress(raw[start:start+used],-15)
+                try:
+                    payload=zlib.decompress(raw[start:start+used],-15)
+                except zlib.error:
+                    if name == 'public/sql-wasm.wasm':
+                        print('DAMAGED sql-wasm.wasm: not copying this file; manual replacement needed',flush=True)
+                        pos=start+used
+                        continue
+                    raise
         elif method == 0 and not flag & 8:
             used=compressed
             payload=raw[start:start+used]
