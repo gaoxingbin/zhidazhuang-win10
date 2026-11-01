@@ -1,1 +1,56 @@
-{"status":"windows_prerelease_available_mobile_source_validated_not_published","python_requirements":7,"controller_checks":9,"legacy_virtual_integration":26,"schema2_migration_fault_checks":3,"history_correction_checks":8,"dated_turnover":"passed","mobile_typescript":"passed_B_and_P","mobile_production_build":"passed_B_and_P","mobile_rules":"passed_B_and_P","mobile_multi_device_sync":"passed","mobile_source_B":{"branch":"modification-one-18","commit":"937b8ac1c21d2fb1041172e84b4c5336a29fb4a9"},"mobile_source_P":{"branch":"modification-one-18-P","commit":"5b1204c4a83f785e116b05b4cd9bc83385e3d156"},"windows_native_ui":"passed_windows_server_2022_B_and_P","installer":"passed_install_selfcheck_uninstall_B_and_P","windows_release":{"tag":"modification-one-18-839fea4","prerelease":true,"B":{"file":"81858-B-18-Setup.exe","sha256":"d970a147d41823bad3fa6488dc3877a1fa7095940fd64fee3e1626f7d24aaba3"},"P":{"file":"81858-P-18-Setup.exe","sha256":"5b3ad1adac2f16156311842a07e3af5fc982ea991a1caf80eb0cd32f0aff7fc2"}},"mobile_published":false,"full_3m_new_projection":"passed_generated_desktop_and_mobile","physical_windows10":"not_verified","physical_iphone":"not_verified"}
+{
+  "status": "windows_prerelease_available_mobile_source_validated_not_published",
+  "python_requirements": 7,
+  "controller_checks": 9,
+  "legacy_virtual_integration": 26,
+  "schema2_migration_fault_checks": 3,
+  "history_correction_checks": 8,
+  "dated_turnover": "passed",
+  "mobile_typescript": "passed_B_and_P",
+  "mobile_production_build": "passed_B_and_P",
+  "mobile_rules": "passed_B_and_P",
+  "mobile_multi_device_sync": "passed",
+  "mobile_source_B": {
+    "branch": "modification-one-18",
+    "commit": "937b8ac1c21d2fb1041172e84b4c5336a29fb4a9"
+  },
+  "mobile_source_P": {
+    "branch": "modification-one-18-P",
+    "commit": "5b1204c4a83f785e116b05b4cd9bc83385e3d156"
+  },
+  "windows_native_ui": "passed_windows_server_2022_B_and_P",
+  "installer": "passed_install_selfcheck_uninstall_B_and_P",
+  "windows_release": {
+    "tag": "modification-one-18-839fea4",
+    "prerelease": true,
+    "B": {
+      "file": "81858-B-18-Setup.exe",
+      "sha256": "d970a147d41823bad3fa6488dc3877a1fa7095940fd64fee3e1626f7d24aaba3"
+    },
+    "P": {
+      "file": "81858-P-18-Setup.exe",
+      "sha256": "5b3ad1adac2f16156311842a07e3af5fc982ea991a1caf80eb0cd32f0aff7fc2"
+    }
+  },
+  "mobile_published": false,
+  "full_3m_new_projection": "passed_generated_desktop_and_mobile",
+  "physical_windows10": "not_verified",
+  "physical_iphone": "not_verified",
+  "physical_acceptance_plan": "docs/WINDOWS10_PHYSICAL_ACCEPTANCE.md",
+  "physical_windows10_dpi_layout": "not_verified",
+  "physical_windows10_long_run": "not_verified",
+  "physical_windows10_uninstall": "not_verified",
+  "player_manual_virtual_reset_report": {
+    "status": "reported_not_reproduced_fix_not_confirmed",
+    "symptom": "追加100后归零/删除提示备份恢复后的业务核对未通过，金额仍在",
+    "existing_prerelease_predates_report": true
+  },
+  "release_metadata_recheck": {
+    "assets_uploaded": true,
+    "asset_digests_match_status": true,
+    "binary_hash_recomputed": false,
+    "workflow_run": 41256955343,
+    "jobs_B_P_publish": "success",
+    "physical_tests_executed": false
+  }
+}
