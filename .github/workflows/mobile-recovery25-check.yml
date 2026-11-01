@@ -26,9 +26,10 @@ jobs:
         run: |
           npm --prefix /tmp install --no-save --no-audit --ignore-scripts esbuild@0.26.0
           /tmp/node_modules/.bin/esbuild mobile-full-original/app/page.tsx mobile-full-original/app/downwind-recovery.tsx --bundle --external:* --format=esm --outdir=/tmp/recovery-25-syntax
-      - name: Identify archived-source gaps without claiming deployment
+      - name: Verify separately restored SQL assets; flag other original-source gaps
         shell: bash
         run: |
-          test ! -f mobile-full-original/public/sql-wasm.wasm
-          echo "Warning: original source ZIP damaged. Missing public/sql-wasm.wasm and files after it."
-          echo "This is a SAFE development copy, not a deployed or validated production website."
+          test -s mobile-full-original/public/sql-wasm.wasm
+          test -s mobile-full-original/public/windows-empty.sqlite
+          echo "Original ZIP directory and wasm were damaged; verified SQL assets were reconstructed separately."
+          echo "Other archived files (e.g. original service worker) are not yet recovered; not ready to replace the live site."
