@@ -99,7 +99,7 @@ class ModificationUI:
             c.create_arc(xx-7,icon_y-7,xx+7,icon_y+7,
                          start=10 if sign<0 else 170,extent=270,
                          style='arc',outline='#bd841b',width=2)
-        c.tag_bind('plaque','<Button-1>',lambda e:self.toggle_discipline())
+        # The canvas itself handles the click once; tag bindings would toggle twice.
     def toggle_discipline(self):
         self.discipline_open=not self.discipline_open
         if self.discipline_open:self.discipline.pack(fill='x');self.discipline_controls.pack(fill='x')
