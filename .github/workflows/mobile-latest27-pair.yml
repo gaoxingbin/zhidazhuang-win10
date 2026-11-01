@@ -41,6 +41,9 @@ jobs:
           mkdir -p build-mobile/site
           cp -a site-scaffold/mobile-full-original/. build-mobile/site/
           cp -a mobile/app/. build-mobile/site/app/
+          # The old recovery component references pre-25 exports; its full
+          # functionality is now provided by the latest modification-panel.
+          rm -f build-mobile/site/app/downwind-recovery.tsx
           cp -a mobile/lib/. build-mobile/site/lib/
           cp -a mobile/tests/. build-mobile/site/tests/
           node mobile/scripts/prepare-dual-edition.mjs build-mobile/site "${{ matrix.direction }}"
