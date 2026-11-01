@@ -5,7 +5,7 @@ const money=x=>{x=BigInt(x);const sign=x<0n?'-':'';x=x<0n?-x:x;return sign+`${x/
 const div=(n,d)=>{n=BigInt(n);d=BigInt(d);const sign=n<0n?-1n:1n;n=n<0n?-n:n;return sign*((n+d/2n)/d);};
 export const nodes=[[5,10],[10,20],[15,70],[20,1000]];
 export function positive(value){const n=Number(value);if(!Number.isFinite(n)||n<=0||n>1e9)throw Error('请输入有效正数');return String(value);}
-const summary=()=>({count:0,diff:0,real:'0.00',target:'0.00',reached:[],moneyNumber:1,moneyReal:'0.00',moneyTarget:'0.00',moneyPeak:'0.00',moneyActive:false,moneyStart:0,moneyRounds:[],returnNumber:1,returnDiff:0,returnStart:0,returnPeak:0,returnPositions:[],returnSide:'',returns:[]});
+const summary=()=>({count:0,diff:0,real:'0.00',target:'0.00',manualAdded:'0.00',autoAdded:'0.00',reached:[],moneyNumber:1,moneyReal:'0.00',moneyTarget:'0.00',moneyPeak:'0.00',moneyActive:false,moneyStart:0,moneyRounds:[],returnNumber:1,returnDiff:0,returnStart:0,returnPeak:0,returnPositions:[],returnSide:'',returns:[]});
 export function freshModification(direction='B'){return {direction,goals:{current:'1000',history:'1000'},current:summary(),history:summary(),clock:{rate:'',after:0,number:1,ended:[]},wages:[],discipline:null,recovery:freshDownwind()};}
 function closeMoney(s,type='automatic'){
  if(s.count<=(s.moneyStart??0))throw Error('当前资金回合没有新口，不能重复结束');
@@ -21,12 +21,28 @@ export function manuallyCloseMoney(m){
  if(m.current.count<=(m.current.moneyStart??0))throw Error('当前资金回合没有新增口数，不能重复结束');
  for(const side of ['current','history'])closeMoney(m[side],'manual');
 }
-const addVirtual=(s,amount)=>{s.target=money(c(s.target)+amount);s.moneyTarget=money(c(s.moneyTarget)+amount);if(c(s.moneyTarget)>c(s.moneyReal))s.moneyActive=true;};
+const addVirtual=(s,amount,kind='manual')=>{
+  // Desktop 28/B3 contract: virtual profit and actual cash stay separate.
+  s.target=money(c(s.target)+amount);
+  s.moneyTarget=money(c(s.moneyTarget)+amount);
+  if(kind==='manual')s.manualAdded=money(c(s.manualAdded??'0.00')+amount);
+  else s.autoAdded=money(c(s.autoAdded??'0.00')+amount);
+  if(c(s.moneyTarget)>c(s.moneyReal))s.moneyActive=true;
+};
+export function virtualBreakdown(m,side='current'){
+  const s=m[side];
+  // Legacy saved heads predate source tagging. Infer only for display.
+  const estimatedAuto=s.reached.reduce((n,level)=>n+BigInt(nodes.find(x=>x[0]===level)[1]),0n);
+  const auto=s.autoAdded!==undefined?c(s.autoAdded):div(c(m.goals[side])*estimatedAuto,1000n);
+  const manual=s.manualAdded!==undefined?c(s.manualAdded):c(s.target)-auto;
+  return {auto:money(auto),manual:money(manual),total:money(c(s.target)),legacy:s.autoAdded===undefined||s.manualAdded===undefined};
+}
+
 export function recordModification(m,result,profit,{restart=false}={}){
  for(const side of ['current','history']){
-  const s=m[side];if(side==='current'&&restart){s.diff=0;s.real='0.00';s.target='0.00';s.reached=[];}
+  const s=m[side];if(side==='current'&&restart){s.diff=0;s.real='0.00';s.target='0.00';s.manualAdded='0.00';s.autoAdded='0.00';s.reached=[];}
   s.count++;s.diff+=result===m.direction?1:-1;s.real=money(c(s.real)+c(profit));s.moneyReal=money(c(s.moneyReal)+c(profit));
-  for(const [level,amount]of nodes)if(-s.diff>=level&&!s.reached.includes(level)){s.reached.push(level);addVirtual(s,div(c(m.goals[side])*BigInt(amount),1000n));}
+  for(const [level,amount]of nodes)if(-s.diff>=level&&!s.reached.includes(level)){s.reached.push(level);addVirtual(s,div(c(m.goals[side])*BigInt(amount),1000n),'auto');}
   s.moneyPeak=money(c(s.moneyPeak)>-c(s.moneyReal)?c(s.moneyPeak):-c(s.moneyReal));
   if(c(s.moneyTarget)>c(s.moneyReal))s.moneyActive=true;
   if(s.moneyActive&&c(s.moneyTarget)<=c(s.moneyReal))closeMoney(s,'automatic');
@@ -37,13 +53,13 @@ export function recordModification(m,result,profit,{restart=false}={}){
  m.recovery??=freshDownwind();recordDownwind(m.recovery,result,m.direction);
  if(m.wages.length){const w=m.wages.at(-1);w.count++;w.profit=money(c(w.profit)+c(profit));}
 }
-export function virtualModification(m,amount){for(const side of ['current','history'])addVirtual(m[side],c(amount));}
+export function virtualModification(m,amount){for(const side of ['current','history'])addVirtual(m[side],c(amount),'manual');}
 export function updateModification(m,value,total){
  const {key,data,side='current'}=value;
  if(!['current','history'].includes(side))throw Error('系统无效');
  if(key==='goal'){
   positive(data);const s=m[side],sum=s.reached.reduce((n,k)=>n+nodes.find(x=>x[0]===k)[1],0);
-  const delta=div(c(data)*BigInt(sum),1000n)-div(c(m.goals[side])*BigInt(sum),1000n);addVirtual(s,delta);m.goals[side]=String(data);
+  const delta=div(c(data)*BigInt(sum),1000n)-div(c(m.goals[side])*BigInt(sum),1000n);addVirtual(s,delta,'auto');m.goals[side]=String(data);
  }else if(key==='recovery-rate'){m.recovery??=freshDownwind();m.recovery.rate=recoveryRate(data);}
  else if(key==='clock-rate'){m.clock.rate=data===''?'':positive(data);}
  else if(key==='clock-end'){
