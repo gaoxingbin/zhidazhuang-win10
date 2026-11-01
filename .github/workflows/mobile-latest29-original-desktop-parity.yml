@@ -66,8 +66,16 @@ jobs:
           printf 'Parent Windows version: Banker28 PlayerB3\nMobile candidate version: %s%s\nGit commit: %s\n' "$SIDE" "$VERSION" "$GITHUB_SHA" >handoff/site/BUILD-PROVENANCE.txt
           printf '未部署到手机站点：必须先核对旧账本备份、独立B/P站点及云同步，发布后才可在Safari添加主屏幕。\n' >handoff/site/README-81858-CN.txt
           cd handoff
-          zip -q -r "out/81858-${SIDE}${VERSION}-Sites源码.zip" site \
-            -x 'site/node_modules/*' 'site/.git/*' 'site/.next/*' 'site/.vinext/*' 'site/dist/*' 'site/.wrangler/*'
+          # Include only project source/config, not generated workerd/Next cache.
+          # Exclusion alone missed large hidden framework build trees.
+          zip -q -r "out/81858-${SIDE}${VERSION}-Sites源码.zip" \
+            site/app site/lib site/public site/tests site/components site/db site/drizzle \
+            site/hooks site/types site/scripts site/docs \
+            site/package.json site/pnpm-lock.yaml site/pnpm-workspace.yaml \
+            site/tsconfig.json site/next.config.ts site/vite.config.ts \
+            site/postcss.config.mjs site/drizzle.config.ts site/components.json \
+            site/cloudflare-env.d.ts site/.npmrc site/README-81858-CN.txt \
+            site/BUILD-PROVENANCE.txt
           ls -lh out/*
       - uses: actions/upload-artifact@v4
         with:
