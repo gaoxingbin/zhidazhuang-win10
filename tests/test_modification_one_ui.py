@@ -150,7 +150,7 @@ def drive():
                          'height':w.winfo_height(),'required':w.winfo_reqheight(),
                          'x':w.winfo_rootx(),'width':w.winfo_width(),
                          'manager':w.winfo_manager(),
-                         'grid':w.grid_info() if w.winfo_manager()=='grid' else {}}
+                         'grid':{key:str(val) for key,val in w.grid_info().items()} if w.winfo_manager()=='grid' else {}}
                 for w in (root,app.panes,app.dashboard,app.core_reference,app.bet_controls,
                           app.summary_panels,app.current_panel,app.assets_panel,
                           app.asset_rows[0][2],app.asset_rows[7][2],
