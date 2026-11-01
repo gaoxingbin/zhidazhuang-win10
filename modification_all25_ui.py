@@ -10,7 +10,7 @@ from core.downwind_recovery import rate_value
 from edition import NAME, DIRECTION
 
 SECTIONS=[
- ('预盈输入与下风虚增','预盈按比例换算，达到下风5/10/15/20口各追加一次；真实资产与虚拟资产分开。'),
+ ('预盈输入与下风虚增','保留原1000元方案。预盈2000元时，虚拟追加合计2100元（预留5%）；前5/10/15口各增加10/20/70元，剩余2000元全部归第20口。'),
  ('动态下注13档与手动注码区间4档','13档为平均负×1.3至×2.5；4档区间继续在原界面手动设置。'),
  ('庄闲回归历史记录','零轴起止，记录每回合峰值及从峰值到零轴的有效口数。'),
  ('历史排序与真实资金','历史峰值从大到小排列；最大动用资产只算真实净亏损。'),
@@ -199,8 +199,10 @@ class All25Panel:
         selected=data[side];settings=data['settings']
         s=selected
         self.goal.set(settings[side+'.goal'])
-        self.info[1].set(f"所选预盈：{settings[side+'.goal']}\n"+'\n'.join(
-            f"下风{r['deficit']}口｜本档新增{r['addition']}｜累计{r['cumulative']}" for r in s['distribution']))
+        distribution=s['distribution']
+        total=distribution[-1]['cumulative'] if distribution else '—'
+        self.info[1].set(f"所选预盈：{settings[side+'.goal']}\n四档虚拟追加总额：{total}\n"+
+            '\n'.join(f"下风{r['deficit']}口｜本档新增{r['addition']}｜累计{r['cumulative']}" for r in distribution))
         dynamic=s['dynamic']
         self.info[2].set('\n'.join(f"第{i+1}档 ×{(13+i)/10:.1f}：{dynamic[i] if i<len(dynamic) else '—'}" for i in range(13))+
             '\n\n'+ '\n'.join(f"注码区间第{i+1}档（手填）：{self.app.tiers[side][i].get()}" for i in range(4)))
