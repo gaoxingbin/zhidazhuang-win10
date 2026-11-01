@@ -93,6 +93,18 @@ class Desktop:
             for key,value in values.items():self.sides[side][key].set(str(value))
             for variable,value in zip(self.tiers[side],view['tiers'][side]):variable.set(str(value))
         v=view['virtual']
+        # Automatic stage allocations are displayed independently and counted
+        # exactly once in the combined virtual reference. No cash is moved.
+        if hasattr(self,'auto_goal_head'):
+            self.auto_goal_head.set('预盈设置：'+str(v['auto_goal'])+'元')
+            for i,(variable,stage) in enumerate(zip(self.auto_goal_steps,v['auto_stage_rows'])):
+                marker='已加' if stage['completed'] else '未到'
+                variable.set('下风'+str(stage['deficit'])+'口：+'+str(stage['addition'])+
+                             '　累计'+str(stage['cumulative'])+'　['+marker+']')
+            self.auto_goal_total.set('自动追加累计：'+v['auto_added']+'元')
+            self.auto_goal_combined.set('手动'+v['manual_added']+' + 自动'+v['auto_added']+
+                                        ' = '+v['combined_added']+'元')
+            self.auto_goal_assets.set('综合虚拟参考资产：'+v['combined_assets']+'元')
         if hasattr(self,'profit_indicator'):self.profit_indicator.configure(foreground='#c92336' if Decimal(v['profit'])<0 else '#111111')
         self.fund_text.set('本回合账户资产：'+view['funds']+'\n初始账户资产：'+v['initial']+'\n虚拟做盘资产：'+v['assets']+'\n本回合虚拟追加：'+v['target']+'\n账户回合实盈亏：'+str(s['I'])+'\n做盘虚拟盈亏：'+v['profit']+'\n有效口数：'+str(s['S'])+' / '+str(view['record_limit']))
         self.batch.set(str(view['input_batch']))
