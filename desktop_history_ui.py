@@ -79,7 +79,9 @@ def edit_selected(app):
 
 def delete_rows(app,rows):
     if not rows:app.messagebox.showinfo('删除选中记录','请先选择需要删除的记录。');return
-    if review_table(app,'确认删除 '+str(len(rows))+' 口',['全局口数','庄闲','注额','本口盈亏'],[(r['count'],r['result'],r['bet'],r['profit']) for r in rows],'共选中 '+str(len(rows))+' 口。删除后这些口不再计数，后续自动连续编号；原始记录可从更正前完整备份恢复。关联资金存取流水保留。'):
+    from edition import DIRECTION
+    from result_symbols import result_symbol,result_heading
+    if review_table(app,'确认删除 '+str(len(rows))+' 口',['全局口数',result_heading(DIRECTION),'注额','本口盈亏'],[(r['count'],result_symbol(r['result'],DIRECTION),r['bet'],r['profit']) for r in rows],'共选中 '+str(len(rows))+' 口。删除后这些口不再计数，后续自动连续编号；原始记录可从更正前完整备份恢复。关联资金存取流水保留。'):
         begin(app,deletes=[r['id'] for r in rows],reason='删除选中记录')
 
 def delete_selected(app):
