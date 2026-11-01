@@ -45,46 +45,20 @@ def drive():
    for item in ui.banner.find_withtag('centered'):
     left,_,right,_=ui.banner.bbox(item)
     assert abs((left+right)/2-x)<=1,(item,(left+right)/2,x)
-   # The actual visible signboard MUST have non-rectangular curved
-   # shoulders. Checking only its red color previously allowed a plain box.
-   assert ui.banner.find_withtag('plaque-outline'),'gilded curved silhouette'
-   assert ui.banner.type(ui.banner.find_withtag('plaque-outline')[0])=='polygon','not a rectangle'
-   assert ui.banner.type(ui.banner.find_withtag('plaque')[0])=='polygon','lacquer surface must be curved'
-   assert str(ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'smooth')).lower() in ('1','true'),'rounded shoulders'
-   # Both motifs must be completely outside the red/gold plaque, not inside.
-   plaque_bbox=ui.banner.bbox(ui.banner.find_withtag('plaque-outline')[0])
-   dragon_bbox=ui.banner.bbox(ui.banner.find_withtag('dragon')[0])
-   tiger_bbox=ui.banner.bbox(ui.banner.find_withtag('tiger')[0])
-   assert dragon_bbox[2]<plaque_bbox[0]-4,('dragon overlaps plaque',dragon_bbox,plaque_bbox)
-   assert tiger_bbox[0]>plaque_bbox[2]+4,('tiger overlaps plaque',tiger_bbox,plaque_bbox)
-   assert ui.banner.find_withtag('gold-scroll'),'cloud scrolls at the plaque ends'
-   assert len(ui.banner.find_withtag('gold-scroll'))>=12,'scalloped cloud ears need multiple curls on both sides'
-   assert ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'fill').lower()=='#890c13','deep wine-red edges'
-   assert ui.banner.find_withtag('cloud-ear'),'full billowing cloud silhouette exists'
-   assert len(ui.banner.find_withtag('cloud-ear'))==2,'exactly one cloud ear each side'
-   assert len(ui.banner.find_withtag('cloud-curl'))==6,'three golden curled waves on each side'
-   left=ui.banner.bbox(*ui.banner.find_withtag('scroll-left'))
-   right=ui.banner.bbox(*ui.banner.find_withtag('scroll-right'))
-   middle=ui.banner.winfo_width()/2
-   assert left and right
-   assert abs(left[1]-right[1])<=2 and abs(left[3]-right[3])<=2,(left,right)
-   assert abs((left[0]+right[2])/2-middle)<=2,(left,right,middle)
-   assert abs((left[2]+right[0])/2-middle)<=2,(left,right,middle)
-   # The approved reference has a gold-red illuminated center and dark sides.
-   if ui._banner_glow is not None:
-    glow=ui._banner_glow
-    w0,h0=glow.width(),glow.height()
-    center=glow.get(w0//2,h0//2)
-    left_edge=glow.get(0,h0//2)
-    right_edge=glow.get(w0-1,h0//2)
-    assert center[0]>left_edge[0]+40 and center[1]>left_edge[1]+35,(center,left_edge)
-    assert left_edge==right_edge,(left_edge,right_edge)
-    assert ui.banner.find_withtag('lacquer-glow'),'glowing lacquer pixels painted to Tk canvas'
-   assert ui.banner.find_withtag('gold-heading'),'upper 81858 heading must be GOLD'
-   assert ui.banner.itemcget(ui.banner.find_withtag('gold-heading')[0],'fill').lower()=='#e9ac24'
-   assert ui.banner.find_withtag('gold-frame'),'gilded inner curved border'
-   assert ui.banner.find_withtag('gold-text'),'calligraphic text visibly painted'
-   assert ui.banner.itemcget(ui.banner.find_withtag('gold-text')[0],'fill').lower()=='#ffe990','approved luminous golden-yellow 行书 text'
+   # User approved the original plaque art itself; it is now an IMAGE,
+   # not approximate Tk polygons and unrelated cloud-shaped hooks.
+   from approved_plaque_asset import APPROVED_PLAQUE_IMAGE
+   import base64
+   artwork=base64.b64decode(APPROVED_PLAQUE_IMAGE)
+   assert artwork.startswith(b'\\x89PNG\\r\\n\\x1a\\n')
+   assert ui.reference_plaque.width()==238 and ui.reference_plaque.height()==40
+   reference=ui.banner.find_withtag('reference-image')
+   assert len(reference)==1,'the original image must be displayed'
+   assert ui.banner.type(reference[0])=='image','approved art must not be redrawn with vector clouds'
+   assert ui.banner.find_withtag('dragon') and ui.banner.find_withtag('tiger')
+   # The plaque is layered in front of the flanking animals, never
+   # letting them cover the gold border or the 行书 characters.
+   assert reference[0]>max(ui.banner.find_withtag('dragon')+ui.banner.find_withtag('tiger'))
    assert ui.plaque_font_family,'Windows Chinese calligraphy fallback'
    assert str(app.asset_rows[4][2].cget('foreground'))=='#164cc3','auto blue'
    assert str(app.asset_rows[4][3].cget('foreground'))=='#164cc3','auto amount blue'
