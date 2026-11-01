@@ -62,110 +62,120 @@ class ModificationUI:
         self.details=None
         self.recovery_window=None
     def draw_banner(self,event=None):
+        """Reference layout: deep crimson running-script plaque, animals OUTSIDE."""
         c=self.banner;c.delete('all')
         w=max(1,c.winfo_width());h=max(1,c.winfo_height());x=w/2
-        # The user's approved photo has a CURVED ornamental plaque, not a
-        # rectangular box. Draw layered smooth polygon contours that bow out
-        # at the middle of both ends, with rounded shoulders and gold scrolls.
-        tiny=h<58
-        plaque_width=max(102,min(218,w-116))
-        heading_y=max(12,round(h*.26))
-        plaque_top=max(19,round(h*.40))
-        plaque_bottom=max(plaque_top+11,h-3)
-        # Respect the canvas at compact laptop sizes.
-        plaque_bottom=min(h-2,plaque_bottom)
+        tiny=h<43
+        # Preserve a separate outer lane for both animals and scroll ends.
+        # The previous 218px plaque at 340px width forced the dragon/tiger
+        # into the gold frame; no image should cross that boundary.
+        plaque_width=max(98,min(192,w-146))
         px1=x-plaque_width/2;px2=x+plaque_width/2
-        mid=(plaque_top+plaque_bottom)/2
-        height=max(9,plaque_bottom-plaque_top)
+        top=max(16 if tiny else 21,round(h*(.46 if tiny else .48)))
+        bottom=max(top+9,h-2)
+        bottom=min(h-1,bottom)
+        mid=(top+bottom)/2
+        height=bottom-top
         arrow_width=4 if tiny else 5
         if self.discipline_open:
-            c.create_polygon(x,1,x-arrow_width,8,x+arrow_width,8,
-                             fill='#101010',outline='#101010',tags='centered')
+            c.create_polygon(x,1,x-arrow_width,7,x+arrow_width,7,
+                             fill='#17120e',outline='#17120e',tags='centered')
         else:
-            c.create_polygon(x-arrow_width,1,x+arrow_width,1,x,8,
-                             fill='#101010',outline='#101010',tags='centered')
-        heading_size=9 if tiny else min(13,max(10,round(h*.145)))
-        # The software name uses bright metallic GOLD, matching the plaque.
-        c.create_text(x,heading_y+1,text=NAME.rsplit('-',1)[0],
+            c.create_polygon(x-arrow_width,1,x+arrow_width,1,x,7,
+                             fill='#17120e',outline='#17120e',tags='centered')
+        heading_y=max(10 if tiny else 14,round(h*.27))
+        heading_size=8 if tiny else min(12,max(9,round(h*.14)))
+        heading=NAME.rsplit('-',1)[0]
+        c.create_text(x,heading_y+1,text=heading,
                       font=('Microsoft YaHei',heading_size,'bold'),
-                      fill='#754007',tags='heading-shadow')
-        c.create_text(x,heading_y,text=NAME.rsplit('-',1)[0],
+                      fill='#603509',tags='heading-shadow')
+        c.create_text(x,heading_y,text=heading,
                       font=('Microsoft YaHei',heading_size,'bold'),
                       fill='#E9AC24',tags=('centered','gold-heading'))
-        def curved_outline(left,top,right,bottom,flare=5):
-            """Smooth symmetrical arched signboard with side shoulders."""
-            midy=(top+bottom)/2
-            inset=min(12,(right-left)*.09)
-            bend=max(2,(bottom-top)*.22)
-            # Straightened center span, lifted curved shoulders, outward
-            # flared ends, and rounded bottom corners.
+        def ornate_outline(left,upper,right,lower,flare=5):
+            """Old-fashioned plaque: raised shoulders and outward curled ends."""
+            cy=(upper+lower)/2
+            hh=max(6,lower-upper)
+            shoulder=min(17,(right-left)*.10)
             return [
-                left+inset,top, left+inset*.4,top,
-                left-2,top+bend*.50, left-flare,top+bend*1.1,
-                left-flare,midy, left-flare,bottom-bend*1.1,
-                left-2,bottom-bend*.50, left+inset*.4,bottom,
-                left+inset,bottom, right-inset,bottom,
-                right-inset*.4,bottom, right+2,bottom-bend*.5,
-                right+flare,bottom-bend*1.1, right+flare,midy,
-                right+flare,top+bend*1.1, right+2,top+bend*.5,
-                right-inset*.4,top, right-inset,top
+                left+shoulder,upper,
+                left+shoulder*.52,upper,
+                left+shoulder*.35,upper+hh*.08,
+                left+shoulder*.1,upper+hh*.22,
+                left-flare*.75,upper+hh*.25,
+                left-flare,cy,
+                left-flare*.75,lower-hh*.25,
+                left+shoulder*.1,lower-hh*.22,
+                left+shoulder*.35,lower-hh*.08,
+                left+shoulder*.52,lower,
+                left+shoulder,lower,
+                right-shoulder,lower,
+                right-shoulder*.52,lower,
+                right-shoulder*.35,lower-hh*.08,
+                right-shoulder*.1,lower-hh*.22,
+                right+flare*.75,lower-hh*.25,
+                right+flare,cy,
+                right+flare*.75,upper+hh*.25,
+                right-shoulder*.1,upper+hh*.22,
+                right-shoulder*.35,upper+hh*.08,
+                right-shoulder*.52,upper,
+                right-shoulder,upper
             ]
-        # Golden raised outer lip and the red lacquer follow the same
-        # non-rectangular curved silhouette. No rectangular plaque fill.
-        c.create_polygon(curved_outline(px1,plaque_top,px2,plaque_bottom,5),
-                         smooth=True,splinesteps=12,
-                         fill='#FFC844',outline='#B9790B',width=2,
+        # Golden curls live in their own narrow lane beside the frame.
+        # Draw them first, behind the signboard, like the lower 行书 example.
+        scroll_radius=min(8.5,max(4.5,height*.28))
+        for sign in (-1,1):
+            anchor=px1-12 if sign<0 else px2+12
+            c.create_arc(anchor-scroll_radius,mid-scroll_radius,
+                         anchor+scroll_radius,mid+scroll_radius,
+                         start=10 if sign<0 else 170,extent=300,
+                         style='arc',outline='#BD791B',width=3,
+                         tags='gold-scroll')
+            outer=anchor+sign*scroll_radius*.95
+            r=scroll_radius*.70
+            c.create_arc(outer-r,mid-r,outer+r,mid+r,
+                         start=85 if sign<0 else 265,extent=260,
+                         style='arc',outline='#E6AD45',width=2.2,
+                         tags='gold-scroll')
+        # Gold metal lip, deep lacquer center: no orange sheen or plain box.
+        c.create_polygon(ornate_outline(px1,top,px2,bottom,5.2),
+                         smooth=True,splinesteps=16,
+                         fill='#C98A25',outline='#794006',width=2,
                          tags=('plaque-outline','gold-edge'))
-        inset=min(3.0,height*.14)
-        c.create_polygon(curved_outline(px1+inset,plaque_top+inset,
-                                        px2-inset,plaque_bottom-inset,3),
-                         smooth=True,splinesteps=12,
-                         fill='#DB1B1B',outline='#FFF0A0',width=1.5,
+        c.create_polygon(ornate_outline(px1+2,top+2,px2-2,bottom-2,3.5),
+                         smooth=True,splinesteps=16,
+                         fill='#F6CD64',outline='#F8DE89',width=1,
+                         tags='gold-inset')
+        c.create_polygon(ornate_outline(px1+4,top+3,px2-4,bottom-3,2),
+                         smooth=True,splinesteps=16,
+                         fill='#860B14',outline='#5D090F',width=1.2,
                          tags=('plaque','goldred'))
-        # Warm red/gold sheen across the top, following a curved ribbon.
-        if height>=19:
-            c.create_polygon(curved_outline(px1+5,plaque_top+5,
-                                            px2-5,mid+1,1.8),
-                             smooth=True,splinesteps=12,
-                             fill='#F34824',outline='',tags='goldred-sheen')
-            c.create_line(px1+13,plaque_top+4,px2-13,plaque_top+4,
-                          fill='#FFEAA1',width=1.3,
-                          tags='gold-highlight')
-        # Smaller inner gold keyline echoes the arched outside contour.
-        if height>=17:
-            c.create_line(curved_outline(px1+4,plaque_top+4,
-                                         px2-4,plaque_bottom-4,1),
-                          smooth=True,splinesteps=12,
-                          fill='#FFDB68',width=1,tags='gold-frame')
-        else:
-            c.create_line(px1+9,plaque_top+2,px2-9,plaque_top+2,
-                          fill='#FFDB68',tags='gold-frame')
-        word_size=min(24,max(12,round(height*.53)))
+        # Restrained burgundy highlights match the REFERENCE, not orange-red.
+        if height>=18:
+            c.create_line(px1+16,top+4,px2-16,top+4,
+                          fill='#B53C32',width=1,tags='lacquer-highlight')
+            c.create_line(px1+15,bottom-3,px2-15,bottom-3,
+                          fill='#5D0A11',width=1,tags='lacquer-shadow')
+        c.create_line(ornate_outline(px1+5,top+4,px2-5,bottom-4,1),
+                      smooth=True,splinesteps=16,fill='#E7AC41',
+                      width=1,tags='gold-frame')
+        word_size=min(25,max(10,round(height*.72)))
         c.create_text(x,mid+1,text='定盘令',
                       font=(self.plaque_font_family,word_size,'bold'),
-                      fill='#944707',tags='gold-text-shadow')
+                      fill='#5B1B09',tags='gold-text-shadow')
         c.create_text(x,mid,text='定盘令',
                       font=(self.plaque_font_family,word_size,'bold'),
-                      fill='#FFEA89',tags=('centered','gold-text'))
-        # The left green dragon and right white tiger stay symmetrical.
+                      fill='#FFD66A',tags=('centered','gold-text'))
+        # The dragon and tiger are separate flank ornaments, NEVER painted
+        # over the plaque or its text, even in the narrow 340px window.
         if w>=270:
-            c.create_image(px1-27,mid,image=self.dragon_icon,tags='dragon')
-            c.create_image(px2+27,mid,image=self.tiger_icon,tags='tiger')
-        # Paired gilded cloud / scroll curls, as in the user's reference.
-        for sign in (-1,1):
-            xx=(px1 if sign==-1 else px2)+sign*8
-            radius=min(9,max(5,height*.23))
-            c.create_arc(xx-radius,mid-radius,xx+radius,mid+radius,
-                         start=10 if sign<0 else 170,extent=292,
-                         style='arc',outline='#FFBB31',width=2.5,
-                         tags='gold-scroll')
-            sx=xx+sign*radius*.9
-            c.create_arc(sx-radius*.68,mid-radius*.68,
-                         sx+radius*.68,mid+radius*.68,
-                         start=85 if sign<0 else 265,extent=245,
-                         style='arc',outline='#CB8210',width=2,
-                         tags='gold-scroll')
-        # Canvas-level click binding toggles just once.
+            dragon_half=self.dragon_icon.width()/2
+            tiger_half=self.tiger_icon.width()/2
+            dragon_x=max(dragon_half,px1-49)
+            tiger_x=min(w-tiger_half,px2+49)
+            c.create_image(dragon_x,mid,image=self.dragon_icon,tags='dragon')
+            c.create_image(tiger_x,mid,image=self.tiger_icon,tags='tiger')
+        # Canvas click toggles the discipline panel just once.
     def toggle_discipline(self):
         self.discipline_open=not self.discipline_open
         if self.discipline_open:self.discipline.pack(fill='x');self.discipline_controls.pack(fill='x')
