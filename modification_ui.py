@@ -36,6 +36,8 @@ class ModificationUI:
         # Existing tools remain untouched. New controls append in their own row.
         ttk.Button(tools,text='修改一：明细、曲线与区间统计',command=self.open_details).grid(row=10,column=0,columnspan=2,sticky='ew')
         self.details=None
+        self.recovery_window=None
+        ttk.Button(tools,text='下风总口数回归50%与100%统计',command=self.open_recovery).grid(row=11,column=0,columnspan=2,sticky='ew')
     def draw_banner(self,event=None):
         c=self.banner;c.delete('all');x=c.winfo_width()/2
         c.create_polygon(x-4,4,x+4,4,x,9,fill='#b58b28',outline='')
@@ -69,6 +71,7 @@ class ModificationUI:
         for row in data['clock'][1:]:
             self.app.ttk.Button(self.old_clock,text='第'+str(row['number'])+'回合 ▸',command=lambda r=row:self.app.messagebox.showinfo('本回合已结束',self.clock_label(r))).pack(anchor='w')
         if self.details and self.details.winfo_exists():self.refresh_details()
+        if self.recovery_window and self.recovery_window.winfo_exists():self.refresh_recovery()
     def live(self):
         if self.data is None:return
         try:
@@ -126,6 +129,79 @@ class ModificationUI:
         self.chart_choice=tk.StringVar(value='本回合最大动用资产')
         selector=ttk.Combobox(self.details,textvariable=self.chart_choice,values=('本回合最大动用资产','时薪'),state='readonly');selector.pack(anchor='w');self.chart_choice.trace_add('write',lambda *_:self.refresh_details())
         self.chart=tk.Canvas(self.details,height=180,bg='white');self.chart.pack(fill='x');self.refresh_details()
+
+    def open_recovery(self):
+        a=self.app;tk=a.tk;ttk=a.ttk
+        if self.recovery_window and self.recovery_window.winfo_exists():
+            self.recovery_window.lift();return
+        self.recovery_window=tk.Toplevel(a.root)
+        self.recovery_window.title('下风总口数回归50%与100%统计')
+        self.recovery_window.geometry('1080x610')
+        bar=ttk.Frame(self.recovery_window);bar.pack(fill='x',padx=8,pady=8)
+        self.recovery_order=tk.StringVar(value='latest')
+        for value,title in [('latest','最新回合'),('small','从小到大'),('large','从大到小')]:
+            ttk.Radiobutton(bar,text=title,variable=self.recovery_order,value=value,command=self.refresh_recovery).pack(side='left',padx=6)
+        ttk.Label(bar,text='每小时口数：').pack(side='left',padx=(18,2))
+        self.recovery_rate=tk.StringVar(value=self.data.get('settings',{}).get('recovery.rate','100'))
+        entry=ttk.Entry(bar,width=9,textvariable=self.recovery_rate)
+        entry.pack(side='left')
+        ttk.Label(bar,text='口／小时').pack(side='left')
+        self.recovery_rate.trace_add('write',lambda *_:self.refresh_recovery())
+        def save_rate(event=None):
+            from downwind_recovery import rate_value
+            try:value=rate_value(self.recovery_rate.get())
+            except ValueError as error:
+                a.messagebox.showerror('每小时口数',str(error));return
+            self.save_setting('recovery.rate',value)
+        entry.bind('<FocusOut>',save_rate);entry.bind('<Return>',save_rate)
+        self.recovery_info=tk.StringVar()
+        ttk.Label(self.recovery_window,textvariable=self.recovery_info).pack(anchor='w',padx=8)
+        area=ttk.Frame(self.recovery_window);area.pack(fill='both',expand=True,padx=8,pady=8)
+        headings=[
+            ('number','回合',80),('state','状态',120),('peak','下风峰值',95),
+            ('to_peak','到峰值口数',105),('to_peak_time','到峰值小时',105),
+            ('peak_to_half','峰值→50%口数',135),('peak_to_half_time','峰值→50%小时',135),
+            ('total_half','累计50%口数',130),('total_half_time','累计50%小时',130),
+            ('peak_to_zero','峰值→100%口数',140),('peak_to_zero_time','峰值→100%小时',140),
+            ('total_zero','累计100%口数',135),('total_zero_time','累计100%小时',135)]
+        columns=[x[0] for x in headings]
+        self.recovery_tree=ttk.Treeview(area,columns=columns,show='headings')
+        for key,label,width in headings:
+            self.recovery_tree.heading(key,text=label)
+            self.recovery_tree.column(key,width=width,stretch=False,anchor='center')
+        vertical=ttk.Scrollbar(area,orient='vertical',command=self.recovery_tree.yview)
+        horizontal=ttk.Scrollbar(area,orient='horizontal',command=self.recovery_tree.xview)
+        self.recovery_tree.configure(yscrollcommand=vertical.set,xscrollcommand=horizontal.set)
+        self.recovery_tree.grid(row=0,column=0,sticky='nsew')
+        vertical.grid(row=0,column=1,sticky='ns')
+        horizontal.grid(row=1,column=0,sticky='ew')
+        area.grid_columnconfigure(0,weight=1);area.grid_rowconfigure(0,weight=1)
+        self.refresh_recovery()
+    def refresh_recovery(self):
+        if not self.data or not self.recovery_window or not self.recovery_window.winfo_exists() or not hasattr(self,'recovery_tree'):return
+        from decimal import Decimal
+        from downwind_recovery import rate_value
+        rows=list(self.data.get('recovery',{}).get('rows',[]))
+        try:rate=Decimal(rate_value(self.recovery_rate.get()))
+        except ValueError:rate=None
+        order=self.recovery_order.get()
+        if order=='small':rows.sort(key=lambda x:(x['peak'],-x['number']))
+        elif order=='large':rows.sort(key=lambda x:(-x['peak'],-x['number']))
+        self.recovery_info.set('全部回合：'+str(len(rows))+'；小时＝口数÷每小时口数。'+(' 请填写有效正数。' if rate is None else ''))
+        tree=self.recovery_tree;old=tree.yview()[0] if tree.get_children() else 0
+        tree.delete(*tree.get_children())
+        def hours(count):
+            if count is None or rate is None:return '—'
+            return str((Decimal(count)/rate).quantize(Decimal('.01')))
+        def val(count):return '—' if count is None else str(count)
+        for r in rows:
+            v=[r['number'],r['state'],r['peak'],r['to_peak'],hours(r['to_peak']),
+                val(r['peak_to_half']),hours(r['peak_to_half']),
+                val(r['total_half']),hours(r['total_half']),
+                val(r['peak_to_zero']),hours(r['peak_to_zero']),
+                val(r['total_zero']),hours(r['total_zero'])]
+            tree.insert('','end',iid=str(r['number']),values=v)
+        if rows:tree.yview_moveto(old)
     def edit_side_goal(self):
         from tkinter.simpledialog import askstring
         side=self.side.get();v=askstring('独立预盈','所选系统预盈',initialvalue=self.data['settings'][side+'.goal'],parent=self.details)

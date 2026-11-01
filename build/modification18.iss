@@ -5,17 +5,17 @@
  #define Direction "B"
 #endif
 #if Direction == "P"
- #define EditionName "只打闲81858-18"
- #define Identity "C27E8185-4858-4300-9523-202610301802"
+ #define EditionName "只打闲81858-25"
+ #define Identity "C27E8185-4858-4300-9523-202610302502"
 #else
- #define EditionName "只打庄81858-18"
- #define Identity "C27E8185-4858-4300-9523-202610301801"
+ #define EditionName "只打庄81858-25"
+ #define Identity "C27E8185-4858-4300-9523-202610302501"
 #endif
 [Setup]
 AppId={{{#Identity}}
 AppName={#EditionName}
-AppVersion=0.18
-DefaultDirName={localappdata}\Programs\81858-{#Direction}-18
+AppVersion=0.25
+DefaultDirName={localappdata}\Programs\81858-{#Direction}-25
 UsePreviousAppDir=no
 DefaultGroupName={#EditionName}
 PrivilegesRequired=lowest

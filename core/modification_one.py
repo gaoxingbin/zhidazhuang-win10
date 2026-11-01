@@ -3,6 +3,7 @@ Manual time, money recovery and B/P return boundaries are independent.
 """
 from decimal import Decimal, ROUND_HALF_UP
 from dataclasses import dataclass, field
+from downwind_recovery import Downwind,rate_value
 import json
 D=Decimal
 NODES=((5,D(10)),(10,D(20)),(15,D(70)),(20,D(1000)))
@@ -83,13 +84,14 @@ class Rules:
         self.controller=controller;self.db=controller.ledger.store.db
         with self.db:
             self.db.execute('CREATE TABLE IF NOT EXISTS modification_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
-            for k,v in [('direction','B'),('current.goal','1000'),('history.goal','1000'),('clock.rate',''),('clock.boundaries','[]'),('wage.segments','[]')]:self.db.execute('INSERT OR IGNORE INTO modification_settings VALUES(?,?)',(k,v))
+            for k,v in [('direction','B'),('current.goal','1000'),('history.goal','1000'),('clock.rate',''),('recovery.rate','100'),('clock.boundaries','[]'),('wage.segments','[]')]:self.db.execute('INSERT OR IGNORE INTO modification_settings VALUES(?,?)',(k,v))
         self.cache=None;self.replay=None
     def settings(self):return dict(self.db.execute('SELECT key,value FROM modification_settings'))
     def set(self,key,value):
-        if key not in ('current.goal','history.goal','clock.rate','discipline','wage.rate'):raise ValueError('设置项无效')
+        if key not in ('current.goal','history.goal','clock.rate','recovery.rate','discipline','wage.rate'):raise ValueError('设置项无效')
         if key.endswith('.goal'):value=str(positive(value))
         if key=='clock.rate' and value!='':value=str(positive(value))
+        if key=='recovery.rate':value=rate_value(value)
         if key=='discipline':
             if not isinstance(value,str) or len(value)>10000:raise ValueError('文案过长')
         if key=='wage.rate':
@@ -118,6 +120,7 @@ class Rules:
             old=self.db.execute('SELECT state FROM events WHERE id=?',(self.replay['last'],)).fetchone()
             if old and old[0]==self.replay['last_state']:after=self.replay['last']
         summaries=self.replay['summaries'] if after else {side:Summary(direction,D(settings[side+'.goal'])) for side in ('current','history')}
+        recovery=self.replay['recovery'] if after else Downwind()
         # Anchor manual additions to event IDs, so corrections retain attribution.
         additions={};timeline={}
         for anchor,amount,stamp_ns in self.db.execute('SELECT a.event_id,v.amount,v.created_ns FROM virtual_entries v JOIN virtual_entry_anchors a USING(request_id)'):
@@ -154,6 +157,7 @@ class Rules:
                     current_round=s['R']
                 profit=D(s['D'])
                 for summary in summaries.values():summary.record(s['E'],profit)
+                recovery.record(s['E'],direction)
                 # A natural zero return closes the original program's current
                 # cycle on this hand.  The following hand must start with no
                 # carried current target/profit, just like VirtualAccounts.
@@ -166,7 +170,7 @@ class Rules:
                     index=max((i for i,w in enumerate(wages) if eid>w['after']),default=None)
                     if index is not None:wages[index]['count']+=1;wages[index]['profit']+=profit
             anchored(eid)
-        self.replay={'signature':signature,'last':latest,'last_state':self.db.execute('SELECT state FROM events WHERE id=?',(latest,)).fetchone()[0] if latest else None,'summaries':summaries,'current_round':current_round,'wages':wages}
+        self.replay={'signature':signature,'last':latest,'last_state':self.db.execute('SELECT state FROM events WHERE id=?',(latest,)).fetchone()[0] if latest else None,'summaries':summaries,'recovery':recovery,'current_round':current_round,'wages':wages}
         wages=[dict(w) for w in wages]
         wage_hours=D(0);wage_profit=D(0);wage_count=0
         for w in wages:
@@ -174,7 +178,8 @@ class Rules:
             w['hours']=str(hours);w['hourly']=str(w['profit']/hours) if hours and w['profit']>0 else None;w['profit']=str(w['profit'])
         total={'count':wage_count,'profit':str(wage_profit),'hours':str(wage_hours),'hourly':str(wage_profit/wage_hours) if wage_hours and wage_profit>0 else None}
         result={side:s.view() for side,s in summaries.items()}
-        result.update(clock=list(reversed(clock)),wages=wages,wage_total=total,settings=settings)
+        result.update(clock=list(reversed(clock)),wages=wages,wage_total=total,settings=settings,
+                      recovery={'rate':settings['recovery.rate'],'rows':recovery.view('latest')})
         self.cache=(stamp,result);return result
     def interval(self,start,end):
         if not isinstance(start,int) or not isinstance(end,int) or start<1 or end<start:raise ValueError('请输入有效的起止口号')
