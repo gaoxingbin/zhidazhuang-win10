@@ -9,6 +9,19 @@ from upgrade_core import Workspace
 from health_check import check_database
 from version_policy import APP_VERSION,RELEASE_RECORD_LIMIT,APP_NAME,EXCEL_STANDARD
 
+def quick_virtual_preview(virtual,added):
+    """Read-only money summary for the asset-side shortcut; no bookkeeping mutation."""
+    amount(added,positive=True)
+    addition=Decimal(str(added).strip())
+    manual=Decimal(str(virtual['manual_added']))
+    automatic=Decimal(str(virtual['auto_added']))
+    combined=Decimal(str(virtual['combined_added']))
+    # Only the manual part changes; automatic stays exactly as already booked.
+    return {'addition':addition,'manual':manual,'automatic':automatic,
+            'combined':combined,'manual_after':manual+addition,
+            'combined_after':combined+addition}
+
+
 def desktop_controller(directory):
     controller=Controller(directory)
     from turnover_periods import initialize
@@ -116,8 +129,8 @@ class Desktop:
                            '\n初始账户资产：'+v['initial']+
                            '\n本回合最大动用资产：'+view['modification']['current']['max_assets']+
                            '\n本回合虚拟追加：'+v['combined_added']+
-                           '\n自动累计追加：'+v['auto_added']+
-                           '\n手动追加：'+v['manual_added']+
+                           '\n自动／手动追加：'+v['auto_added']+' / '+v['manual_added']+
+                           '\n手动虚拟增加：'+'',
                            '\n账户回合实盈亏：'+str(s['I'])+
                            '\n做盘虚拟盈亏：'+v['combined_profit'])
         self.effective_count_text.set('有效口数：'+str(s['S'])+' / '+str(view['record_limit']))
@@ -266,6 +279,63 @@ class Desktop:
         from tkinter.simpledialog import askstring
         value=askstring('初始账户资产','修改将等额调整真实账户资金，不改变历史下注盈亏；程序先备份：',parent=self.root)
         if value is not None:self.submit(lambda:self.controller.set_initial(value),self.render,'正在设置初始资金……')
+
+    def quick_add_virtual(self):
+        """Open one compact right-panel popup for a NEW manual virtual addition."""
+        if self.busy or not self.controller or not hasattr(self,'view'):return
+        if self.view.get('backup_blocked'):
+            self.messagebox.showerror('暂不能追加','请先完成备份恢复核对，原账本未修改。',parent=self.root)
+            return
+        existing=getattr(self,'quick_virtual_dialog',None)
+        if existing and existing.winfo_exists():
+            existing.lift();existing.focus_force();return
+        v=dict(self.view['virtual'])
+        dialog=self.tk.Toplevel(self.root)
+        self.quick_virtual_dialog=dialog
+        dialog.title('手动虚拟追加')
+        dialog.transient(self.root)
+        dialog.resizable(False,False)
+        dialog.geometry('355x255')
+        frame=self.ttk.Frame(dialog,padding=14)
+        frame.pack(fill='both',expand=True)
+        self.ttk.Label(frame,text='手动虚拟追加',font=('Microsoft YaHei',12,'bold')).pack(anchor='w')
+        self.ttk.Label(frame,text='当前手动累计：'+str(v['manual_added'])+' 元').pack(anchor='w',pady=(7,0))
+        self.ttk.Label(frame,text='自动累计：'+str(v['auto_added'])+' 元（不变）').pack(anchor='w')
+        row=self.ttk.Frame(frame);row.pack(fill='x',pady=(9,0))
+        self.ttk.Label(row,text='本次增加金额（元）：').pack(side='left')
+        entered=self.tk.StringVar(value='100')
+        entry=self.ttk.Entry(row,textvariable=entered,width=14,justify='right')
+        entry.pack(side='left',fill='x',expand=True)
+        preview=self.tk.StringVar()
+        self.ttk.Label(frame,textvariable=preview,justify='left',wraplength=320).pack(anchor='w',pady=(9,0))
+        self.ttk.Label(frame,text='仅增加虚拟做盘目标，不改变真实账户余额。',foreground='#676767',wraplength=320).pack(anchor='w',pady=(5,0))
+        actions=self.ttk.Frame(frame);actions.pack(side='bottom',fill='x',pady=(7,0))
+        def close(event=None):
+            if dialog.winfo_exists():dialog.destroy()
+        self.ttk.Button(actions,text='取消',command=close).pack(side='right',padx=(6,0))
+        def confirm(event=None):
+            try:projected=quick_virtual_preview(v,entered.get())
+            except ValueError as error:
+                self.messagebox.showerror('请检查金额',str(error),parent=dialog);return
+            close()
+            self.submit(lambda:self.controller.append_virtual(str(projected['addition'])),
+                        self.render,'正在保存手动虚拟追加并更新动态计算……')
+        save=self.ttk.Button(actions,text='确认追加',command=confirm)
+        save.pack(side='right')
+        def update_preview(*_):
+            try:
+                projected=quick_virtual_preview(v,entered.get())
+                preview.set('追加后手动累计：'+f"{projected['manual_after']:,.2f}"+
+                            ' 元\\n追加后虚拟总额：'+f"{projected['combined_after']:,.2f}"+' 元')
+                save.configure(state='normal')
+            except (ValueError,KeyError):
+                preview.set('请输入大于0且最多两位小数的金额。')
+                save.configure(state='disabled')
+        entered.trace_add('write',update_preview);update_preview()
+        dialog.bind('<Return>',lambda e:confirm() if str(save.cget('state'))=='normal' else 'break')
+        dialog.bind('<Escape>',close)
+        entry.focus_set();entry.selection_range(0,'end')
+        dialog.grab_set()
 
     def append_virtual(self):
         from tkinter.simpledialog import askstring
