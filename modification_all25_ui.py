@@ -205,7 +205,7 @@ class All25Panel:
             '\n'.join(f"下风{r['deficit']}口｜本档新增{r['addition']}｜累计{r['cumulative']}" for r in distribution))
         dynamic=s['dynamic']
         downwind=max(0,-int(s['diff']))
-        net_real=Decimal(s['real'])
+        net_real=Decimal(s.get('real_for_average',s['real']))
         virtual_added=Decimal(s['target'])
         outstanding=virtual_added-net_real
         breakdown=(f"当前下风：{downwind}口｜真实净盈亏：{net_real}元｜实际虚拟追加：{virtual_added}元\n"
@@ -229,7 +229,7 @@ class All25Panel:
         self.info[9].set('手机版Sites是否已上线本次界面：尚未验证，不标记为完成。')
         self.info[10].set('\n'.join(f"{key}：有效{data[key]['count']}口｜净差{data[key]['diff']}｜加权平均负{data[key]['average']}"
                                     for key in ('current','history')))
-        self.info[11].set(f"所选系统：{side}\n实际净盈亏：{s['real']}\n虚拟追加：{s['target']}\n预盈：{settings[side+'.goal']}")
+        self.info[11].set(f"所选系统：{side}\n真实净盈亏（平均差基数）：{s.get('real_for_average',s['real'])}\n虚拟做盘重开后小计：{s['real']}\n虚拟追加：{s['target']}\n预盈：{settings[side+'.goal']}")
         self.info[12].set('\n'.join(returned[:20]) if returned else '没有已完成的庄闲回归峰值记录')
         money=[float(r['max_assets']) for r in s['money_rounds']]+[float(s['max_assets'])]
         self.info[13].set(f"已完成资金回合{len(s['money_rounds'])}个\n当前真实最大动用资产：{s['max_assets']}")
