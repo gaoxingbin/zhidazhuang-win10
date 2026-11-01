@@ -148,8 +148,14 @@ def build(app,root,directory):
         line=ttk.Frame(asset_grid);line.pack(anchor='w',fill='x')
         # Reduce ONLY the eight asset-line heights; do not change the B/P pane,
         # its buttons, the ledger or any recorded/accounting value.
-        label=ttk.Label(line,textvariable=caption,font=app.ui_fonts['asset_caption'],anchor='w')
-        number=ttk.Label(line,textvariable=value,font=app.ui_fonts['asset_final' if i==7 else 'asset_value'],anchor='w')
+        # Plain labels eliminate themed 2px top/bottom padding on every
+        # asset line. Preserve original readable font size and all figures.
+        # Eight rows save ~32px without changing the B/P sash or buttons.
+        asset_bg=style.lookup('TFrame','background') or '#d9d9d9'
+        label=tk.Label(line,textvariable=caption,font=app.ui_fonts['asset_caption'],
+                       anchor='w',bg=asset_bg,padx=0,pady=0,bd=0,highlightthickness=0)
+        number=tk.Label(line,textvariable=value,font=app.ui_fonts['asset_final' if i==7 else 'asset_value'],
+                        anchor='w',bg=asset_bg,padx=0,pady=0,bd=0,highlightthickness=0)
         if i in (4,5):
             label.configure(foreground='#164cc3')
             number.configure(foreground='#164cc3')
