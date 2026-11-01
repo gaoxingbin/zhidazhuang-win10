@@ -66,7 +66,7 @@ def drive():
     assert center[0]>left_edge[0]+40 and center[1]>left_edge[1]+35,(center,left_edge)
     assert left_edge==right_edge,(left_edge,right_edge)
     assert ui.banner.find_withtag('lacquer-glow'),'glowing lacquer pixels painted to Tk canvas'
-      assert ui.banner.find_withtag('gold-heading'),'upper 81858 heading must be GOLD'
+   assert ui.banner.find_withtag('gold-heading'),'upper 81858 heading must be GOLD'
    assert ui.banner.itemcget(ui.banner.find_withtag('gold-heading')[0],'fill').lower()=='#e9ac24'
    assert ui.banner.find_withtag('gold-frame'),'gilded inner curved border'
    assert ui.banner.find_withtag('gold-text'),'calligraphic text visibly painted'
