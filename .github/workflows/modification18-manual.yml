@@ -2,12 +2,12 @@ name: Modification one 18 native candidates
 on:
   workflow_dispatch:
   push:
-    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101, 81858-average-dynamic-fix-20261101, 81858-auto-goal-account-panel-20261101, 81858-compact-autogoal-20261101, 81858-fixed-compact-dashboard-20261101, 81858-golden-ratio-dashboard-20261101, 81858-final-plaque-dragon-tiger-20261101, 81858-bright-goldred-xingshu-20261101, 81858-curved-plaque-gold-heading-20261101, 81858-reference-xingshu-plaque-20261101]
+    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101, 81858-average-dynamic-fix-20261101, 81858-auto-goal-account-panel-20261101, 81858-compact-autogoal-20261101, 81858-fixed-compact-dashboard-20261101, 81858-golden-ratio-dashboard-20261101, 81858-final-plaque-dragon-tiger-20261101, 81858-bright-goldred-xingshu-20261101, 81858-curved-plaque-gold-heading-20261101, 81858-reference-xingshu-plaque-20261101, 81858-approved-goldglow-cloud-20261101]
 permissions:
   contents: write
 jobs:
   build:
-    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101' || github.ref_name == '81858-bp-drag-autoscroll-20261101' || github.ref_name == '81858-average-dynamic-fix-20261101' || github.ref_name == '81858-auto-goal-account-panel-20261101' || github.ref_name == '81858-compact-autogoal-20261101' || github.ref_name == '81858-fixed-compact-dashboard-20261101' || github.ref_name == '81858-golden-ratio-dashboard-20261101' || github.ref_name == '81858-final-plaque-dragon-tiger-20261101' || github.ref_name == '81858-bright-goldred-xingshu-20261101' || github.ref_name == '81858-curved-plaque-gold-heading-20261101' || github.ref_name == '81858-reference-xingshu-plaque-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
+    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101' || github.ref_name == '81858-bp-drag-autoscroll-20261101' || github.ref_name == '81858-average-dynamic-fix-20261101' || github.ref_name == '81858-auto-goal-account-panel-20261101' || github.ref_name == '81858-compact-autogoal-20261101' || github.ref_name == '81858-fixed-compact-dashboard-20261101' || github.ref_name == '81858-golden-ratio-dashboard-20261101' || github.ref_name == '81858-final-plaque-dragon-tiger-20261101' || github.ref_name == '81858-bright-goldred-xingshu-20261101' || github.ref_name == '81858-curved-plaque-gold-heading-20261101' || github.ref_name == '81858-reference-xingshu-plaque-20261101' || github.ref_name == '81858-approved-goldglow-cloud-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
     runs-on: windows-2022
     timeout-minutes: 30
     strategy:
@@ -92,5 +92,5 @@ jobs:
           TAG="modification-one-25-${GITHUB_SHA::7}"
           gh release create "$TAG" release-assets/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "只打庄/只打闲81858-25 行书参考牌匾复刻版 Windows候选" \
-            --notes "以用户提供的对比图下面行书版本为唯一视觉参考：去除旧版过亮的橙红高光，恢复暗金红漆面、暖金色双层边框、弧肩祥云卷轴的横向牌匾；定盘令继续优先使用行书或行楷字体。龙在左、虎在右，各占牌匾外侧独立区域，不允许图像压住牌匾。黑色展开三角、金色只打庄/闲81858、灰区38.2%至40%、25项功能以及全部账本计算保持。B/P两个Windows安装包仅在原生UI计算与隔离安装测试通过后发布，仍需在用户电脑上检查显示效果。安装前完整备份历史账本。SHA256见发布附件。"
+            --title "只打庄/只打闲81858-25 亮金红灯光对称祥云定盘令 Windows候选" \
+            --notes "依照用户已确认的最终定盘令效果图，只修改牌匾画面：中心金黄行书明显提亮、金红漆面光照从中间向两端平滑变暗；两端波浪叠卷的祥云耳饰由同一组控制点严格左右镜像，禁止以单一圆钩代替。保留红金云肩轮廓、原左右龙虎位置、金色只打庄/闲81858标题、小黑三角、全部修改一25项功能、黄金比例与账户记录。原生 Windows 计算、UI 对称和渐变检查、B/P隔离安装通过后才发布安装包；仍需用户实机视觉核对。安装前完整备份旧账本。SHA256见附件。"
