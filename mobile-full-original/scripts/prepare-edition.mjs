@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const direction=process.env.NEXT_PUBLIC_81858_BET_DIRECTION||'B';
+if(!['B','P'].includes(direction))throw Error('Build direction must be B or P');
+const brand=direction==='B'?'只打庄81858':'只打闲81858';
+const manifestPath=path.join(process.cwd(),'public','manifest.webmanifest');
+const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
+manifest.name=brand+' 手机版-18';manifest.short_name=brand;
+manifest.id=direction==='B'?'/':'/81858-P18';
+manifest.start_url=direction==='B'?'/':'/?edition=P18';
+fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
+console.log('Prepared standalone PWA manifest for',brand,'(development only, no deployment)');
