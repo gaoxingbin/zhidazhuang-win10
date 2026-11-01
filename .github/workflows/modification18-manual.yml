@@ -2,12 +2,12 @@ name: Modification one 18 native candidates
 on:
   workflow_dispatch:
   push:
-    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101]
+    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101, 81858-average-dynamic-fix-20261101]
 permissions:
   contents: write
 jobs:
   build:
-    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101' || github.ref_name == '81858-bp-drag-autoscroll-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
+    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101' || github.ref_name == '81858-bp-drag-autoscroll-20261101' || github.ref_name == '81858-average-dynamic-fix-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
     runs-on: windows-2022
     timeout-minutes: 30
     strategy:
@@ -92,5 +92,5 @@ jobs:
           TAG="modification-one-25-${GITHUB_SHA::7}"
           gh release create "$TAG" release-assets/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "只打庄/只打闲81858-25 B/P拖选自动滚动 Windows候选" \
-            --notes "在54bb616的全25条同窗版和预盈修正基础上，新增B/P流水表鼠标按住拖选至上下边缘时自动滚动继续选中，保持原有深蓝选中记录，松开停止，已选口数直观显示。原有全选、批量删除预览、先备份再更正均保留；只改UI操作不改账本。仅通过Windows自动测试后发布；物理Win10验收未完成。升级前完整导出备份；SHA256见附件。"
+            --title "只打庄/只打闲81858-25 平均差与动态下注校正 Windows候选" \
+            --notes "本候选保留全25条同窗功能、预盈5%分档规则、B/P连续拖选与批量删除确认。修复“重新做盘（仅虚拟）”会清零用于平均差计算的真实累计亏损，并保留已经达到的虚增档位。平均差按照(虚拟追加－真实净盈亏)／下风口数重算，13档按实际平均差×1.3至×2.5四舍五入。自动例：预盈2000、10口P每口50元，虚增累计60，平均差56，前三档73/78/84；若手动重做虚拟盘、实际追加50，则平均差55，前三档72/77/83。新界面第2条直接显示计算拆分。原始真实账户不受影响。仅Windows自动测试后发布，物理Win10和手机Sites仍未验收。升级前请完整备份。SHA256见附件。"
