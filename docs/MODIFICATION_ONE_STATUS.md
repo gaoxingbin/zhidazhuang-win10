@@ -7,7 +7,7 @@
 - GitHub私人仓库gaoxingbin/zhidazhuang-win10，开发分支81858-modification-one-18。
 - 母版zhidazhuang-81858-liushui-dates-20261023，基准提交e6029913c1f97b03083203a45031bec9fc635dcd；没有覆盖母版或电脑版-3分支。
 - 电脑版：core/modification_one.py（投影/统计），modification_ui.py（新增界面），edition.py（默认庄方向），build/build_modification18.py、build/modification18.iss及工作流。
-- 手机完整源码：既有Sites项目appgprj_6add7a09286c8191b10965c9d23c9672的源码仓库，modification-one-18独立分支，基于0c3be0f31599ac153c0aab8d513ea1214c6b4499；手机候选提交8411092（完整SHA见手机源码仓库）；生产main和网站未更新。通过Sites create_source_repository_write_credential获取新凭据，按官方流程打开，再检出该分支。不要用旧的GitHub mobile分支里的不完整changes目录替代完整站点。
+- 手机完整源码：既有Sites项目appgprj_6add7a09286c8191b10965c9d23c9672的源码仓库；只打庄为modification-one-18独立分支、提交937b8ac1c21d2fb1041172e84b4c5336a29fb4a9，只打闲为modification-one-18-P独立分支、提交5b1204c4a83f785e116b05b4cd9bc83385e3d156。生产main和现有网站未更新。通过Sites create_source_repository_write_credential取得新凭据并按官方流程推送；不要用旧的GitHub mobile分支里的不完整changes目录替代完整站点。
 - 本GitHub mobile/目录中为手机改动文件副本，供审阅；完整构建依赖保留在上述Site源码仓库，不能单独将mobile/副本当成可发布项目。
 
 ## 已实现的候选代码
@@ -37,19 +37,19 @@
 - 修复schema2迁移漏建虚拟追加事件锚点；成功迁移及三处故障回退检查通过。
 - 首轮Windows矩阵暴露Windows时钟可能让“手动重置”和紧随其后的追加具有同一时间戳；已固定同时间戳必须先重置后追加，并把该情况加入迁移回归测试后重新触发矩阵。
 - 第二轮Windows计算、旧功能、迁移和300万口检查全部通过；原生界面测试发现Tk控件展开后须先完成一次布局刷新再测可见状态，已按真实渲染周期修正测试并再次触发矩阵。
-- 第三轮庄/闲Windows矩阵全部通过，包括原生界面、安装、安装后自检和卸载；增加成功后自动核对两个状态报告并创建带SHA256附件的唯一预发布，需待该发布任务实际完成后才提供长期下载链接。
+- 第三轮庄/闲Windows矩阵全部通过，包括原生界面、安装、安装后自检和卸载；发布任务41256955343的B、P、publish三个作业均成功，并创建带SHA256附件的预发布modification-one-18-839fea4。
 - 首次预发布已创建但中文附件名上传接口返回404；安装器本身仍验证成功。发布脚本已改用方向明确的ASCII附件名再试，避免把失败发布误报为可下载。
 - 新增本版300万口投影压力：电脑版3,000,000口约3.8秒、手机规则投影约12.4秒，四个虚增节点和回归记录校验通过（生成数据，不接触用户账本）。
-- 手机端同步修复自然归零与手动虚拟重置/追加时间线；规则、真实IndexedDB同步、TypeScript与生产构建重新通过。
-- Windows B/P原生矩阵将以本提交触发，矩阵结果和安装包须以Actions实际结果为准。
+- 手机端同步修复自然归零与手动虚拟重置/追加时间线；庄/闲两方向规则、真实IndexedDB同步、TypeScript与生产构建重新通过。两方向源码已分别推送到独立交付分支，但未部署上线。
+- 电脑版预发布页：https://github.com/gaoxingbin/zhidazhuang-win10/releases/tag/modification-one-18-839fea4 。只打庄安装包81858-B-18-Setup.exe，SHA256 d970a147d41823bad3fa6488dc3877a1fa7095940fd64fee3e1626f7d24aaba3；只打闲安装包81858-P-18-Setup.exe，SHA256 5b3ad1adac2f16156311842a07e3af5fc982ea991a1caf80eb0cd32f0aff7fc2。私人仓库附件需要有权限的GitHub登录。
 
 ## 尚未完成，不能提前宣称正式交付
 
-- 当前Linux没有图形显示及Windows环境，原生Tk布局、精确可见字形对称、窄屏展示、安装/卸载、安装后EXE验证尚未运行；tests/test_modification_one_ui.py已准备，但未通过前不能发正式安装包。
-- 手机改动后登录态触控、真实iPhone、两个方向独立部署/授权、顶部可见字形严格像素对称尚未验收。没有更新现有手机链接。
+- GitHub Windows Server 2022原生矩阵已完成原生Tk、安装/卸载和安装后EXE自检；真实Windows 10实体机、不同缩放比例下的精确字形/对称和长期运行仍未人工验收，因此当前只作为预发布安装包，不标记正式版。
+- 手机改动后登录态触控、真实iPhone、两个方向独立部署/授权、顶部可见字形严格像素对称尚未验收。没有更新现有手机链接，也不能把生产构建通过称为已上线。
 - 新统计投影已完成生成数据300万口规则压力；长期保存、全部旧备份格式与手机/电脑往返迁移仍未全面验证。极端大量短回合造成的手机head明细体积仍需后续长期测试。
 - 手机Windows导入重建的虚拟重置时序、已有非空老手机import-head的迁移、新旧参数跨端一致性仍需专项复核；不应向用户宣布24条全部验收。
-- Windows安装包尚不存在。生成源码、工作流或手机build成功不等于生成Setup.exe。
+- 电脑版B/P的Setup.exe已经实际生成并通过矩阵安装自检，但上述实体Windows 10人工验收仍待完成；手机版没有安装包或新上线链接。
 
 ## 后续执行
 
@@ -60,3 +60,4 @@
 矩阵B/P分别运行计算/保留功能测试、原生UI测试、PyInstaller、独立Inno安装器、静默安装、安装后自检和卸载。每项实际成功后才将对应Setup.exe作为候选提供；失败则修复后重跑。工作流输出artifact并非永久下载发布页，成功后可在本私人仓库创建本轮唯一预发布并上传已验证的两个安装包和SHA256，提供真正下载链接。不得上传用户数据、真实账本或密钥。
 
 本轮-18命名优先于旧“电脑版-3”自动任务；旧任务不能覆盖本分支。不要在后续重启开发时凭聊天记忆跳过本状态文件。
+
