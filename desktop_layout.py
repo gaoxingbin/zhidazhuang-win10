@@ -12,10 +12,15 @@ def build(app,root,directory):
     from edition import NAME
     root.title(NAME)
     sw=root.winfo_screenwidth();sh=root.winfo_screenheight()
-    width=max(1,round(sw/3));height=min(sh,max(500,sh-80))
-    root.geometry(f'{width}x{height}+{max(0,sw-width-8)}+20');root.minsize(min(340,width),min(500,height));root.resizable(True,True)
-    sizes={'base':10,'stats':11,'fund':11,'fund_compact':10,'rows':10,'head':10,'core_title':12,
-           'core_label':11,'core_value':11,'preview_label':10,'preview_value':10,'record_button':12}
+    width=max(340,round(sw/3));height=max(500,sh-55)
+    root.geometry(f'{width}x{height}+{max(0,sw-width-8)}+6')
+    root.minsize(min(340,width),min(500,height));root.resizable(True,True)
+    # Compact typography at laptop resolution; retain legibility on large screens.
+    laptop=sh<=800
+    sizes={'base':8 if laptop else 9,'stats':8 if laptop else 9,
+           'fund':8 if laptop else 9,'fund_compact':8,'rows':9,'head':9,
+           'core_title':9 if laptop else 10,'core_label':8 if laptop else 9,
+           'core_value':9,'preview_label':8,'preview_value':8,'record_button':9}
     bold={'stats','fund','fund_compact','head','core_title','core_label','core_value','record_button'}
     app.ui_fonts={key:tkfont.Font(root,family='Microsoft YaHei',size=size,weight='bold' if key in bold else 'normal') for key,size in sizes.items()}
     style=ttk.Style(root);style.theme_use('clam')
@@ -32,38 +37,27 @@ def build(app,root,directory):
     upper=ttk.Frame(panes);lower=ttk.Frame(panes);panes.add(upper,weight=33);panes.add(lower,weight=67)
     # The upper controls target 33%, and the bottom B/P records target 67%.
     # The existing two-column cards retain their independent 61.8/38.2 split.
-    scroll=tk.Canvas(upper,highlightthickness=0,height=100);scroll.grid(row=0,column=0,sticky='nsew');app.top_scroll=scroll
+    # Unlike the old canvas, the entire upper panel is fixed and never
+    # scrolls. Only the lower B/P Treeview has vertical scrolling.
+    top=ttk.Frame(upper,padding=(1,0));top.grid(row=0,column=0,sticky='nsew');app.dashboard=top
+    app.top_scroll=None
     upper.columnconfigure(0,weight=1);upper.rowconfigure(0,weight=1)
-    v=ttk.Scrollbar(upper,orient='vertical',command=scroll.yview);v.grid(row=0,column=1,sticky='ns')
-    horizontal=ttk.Scrollbar(upper,orient='horizontal',command=scroll.xview)
-    scroll.configure(yscrollcommand=v.set,xscrollcommand=horizontal.set)
-    top=ttk.Frame(scroll,padding=(2,0));item=scroll.create_window((0,0),window=top,anchor='nw');app.dashboard=top
     top.columnconfigure(0,weight=1)
-    compact_asset_labels=[False]
-    # At narrow widths abbreviate captions, never values; original captions
-    # return on enlargement. These aliases change display text only.
+    compact_asset_labels=[True]
     asset_aliases={'本回合账户资产':'本回合资产','初始账户资产':'初始资产',
                    '虚拟做盘资产':'虚拟资产','本回合虚拟追加':'虚拟追加',
-                   '账户回合实盈亏':'账户实盈亏','做盘虚拟盈亏':'做盘盈亏'}
-    # Golden-ratio cards, aligned values and a neutral divider make the
-    # frequently used current-round figures easy to scan.
-    # A narrow window can scroll horizontally instead of truncating numbers or
-    # shrinking the requested larger fonts. The dashboard always stays two columns.
+                   '账户回合实盈亏':'账户实盈亏','做盘虚拟盈亏':'做盘盈亏',
+                   '自动累计追加':'自动累计追加','手动追加':'手动追加'}
+    # All information is always visible without moving any scrollbars.
+    # Abbreviate only captions if necessary; never abbreviate numeric values.
     def size_content(event=None):
-        minimum=top.winfo_reqwidth();available=scroll.winfo_width()
-        short=available<600
-        if compact_asset_labels[0]!=short:
-            compact_asset_labels[0]=short
-            if hasattr(app,'align_assets'):app.align_assets()
-        scroll.itemconfigure(item,width=max(minimum,available))
-        scroll.configure(scrollregion=scroll.bbox('all'))
-        if minimum>available:horizontal.grid(row=1,column=0,sticky='ew')
-        else:horizontal.grid_remove();scroll.xview_moveto(0)
-    top.bind('<Configure>',size_content);scroll.bind('<Configure>',size_content)
+        compact_asset_labels[0]=top.winfo_width()<700
+        if hasattr(app,'align_assets'):app.align_assets()
+    top.bind('<Configure>',size_content)
     core=ttk.Frame(top);core.grid(row=0,column=0,sticky='ew');core.columnconfigure(0,weight=1)
     app.core_reference=core
     header_tools=ttk.Frame(root,padding=(4,0));header_tools.pack(before=panes,fill='x')
-    ttk.Label(header_tools,text='本回合',font=app.ui_fonts['core_title']).pack(side='left',padx=3)
+    ttk.Label(header_tools,text='本回合',font=app.ui_fonts['core_title']).pack(side='left',padx=1)
     app.default_window_width=width
     normal_geometry=[None]
     def toggle_zoom():
@@ -82,31 +76,31 @@ def build(app,root,directory):
     app.bet=tk.StringVar(value='15');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
     bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,sticky='ew',pady=(0,1));app.bet_controls=bet_controls
     ttk.Label(bet_controls,text='下一注：',style='CoreLabel.TLabel').grid(row=0,column=0,sticky='w')
-    entry=ttk.Entry(bet_controls,textvariable=app.bet,width=7,justify='center');entry.grid(row=0,column=1,padx=2);app.edit_widgets.append((entry,'normal'))
-    entry=ttk.Combobox(bet_controls,textvariable=app.direction,values=('庄','闲'),state='readonly',width=3);entry.grid(row=0,column=2,padx=2);app.edit_widgets.append((entry,'readonly'))
+    entry=ttk.Entry(bet_controls,textvariable=app.bet,width=6,justify='center');entry.grid(row=0,column=1,padx=1);app.edit_widgets.append((entry,'normal'))
+    entry=ttk.Combobox(bet_controls,textvariable=app.direction,values=('庄','闲'),state='readonly',width=2);entry.grid(row=0,column=2,padx=1);app.edit_widgets.append((entry,'readonly'))
     app.record_buttons=[]
     for column,text,result,color in [(3,'记录庄 B','B','#c92336'),(4,'记录闲 P','P','#1558bb')]:
-        button=tk.Button(bet_controls,text=text,fg=color,font=app.ui_fonts['record_button'],padx=6,pady=1,command=lambda r=result:app.record(r))
-        button.grid(row=0,column=column,padx=2,sticky='ew');app.record_buttons.append(button)
+        button=tk.Button(bet_controls,text=text,fg=color,font=app.ui_fonts['record_button'],padx=2,pady=0,command=lambda r=result:app.record(r))
+        button.grid(row=0,column=column,padx=1,sticky='ew');app.record_buttons.append(button)
     # "预赢" is an independent, ephemeral on-screen note ONLY.
     # It is not an input to app.bet, preview, Controller, account calculations
     # or the database. Do NOT persist it in a sidecar/settings/backup file.
     app.expected_profit=tk.StringVar(value='')
     goal_panel=ttk.Frame(bet_controls);app.expected_profit_panel=goal_panel
     ttk.Label(goal_panel,text='预盈：',style='CoreLabel.TLabel').pack(side='left')
-    goal_entry=ttk.Entry(goal_panel,textvariable=app.expected_profit,width=7,justify='center')
+    goal_entry=ttk.Entry(goal_panel,textvariable=app.expected_profit,width=5,justify='center')
     goal_entry.pack(side='left');app.expected_profit_entry=goal_entry
     # Always on the RIGHT of the "记录闲 P" action, never below it.
     # On an especially narrow screen the existing top horizontal scroll
     # lets the user reach this field without changing other controls.
-    goal_panel.grid(row=0,column=5,sticky='w',padx=(3,0))
+    goal_panel.grid(row=0,column=5,sticky='w',padx=(1,0))
     summary_panels=ttk.Frame(core);summary_panels.grid(row=2,column=0,sticky='ew');app.summary_panels=summary_panels
     # 55:34 rounds to 61.8:38.2 at screen-pixel precision, without
     # forcing a 1000-pixel minimum for Tk's integer uniform-group units.
-    summary_panels.columnconfigure(0,weight=55,uniform='summary');summary_panels.columnconfigure(2,weight=34,uniform='summary')
-    current=ttk.LabelFrame(summary_panels,text='当前回合',padding=(4,1));current.grid(row=0,column=0,sticky='nsew')
-    divider=tk.Frame(summary_panels,bg='#8e969f',width=2);divider.grid(row=0,column=1,sticky='ns',padx=4,pady=1);app.summary_divider=divider
-    assets=ttk.LabelFrame(summary_panels,text='本回合资产',padding=(4,1));assets.grid(row=0,column=2,sticky='nsew')
+    summary_panels.columnconfigure(0,weight=55);summary_panels.columnconfigure(2,weight=42)
+    current=ttk.LabelFrame(summary_panels,text='当前回合',padding=(1,0));current.grid(row=0,column=0,sticky='nsew')
+    divider=tk.Frame(summary_panels,bg='#8e969f',width=1);divider.grid(row=0,column=1,sticky='ns',padx=1,pady=0);app.summary_divider=divider
+    assets=ttk.LabelFrame(summary_panels,text='本回合资产',padding=(1,0));assets.grid(row=0,column=2,sticky='nsew')
     app.current_panel=current;app.assets_panel=assets
     app.sides={side:{key:tk.StringVar(value='—') for key in ('count','bp','rate','diff','profit','average','interval')} for side in ('current','history')}
     app.tiers={side:[tk.StringVar(value=value) for value in ('30','100','200','300')] for side in ('current','history')}
@@ -118,11 +112,9 @@ def build(app,root,directory):
         w=ttk.Label(current,textvariable=app.sides['current'][key],font=app.ui_fonts['stats'],anchor='w')
         w.grid(row=row,column=column+1,columnspan=3 if key=='profit' else 1,sticky='w',padx=0)
         if key=='profit':app.profit_indicator=w
-    tierbox=ttk.Frame(current);tierbox.grid(row=3,column=0,columnspan=4,sticky='ew',pady=(1,1))
-    for i,var in enumerate(app.tiers['current']):
-        tierbox.columnconfigure(i,weight=1)
-        entry=ttk.Entry(tierbox,textvariable=var,width=4,justify='right');entry.grid(row=0,column=i,sticky='ew',padx=1);app.edit_widgets.append((entry,'normal'))
-    compact=ttk.Frame(current);compact.grid(row=4,column=0,columnspan=4,sticky='ew');app.core_current=compact
+    # The four editable stake tiers live under More Functions. They no
+    # longer duplicate the main weighted average and 3 dynamic stakes.
+    compact=ttk.Frame(current);compact.grid(row=3,column=0,columnspan=4,sticky='ew');app.core_current=compact
     app.preview_totals={kind:tk.StringVar(value='—') for kind in ('win','loss')}
     app.preview_averages={kind:tk.StringVar(value='—') for kind in ('win','loss')}
     app.history_totals={kind:tk.StringVar(value='—') for kind in ('win','loss')}
@@ -137,27 +129,18 @@ def build(app,root,directory):
     for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
         ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
-    ttk.Label(compact,text='注码区间：',style='CoreLabel.TLabel').grid(row=3,column=0,columnspan=2,sticky='w',pady=0)
-    ttk.Label(compact,textvariable=app.tier_text['current'],style='CoreValue.TLabel',anchor='e').grid(row=3,column=2,columnspan=2,sticky='w',pady=0)
     app.fund_text=tk.StringVar(value='账户检查中……')
-    # Compact two-line auto/manual breakdown. The underlying 5/10/15/20
-    # milestones remain calculated; the original virtual totals below already
-    # show the combined amount, so do NOT render a second total or assets here.
-    auto_panel=ttk.LabelFrame(assets,text='运营追加',padding=(3,0))
-    auto_panel.pack(fill='x',anchor='nw',pady=(0,1))
+    # Auto/manual are inserted immediately after 本回合虚拟追加 in one
+    # nine-row asset stack. There is no separate 运营追加 heading or box.
     app.auto_goal_total=tk.StringVar(value='自动累计追加：—')
     app.auto_goal_manual=tk.StringVar(value='手动追加：—')
-    for var in (app.auto_goal_total,app.auto_goal_manual):
-        ttk.Label(auto_panel,textvariable=var,anchor='w',
-                  font=app.ui_fonts['fund_compact']).pack(anchor='w',pady=0)
-    # Keep the original seven real/virtual account lines and their buttons.
     asset_grid=ttk.Frame(assets);asset_grid.pack(fill='x',anchor='nw')
     app.asset_rows=[]
-    for i in range(7):
+    for i in range(9):
         caption=tk.StringVar(value='');value=tk.StringVar(value='—')
         line=ttk.Frame(asset_grid);line.pack(anchor='w',fill='x')
         label=ttk.Label(line,textvariable=caption,anchor='w')
-        number=ttk.Label(line,textvariable=value,font=app.ui_fonts['fund_compact' if i==6 else 'fund'],anchor='w')
+        number=ttk.Label(line,textvariable=value,font=app.ui_fonts['fund_compact' if i==8 else 'fund'],anchor='w')
         label.pack(side='left')
         number.pack(side='left')
         app.asset_rows.append((caption,value,label,number))
@@ -172,9 +155,9 @@ def build(app,root,directory):
             caption.set(shown+'：' if separator else shown);value.set(shown_number if separator else '')
     app.align_assets=align_assets
     app.fund_text.trace_add('write',align_assets);align_assets()
-    virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=(1,0))
+    virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=0)
     for label,command in [('修改手动追加',app.edit_virtual_total),('手动归零',app.zero_virtual_total)]:
-        b=ttk.Button(virtual_edit_bar,text=label,command=command,style='RecordTools.TButton');b.pack(side='left',padx=1);app.action_widgets.append(b)
+        b=ttk.Button(virtual_edit_bar,text=label,command=command,style='RecordTools.TButton');b.pack(side='left',padx=0);app.action_widgets.append(b)
     controls=ttk.Frame(top)
     checkbox=ttk.Checkbutton(controls,text='下一口重开回合',variable=app.manual);app.edit_widgets.append((checkbox,'normal'))
     control_widgets=[checkbox]
@@ -413,12 +396,18 @@ def build(app,root,directory):
         b.grid(row=i//2,column=i%2,padx=2,pady=3,sticky='ew')
         app.action_widgets.append(b)
     body.columnconfigure(0,weight=1);body.columnconfigure(1,weight=1)
-    extra=ttk.LabelFrame(body,text='回合与预览',padding=3)
+    extra=ttk.LabelFrame(body,text='回合、预览与注码区间',padding=3)
     extra.grid(row=8,column=0,columnspan=2,sticky='ew',pady=3)
     next_round=ttk.Checkbutton(extra,text='下一口重开回合',variable=app.manual)
     next_round.grid(row=0,column=0,columnspan=3,sticky='w');app.edit_widgets.append((next_round,'normal'))
     for i,(text,handler) in enumerate([('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]):
         b=ttk.Button(extra,text=text,command=handler);b.grid(row=1,column=i,padx=1);app.action_widgets.append(b)
+    ttk.Label(extra,text='注码区间（4档手动输入）：').grid(row=2,column=0,sticky='w')
+    tierbox=ttk.Frame(extra);tierbox.grid(row=2,column=1,columnspan=2,sticky='w')
+    for i,var in enumerate(app.tiers['current']):
+        entry=ttk.Entry(tierbox,textvariable=var,width=6,justify='right')
+        entry.grid(row=0,column=i,padx=1)
+        app.edit_widgets.append((entry,'normal'))
     ttk.Button(body,text='关闭',command=tools_popup.withdraw).grid(row=11,column=0,columnspan=2,sticky='e',pady=9)
     def scroll_tool(event):
         if event.delta:
@@ -449,13 +438,11 @@ def build(app,root,directory):
     def fit_top():
         if not panes.winfo_exists() or panes.winfo_height()<200:return
         height=panes.winfo_height()
-        # Leave at least 60% of the pane area for the B/P records. The
-        # dashboard above has its own independent scrollbars, so its natural
-        # content height must NOT push the lower table off screen.
-        target=round(height*.38)
-        ceiling=round(height*.40)
-        needed=top.winfo_reqheight()+bar.winfo_reqheight()+4
-        panes.sashpos(0,min(ceiling,max(target,needed)))
+        # Permanently fixed split: dashboard <= 40%, B/P records >= 60%.
+        panes.sashpos(0,round(height*.40))
+    # Prevent users accidentally dragging the dividing sash. Only the B/P
+    # ledger scrolls; the upper values stay put during the whole session.
+    panes.bind('<B1-Motion>',lambda e:'break')
     last_size=[None]
     def resized(event):
         size=(event.width,event.height)
