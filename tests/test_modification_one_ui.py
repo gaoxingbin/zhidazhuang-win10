@@ -32,6 +32,7 @@ def drive():
    arrow=ui.banner.find_withtag('gold-arrow')
    assert len(arrow)==1,'single centered golden toggle triangle'
    assert ui.banner.itemcget(arrow[0],'fill').lower()=='#f4c24c'
+   # Asset geometry diagnostics for short Windows screens.
    # Eight asset lines must be within the existing upper card; do not
    # change the B/P sash or button positions just to unclip the final row.
    root.update_idletasks()
