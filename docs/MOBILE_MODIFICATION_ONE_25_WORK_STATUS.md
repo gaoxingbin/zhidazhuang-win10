@@ -26,7 +26,7 @@
 
 ## 2026-11-01 续开发检查点（手机版B/P独立构建）
 - 完整原站点代码归档缺损仍然存在；本分支从CRC可核对的120份源码恢复，并补齐缺少的 `public/sql-wasm.wasm`（锁定sql.js依赖，684897字节）及通过SQLite完整性验证且无真实记录的 `public/windows-empty.sqlite`。不将合成空库混充用户正式账本。
-- `mobile-full-original/lib/edition.mjs` 允许按 `NEXT_PUBLIC_81858_BET_DIRECTION=B|P` 各自编译。B沿用旧IndexedDB与原云端owner键，P使用不同的IndexedDB名称及带 `P18` 后缀的云端owner键。必须部署为两个独立Site，不能简单让用户在同一个Site切换下注方向。
+- `mobile-full-original/lib/edition.mjs` 允许按 `NEXT_PUBLIC_81858_BET_DIRECTION=B|P` 各自编译。B沿用旧IndexedDB与原云端owner键，P使用不同的IndexedDB名称及带 `P25` 后缀的云端owner键。必须部署为两个独立Site，不能简单让用户在同一个Site切换下注方向。
 - `mobile-full-original/lib/engine.mjs` 支持B下注庄赢净95%、P下注闲赢净100%，B/P原始牌面不互换；首页显示名称、胜率及50/100回归方向同步。B版原有预览方向/赔率保留，P版只打闲的预览方向固定为闲。
 - `mobile-full-original/scripts/prepare-edition.mjs` 在编译时为两个版本分别设置PWA安装名称和ID；`package.json` 原归档缺失的build/dev/start脚本调整为可执行的vinext命令；`vite.config.ts` 实际原生Cloudflare Vite配置及build模块外部化后编译成功。
 - GitHub Actions **41265967154**：B与P两组 `pnpm run build` 均通过，含恢复的数据库二进制、不同PWA manifest身份检查。分别保存临时编译附件 `81858-mobile-B-25-unpublished-build` 和 `81858-mobile-P-25-unpublished-build`（2026-11-15到期）。这是Web构建附件，不是iPhone IPA，也不是已部署的网站。
