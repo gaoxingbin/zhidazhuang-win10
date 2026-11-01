@@ -28,8 +28,13 @@ def check_database(path,full=True):
                     if valid_flag:
                         bet=Decimal(str(event.get('b') or 0));direction=str(event.get('a') or '').strip().upper()
                         if event.get('_rules')=='20261020':bet=max(Decimal(0),bet)
-                        expected=(bet*Decimal('.95')).quantize(Decimal('.01'),rounding=ROUND_HALF_UP) if direction=='B' else -bet
-                        per_hand=per_hand and direction in ('B','P') and direction==record['E'] and Decimal(record['D'])==expected
+                        # Validate the direction saved on each hand, including
+                        # older records which default to Banker. Current app
+                        # settings cannot describe a mixed historical ledger.
+                        wager_direction=event.get('_direction','B')
+                        expected=((bet*(Decimal('.95') if wager_direction=='B' else Decimal(1))).quantize(Decimal('.01'),rounding=ROUND_HALF_UP)
+                                  if direction==wager_direction else -bet)
+                        per_hand=per_hand and wager_direction in ('B','P') and direction in ('B','P') and direction==record['E'] and Decimal(record['D'])==expected
                         total+=Decimal(record['D'])
                         valid+=1;banker+=int(direction=='B')
                         if valid%2500==0:
@@ -41,7 +46,7 @@ def check_database(path,full=True):
                 findings.append({'test':'有效记录数、庄闲数与逐口全局序号','passed':sequence and valid==count and banker==state['J'] and state['K']==2*banker-valid})
                 findings.append({'test':'每2500口批次连续性与完整期末状态','passed':correct})
                 findings.append({'test':'逐口累计资金与历史统计','passed':cumulative})
-                findings.append({'test':'逐口95%收益、100%亏损与累计盈亏','passed':per_hand and total==Decimal(state['L'])})
+                findings.append({'test':'逐口投注方向、庄95%/闲100%收益及累计盈亏','passed':per_hand and total==Decimal(state['L'])})
                 findings.append({'test':'资金存取累计','passed':cash==Decimal(state['V'])})
             funds=str(Decimal(config.get('initial','2000'))+Decimal(state['L'])+Decimal(state['V']))
         else:count=0;funds=config.get('initial','2000');state=None

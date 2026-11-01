@@ -41,9 +41,14 @@
   "physical_windows10_long_run": "not_verified",
   "physical_windows10_uninstall": "not_verified",
   "player_manual_virtual_reset_report": {
-    "status": "reported_not_reproduced_fix_not_confirmed",
-    "symptom": "追加100后归零/删除提示备份恢复后的业务核对未通过，金额仍在",
-    "existing_prerelease_predates_report": true
+    "status": "reproduced_source_fixed_linux_regression_passed_windows_build_pending",
+    "root_cause": "health_check assumed Banker instead of per-event _direction",
+    "test": "tests/test_player_virtual_reset.py",
+    "operation_scenarios": 8,
+    "real_ledger_unchanged": true,
+    "backup_reopen_restore": "passed_generated_B_and_P",
+    "corrupt_data_rejected": true,
+    "old_release_contains_fix": false
   },
   "release_metadata_recheck": {
     "assets_uploaded": true,

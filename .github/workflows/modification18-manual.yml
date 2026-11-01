@@ -28,6 +28,8 @@ jobs:
         run: |
           python tests/test_modification_one.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_player_virtual_reset.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_controller.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_virtual_integration.py
