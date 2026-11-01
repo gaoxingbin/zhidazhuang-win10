@@ -1,7 +1,7 @@
 name: Compact dashboard native UI smoke
 on:
   push:
-    branches: [81858-fixed-compact-dashboard-20261101, 81858-golden-ratio-dashboard-20261101, 81858-final-plaque-dragon-tiger-20261101, 81858-bright-goldred-xingshu-20261101]
+    branches: [81858-fixed-compact-dashboard-20261101, 81858-golden-ratio-dashboard-20261101, 81858-final-plaque-dragon-tiger-20261101, 81858-bright-goldred-xingshu-20261101, 81858-curved-plaque-gold-heading-20261101]
   workflow_dispatch:
 permissions:
   contents: read
