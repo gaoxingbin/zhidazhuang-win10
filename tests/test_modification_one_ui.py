@@ -75,13 +75,16 @@ def drive():
    assert app.sides['current']['average'].get()=='56',app.sides['current']['average'].get()
    assert app.sides['current']['interval'].get()=='73 / 78 / 84',app.sides['current']['interval'].get()
    assert '真实净盈亏：-500' in ui.all25.info[2].get()
-   assert '实际虚拟追加：60' in ui.all25.info[2].get()
-   down.target=Decimal(50)
+   assert '手动虚拟做盘追加：0' in ui.all25.info[2].get()
+   assert '预盈分档自动追加：60' in ui.all25.info[2].get()
+   down.virtual(50)
    fake['current']=down.view()
    ui.render(fake)
-   assert app.sides['current']['average'].get()=='55',app.sides['current']['average'].get()
-   assert app.sides['current']['interval'].get()=='72 / 77 / 83',app.sides['current']['interval'].get()
-   assert '实际虚拟追加：50' in ui.all25.info[2].get()
+   assert app.sides['current']['average'].get()=='61',app.sides['current']['average'].get()
+   assert app.sides['current']['interval'].get()=='79 / 85 / 92',app.sides['current']['interval'].get()
+   assert '手动虚拟做盘追加：50' in ui.all25.info[2].get()
+   assert '预盈分档自动追加：60' in ui.all25.info[2].get()
+   assert '待回收合计：610' in ui.all25.info[2].get()
    # Synthetic view rows exercise selection/scroll only; they are not ledger records.
    tree=app.tree
    base=tuple(tree.get_children())
@@ -109,7 +112,7 @@ def drive():
    assert all(not str(i).startswith(tree.padding_prefix) for i in tree.selection())
    app.record_drag_handlers['release']()
    assert app.record_drag_state['timer'] is None
-   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','ten P losses correctly render 56 or 55 average according to actual virtual addition','13 dynamic stakes use current average','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
+   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
    finish('passed');return
   stage[0]+=1;root.after(50,drive)
  except Exception:return finish('failed',traceback.format_exc())
