@@ -36,7 +36,7 @@ assert.equal(head.modification.current.moneyRounds.at(-1).type,'manual');
 assert.ok(Number(head.modification.current.moneyRounds.at(-1).unrecoveredGoal)>0);
 assert.equal(JSON.stringify(head.state),rawBefore);
 assert.equal(virtualView(head).funds,fundsBefore);
-assert.throws(()=>step(head,'money-close',null),/没有新口/);
+assert.throws(()=>step(head,'money-close',null),/没有新增口数/);
 head=step(head,'record',{result:'P',bet:'70',manual:false}).head;
 assert.equal(head.modification.current.moneyPeak,'70.00');
 assert.equal(head.modification.current.moneyRounds.length,1);
