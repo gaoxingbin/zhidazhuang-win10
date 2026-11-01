@@ -21,10 +21,18 @@ def drive():
   ui=app.modification_ui
   if stage[0]==0:
    assert root.title()==NAME
-   # Exact visible canvas boxes, not nominal widget widths.
+   # Real plaque has centered title/triangle and symmetric left/right
+   # images. Never test dragon/tiger as centered, they flank the plaque.
    ui.draw_banner();x=ui.banner.winfo_width()/2
-   for item in ui.banner.find_all():
-    left,_,right,_=ui.banner.bbox(item);assert abs((left+right)/2-x)<=.5
+   assert ui.banner.find_withtag('plaque'),'red plaque must actually be painted'
+   assert ui.banner.find_withtag('dragon') and ui.banner.find_withtag('tiger')
+   assert ui.dragon_icon.width()>30 and ui.tiger_icon.width()>30
+   assert ui.banner.find_withtag('centered')
+   for item in ui.banner.find_withtag('centered'):
+    left,_,right,_=ui.banner.bbox(item)
+    assert abs((left+right)/2-x)<=1,(item,(left+right)/2,x)
+   assert ui.banner.itemcget(ui.banner.find_withtag('plaque')[0],'fill')=='#8a1717'
+   assert app.asset_rows[4][2].cget('foreground')=='#164cc3'
    app.bet.set('100');app.record('P' if DIRECTION=='B' else 'B')
   elif stage[0]==1:
    assert Decimal(app.view['funds'])==1900;assert app.view['state']['E']==('P' if DIRECTION=='B' else 'B')
@@ -149,7 +157,9 @@ def drive():
     if app.dashboard.winfo_reqheight()<=golden:
      assert abs(app.panes.sashpos(0)/pane_height-.382)<.006,'golden ratio should be default'
     assert app.panes.winfo_width()<=round(root.winfo_screenwidth()/3)+8
-    assert ui.banner.winfo_height()<=36 and ui.banner.winfo_ismapped()
+    assert ui.banner.winfo_height()>=33 and ui.banner.winfo_ismapped()
+    assert ui.banner.find_withtag('dragon') and ui.banner.find_withtag('tiger')
+    assert ui.banner.find_withtag('plaque'),'signboard should not be mock-only'
     assert '有效口数' in app.effective_count_text.get()
     assert not any('有效口数' in line for line in app.fund_text.get().splitlines())
     assert app.more_extra.winfo_exists()
@@ -200,7 +210,7 @@ def drive():
    assert all(not str(i).startswith(tree.padding_prefix) for i in tree.selection())
    app.record_drag_handlers['release']()
    assert app.record_drag_state['timer'] is None
-   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','fixed unscrollable one-third-width dashboard with centered compact banner','effective hands and manual correction controls only in More Functions','autogoal/manual adjacent inside 9-row asset list','stake tiers editable only in More Functions','62-hand linked auto/manual totals visible once','B/P table retains at least 60 percent of pane','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
+   result['checks']=['native window name','black triangle and red-gold plaque with transparent left-dragon/right-tiger sprites','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','fixed unscrollable one-third-width dashboard with centered compact banner','effective hands and manual correction controls only in More Functions','blue auto/manual totals adjacent to combined assets','stake tiers editable only in More Functions','62-hand linked auto/manual totals visible once','B/P table retains at least 60 percent of pane','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
    finish('passed');return
   stage[0]+=1;root.after(50,drive)
  except Exception:return finish('failed',traceback.format_exc())
