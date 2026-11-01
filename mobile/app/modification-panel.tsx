@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useState,useEffect} from 'react';
 import All25DesktopTopics from './all25-panel';
 import {modificationView,clockRows,foldedTime,wageView} from '../lib/modification-one.mjs';
 import {NAME,BRAND,DIRECTION} from '../lib/edition.mjs';
@@ -9,6 +9,11 @@ function ClockText({row}:{row:any}){let t=null;try{t=foldedTime(row.count,row.ra
 function Line({values,label}:{values:any[],label:string}){const rows=values.filter(x=>x.value!==null);if(!rows.length)return <p>暂无{label}</p>;const max=Math.max(1,...rows.map(x=>Number(x.value)));const point=(r:any,i:number)=>[30+i*640/Math.max(1,rows.length-1),150-Number(r.value)/max*110];return <svg viewBox="0 0 700 190" role="img" aria-label={label}><title>{label}</title><polyline points={rows.map((r,i)=>point(r,i).join(',')).join(' ')} fill="none" stroke="#a78126" strokeWidth="2"/>{rows.map((r,i)=>{const [x,y]=point(r,i);return <g key={i}><circle cx={x} cy={y} r="3" fill="#a78126"/><text x={x} y={y-8} textAnchor="middle" fontSize="11">{Number(r.value).toFixed(2)}</text><text x={x} y="175" textAnchor="middle" fontSize="11">{r.number}</text></g>;})}</svg>;}
 export default function ModificationPanel({book,run,busy,side='current'}:{book:any,run:(type:string,value:any)=>Promise<any>,busy:boolean,side?:string}){
  const m=book.head.modification;const [clockOpen,setClockOpen]=useState(false),[disciplineOpen,setDisciplineOpen]=useState(false),[details,setDetails]=useState(false),[start,setStart]=useState('1'),[end,setEnd]=useState(''),[range,setRange]=useState<any>(null),[error,setError]=useState('');
+ useEffect(()=>{
+   const show=()=>setDetails(true);
+   window.addEventListener('81858-open-mod-details',show);
+   return ()=>window.removeEventListener('81858-open-mod-details',show);
+ },[]);
  const [recoverySort,setRecoverySort]=useState('latest'),[draftRecoveryRate,setDraftRecoveryRate]=useState<string|null>(null),[draftRate,setDraftRate]=useState<string|null>(null),[draftGoal,setDraftGoal]=useState<string|null>(null),[draftText,setDraftText]=useState<string|null>(null);
  if(!m)return <p>此旧账本需完整重算后启用修改一。</p>;
  const v=modificationView(m,side),clocks=clockRows(m,book.head.state.S),wages=wageView(m);const text=m.discipline??`利润来自于下风中的码动与胜率的回归。\n做好应对下风六百口、历时三百小时的思想与资金准备。\n以上两点是只打${DIRECTION==='B'?'庄':'闲'}操盘的核心理论，请务必悟透并执行。`;
