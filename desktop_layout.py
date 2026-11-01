@@ -178,9 +178,10 @@ def build(app,root,directory):
             used+=width;column+=1
     controls.bind('<Configure>',lambda e:wrap_buttons(control_widgets,e.width))
     app.preview_text=tk.StringVar(value='');app.batch=tk.StringVar(value='1')
-    bar=ttk.Frame(upper,padding=(4,0));bar.grid(row=2,column=0,sticky='ew');app.record_tools_bar=bar
-    # Keep record actions fixed with the upper controls, outside the B/P table.
-    # The upper dashboard alone scrolls if the screen is too short.
+    # Keep batch and edit/delete buttons at the TOP of the lower B/P area.
+    # Their 48px toolbar no longer steals space from the fixed upper 40%.
+    bar=ttk.Frame(lower,padding=(2,0));bar.pack(side='top',fill='x');app.record_tools_bar=bar
+    # The table below remains independently scrollable; no upper scrollbars.
     batch_label=ttk.Label(bar,text='批次',font=('Microsoft YaHei',8))
     entry=ttk.Entry(bar,textvariable=app.batch,width=6,font=('Microsoft YaHei',8));app.edit_widgets.append((entry,'normal'))
     record_tools=[batch_label,entry]
