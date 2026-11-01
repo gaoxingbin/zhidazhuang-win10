@@ -56,8 +56,11 @@ def edit_selected(app):
     rows=selected(app)
     if len(rows)!=1:app.messagebox.showinfo('修改选中口','请先在下方单击选中一口记录。');return
     row=rows[0];window=app.tk.Toplevel(app.root);window.title('修改第'+str(row['count'])+'口');window.transient(app.root)
-    direction=app.tk.StringVar(value=row['result']);stake=app.tk.StringVar(value=str(row['bet'] or 0))
+    from edition import DIRECTION
+    from result_symbols import result_symbol,actual_result,result_heading
+    direction=app.tk.StringVar(value=result_symbol(row['result'],DIRECTION));stake=app.tk.StringVar(value=str(row['bet'] or 0))
     app.ttk.Label(window,text='结果 B/P').grid(row=0,column=0,padx=12,pady=8)
+    app.ttk.Label(window,text=result_heading(DIRECTION)).grid(row=0,column=0,padx=12)
     app.ttk.Combobox(window,textvariable=direction,values=('B','P'),state='readonly',width=12).grid(row=0,column=1,padx=12)
     app.ttk.Label(window,text='下注金额（0仍计口）').grid(row=1,column=0,padx=12,pady=8)
     app.ttk.Entry(window,textvariable=stake,width=16).grid(row=1,column=1,padx=12)
@@ -68,7 +71,7 @@ def edit_selected(app):
             value=amount(stake.get() or 0)
             if value<0:raise ValueError('金额不能为负数')
         except ValueError as e:app.messagebox.showerror('请检查金额',str(e),parent=window);return
-        patch[0]={'a':direction.get(),'b':value};window.destroy()
+        patch[0]={'a':actual_result(direction.get(),DIRECTION),'b':value};window.destroy()
     app.ttk.Button(window,text='备份并更正',command=accept).grid(row=2,column=0,padx=12,pady=12)
     app.ttk.Button(window,text='取消',command=window.destroy).grid(row=2,column=1,pady=12)
     window.grab_set();app.root.wait_window(window)
@@ -153,8 +156,20 @@ def detail_history(app,kind):
             preview='、'.join(str(row['amount'])+'元' for row in chosen[:5])
             if not app.messagebox.askyesno('删除虚拟追加确认','将撤销所选'+str(len(chosen))+'笔虚拟追加（'+preview+'），共'+str(total)+'元。先备份；实际账户与真实下注不变，做盘参考自动重算。确认删除？',parent=window):return
             app.submit(lambda:app.controller.remove_virtual_entries([row['request_id'] for row in chosen]),finished,'正在备份并删除所选虚拟追加……')
+        def add_virtual():
+            if app.busy:return
+            from tkinter.simpledialog import askstring
+            raw=askstring('新增一笔手动虚拟追加','仅增加本回合手动追加；自动预增规则和真实账户不变：',parent=window)
+            if raw is None:return
+            from app_controller import amount
+            try:stake=amount(raw,positive=True)
+            except ValueError as exc:
+                app.messagebox.showerror('金额错误',str(exc),parent=window);return
+            app.submit(lambda:app.controller.append_virtual(stake),finished,'正在登记新一笔手动虚拟追加……')
+        app.ttk.Button(bar,text='新增一笔追加',command=add_virtual).pack(side='right',padx=4)
         app.ttk.Button(bar,text='修改选中追加',command=edit_virtual).pack(side='right',padx=4)
         app.ttk.Button(bar,text='删除选中追加',command=delete_virtual).pack(side='right',padx=4)
+        app.ttk.Button(bar,text='修改手动总额',command=app.edit_virtual_total).pack(side='right',padx=4)
     load()
 
 
