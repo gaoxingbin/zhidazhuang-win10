@@ -1,7 +1,7 @@
 # -18 Windows 10 实体机验收方案与结果登记
 
 核对日期：2026-11-01（America/New_York）。本文件是验收方案，不是验收通过证明。
-当前候选：modification-one-18-c6a1d02，提交c6a1d02c747a7c9eb9c9544cacce67698bf7556b；prerelease=true。不得称为正式版。
+当前候选：modification-one-18-8d10b67，提交8d10b67e5fc9d910acc33619704da10c309deff6；prerelease=true。不得称为正式版。
 原始验收方案针对839fea4，以下历史证据保留；执行实体机验收时使用本页末尾新候选及哈希。
 
 ## 1. 已有证据核对（远程已确认）
@@ -79,3 +79,7 @@
 - 新P：12369590字节，SHA256 8508adfed5389cafa972df4a5e69f797cd6b17607e03a5d043536df54eda9951。
 - 新B：12370449字节，SHA256 c8313195be05c993a0050ecdf75b4a830adf23cc65bac0d475048757614e051b。
 - 三个资产已uploaded；本轮远程核对发布API及构建日志，未在本地重新下载二进制计算哈希。Windows Server测试不代替上述W01—W11实体机人工执行。
+
+## 7. 一万次原生界面复核后的候选更新
+
+最新候选https://github.com/gaoxingbin/zhidazhuang-win10/releases/tag/modification-one-18-8d10b67。已执行的Windows Server 2022一万次主界面及更多功能数据复核见[PLAYER_RANDOM_10000_ACCEPTANCE.md](PLAYER_RANDOM_10000_ACCEPTANCE.md)。修复后的显示差异为0；新增归零后追加及预览专项通过。实体机W01—W11仍待人工执行，不因本轮自动测试而标记通过。实体机下载哈希请以最新报告8d10b67为准，前文历史候选证据保留。

@@ -88,3 +88,11 @@
 - 新候选预发布：https://github.com/gaoxingbin/zhidazhuang-win10/releases/tag/modification-one-18-c6a1d02；tag=modification-one-18-c6a1d02，目标c6a1d02c747a7c9eb9c9544cacce67698bf7556b，prerelease=true。旧839fea4安装包不包含修复，请使用新tag。
 - B安装包SHA256：c8313195be05c993a0050ecdf75b4a830adf23cc65bac0d475048757614e051b；P安装包SHA256：8508adfed5389cafa972df4a5e69f797cd6b17607e03a5d043536df54eda9951。两个资产与SHA256SUMS.txt均uploaded；P构建日志SHA与发布资产digest一致。
 - 本次修复的是按口保存方向的业务核对，未改用户真实账目，未绕开备份。可以下载新电脑版预发布用于验证；真实用户原故障账本及实体Windows 10/DPI/长期运行仍待人工确认，不称正式版。手机版生产站点未更新。
+
+## 2026-11-01 只打闲一万次随机输入和原生界面复核完成
+
+- 本轮发现并修复四类问题：P版胜率方向及历史标签、下一口自然归零预览、自然归零后追加在下一口丢失、已触发节点回撤后预盈实时预览。详细证据见[PLAYER_RANDOM_10000_ACCEPTANCE.md](PLAYER_RANDOM_10000_ACCEPTANCE.md)。
+- 最终测试及打包提交8d10b67e5fc9d910acc33619704da10c309deff6，运行41322048285的B/P/publish均成功。原生P界面实际渲染10000次、独立计算逐口10000次、更多功能40次切换及3次按钮查询全部通过，ui_findings为空。
+- 另有100组随机区间、21次全库自检、4批次、10类曲线服务、导出/备份恢复/重开通过；设置与边界专项7项通过。
+- 最新候选https://github.com/gaoxingbin/zhidazhuang-win10/releases/tag/modification-one-18-8d10b67，仍是预发布。此前c6a1d02和5be9f03为较早候选，提供下载时使用8d10b67。
+- 实体Windows10、字形/DPI/对称和长期运行仍未人工验收；手机生产站点未更新，不能称正式版。
