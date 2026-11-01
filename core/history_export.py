@@ -6,7 +6,8 @@ from decimal import Decimal
 
 def connect(path):return sqlite3.connect(Path(path).resolve().as_uri()+'?mode=ro',uri=True)
 
-def export_history(database,destination,start_count=1,end_count=None):
+def export_history(database,destination,start_count=1,end_count=None,symbol_direction='B'):
+    from result_symbols import result_symbol,result_heading
     if isinstance(start_count,bool) or not isinstance(start_count,int) or start_count<1:
         raise ValueError('起始口数无效')
     if end_count is not None and (isinstance(end_count,bool) or not isinstance(end_count,int) or end_count<start_count):
@@ -19,9 +20,13 @@ def export_history(database,destination,start_count=1,end_count=None):
         query+=' ORDER BY id'
         with Path(destination).open('x',encoding='utf-8-sig',newline='') as f:
             writer=csv.writer(f)
-            writer.writerow(['事件序号','全局有效口数','庄闲','本口盈亏','所属回合','本回合差','历史差','历史盈亏','累计资金存取'])
+            writer.writerow(['事件序号','全局有效口数',result_heading(symbol_direction),'本口盈亏','所属回合','本回合差','历史差','历史盈亏','累计资金存取'])
             for event_id,raw in db.execute(query,args):
                 state=json.loads(raw)
+                state['E']=result_symbol(state['E'],symbol_direction)
+                if symbol_direction=='P':
+                    state['F']=-state['F']
+                    state['K']=-state['K']
                 writer.writerow([event_id]+[state[k] for k in 'S E D R F K L V'.split()]);count+=1
         return count
     finally:db.close()
