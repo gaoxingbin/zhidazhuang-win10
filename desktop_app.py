@@ -119,7 +119,7 @@ class Desktop:
                 self.sides[side]['average'].set(str(data['average']));self.sides[side]['interval'].set(data['text'])
                 if hasattr(self,'tier_text'):self.tier_text[side].set('－'.join(str(v) for v in values[:3])+' // '+str(values[3]))
             p=preview(state,amount(self.bet.get() if self.bet.get().strip() else 0),self.direction.get())
-            self.preview_text.set('预览不计入真实资金：假如赢后历史盈亏 '+str(p['I7'])+'，假如输后 '+str(p['K7'])+'；当前平均差口盈亏：赢 '+str(p['B5'])+'，输 '+str(p['B6']))
+            self.preview_text.set('预览不计入真实资金：假如赢后历史盈亏 '+str(p['I7'])+'，假如输后 '+str(p['K7'])+'；当前加权平均互口盈亏：赢 '+str(p['B5'])+'，输 '+str(p['B6']))
             if hasattr(self,'win_preview'):
                 net=p['B9'];stake=amount(self.bet.get() if self.bet.get().strip() else 0)
                 if net!='':
@@ -214,7 +214,7 @@ class Desktop:
         current=[v.get() for v in self.tiers['current']];history=[v.get() for v in self.tiers['history']]
         def done(view):
             self.render(view);p=view['display']['preview']
-            self.preview_text.set('预览不计入真实资金：假如赢后历史盈亏 '+str(p['I7'])+'，假如输后 '+str(p['K7'])+'；当前平均差口盈亏：赢 '+str(p['B5'])+'，输 '+str(p['B6']))
+            self.preview_text.set('预览不计入真实资金：假如赢后历史盈亏 '+str(p['I7'])+'，假如输后 '+str(p['K7'])+'；当前加权平均互口盈亏：赢 '+str(p['B5'])+'，输 '+str(p['B6']))
         def task():self.controller.set_tiers(current,history);return self.controller.save_preview(value,direction)
         self.submit(task,done,'正在计算预览……')
 
