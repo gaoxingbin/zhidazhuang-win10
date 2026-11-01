@@ -1,5 +1,5 @@
 {
-  "status": "windows_prerelease_player_10000_native_verified_physical_pending",
+  "status": "windows_prerelease_B_and_P_10000_native_verified_physical_pending",
   "python_requirements": 7,
   "controller_checks": 9,
   "legacy_virtual_integration": 26,
@@ -103,5 +103,30 @@
       "post_zero_manual_addition",
       "reached_nodes_goal_preview"
     ]
+  },
+  "banker_random_10000": {
+    "status": "passed",
+    "report": "delivery_reports/banker-random-10000-windows-5cd5234.json",
+    "test_commit": "5cd52343933787b64659fd7666d192ac8310ac42",
+    "source_release": "modification-one-18-8d10b67",
+    "workflow_run": 41325285905,
+    "seed": 8185818,
+    "hands": 10000,
+    "native_ui_renders": 10000,
+    "details_switch_checks": 40,
+    "native_interval_queries": 3,
+    "random_intervals": 100,
+    "full_self_checks": 21,
+    "batches": 4,
+    "curve_services": 10,
+    "ui_mismatches": 0,
+    "more_controls_tests": 7,
+    "banker_commission": "95_percent_win_half_up_to_cent",
+    "backup_restore_reopen": "passed",
+    "new_application_defects_found": 0,
+    "application_code_changed": false,
+    "platform": "windows_server_2022",
+    "physical_windows10": "not_verified",
+    "real_user_data_used": false
   }
 }
