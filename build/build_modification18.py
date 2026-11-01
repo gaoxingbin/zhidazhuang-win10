@@ -15,6 +15,7 @@ side='庄' if a.direction=='B' else '闲';name='只打'+side+'81858-25'
 policy=source/'core/version_policy.py';text=policy.read_text(encoding='utf-8');text=text.replace("APP_NAME='只打庄300万口'",f'APP_NAME={name!r}');policy.write_text(text,encoding='utf-8')
 env=dict(os.environ,PYTHONUTF8='1');checks=[]
 def run(args,cwd=source):subprocess.run(list(map(str,args)),cwd=cwd,env=env,check=True,timeout=900)
+run([sys.executable,'tests/test_player_backup_reset.py']);checks.append('B/P direction-aware restored backup verification and manual 100-to-zero regression')
 run([sys.executable,'tests/test_modification_one_ui.py']);checks.append('native Tk direction, clock, layout and panel acceptance')
 run([sys.executable,'-m','PyInstaller','--windowed','--onedir','--name','81858','--paths',source/'core','--distpath',out/'dist','--workpath',out/'work','--specpath',out,source/'desktop_app.py'])
 run([a.iscc,f'/DBuildRoot={out}',f'/DDirection={a.direction}',root/'build/modification18.iss'])
