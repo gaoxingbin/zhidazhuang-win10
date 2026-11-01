@@ -2,12 +2,12 @@ name: Modification one 18 native candidates
 on:
   workflow_dispatch:
   push:
-    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101]
+    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101]
 permissions:
   contents: write
 jobs:
   build:
-    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
+    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
     runs-on: windows-2022
     timeout-minutes: 30
     strategy:
@@ -92,5 +92,5 @@ jobs:
           TAG="modification-one-25-${GITHUB_SHA::7}"
           gh release create "$TAG" release-assets/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "只打庄/只打闲81858-25 全25条同窗逐项版 Windows候选" \
-            --notes "本候选把原版更多功能及修改一第1–25条集中到同一个可上下滚动窗口，每条独立排版，第25条每个统计指标逐行展示。保留原有资金与下注计算。Windows自动矩阵检查通过方发布；物理Windows 10和手机Sites仍未验收。安装前备份数据。SHA256见附件。"
+            --title "只打庄/只打闲81858-25 预盈5%与25条同窗版 Windows候选" \
+            --notes "本候选沿用全25条同窗版，并修正第1条预盈虚增：保留1000→1100，输入2000→四档10/20/70/2000，总计2100（预留5%而非全部翻倍）；第20口承接前三档后的余额。更正预览与账本重算，真实资金不受虚拟目标更改。仅在Windows自动测试通过后发布；物理Windows10和手机Sites仍未验收。升级前请备份。SHA256见附件。"
