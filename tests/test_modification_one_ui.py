@@ -85,6 +85,31 @@ def drive():
    assert '手动虚拟做盘追加：50' in ui.all25.info[2].get()
    assert '预盈分档自动追加：60' in ui.all25.info[2].get()
    assert '待回收合计：610' in ui.all25.info[2].get()
+   # Verify the new always-visible asset-side block using the user's 62 P
+   # scenario, without modifying real test account records.
+   old_view=app.view
+   summary=Summary(direction=DIRECTION,goal=Decimal(1000))
+   for bet in [Decimal('.10'),Decimal(3286),Decimal(25)]+[Decimal('.10')]*59:
+    summary.record('P' if DIRECTION=='B' else 'B',-bet)
+   summary_view=summary.view()
+   fake_virtual=dict(old_view['virtual'],
+                     auto_goal='1000',auto_added=summary_view['auto_target'],
+                     manual_added=summary_view['manual_target'],
+                     combined_added=str(summary.auto_target+summary.manual_target),
+                     combined_assets=str(Decimal(8000)+summary.real_for_average-summary.auto_target-summary.manual_target),
+                     auto_stage_rows=[dict(x,completed=x['deficit'] in summary.reached) for x in summary_view['distribution']])
+   mod=dict(old_view['modification'],current=summary_view)
+   mod['settings']=dict(mod['settings'],**{'current.goal':'1000'})
+   preview_view=dict(old_view,modification=mod,virtual=fake_virtual,funds='4683.00')
+   app.render(preview_view)
+   assert app.auto_goal_head.get()=='预盈设置：1000元'
+   assert '自动追加累计：1100元'==app.auto_goal_total.get()
+   assert '手动0 + 自动1100 = 1100元'==app.auto_goal_combined.get()
+   assert '3583' in app.auto_goal_assets.get()
+   assert all('已加' in field.get() for field in app.auto_goal_steps)
+   assert app.sides['current']['average'].get()=='71'
+   assert app.sides['current']['interval'].get()=='93 / 100 / 107'
+   app.render(old_view)
    # Synthetic view rows exercise selection/scroll only; they are not ledger records.
    tree=app.tree
    base=tuple(tree.get_children())
@@ -112,7 +137,7 @@ def drive():
    assert all(not str(i).startswith(tree.padding_prefix) for i in tree.selection())
    app.record_drag_handlers['release']()
    assert app.record_drag_state['timer'] is None
-   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
+   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','62-hand always-visible 运营自动追加 tracks all stages and combined asset','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
    finish('passed');return
   stage[0]+=1;root.after(50,drive)
  except Exception:return finish('failed',traceback.format_exc())
