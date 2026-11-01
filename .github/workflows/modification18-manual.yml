@@ -2,12 +2,12 @@ name: Modification one 18 native candidates
 on:
   workflow_dispatch:
   push:
-    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101]
+    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101]
 permissions:
   contents: write
 jobs:
   build:
-    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
+    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101' || github.ref_name == '81858-bp-drag-autoscroll-20261101') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
     runs-on: windows-2022
     timeout-minutes: 30
     strategy:
@@ -92,5 +92,5 @@ jobs:
           TAG="modification-one-25-${GITHUB_SHA::7}"
           gh release create "$TAG" release-assets/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "只打庄/只打闲81858-25 预盈5%与25条同窗版 Windows候选" \
-            --notes "本候选沿用全25条同窗版，并修正第1条预盈虚增：保留1000→1100，输入2000→前三档20/40/140按预盈同比例放大，第20口为1900，总计2100（按5%增量核算）；第20口承接前三档后的余额。更正预览与账本重算，真实资金不受虚拟目标更改。仅在Windows自动测试通过后发布；物理Windows10和手机Sites仍未验收。升级前请备份。SHA256见附件。"
+            --title "只打庄/只打闲81858-25 B/P拖选自动滚动 Windows候选" \
+            --notes "在54bb616的全25条同窗版和预盈修正基础上，新增B/P流水表鼠标按住拖选至上下边缘时自动滚动继续选中，松开停止，已选口数直观显示。原有全选、批量删除预览、先备份再更正均保留；只改UI操作不改账本。仅通过Windows自动测试后发布；物理Win10验收未完成。升级前完整导出备份；SHA256见附件。"
