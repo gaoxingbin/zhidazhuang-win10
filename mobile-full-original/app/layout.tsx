@@ -6,7 +6,7 @@ export const viewport = {width:'device-width',initialScale:1,viewportFit:'cover'
 
 export const metadata: Metadata = {
   title: BRAND+" · 手机版流水记录",
-  description: "独立账本、逐口保存、日期分期流水与私有备份。",
+  description: "独立账本、逐口保存、日期分期流水与私有备份、下风50%与100%统计。",
   manifest: "/manifest.webmanifest",
   other: {"81858-app":"mobile"},
   appleWebApp: {capable:true,title:BRAND,statusBarStyle:"default"},

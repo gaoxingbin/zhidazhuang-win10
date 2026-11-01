@@ -1,4 +1,4 @@
-export const APP_VERSION='2026.10.24.2';
+export const APP_VERSION='2026.11.01.25';
 export async function checkAppUpdate(fetcher=fetch){
  const response=await fetcher('/app-version.json?t='+Date.now(),{cache:'no-store',credentials:'same-origin'});
  if(!response.ok||response.redirected)return null;
