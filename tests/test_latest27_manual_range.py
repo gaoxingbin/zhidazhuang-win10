@@ -41,7 +41,7 @@ for direction in ('B','P'):
             c=after['modification']['current']
             assert D(c['max_assets'])==0 and D(c['money_profit'])==0 and D(c['money_goal'])==0
             assert c['money_hands']==0 and c['money_rounds'][-1]['type']=='manual'
-            assert c['money_rounds'][-1]['max_assets']=='600.0'
+            assert D(c['money_rounds'][-1]['max_assets'])==600
             assert D(c['money_rounds'][-1]['unrecovered_goal'])>0
             assert after['state']['S']==6 and after['state']['F']==before['state']['F']
             assert controller.modification.db.execute('SELECT count(*) FROM money_manual_closures').fetchone()[0]==1
@@ -52,7 +52,7 @@ for direction in ('B','P'):
             second=controller.snapshot()['modification']['current']
             assert D(second['max_assets'])==20
             assert second['money_hands']==1
-            assert second['money_rounds'][-1]['max_assets']=='600.0'
+            assert D(second['money_rounds'][-1]['max_assets'])==600
             controller.close(False)
             controller=boot(root)
             restored=controller.snapshot()['modification']['current']
