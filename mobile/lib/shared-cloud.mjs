@@ -1,5 +1,5 @@
 import {apply,cents} from './engine.mjs';
-const allowed=new Set(['record','cash','virtual','target','initial','virtual-reset','tiers','period','twenty-plan','modification']);
+const allowed=new Set(['record','cash','virtual','target','initial','virtual-reset','tiers','period','twenty-plan','modification','money-close']);
 export class SyncError extends Error{constructor(message,status=409){super(message);this.status=status;}}
 const fail=(message,status=409)=>{throw new SyncError(message,status);};
 const parse=book=>book?{...book,head:JSON.parse(book.head),base_head:JSON.parse(book.base_head)}:null;
