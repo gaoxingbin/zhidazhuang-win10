@@ -33,8 +33,11 @@ class ModificationUI:
         ttk.Button(self.clock_frame,text='结束本回合',command=self.end_clock).pack(anchor='w')
         self.old_clock=ttk.LabelFrame(self.clock_frame,text='已结束回合（点击查看）');self.old_clock.pack(fill='x')
         self.clock_open=False
-        # Existing tools remain untouched. New controls append in their own row.
-        ttk.Button(tools,text='修改一：明细、曲线与区间统计',command=self.open_details).grid(row=10,column=0,columnspan=2,sticky='ew')
+        # Always-visible 1–25 sections in the original More Functions surface.
+        all_features=ttk.Frame(tools)
+        all_features.grid(row=9,column=0,columnspan=2,sticky='ew',pady=3)
+        from modification_all25_ui import All25Panel
+        self.all25=All25Panel(self,all_features)
         self.details=None
         self.recovery_window=None
     def draw_banner(self,event=None):
@@ -69,6 +72,7 @@ class ModificationUI:
         for widget in self.old_clock.winfo_children():widget.destroy()
         for row in data['clock'][1:]:
             self.app.ttk.Button(self.old_clock,text='第'+str(row['number'])+'回合 ▸',command=lambda r=row:self.app.messagebox.showinfo('本回合已结束',self.clock_label(r))).pack(anchor='w')
+        self.all25.render(data)
         if self.details and self.details.winfo_exists():self.refresh_details()
         if self.recovery_window and self.recovery_window.winfo_exists():self.refresh_recovery()
     def live(self):
