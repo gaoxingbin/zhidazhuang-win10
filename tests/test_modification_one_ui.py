@@ -103,17 +103,32 @@ def drive():
    mod['settings']=dict(mod['settings'],**{'current.goal':'1000'})
    preview_view=dict(old_view,modification=mod,virtual=fake_virtual,funds='4683.00')
    app.render(preview_view)
-   assert app.auto_goal_head.get()=='预盈设置：1000元'
-   assert '自动追加累计：1100元'==app.auto_goal_total.get()
-   assert '手动0 + 自动1100 = 1100元'==app.auto_goal_combined.get()
-   assert '3583' in app.auto_goal_assets.get()
+   assert '自动累计追加：1100元'==app.auto_goal_total.get()
+   assert '手动追加：0元'==app.auto_goal_manual.get()
+   assert not hasattr(app,'auto_goal_steps') # four stages must not occupy the dashboard
+   assert not hasattr(app,'auto_goal_assets') # don't show a redundant reference asset
    assert '本回合虚拟追加：1100' in app.fund_text.get()
    assert '虚拟做盘资产：3583' in app.fund_text.get()
    assert '做盘虚拟盈亏：-4417' in app.fund_text.get()
-   assert all('已加' in field.get() for field in app.auto_goal_steps)
    assert app.sides['current']['average'].get()=='71'
    assert app.sides['current']['interval'].get()=='93 / 100 / 107'
+   # Manually entered amounts are a separate single line; the original
+   # seven fund entries show the combined virtual amount only once.
+   fake_virtual['manual_added']='200'
+   fake_virtual['combined_added']='1300'
+   fake_virtual['combined_assets']='3383'
+   fake_virtual['combined_profit']='-4617'
+   preview_view=dict(preview_view,virtual=fake_virtual)
+   app.render(preview_view)
+   assert '自动累计追加：1100元'==app.auto_goal_total.get()
+   assert '手动追加：200元'==app.auto_goal_manual.get()
+   assert '本回合虚拟追加：1300' in app.fund_text.get()
+   assert '虚拟做盘资产：3383' in app.fund_text.get()
+   assert '做盘虚拟盈亏：-4617' in app.fund_text.get()
    app.render(old_view)
+   root.update_idletasks()
+   if app.panes.winfo_height()>200:
+    assert app.panes.sashpos(0)<=round(app.panes.winfo_height()*.43), 'top grey zone leaves room for B/P'
    # Synthetic view rows exercise selection/scroll only; they are not ledger records.
    tree=app.tree
    base=tuple(tree.get_children())
@@ -141,7 +156,7 @@ def drive():
    assert all(not str(i).startswith(tree.padding_prefix) for i in tree.selection())
    app.record_drag_handlers['release']()
    assert app.record_drag_state['timer'] is None
-   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','62-hand always-visible 运营自动追加 tracks all stages and combined asset','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
+   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','compact 2-line 运营 breakdown no stage detail or redundant reference assets','62-hand linked auto/manual totals visible once','B/P table retains at least 60 percent of pane','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
    finish('passed');return
   stage[0]+=1;root.after(50,drive)
  except Exception:return finish('failed',traceback.format_exc())
