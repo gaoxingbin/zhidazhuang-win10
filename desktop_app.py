@@ -130,7 +130,7 @@ class Desktop:
                            '\n本回合最大动用资产：'+view['modification']['current']['max_assets']+
                            '\n本回合虚拟追加：'+v['combined_added']+
                            '\n自动／手动追加：'+v['auto_added']+' / '+v['manual_added']+
-                           '\n手动虚拟增加：',
+                           '\n手动虚拟增加：'+
                            '\n账户回合实盈亏：'+str(s['I'])+
                            '\n做盘虚拟盈亏：'+v['combined_profit'])
         self.effective_count_text.set('有效口数：'+str(s['S'])+' / '+str(view['record_limit']))
