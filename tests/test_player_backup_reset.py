@@ -17,7 +17,7 @@ from health_check import check_database
 
 assert DIRECTION in ('B', 'P')
 other = 'P' if DIRECTION == 'B' else 'B'
-with tempfile.TemporaryDirectory(prefix='81858-reset-regression-') as temp:
+with tempfile.TemporaryDirectory(prefix='81858-reset-regression-', ignore_cleanup_errors=True) as temp:
     app = boot(Path(temp) / 'profile')
     # Include both a winning event and losing events, then reach the 5-loss
     # automatic goal milestone (10 yuan with the default goal of 1000).
