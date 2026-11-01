@@ -23,12 +23,12 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin mobile-81858:refs/remotes/origin/mobile-81858
-          git show origin/mobile-81858:downloads/81858-mobile-v2026.10.24.1-source.zip > /tmp/81858-mobile-full-source.zip
+          git show origin/mobile-81858:downloads/81858-mobile-v2026.10.24.2-source.zip > /tmp/81858-mobile-full-source.zip
           file /tmp/81858-mobile-full-source.zip
           wc -c /tmp/81858-mobile-full-source.zip
           head -c 160 /tmp/81858-mobile-full-source.zip | od -An -tx1 | head -n 10
           if head -c 50 /tmp/81858-mobile-full-source.zip | grep -qa 'git-lfs.github.com'; then
-            git show origin/mobile-81858:downloads/81858-mobile-v2026.10.24.1-source.zip | git lfs smudge > /tmp/81858-mobile-full-source.zip
+            git show origin/mobile-81858:downloads/81858-mobile-v2026.10.24.2-source.zip | git lfs smudge > /tmp/81858-mobile-full-source.zip
           fi
       - name: Verify and recover original source checkpoint
         shell: bash
