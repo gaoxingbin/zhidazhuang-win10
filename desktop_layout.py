@@ -163,6 +163,12 @@ def build(app,root,directory):
             number.configure(foreground='#164cc3')
         label.pack(side='left')
         number.pack(side='left')
+        if i==2:
+            # Only on the max capital drawdown line; no extra dashboard row.
+            app.finish_money_button=ttk.Button(line,text='结束回合',
+                command=app.manual_finish_money_round,style='RecordTools.TButton')
+            app.finish_money_button.pack(side='left',padx=(3,0))
+            app.action_widgets.append(app.finish_money_button)
         app.asset_rows.append((caption,value,label,number))
     def align_assets(*_):
         lines=app.fund_text.get().splitlines()
@@ -348,6 +354,8 @@ def build(app,root,directory):
     app.tree.bind('<ButtonPress-1>',press,add='+')
     app.tree.bind('<B1-Motion>',drag)
     app.tree.bind('<ButtonRelease-1>',drag_end,add='+')
+    # Right click uses the EXISTING highlighted range; no more manual start/end fields.
+    app.tree.bind('<Button-3>',app.show_selected_interval,add='+')
     # Display the batch selection count before the user chooses Delete.
     app.selected_rows_text=tk.StringVar(value='已选0口')
     count_label=ttk.Label(bar,textvariable=app.selected_rows_text,font=('Microsoft YaHei',8))
