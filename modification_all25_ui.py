@@ -117,7 +117,9 @@ class All25Panel:
                 self.recovery=tk.Text(box,height=20,wrap='word',font=('Microsoft YaHei',10),
                                       state='disabled',relief='solid',borderwidth=1)
                 self.recovery.pack(side='left',fill='both',expand=True)
-                ttk.Scrollbar(box,orient='vertical',command=self.recovery.yview).pack(side='right',fill='y')
+                recovery_scroll=ttk.Scrollbar(box,orient='vertical',command=self.recovery.yview)
+                recovery_scroll.pack(side='right',fill='y')
+                self.recovery.configure(yscrollcommand=recovery_scroll.set)
                 controls=ttk.Frame(f);controls.pack(anchor='w')
                 ttk.Button(controls,text='上一页',command=lambda:self.change_page(-1)).pack(side='left')
                 self.pages=tk.StringVar(value='')
