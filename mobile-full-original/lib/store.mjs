@@ -1,10 +1,11 @@
 import {apply,freshHead,money,cents} from './engine.mjs';
+import {STORAGE_DB,DEVICE_KEY} from './edition.mjs';
 export function uuid(){if(crypto.randomUUID)return crypto.randomUUID();const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;return [...a].map((v,i)=>([4,6,8,10].includes(i)?'-':'')+v.toString(16).padStart(2,'0')).join('');}
 let connection;
 const request=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
 export async function db(){
  if(connection)return connection;
- connection=await new Promise((resolve,reject)=>{const r=indexedDB.open('zhidazhuang-81858-mobile',1);r.onupgradeneeded=()=>{
+ connection=await new Promise((resolve,reject)=>{const r=indexedDB.open(STORAGE_DB,1);r.onupgradeneeded=()=>{
   const d=r.result;d.createObjectStore('books',{keyPath:'id'});
   const e=d.createObjectStore('events',{keyPath:['book','seq']});e.createIndex('book','book');
   const rows=d.createObjectStore('rows',{keyPath:['book','number']});rows.createIndex('book','book');
@@ -13,7 +14,7 @@ export async function db(){
  };r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});return connection;
 }
 const complete=t=>new Promise((resolve,reject)=>{t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('保存未完成'));});
-export function device(){let id=localStorage.getItem('81858-device');if(!id){id=uuid();localStorage.setItem('81858-device',id);}return id;}
+export function device(){let id=localStorage.getItem(DEVICE_KEY);if(!id){id=uuid();localStorage.setItem(DEVICE_KEY,id);}return id;}
 export async function books(){const d=await db();return (await request(d.transaction('books').objectStore('books').getAll())).filter(b=>b.status!=='importing').sort((a,b)=>b.updated.localeCompare(a.updated));}
 export async function getBook(id){const d=await db();return request(d.transaction('books').objectStore('books').get(id));}
 export async function ensureActiveBook(){

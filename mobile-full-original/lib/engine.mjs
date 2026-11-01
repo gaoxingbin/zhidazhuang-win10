@@ -1,3 +1,4 @@
+import {BET_DIRECTION} from './edition.mjs';
 // Money is stored as decimal strings and calculated in integer cents.
 export const fields='D E F G H I J K L M N R S T V W X Y Z AA AB AC AD AE'.split(' ');
 const empty=new Set('D E W X Y Z AB AC AD'.split(' '));
@@ -14,7 +15,7 @@ export function step(previous,event,row,initial='2000.00'){
  const numeric=v=>(typeof v==='number'&&Number.isFinite(v));
  const bet=numeric(event.b)?cents(event.b):0n;const valid=['B','P'].includes(norm)&&(newRules||(numeric(event.b)&&bet>0n));
  if(newRules)q._initial=String(initial);
- q.E=valid?norm:'';q.D=valid?money(norm==='B'?roundedDivide((bet<0n?0n:bet)*95n,100n):-(bet<0n?0n:bet)):'';
+ q.E=valid?norm:'';q.D=valid?money(norm===BET_DIRECTION?(BET_DIRECTION==='B'?roundedDivide((bet<0n?0n:bet)*95n,100n):(bet<0n?0n:bet)):-(bet<0n?0n:bet)):'';
  q.V=money(cents(p.V)+(numeric(event.u)?cents(event.u):0n));
  for(const k of 'W X Y Z AB AC AD'.split(' '))q[k]='';
  if(valid){
@@ -61,8 +62,8 @@ export function interval(h,current=true){const s=h.state,v=virtualView(h),diff=c
  const lower=/^-?\d/.test(avg)?roundedDivide((cents(avg)<0n?-cents(avg):cents(avg))*15n,10n):null;
  return {average:avg,lower:lower===null?'—':money(lower),upper:money(upper),text:lower===null?'—':lower>upper?'超出常规区间':money(lower)+' ～ '+money(upper)};
 }
-export function preview(h,amount,direction='庄'){
- const n=cents(amount);if(n<=0n)return null;const s=h.state,v=virtualView(h),d=direction==='庄'?1:-1,win=direction==='庄'?roundedDivide(n*95n,100n):n;
+export function preview(h,amount,direction=BET_DIRECTION==='B'?'庄':'闲'){
+ const n=cents(amount);if(n<=0n)return null;const s=h.state,v=virtualView(h),d=direction==='庄'?1:-1,win=BET_DIRECTION==='B'?roundedDivide(n*95n,100n):n;
  const one=(p,k)=>k===0?'自动归零':money(roundedDivide(p,BigInt(Math.abs(k))));
- return {historyWinAverage:one(cents(s.L)+win,s.K+d),historyLoseAverage:one(cents(s.L)-n,s.K-d),winProfit:money(cents(v.profit)+win),loseProfit:money(cents(v.profit)-n),winAverage:one(cents(v.profit)+win,s.F+d),loseAverage:one(cents(v.profit)-n,s.F-d),historyWin:money(roundedDivide(cents(s.L)*100n+(direction==='庄'?n*95n:n*100n),100n)),historyLose:money(cents(s.L)-n)};
+ return {historyWinAverage:one(cents(s.L)+win,s.K+d),historyLoseAverage:one(cents(s.L)-n,s.K-d),winProfit:money(cents(v.profit)+win),loseProfit:money(cents(v.profit)-n),winAverage:one(cents(v.profit)+win,s.F+d),loseAverage:one(cents(v.profit)-n,s.F-d),historyWin:money(roundedDivide(cents(s.L)*100n+(BET_DIRECTION==='B'?n*95n:n*100n),100n)),historyLose:money(cents(s.L)-n)};
 }

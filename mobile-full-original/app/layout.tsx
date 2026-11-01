@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import {BRAND} from '../lib/edition.mjs';
 
 export const viewport = {width:'device-width',initialScale:1,viewportFit:'cover',themeColor:'#243c54'};
 
 export const metadata: Metadata = {
-  title: "只打庄81858 · 手机版流水记录",
+  title: BRAND+" · 手机版流水记录",
   description: "独立账本、逐口保存、日期分期流水与私有备份。",
   manifest: "/manifest.webmanifest",
   other: {"81858-app":"mobile"},
-  appleWebApp: {capable:true,title:"只打庄81858",statusBarStyle:"default"},
+  appleWebApp: {capable:true,title:BRAND,statusBarStyle:"default"},
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",
