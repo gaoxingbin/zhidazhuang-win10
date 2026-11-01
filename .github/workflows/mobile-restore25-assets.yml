@@ -52,7 +52,8 @@ jobs:
           set -euo pipefail
           git config user.name "81858 asset restoration"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add mobile-full-original/public/sql-wasm.wasm mobile-full-original/public/windows-empty.sqlite
+          git add -f mobile-full-original/public/sql-wasm.wasm mobile-full-original/public/windows-empty.sqlite
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "mobile25: restore verified sql.js WASM and an empty Windows SQLite import/export template"
+          git pull --rebase origin 81858-mobile-full-source-25
           git push origin HEAD:81858-mobile-full-source-25
