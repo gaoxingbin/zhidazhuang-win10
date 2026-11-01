@@ -23,10 +23,12 @@ class ModificationUI:
         self.dynamic=app.tk.StringVar(value='—')
         # The dynamic top three stakes are already on the same line as
         # 加权平均负; avoid a redundant second row beneath that display.
-        # Same line as existing effective-count / 3000000, not another tool area.
-        count_row=app.asset_rows[8][3].master
-        ttk.Button(count_row,text='▾',width=2,command=self.toggle_clock).pack(side='left')
-        self.clock_frame=ttk.Frame(assets);self.clock_rate=tk.StringVar();self.clock_text=tk.StringVar()
+        # Move hand count and hourly clock into More Functions. The entire
+        # upper dashboard now ends at the last virtual P/L line.
+        self.clock_holder=ttk.Frame(app.more_extra)
+        self.clock_holder.grid(row=6,column=0,columnspan=3,sticky='ew')
+        ttk.Button(app.more_extra,text='时薪及口数 ▾',command=self.toggle_clock).grid(row=5,column=0,columnspan=2,sticky='w',pady=1)
+        self.clock_frame=ttk.Frame(self.clock_holder);self.clock_rate=tk.StringVar();self.clock_text=tk.StringVar()
         row=ttk.Frame(self.clock_frame);row.pack(fill='x');ttk.Label(row,text='一小时＝').pack(side='left')
         rate=ttk.Entry(row,textvariable=self.clock_rate,width=7);rate.pack(side='left');ttk.Label(row,text='口').pack(side='left')
         self.clock_rate.trace_add('write',lambda *_:self.clock_live())
