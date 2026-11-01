@@ -261,27 +261,27 @@ class Desktop:
 
     def append_virtual(self):
         from tkinter.simpledialog import askstring
-        value=askstring('虚拟利润目标逐笔追加','本笔追加金额（不进入真实资金和盈亏）：',parent=self.root)
+        value=askstring('手动虚拟利润逐笔追加','本笔手动追加金额（预盈自动分档不在这里重复输入；不进入真实资金）：',parent=self.root)
         if value is not None:self.submit(lambda:self.controller.append_virtual(value),self.render,'正在登记虚拟目标并更新动态计算……')
 
     def edit_virtual_total(self):
         if not self.controller or self.busy:return
         from tkinter.simpledialog import askstring
-        value=self.view['virtual']['target'] if hasattr(self,'view') else '0'
-        new=askstring('修改本回合虚拟追加','修改当前有效追加总额（不是另追加）。旧总额 '+str(value)+' 元。填0可清零；更改前将完整备份。',initialvalue=str(value),parent=self.root)
+        value=self.view['virtual']['manual_added'] if hasattr(self,'view') else '0'
+        new=askstring('修改手动虚拟追加','仅修改手动追加累计（不包括运营自动追加）。手动旧额 '+str(value)+' 元。填0仅清零手动部分；更改前完整备份。',initialvalue=str(value),parent=self.root)
         if new is None:return
         try:
             requested=amount(new)
-            if requested<0:raise ValueError('虚拟追加总额不能小于0')
+            if requested<0:raise ValueError('手动虚拟追加不得小于0')
         except ValueError as error:self.messagebox.showerror('请检查金额',str(error));return
-        if not self.messagebox.askyesno('确认修改虚拟追加','将本回合当前合计从 '+str(value)+' 元改成 '+str(requested)+' 元，原来多笔追加可能按最新顺序调整。真实下注和账户余额不变。确认后先备份并重新计算全部参考？',parent=self.root):return
+        if not self.messagebox.askyesno('确认修改手动追加','将本回合手动追加从 '+str(value)+' 元改成 '+str(requested)+' 元。运营自动追加按下风档次保留、不重新计入手动账。真实账户不变。确认先备份并联动重算？',parent=self.root):return
         self.submit(lambda:self.controller.set_virtual_total(requested),self.render,'正在备份并更正本回合虚拟追加……')
 
     def zero_virtual_total(self):
         if not self.controller or self.busy:return
-        target=self.view['virtual']['target'] if hasattr(self,'view') else '0'
-        if Decimal(str(target))==0:self.messagebox.showinfo('虚拟追加','本回合追加已经是0元');return
-        if not self.messagebox.askyesno('清零本回合虚拟追加','确认把本回合有效虚拟追加总额 '+str(target)+' 元改成0吗？这是撤销本回合全部有效虚拟利润，真实下注不变；操作前会备份。',parent=self.root):return
+        target=self.view['virtual']['manual_added'] if hasattr(self,'view') else '0'
+        if Decimal(str(target))==0:self.messagebox.showinfo('手动虚拟追加','本回合手动追加已经是0元；运营自动追加不受影响');return
+        if not self.messagebox.askyesno('手动追加归零','确认把本回合手动虚拟追加 '+str(target)+' 元清零吗？运营自动分档追加保持不变；真实下注不变。执行前备份。',parent=self.root):return
         self.submit(lambda:self.controller.set_virtual_total(0),self.render,'正在备份并清零本回合虚拟追加……')
 
     def reset_virtual(self):
