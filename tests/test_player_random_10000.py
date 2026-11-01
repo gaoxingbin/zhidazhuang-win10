@@ -385,7 +385,8 @@ def native():
         for symbol,change,actual in [('B',15,'P'),('P',0,'B')]:
             app.bet.set('15');app.record(symbol)
             while app.busy:root.update();time.sleep(.001)
-            assert D(app.view['funds'])==baseline+change
+            if errors:raise AssertionError(errors)
+            assert D(app.view['funds'])==baseline+change, dict(symbol=symbol,actual=app.view['funds'],expected=str(baseline+change),state=app.view['state'],backup=app.view['backup'])
             assert app.view['state']['E']==actual
             last=app.tree.get_children()[-1]
             assert app.tree.item(last)['values'][1]==symbol

@@ -41,7 +41,16 @@ class AutomaticLedger:
         if status['count']==0 or status['count']%2500:
             self.last_backup={'status':'not_due'};return self.last_backup
         count=status['count'];event_id=status['events']
-        settings=self.ledger.store.db.execute('SELECT key,value FROM configuration ORDER BY key').fetchall()
+        # Clock/goal/wage and dated-period settings live outside configuration.
+        # At a 2500-hand boundary, changing these after archiving must create a
+        # new verified archive instead of colliding with the previous settings.
+        # Keep event data out of this name: verify_existing still independently
+        # compares every table and rejects a changed history under the same key.
+        db=self.ledger.store.db
+        settings={'configuration':db.execute('SELECT key,value FROM configuration ORDER BY key').fetchall()}
+        for table,order in (('modification_settings','key'),('turnover_periods','id')):
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
+                settings[table]=db.execute('SELECT * FROM '+table+' ORDER BY '+order).fetchall()
         settings_hash=hashlib.sha256(json.dumps(settings,ensure_ascii=False).encode()).hexdigest()[:16]
         target=self.directory/(self.identity+'_'+str(count)+'_'+str(event_id)+'_'+settings_hash+'.zip')
         try:

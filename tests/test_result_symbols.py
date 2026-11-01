@@ -150,5 +150,35 @@ class Symbols(unittest.TestCase):
             self.assertEqual(other.self_check(True)['status'],'passed')
         finally:other.close(False);other.workspace.audit.close()
 
+    def test_boundary_settings_and_period_change_reopen_can_record(self):
+        from turnover_periods import new_period
+        for direction in ('B','P'):
+            with self.subTest(direction=direction):
+                c=self.open(self.root/('boundary-'+direction),direction)
+                try:
+                    c.modification.set('clock.rate','100')
+                    for _ in range(2500):c.record_symbol('B',0)
+                    self.assertFalse(c.snapshot()['backup_blocked'])
+                    old_archive=c.snapshot()['backup']['file']
+                    c.modification.finish_clock()
+                    c.modification.set('current.goal','1234.56')
+                    c.modification.set('wage.rate','90')
+                    new_period(c)
+                    w=c.workspace;c.close(False);w.audit.close()
+                    c=self.open(w.root,direction)
+                    v=c.snapshot()
+                    self.assertFalse(v['backup_blocked'],v['backup'])
+                    self.assertNotEqual(v['backup']['file'],old_archive)
+                    self.assertEqual(v['modification']['clock'][1]['count'],2500)
+                    self.assertEqual(v['modification']['settings']['current.goal'],'1234.56')
+                    self.assertEqual(v['modification']['wage_total']['count'],2500)
+                    self.assertTrue(Path(old_archive).exists())
+                    c.record_symbol('P',0)
+                    self.assertEqual(c.snapshot()['state']['S'],2501)
+                    self.assertEqual(c.self_check(True)['status'],'passed')
+                finally:
+                    if not c.closed:c.close(False)
+                    c.workspace.audit.close()
+
 
 if __name__=='__main__':unittest.main()
