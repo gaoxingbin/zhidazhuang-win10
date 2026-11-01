@@ -1,0 +1,62 @@
+name: 81858 mobile 27 B2 lightweight Sites handoff
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 81858-latest27-mobile-pair-20261101
+permissions:
+  contents: write
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        direction: [B, P]
+    steps:
+      - name: Checkout latest 27/B2 mobile source
+        uses: actions/checkout@v4
+      - name: Checkout full mobile scaffold
+        uses: actions/checkout@v4
+        with:
+          ref: 81858-mobile-full-source-25
+          path: source-scaffold
+      - name: Assemble and verify deployable source
+        env:
+          NEXT_PUBLIC_81858_BET_DIRECTION: ${{ matrix.direction }}
+        run: |
+          mkdir -p handoff/site handoff/out
+          cp -a source-scaffold/mobile-full-original/. handoff/site/
+          cp -a mobile/app/. handoff/site/app/
+          rm -f handoff/site/app/downwind-recovery.tsx
+          cp -a mobile/lib/. handoff/site/lib/
+          cp -a mobile/tests/. handoff/site/tests/
+          node mobile/scripts/prepare-dual-edition.mjs handoff/site "${{ matrix.direction }}"
+          node mobile/tests/latest27-pair.mjs
+          if [ "${{ matrix.direction }}" = B ]; then VERSION=27; else VERSION=B2; fi
+          printf '%s\n' '基于最新电脑版：庄27/闲B2；需在独立Sites站点安装依赖并部署，不能直接安装此ZIP。' >handoff/site/README-81858-LATEST.txt
+          cd handoff
+          zip -q -r "out/81858-${{ matrix.direction }}${VERSION}-Sites源码.zip" site \
+             -x 'site/node_modules/*' 'site/.git/*' 'site/.vinext/*' 'site/dist/*' 'site/.next/*' 'site/.wrangler/*'
+          ls -lh out/*
+      - name: Upload handoff ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: 81858-mobile-sites-${{ matrix.direction }}
+          path: handoff/out/*.zip
+          if-no-files-found: error
+  add-release:
+    needs: [source]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 81858-mobile-sites-*
+          path: handoff-lite
+          merge-multiple: true
+      - name: Attach small source files to already validated dual build release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload mobile-81858-27-B2-41cb1d3 handoff-lite/*.zip
