@@ -74,7 +74,8 @@ class ModificationUI:
         try:
             # Preview goal changes immediately; committed records still keep actual cash.
             current=self.data['current'];goal=positive(self.goal.get());old=D(self.data['settings']['current.goal']);target=D(current['target'])
-            if old:target+=(goal-old)*sum(D(r['addition'])/old for r in current['distribution'] if r['deficit']<=max(0,-current['diff']))
+            if old:target+=(goal-old)*sum(D(r['addition'])/old for r in current['distribution'] if r['deficit'] in current['reached'])
+            current_target=target
             avg=(target-D(current['real']))/max(1,-current['diff']) if current['diff']<0 and target>D(current['real']) else None
             from core.modification_one import integer
             self.app.sides['current']['average'].set(str(integer(avg)) if avg is not None else '—')
@@ -85,10 +86,15 @@ class ModificationUI:
             for kind,win in [('win',True),('loss',False)]:
                 change=net(DIRECTION,stake,DIRECTION) if win else -stake
                 for side,totals,averages in [('current',self.app.preview_totals,self.app.preview_averages),('history',self.app.history_totals,self.app.history_averages)]:
-                    r=self.data[side];diff=r['diff']+(1 if win else -1);target=D(r['target']);real=D(r['real'])+change
+                    r=self.data[side];diff=r['diff']+(1 if win else -1);target=current_target if side=='current' else D(r['target']);real=D(r['real'])+change
                     g=goal if side=='current' else D(self.data['settings']['history.goal'])
                     target+=sum(a*g/1000 for n,a in NODES if -diff>=n and n not in r['reached'])
-                    need=target-real;totals[kind].set(str(-need));averages[kind].set(str(integer(need/(-diff))) if diff<0 and need>0 else '—')
+                    need=target-real
+                    # Current-cycle figures become zero when the next hand
+                    # closes the raw B/P cycle, just as record() will display.
+                    next_result=DIRECTION if win else ('P' if DIRECTION=='B' else 'B')
+                    if side=='current' and self.app.view['state']['F']+(1 if next_result=='B' else -1)==0:need=D(0)
+                    totals[kind].set(str(-need));averages[kind].set(str(integer(need/(-diff))) if diff<0 and need>0 else '—')
         except (ValueError,ArithmeticError):pass
     def toggle_clock(self):
         self.clock_open=not self.clock_open

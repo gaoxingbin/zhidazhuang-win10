@@ -289,6 +289,14 @@ def native():
                     equal(side+'.win_rate', app.sides[side]['rate'].get(), format(D(count-b)/count*100, '.2f')+'%' if count else '—', n)
                     equal(side+'.average', app.sides[side]['average'].get(), view['modification'][side]['average'], n)
                     equal(side+'.dynamic', app.sides[side]['interval'].get(), ' / '.join(map(str,view['modification'][side]['dynamic'][:3])) or '—', n)
+                    equal(side+'.difference', app.sides[side]['diff'].get(), view['state']['F' if side=='current' else 'K'], n)
+                    equal(side+'.profit', D(app.sides[side]['profit'].get()), D(view['virtual']['profit'] if side=='current' else view['state']['L']), n)
+                expected_assets = [view['funds'],view['virtual']['initial'],view['virtual']['assets'],
+                                   view['virtual']['target'],str(view['state']['I']),view['virtual']['profit'],
+                                   str(n)+'/'+str(view['record_limit'])]
+                for index, expected in enumerate(expected_assets):
+                    actual = app.asset_rows[index][1].get().replace(' ','')
+                    equal('asset.'+str(index), actual, expected, n)
                 for kind, result in [('win','P'), ('loss','B')]:
                     for side, group in [('current', app.preview_totals), ('history', app.history_totals)]:
                         # Predict the next record, including natural round reset.
@@ -303,6 +311,9 @@ def native():
                         actual = group[kind].get()
                         if D(actual) != expected:
                             equal(side+'.preview_'+kind, actual, expected, n)
+                        averages = app.preview_averages if side=='current' else app.history_averages
+                        expected_avg = rounded(-expected/(-difference)) if difference<0 and expected<0 else '—'
+                        equal(side+'.preview_average_'+kind, averages[kind].get(), expected_avg, n)
                 if n % 1000 == 0:
                     ui = app.modification_ui
                     ui.open_details()
@@ -314,6 +325,15 @@ def native():
                             text = ui.text.get('1.0', 'end')
                             for title in ('动态下注13档','预盈分布','资金回合历史','庄闲回归','时薪阶段','综合时薪'):
                                 assert title in text
+                            selected = view['modification'][side]
+                            for index, value in enumerate(selected['dynamic']):
+                                assert '×'+str((13+index)/10)+'：'+str(value) in text
+                            for row in selected['distribution']:
+                                assert f"下风{row['deficit']}口：本档新增 {row['addition']}，累计 {row['cumulative']}" in text
+                            for row in selected['money_rounds']:
+                                assert f"第{row['number']}资金回合：最大动用资产 {row['max_assets']}" in text
+                            for row in view['modification']['wages']:
+                                assert f"每小时{row['rate']}口｜累计{row['count']}口｜真实净输赢{row['profit']}" in text
                             for item in ui.chart.find_all():
                                 assert all(D(str(x)).is_finite() for x in ui.chart.coords(item))
                             detail_checks += 1
@@ -329,6 +349,26 @@ def native():
             finally:
                 ack.set()
         report = future.result()
+        # Exercise the real asynchronous interval-query button after the soak
+        # worker has released its executor; no concurrent SQLite access.
+        def reopen():
+            return boot(app.controller.workspace.root)
+        app.controller = app.executor.submit(reopen).result()
+        app.render(app.executor.submit(app.controller.snapshot).result())
+        ui = app.modification_ui
+        ui.open_details()
+        for start,end in ((1,10000),(4950,5050),(10000,10000)):
+            expected = app.executor.submit(app.controller.modification.interval,start,end).result()
+            ui.start.set(str(start));ui.end.set(str(end));ui.query()
+            while app.busy:
+                root.update();time.sleep(.001)
+            assert '真实净输赢 '+expected['profit'] in ui.result.get()
+            assert '平均每口 '+expected['average'] in ui.result.get()
+            detail_checks += 1
+        def close():
+            app.controller.close(False)
+            app.controller.workspace.audit.close()
+        app.executor.submit(close).result()
         report.update(native_rendered_hands=rendered, native_details_checks=detail_checks,
                       ui_findings=findings, platform=sys.platform,
                       physical_windows10='not_verified', dpi_long_run='not_verified')

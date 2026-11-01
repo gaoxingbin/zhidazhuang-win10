@@ -85,9 +85,11 @@ class Desktop:
 
     def render(self,view):
         self.suppress_live=True;self.view=view;s=view['state'];self.notice.set(view.get('warning') or ('本口已保存，但本批归档/校验未成功；当前记录保留，已停止继续录入。请重试备份：'+view['backup'].get('error','') if view['backup_blocked'] else '记录已自动保存。开发验收版：Windows 10实机验收尚未完成。'))
+        player=view['modification']['settings']['direction']=='P'
         for side in ('current','history'):
             current=side=='current';count=s['G'] if current else s['S'];banker=s['H'] if current else s['J']
-            values={'count':count,'bp':str(banker)+' / '+str(count-banker),'rate':format(Decimal(banker)/count*100,'.2f')+'%' if count else '—',
+            wins=count-banker if player else banker
+            values={'count':count,'bp':str(banker)+' / '+str(count-banker),'rate':format(Decimal(wins)/count*100,'.2f')+'%' if count else '—',
                     'diff':s['F'] if current else s['K'],'profit':view['virtual']['profit'] if current else s['L'],
                     'average':view['display'][side]['average'],'interval':view['display'][side]['text']}
             for key,value in values.items():self.sides[side][key].set(str(value))

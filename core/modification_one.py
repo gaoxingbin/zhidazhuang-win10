@@ -143,13 +143,18 @@ class Rules:
             clock.append({'number':i+1,'count':count,'rate':b['rate'],'time':duration(count,b['rate']),'ended':True});clock_start=b['end']
         count=count_at(latest)-count_at(clock_start)
         clock.append({'number':len(clock)+1,'count':count,'rate':settings['clock.rate'],'time':duration(count,settings['clock.rate']),'ended':False})
-        current_round=self.replay['current_round'] if after else None;segments=json.loads(settings['wage.segments']);wages=self.replay['wages'] if after else [dict(s,count=0,profit=D(0)) for s in segments]
+        current_round=self.replay['current_round'] if after else None
+        previous_zero=self.replay['previous_zero'] if after else False
+        segments=json.loads(settings['wage.segments']);wages=self.replay['wages'] if after else [dict(s,count=0,profit=D(0)) for s in segments]
         if not after:anchored(0)
         for eid,payload,state,valid in self.db.execute('SELECT id,payload,state,valid FROM events WHERE id>? ORDER BY id',(after,)):
             p=json.loads(payload);s=json.loads(state)
             if valid:
                 if s['R']!=current_round:
-                    if current_round is not None:
+                    # Natural zero already reset the previous cycle before
+                    # its anchored additions. Preserve additions made in the
+                    # gap before the next hand instead of resetting twice.
+                    if current_round is not None and not previous_zero:
                         cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.target=D(0);cur.reached=set()
                     current_round=s['R']
                 profit=D(s['D'])
@@ -162,11 +167,12 @@ class Rules:
                 # newly opened cycle.
                 if s['F']==0:
                     cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.target=D(0);cur.reached=set()
+                previous_zero=s['F']==0
                 if wages:
                     index=max((i for i,w in enumerate(wages) if eid>w['after']),default=None)
                     if index is not None:wages[index]['count']+=1;wages[index]['profit']+=profit
             anchored(eid)
-        self.replay={'signature':signature,'last':latest,'last_state':self.db.execute('SELECT state FROM events WHERE id=?',(latest,)).fetchone()[0] if latest else None,'summaries':summaries,'current_round':current_round,'wages':wages}
+        self.replay={'signature':signature,'last':latest,'last_state':self.db.execute('SELECT state FROM events WHERE id=?',(latest,)).fetchone()[0] if latest else None,'summaries':summaries,'current_round':current_round,'previous_zero':previous_zero,'wages':wages}
         wages=[dict(w) for w in wages]
         wage_hours=D(0);wage_profit=D(0);wage_count=0
         for w in wages:

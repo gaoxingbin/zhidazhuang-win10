@@ -28,6 +28,8 @@ jobs:
         run: |
           python tests/test_modification_one.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_player_more_controls.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_player_virtual_reset.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_controller.py
@@ -40,6 +42,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_turnover_periods.py
           exit $LASTEXITCODE
+      - name: Player 10000 native data and interface verification
+        if: matrix.direction == 'P'
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/test_player_random_10000.py --native-ui
       - name: Build and install isolated candidate
         shell: pwsh
         env:
@@ -59,6 +67,7 @@ jobs:
             build-output/*/installer/*.exe
             build-output/*/build-status.json
             build-output/*/installed-check.json
+            delivery_reports/player-random-10000.json
   publish:
     needs: build
     runs-on: ubuntu-latest
