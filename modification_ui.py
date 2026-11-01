@@ -14,8 +14,17 @@ class ModificationUI:
         # not merely a generated picture. The black arrow, golden heading,
         # red/gold plaque and the two small animal motifs are all visible.
         from plaque_art import DRAGON_PNG,TIGER_PNG
+        from tkinter import font as tkfont
         self.dragon_icon=tk.PhotoImage(master=app.root,data=DRAGON_PNG)
         self.tiger_icon=tk.PhotoImage(master=app.root,data=TIGER_PNG)
+        # Prefer a real Windows 行书/行楷 face when installed. Use a
+        # familiar Chinese calligraphic fallback without bundling fonts.
+        families={name.lower():name for name in tkfont.families(app.root)}
+        choices=('STXingkai','华文行楷','汉仪行楷','行楷',
+                 'KaiTi','楷体','FangSong','仿宋','Microsoft YaHei')
+        self.plaque_font_family=next((families[name.lower()]
+                                    for name in choices if name.lower() in families),
+                                    'Microsoft YaHei')
         self.banner=tk.Canvas(header,height=44,highlightthickness=0,bg='#edf2fa',
                               cursor='hand2',bd=0)
         self.banner.pack(fill='x')
@@ -76,17 +85,36 @@ class ModificationUI:
         c.create_text(x,heading_y,text=NAME.rsplit('-',1)[0],
                       font=('Microsoft YaHei',heading_size,'bold'),
                       fill='#815006',tags='centered')
-        # An ornamental red signboard with a double gilded frame and
-        # genuinely gold enlarged characters.
-        c.create_rectangle(px1,plaque_top,px2,plaque_bottom,fill='#8a1717',
-                           outline='#d49a26',width=3,tags='plaque')
-        if plaque_bottom-plaque_top>=22:
-            c.create_rectangle(px1+4,plaque_top+4,px2-4,plaque_bottom-4,
-                               outline='#f6d472',width=1,tags='plaque')
-        word_size=min(24,max(12,round((plaque_bottom-plaque_top)*.53)))
+        # 鲜亮金红：朱红为底、橙金高光、双层亮金包边。
+        # Keep this as a REAL rendered Tk canvas, not a screenshot.
+        c.create_rectangle(px1,plaque_top,px2,plaque_bottom,
+                           fill='#C8191E',outline='#FFCB45',width=4,
+                           tags=('plaque','goldred'))
+        inside_height=plaque_bottom-plaque_top
+        if inside_height>=19:
+            # Metallic vermilion bands make the red noticeably more vivid
+            # than the former dark-maroon version, with a golden top sheen.
+            colors=('#F54B24','#EB3420','#DF261D','#D51B1B',
+                    '#CB151A','#BE1019')
+            for i,color in enumerate(colors):
+                y1=plaque_top+5+(inside_height-10)*i/len(colors)
+                y2=plaque_top+5+(inside_height-10)*(i+1)/len(colors)+.5
+                c.create_rectangle(px1+5,y1,px2-5,y2,fill=color,
+                                   outline=color,tags='goldred-fill')
+            c.create_rectangle(px1+5,plaque_top+5,px2-5,plaque_bottom-5,
+                               outline='#FFE191',width=1,tags='gold-frame')
+            c.create_line(px1+8,plaque_top+7,px2-8,plaque_top+7,
+                          fill='#FFE9A3',width=1,tags='gold-highlight')
+        else:
+            c.create_rectangle(px1+3,plaque_top+3,px2-3,plaque_bottom-3,
+                               outline='#FFE191',width=1,tags='gold-frame')
+        word_size=min(24,max(12,round(inside_height*.53)))
+        c.create_text(x,(plaque_top+plaque_bottom)/2+1,
+                      text='定盘令',font=(self.plaque_font_family,word_size,'bold'),
+                      fill='#9A5005',tags='gold-text-shadow')
         c.create_text(x,(plaque_top+plaque_bottom)/2,
-                      text='定盘令',font=('Microsoft YaHei',word_size,'bold'),
-                      fill='#ffe18a',tags='centered')
+                      text='定盘令',font=(self.plaque_font_family,word_size,'bold'),
+                      fill='#FFEA89',tags=('centered','gold-text'))
         # Left green Qinglong and right white Baihu artwork comes from the
         # approved mockup; keep canvas references alive on self.
         icon_y=(plaque_top+plaque_bottom)/2
@@ -98,7 +126,7 @@ class ModificationUI:
             xx=(px1 if sign==-1 else px2)+sign*7
             c.create_arc(xx-7,icon_y-7,xx+7,icon_y+7,
                          start=10 if sign<0 else 170,extent=270,
-                         style='arc',outline='#bd841b',width=2)
+                         style='arc',outline='#FFBB31',width=2)
         # The canvas itself handles the click once; tag bindings would toggle twice.
     def toggle_discipline(self):
         self.discipline_open=not self.discipline_open
