@@ -105,7 +105,7 @@ def drive():
    app.render(preview_view)
    assert '自动累计追加：1100元'==app.auto_goal_total.get()
    assert '手动追加：0元'==app.auto_goal_manual.get()
-   assert len(app.asset_rows)==9,'same asset panel must include auto and manual'
+   assert len(app.asset_rows)==8,'auto/manual embedded and effective count moved to More Functions'
    assert app.asset_rows[3][0].get().startswith(('虚拟追加','本回合虚拟追加'))
    assert app.asset_rows[4][0].get().startswith('自动累计追加')
    assert app.asset_rows[5][0].get().startswith('手动追加')
@@ -140,7 +140,9 @@ def drive():
     assert app.panes.sashpos(0)<=round(app.panes.winfo_height()*.41), 'top grey zone must remain <=40%'
     assert app.panes.winfo_width()<=round(root.winfo_screenwidth()/3)+8
     assert ui.banner.winfo_height()<=36 and ui.banner.winfo_ismapped()
-    assert not ui.dynamic.winfo_ismapped() if hasattr(ui.dynamic,'winfo_ismapped') else True
+    assert '有效口数' in app.effective_count_text.get()
+    assert not any('有效口数' in line for line in app.fund_text.get().splitlines())
+    assert app.more_extra.winfo_exists()
     # Current, accounts, buttons and last asset entry must remain fully
     # visible without any upper-panel scrolling at this native Windows size.
     bottom_y=app.record_tools_bar.winfo_rooty()
@@ -148,10 +150,10 @@ def drive():
                          'height':w.winfo_height(),'required':w.winfo_reqheight(),
                          'x':w.winfo_rootx(),'width':w.winfo_width()}
                 for w in (root,app.panes,app.dashboard,app.current_panel,
-                          app.assets_panel,app.asset_rows[8][2],
+                          app.assets_panel,app.asset_rows[7][2],
                           app.bet_controls,ui.banner,app.record_tools_bar)}
     print('LAYOUT_GEOMETRY '+json.dumps({'bottom_y':bottom_y,'screen':(root.winfo_screenwidth(),root.winfo_screenheight()),'widgets':dimensions},ensure_ascii=False),flush=True)
-    for widget in (app.current_panel,app.assets_panel,app.asset_rows[8][2],
+    for widget in (app.current_panel,app.assets_panel,app.asset_rows[7][2],
                    app.bet_controls,ui.banner):
      assert widget.winfo_rooty()+widget.winfo_height()<=bottom_y+2,(widget,widget.winfo_rooty(),bottom_y)
     assert app.assets_panel.winfo_rootx()+app.assets_panel.winfo_width()<=root.winfo_rootx()+root.winfo_width()+2,'assets extend past the right edge'
@@ -185,7 +187,7 @@ def drive():
    assert all(not str(i).startswith(tree.padding_prefix) for i in tree.selection())
    app.record_drag_handlers['release']()
    assert app.record_drag_state['timer'] is None
-   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','fixed unscrollable one-third-width dashboard with centered compact banner','autogoal/manual adjacent inside 9-row asset list','stake tiers editable only in More Functions','62-hand linked auto/manual totals visible once','B/P table retains at least 60 percent of pane','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
+   result['checks']=['native window name','centered visible header bounds','unmodified raw B/P results','direction-specific settlement','manual clock saves and continues','all 25 always-visible sections in one scrollable original-tools window','details panel','vertical per-round recovery metrics and sorting','editable discipline','10 P losses + manual50 + automatic60 average61','13 dynamic stakes use current average','fixed unscrollable one-third-width dashboard with centered compact banner','effective hands and manual correction controls only in More Functions','autogoal/manual adjacent inside 9-row asset list','stake tiers editable only in More Functions','62-hand linked auto/manual totals visible once','B/P table retains at least 60 percent of pane','B/P edge-drag automatic vertical scrolling','off-screen range selection excludes visual padding','release cancels scrolling']
    finish('passed');return
   stage[0]+=1;root.after(50,drive)
  except Exception:return finish('failed',traceback.format_exc())
