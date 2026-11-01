@@ -79,3 +79,12 @@
 - 本地Linux测试通过：新增2项测试方法（8个操作子场景及损坏检查）、控制器9项、修改一7项、旧虚拟集成26项、schema3迁移成功及3处故障回退。
 - 工作流加入该专项测试并触发新的B/P原生构建；本提交时新Windows安装/自检/卸载及新包发布尚待结果。旧modification-one-18-839fea4不包含本修复。
 - 实体Windows 10、DPI/字形/对称、长期运行及真实用户故障现场仍未人工验收；保持预发布。
+
+## 2026-11-01 只打闲归零修复新候选已发布（覆盖前述“待构建/未确认修复”状态）
+
+- 修复提交685ee6d13b8213d7937718ebe832771680e6cd55；测试Windows临时目录清理补充提交c6a1d02c747a7c9eb9c9544cacce67698bf7556b，关闭测试夹具审计句柄后清理，不跳过测试。
+- 首轮运行41320172355因新增测试临时审计文件占用而失败，无新包发布；已纠正测试清理。第二轮运行41320326096，B/P构建及publish均success。
+- Windows Server 2022新归零专项2项测试方法/8个操作场景通过；原计算、旧功能、schema3迁移、300万口生成数据投影、原生Tk、安装、EXE自检和卸载通过。
+- 新候选预发布：https://github.com/gaoxingbin/zhidazhuang-win10/releases/tag/modification-one-18-c6a1d02；tag=modification-one-18-c6a1d02，目标c6a1d02c747a7c9eb9c9544cacce67698bf7556b，prerelease=true。旧839fea4安装包不包含修复，请使用新tag。
+- B安装包SHA256：c8313195be05c993a0050ecdf75b4a830adf23cc65bac0d475048757614e051b；P安装包SHA256：8508adfed5389cafa972df4a5e69f797cd6b17607e03a5d043536df54eda9951。两个资产与SHA256SUMS.txt均uploaded；P构建日志SHA与发布资产digest一致。
+- 本次修复的是按口保存方向的业务核对，未改用户真实账目，未绕开备份。可以下载新电脑版预发布用于验证；真实用户原故障账本及实体Windows 10/DPI/长期运行仍待人工确认，不称正式版。手机版生产站点未更新。
