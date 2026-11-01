@@ -5,8 +5,22 @@ const money=x=>{x=BigInt(x);const sign=x<0n?'-':'';x=x<0n?-x:x;return sign+`${x/
 const div=(n,d)=>{n=BigInt(n);d=BigInt(d);const sign=n<0n?-1n:1n;n=n<0n?-n:n;return sign*((n+d/2n)/d);};
 export const nodes=[[5,10],[10,20],[15,70],[20,1000]];
 export function positive(value){const n=Number(value);if(!Number.isFinite(n)||n<=0||n>1e9)throw Error('请输入有效正数');return String(value);}
-const summary=()=>({count:0,diff:0,real:'0.00',target:'0.00',reached:[],moneyNumber:1,moneyReal:'0.00',moneyTarget:'0.00',moneyPeak:'0.00',moneyActive:false,moneyRounds:[],returnNumber:1,returnDiff:0,returnStart:0,returnPeak:0,returnPositions:[],returnSide:'',returns:[]});
+const summary=()=>({count:0,diff:0,real:'0.00',target:'0.00',reached:[],moneyNumber:1,moneyReal:'0.00',moneyTarget:'0.00',moneyPeak:'0.00',moneyActive:false,moneyStart:0,moneyRounds:[],returnNumber:1,returnDiff:0,returnStart:0,returnPeak:0,returnPositions:[],returnSide:'',returns:[]});
 export function freshModification(direction='B'){return {direction,goals:{current:'1000',history:'1000'},current:summary(),history:summary(),clock:{rate:'',after:0,number:1,ended:[]},wages:[],discipline:null,recovery:freshDownwind()};}
+function closeMoney(s,type='automatic'){
+ if(s.count<=(s.moneyStart??0))throw Error('当前资金回合没有新口，不能重复结束');
+ const unearned=c(s.moneyTarget)-c(s.moneyReal);
+ s.moneyRounds.push({number:s.moneyNumber,maxAssets:s.moneyPeak,end:s.count,
+   hands:s.count-(s.moneyStart??0),realProfit:s.moneyReal,virtualGoal:s.moneyTarget,
+   unrecoveredGoal:money(unearned>0n?unearned:0n),type});
+ s.moneyNumber++;s.moneyStart=s.count;s.moneyReal='0.00';s.moneyTarget='0.00';
+ s.moneyPeak='0.00';s.moneyActive=false;
+}
+export function manuallyCloseMoney(m){
+ // Create a separate logged event; never erase authentic outcome/history totals.
+ if(m.current.count<=(m.current.moneyStart??0))throw Error('当前资金回合没有新增口数，不能重复结束');
+ for(const side of ['current','history'])closeMoney(m[side],'manual');
+}
 const addVirtual=(s,amount)=>{s.target=money(c(s.target)+amount);s.moneyTarget=money(c(s.moneyTarget)+amount);if(c(s.moneyTarget)>c(s.moneyReal))s.moneyActive=true;};
 export function recordModification(m,result,profit,{restart=false}={}){
  for(const side of ['current','history']){
@@ -15,7 +29,7 @@ export function recordModification(m,result,profit,{restart=false}={}){
   for(const [level,amount]of nodes)if(-s.diff>=level&&!s.reached.includes(level)){s.reached.push(level);addVirtual(s,div(c(m.goals[side])*BigInt(amount),1000n));}
   s.moneyPeak=money(c(s.moneyPeak)>-c(s.moneyReal)?c(s.moneyPeak):-c(s.moneyReal));
   if(c(s.moneyTarget)>c(s.moneyReal))s.moneyActive=true;
-  if(s.moneyActive&&c(s.moneyTarget)<=c(s.moneyReal)){s.moneyRounds.push({number:s.moneyNumber,maxAssets:s.moneyPeak,end:s.count});s.moneyNumber++;s.moneyReal='0.00';s.moneyTarget='0.00';s.moneyPeak='0.00';s.moneyActive=false;}
+  if(s.moneyActive&&c(s.moneyTarget)<=c(s.moneyReal))closeMoney(s,'automatic');
   s.returnDiff+=result==='B'?1:-1;const peak=Math.abs(s.returnDiff);
   if(peak>s.returnPeak){s.returnPeak=peak;s.returnPositions=[s.count];s.returnSide=result;}else if(peak&&peak===s.returnPeak)s.returnPositions.push(s.count);
   if(!s.returnDiff&&s.returnPeak){for(const pos of s.returnPositions)s.returns.push({number:s.returnNumber,side:s.returnSide,peak:s.returnPeak,toPeak:pos-s.returnStart,toZero:s.count-pos,total:s.count-s.returnStart});s.returnNumber++;s.returnStart=s.count;s.returnPeak=0;s.returnPositions=[];}
@@ -43,7 +57,7 @@ export function modificationView(m,side='current'){
  const s=m[side],need=c(s.target)-c(s.real),deficit=Math.max(0,-s.diff),available=need>0n&&deficit>0;
  const average=available?String(div(need,BigInt(deficit)*100n)):'—';
  const dynamic=available?Array.from({length:13},(_,i)=>String(div(need*BigInt(13+i),BigInt(deficit)*1000n))):[];
- return {...s,average,dynamic,profit:money(c(s.real)-c(s.target)),returns:[...s.returns].sort((a,b)=>b.peak-a.peak),distribution:nodes.map(([level,amount],i)=>({level,addition:money(div(c(m.goals[side])*BigInt(amount),1000n)),cumulative:money(div(c(m.goals[side])*BigInt(nodes.slice(0,i+1).reduce((n,x)=>n+x[1],0)),1000n))}))};
+ return {...s,moneyHands:s.count-(s.moneyStart??0),average,dynamic,profit:money(c(s.real)-c(s.target)),returns:[...s.returns].sort((a,b)=>b.peak-a.peak),distribution:nodes.map(([level,amount],i)=>({level,addition:money(div(c(m.goals[side])*BigInt(amount),1000n)),cumulative:money(div(c(m.goals[side])*BigInt(nodes.slice(0,i+1).reduce((n,x)=>n+x[1],0)),1000n))}))};
 }
 export function foldedTime(count,rate){if(!rate)return null;positive(rate);const minutes=count*60/Number(rate);return {hours:Math.floor(minutes/60),minutes:minutes%60};}
 export function clockRows(m,total){return [{number:m.clock.number,count:total-m.clock.after,rate:m.clock.rate,ended:false},...m.clock.ended.slice().reverse()];}
