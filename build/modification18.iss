@@ -5,16 +5,16 @@
  #define Direction "B"
 #endif
 #if Direction == "P"
- #define EditionName "只打闲81858-B"
+ #define EditionName "只打闲81858-B1"
  #define Identity "C27E8185-4858-4300-9523-202610302502"
 #else
- #define EditionName "只打庄81858-25"
+ #define EditionName "只打庄81858-26"
  #define Identity "C27E8185-4858-4300-9523-202610302501"
 #endif
 [Setup]
 AppId={{{#Identity}}
 AppName={#EditionName}
-AppVersion=0.25
+AppVersion=0.26
 DefaultDirName={localappdata}\Programs\81858-{#Direction}-25
 UsePreviousAppDir=no
 DefaultGroupName={#EditionName}
@@ -29,8 +29,13 @@ CloseApplications=no
 UninstallDisplayIcon={app}\81858.exe
 [InstallDelete]
 #if Direction == "P"
+Type: files; Name: "{autodesktop}\\只打闲81858-B.lnk"
+Type: files; Name: "{autoprograms}\\只打闲81858-B.lnk"
 Type: files; Name: "{autodesktop}\\只打闲81858-25.lnk"
 Type: files; Name: "{autoprograms}\\只打闲81858-25.lnk"
+#else
+Type: files; Name: "{autodesktop}\\只打庄81858-25.lnk"
+Type: files; Name: "{autoprograms}\\只打庄81858-25.lnk"
 #endif
 [Files]
 Source: "{#BuildRoot}\dist\81858\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
