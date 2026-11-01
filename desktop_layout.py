@@ -473,7 +473,12 @@ def build(app,root,directory):
             req_other=max(0,top.winfo_reqheight()-banner.winfo_reqheight())
             # On a short display reduce the plaque as needed to leave all
             # account rows visible. On a tall display fill the unused area.
-            target_banner=max(33,min(150,golden-req_other-2))
+            # Never grow the ornamental banner at the expense of the
+            # eighth/right-hand asset row. At 768px the actual Windows
+            # native card fits with a 60px banner; 98px hid the bottom row.
+            # This does NOT move the fixed B/P separator or its toolbar.
+            banner_cap=60 if sh<=800 else 82
+            target_banner=max(33,min(banner_cap,golden-req_other-2))
             if target_banner!=int(banner.cget('height')):
                 banner.configure(height=target_banner)
                 root.after_idle(fit_top)
