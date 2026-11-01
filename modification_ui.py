@@ -37,7 +37,6 @@ class ModificationUI:
         ttk.Button(tools,text='修改一：明细、曲线与区间统计',command=self.open_details).grid(row=10,column=0,columnspan=2,sticky='ew')
         self.details=None
         self.recovery_window=None
-        ttk.Button(tools,text='下风总口数回归50%与100%统计',command=self.open_recovery).grid(row=11,column=0,columnspan=2,sticky='ew')
     def draw_banner(self,event=None):
         c=self.banner;c.delete('all');x=c.winfo_width()/2
         c.create_polygon(x-4,4,x+4,4,x,9,fill='#b58b28',outline='')
@@ -117,6 +116,7 @@ class ModificationUI:
         if self.details and self.details.winfo_exists():self.details.lift();return
         self.details=tk.Toplevel(a.root);self.details.title(NAME+' 更多功能');self.details.geometry('760x650')
         self.side=tk.StringVar(value='current');ttk.Combobox(self.details,textvariable=self.side,values=('current','history'),state='readonly').pack(anchor='w');self.side.trace_add('write',lambda *_:self.refresh_details())
+        ttk.Button(self.details,text='下风总口数回归50%与100%统计',command=self.open_recovery).pack(fill='x',padx=8,pady=4)
         params=ttk.Frame(self.details);params.pack(fill='x');ttk.Button(params,text='修改所选系统预盈',command=self.edit_side_goal).pack(side='left');ttk.Button(params,text='设置时薪每小时口数',command=self.wage_rate).pack(side='left')
         self.start=tk.StringVar(value='1');self.end=tk.StringVar(value=str(a.view['state']['S']))
         ttk.Label(params,text='区间').pack(side='left');ttk.Entry(params,textvariable=self.start,width=7).pack(side='left');ttk.Entry(params,textvariable=self.end,width=7).pack(side='left');ttk.Button(params,text='查询选中范围',command=self.query).pack(side='left')
