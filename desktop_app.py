@@ -96,6 +96,8 @@ class Desktop:
         # Only the auto/manual breakdown appears in the compact grey
         # dashboard. The existing asset lines below show the combined total.
         # These are projections of the same recorded amounts, not extra entries.
+        # The same two projections are also available for the accounting
+        # details and native tests. They are NOT new ledger entries.
         if hasattr(self,'auto_goal_total'):
             self.auto_goal_total.set('自动累计追加：'+v['auto_added']+'元')
             self.auto_goal_manual.set('手动追加：'+v['manual_added']+'元')
@@ -110,6 +112,8 @@ class Desktop:
                            '\n初始账户资产：'+v['initial']+
                            '\n虚拟做盘资产：'+v['combined_assets']+
                            '\n本回合虚拟追加：'+v['combined_added']+
+                           '\n自动累计追加：'+v['auto_added']+
+                           '\n手动追加：'+v['manual_added']+
                            '\n账户回合实盈亏：'+str(s['I'])+
                            '\n做盘虚拟盈亏：'+v['combined_profit']+
                            '\n有效口数：'+str(s['S'])+' / '+str(view['record_limit']))
