@@ -236,11 +236,13 @@ class All25Panel:
         self.info[9].set('手机版Sites是否已上线本次界面：尚未验证，不标记为完成。')
         self.info[10].set('\n'.join(f"{key}：有效{data[key]['count']}口｜净差{data[key]['diff']}｜加权平均负{data[key]['average']}"
                                     for key in ('current','history')))
-        self.info[11].set(f"所选系统：{side}\n真实净盈亏（加权平均负基数）：{s.get('real_for_average',s['real'])}\n虚拟做盘重开后小计：{s['real']}\n手动虚拟追加：{s.get('manual_target',0)}\n预盈自动追加：{s.get('auto_target',0)}\n当前虚拟账面追加小计：{s['target']}\n预盈设置：{settings[side+'.goal']}")
+        unified_target=Decimal(s.get('manual_target','0'))+Decimal(s.get('auto_target','0'))
+        actual_profit=Decimal(s.get('real_for_average',s['real']))
+        self.info[11].set(f"所选系统：{side}\n真实账户净盈亏：{actual_profit}\n手动虚拟追加：{s.get('manual_target',0)}\n预盈自动追加：{s.get('auto_target',0)}\n本回合虚拟追加总计（只算一次）：{unified_target}\n原虚拟重开后小计：{s['target']}\n预盈设置：{settings[side+'.goal']}")
         self.info[12].set('\n'.join(returned[:20]) if returned else '没有已完成的庄闲回归峰值记录')
         money=[float(r['max_assets']) for r in s['money_rounds']]+[float(s['max_assets'])]
         self.info[13].set(f"已完成资金回合{len(s['money_rounds'])}个\n当前真实最大动用资产：{s['max_assets']}")
-        self.info[14].set(f"真实净盈亏：{s['real']}\n虚拟追加：{s['target']}\n当前待回收：{max(Decimal(0),Decimal(s['target'])-Decimal(s['real']))}")
+        self.info[14].set(f"真实账户净盈亏：{actual_profit}\n手动虚拟追加：{s.get('manual_target',0)}\n预盈自动追加：{s.get('auto_target',0)}\n虚拟合计（不重复）：{unified_target}\n当前待回收：{max(Decimal(0),unified_target-actual_profit)}")
         self.info[15].set(f"本回合真实最大动用资产：{s['max_assets']}\n已完成资金回合峰值："+
                          (' / '.join(r['max_assets'] for r in s['money_rounds'][-15:]) or '暂无'))
         wage=data['wage_total']
