@@ -9,7 +9,7 @@ def build(app,root,directory):
     app.tk=tk;app.ttk=ttk;app.messagebox=messagebox;app.filedialog=filedialog;app.root=root
     app.executor=ThreadPoolExecutor(max_workers=1);app.controller=None;app.busy=False;app.suppress_live=False
     app.action_widgets=[];app.edit_widgets=[];app.history_pending=False
-    from edition import NAME
+    from edition import NAME,DIRECTION
     root.title(NAME)
     sw=root.winfo_screenwidth();sh=root.winfo_screenheight()
     width=max(1,round(sw/3));height=min(sh,max(500,sh-80))
@@ -263,7 +263,7 @@ def build(app,root,directory):
     history_popup.transient(root);app.history_popup=history_popup
     hw=ttk.Frame(history_popup,padding=8);hw.pack(fill='both',expand=True)
     ttk.Label(hw,text='历史统计（使用原版数据）',font=app.ui_fonts['stats']).pack(anchor='w')
-    for title,key in [('全局口数','count'),('庄/闲','bp'),('庄胜率','rate'),('庄闲差','diff'),
+    for title,key in [('全局口数','count'),('庄/闲','bp'),('闲胜率' if DIRECTION=='P' else '庄胜率','rate'),('庄闲差','diff'),
                       ('真实累计盈亏','profit'),('平均差','average'),('动态下注','interval')]:
         line=ttk.Frame(hw);line.pack(fill='x',pady=1)
         ttk.Label(line,text=title+'：',width=14).pack(side='left')

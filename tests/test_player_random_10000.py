@@ -252,6 +252,14 @@ def native():
     queue = Queue()
     rendered = 0
     detail_checks = 0
+    def label_texts(widget):
+        result = []
+        if 'text' in widget.keys():
+            result.append(str(widget.cget('text')))
+        for child in widget.winfo_children():
+            result.extend(label_texts(child))
+        return result
+    assert '闲胜率：' in label_texts(app.history_popup)
 
     def emit(view, ref):
         ack = Event()
