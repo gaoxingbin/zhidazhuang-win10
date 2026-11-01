@@ -112,7 +112,7 @@ class Desktop:
             foreground='#c92336' if Decimal(v['combined_profit'])<0 else '#111111')
         self.fund_text.set('本回合账户资产：'+view['funds']+
                            '\n初始账户资产：'+v['initial']+
-                           '\n虚拟做盘资产：'+v['combined_assets']+
+                           '\n本回合最大动用资产：'+view['modification']['current']['max_assets']+
                            '\n本回合虚拟追加：'+v['combined_added']+
                            '\n自动累计追加：'+v['auto_added']+
                            '\n手动追加：'+v['manual_added']+
