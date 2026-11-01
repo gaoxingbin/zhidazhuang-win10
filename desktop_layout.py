@@ -248,14 +248,90 @@ def build(app,root,directory):
     sy=ttk.Scrollbar(table,orient='vertical',command=app.tree.yview);sy.grid(row=0,column=1,sticky='ns');app.record_vertical_scrollbar=sy
     sx=ttk.Scrollbar(table,orient='horizontal',command=app.tree.xview);sx.grid(row=1,column=0,sticky='ew');app.tree.configure(yscrollcommand=sy.set,xscrollcommand=sx.set)
     app.tree.bind('<Double-1>',lambda e:app.edit_selected());app.tree.bind('<Delete>',lambda e:app.delete_selected());app.tree.bind('<Control-a>',lambda e:app.select_all())
+    # Auto-extend the selected B/P interval even when the cursor is held at
+    # the bottom/top edge and there are many off-screen rows. This never
+    # changes a ledger record; deletion still requires review + full backup.
+    # get_children() excludes the visual-only blank padding at the end.
+    drag_state={'anchor':None,'rows':(),'index':{},'base':set(),'y':0,
+                'dragging':False,'timer':None,'selected':()}
+    app.record_drag_state=drag_state
+    def drag_end(e=None):
+        if drag_state['timer'] is not None:
+            try:app.tree.after_cancel(drag_state['timer'])
+            except ValueError:pass
+        drag_state['timer']=None
+        drag_state['dragging']=False
+        drag_state['anchor']=None
+        drag_state['rows']=()
+        drag_state['index']={}
+        drag_state['base']=set()
     def press(e):
-        app.drag_anchor=app.tree.identify_row(e.y);app.drag_base=set(app.tree.selection()) if e.state&4 else set()
+        # Do not interfere with a click on the table headings or blank padding.
+        drag_end()
+        if app.tree.identify_region(e.x,e.y) not in ('cell','tree'):return
+        item=app.tree.identify_row(e.y)
+        rows=app.tree.get_children()
+        if item not in rows:return
+        drag_state['anchor']=item
+        drag_state['rows']=rows
+        drag_state['index']={item:i for i,item in enumerate(rows)}
+        drag_state['base']=set(app.tree.selection()) if e.state&4 else set()
+        drag_state['y']=e.y
+    def endpoint(y):
+        rows=drag_state['rows']
+        if not rows:return None
+        height=app.tree.winfo_height()
+        # First 25px contain the column headings, never a B/P record.
+        point=max(28,min(int(y),max(28,height-5)))
+        hit=app.tree.identify_row(point)
+        if hit in drag_state['index']:return hit
+        # The end of the table may contain synthetic blank scroll padding.
+        if hit and str(hit).startswith(app.tree.padding_prefix):return rows[-1]
+        if y>=height-40:return rows[-1]
+        if y<=27:return rows[0]
+        return None
+    def select_dragged():
+        anchor=drag_state['anchor']
+        index=drag_state['index']
+        if anchor not in index:return
+        last=endpoint(drag_state['y'])
+        if last not in index:return
+        low,high=sorted((index[anchor],index[last]))
+        chosen=tuple(drag_state['rows'][low:high+1])
+        # Keep the entire range, including off-screen rows, highlighted.
+        selection=set(chosen)|drag_state['base']
+        app.tree.selection_set(tuple(selection))
+        drag_state['selected']=tuple(selection)
+    def scroll_dragged():
+        drag_state['timer']=None
+        if not drag_state['dragging'] or not drag_state['anchor'] or not app.tree.winfo_exists():return
+        y=drag_state['y']
+        height=app.tree.winfo_height()
+        edge=42
+        if y>=height-edge:
+            # More speed as the pointer goes further outside the table.
+            speed=min(8,max(1,1+max(0,y-height)//24))
+            app.tree.yview_scroll(speed,'units')
+        elif y<=edge:
+            speed=min(8,max(1,1+max(0,-y)//24))
+            app.tree.yview_scroll(-speed,'units')
+        else:
+            return
+        select_dragged()
+        drag_state['timer']=app.tree.after(65,scroll_dragged)
     def drag(e):
-        ids=list(app.tree.get_children());end=app.tree.identify_row(e.y)
-        if getattr(app,'drag_anchor','') in ids and end in ids:
-            a,b=sorted((ids.index(app.drag_anchor),ids.index(end)));app.tree.selection_set(list(app.drag_base|set(ids[a:b+1])))
+        if drag_state['anchor'] not in drag_state['index']:return 'break'
+        drag_state['y']=e.y
+        drag_state['dragging']=True
+        select_dragged()
+        if drag_state['timer'] is None:
+            drag_state['timer']=app.tree.after(45,scroll_dragged)
         return 'break'
-    app.tree.bind('<ButtonPress-1>',press,add='+');app.tree.bind('<B1-Motion>',drag)
+    app.record_drag_handlers={'press':press,'drag':drag,'release':drag_end,
+                               'tick':scroll_dragged}
+    app.tree.bind('<ButtonPress-1>',press,add='+')
+    app.tree.bind('<B1-Motion>',drag)
+    app.tree.bind('<ButtonRelease-1>',drag_end,add='+')
     root.protocol('WM_DELETE_WINDOW',app.close);root.bind('<Control-s>',lambda e:app.save_tiers())
     for var in [app.bet,app.direction]+app.tiers['current']+app.tiers['history']:var.trace_add('write',lambda *_:app.live_calculation())
     history_popup=tk.Toplevel(root);history_popup.withdraw()
