@@ -230,7 +230,7 @@ export default function Home(){
    {modal.kind==='virtual'&&<div className="desktop28-manual-preview">
        <strong>手动虚拟追加 · 当前账户独立记账</strong>
        {(()=>{const b=virtualBreakdown(book.head.modification);const amount=Number(value);
-        const valid=Number.isFinite(amount)&&amount>0&&/^\\d+(?:\\.\\d{1,2})?$/.test(value.trim());
+        const valid=Number.isFinite(amount)&&amount>0&&/^\d+(?:\.\d{1,2})?$/.test(value.trim());
         return <>
          <span className="preview-row"><span>当前手动累计</span><b>{fmt(b.manual)} 元</b></span>
          <span className="preview-row"><span>自动累计（不变）</span><b>{fmt(b.auto)} 元</b></span>
@@ -246,7 +246,7 @@ export default function Home(){
    {modal.kind==='undo'&&<p>撤销共同账本最近一口手机版新增记录并重算，所有设备同步更新。原账本会完整保留为备份，不直接删除原记录。</p>}
    {modal.kind==='tiers'&&<div className="tiers-editor">{['current','history'].map(side=><div key={side}><h3>{side==='current'?'当前回合':'历史参考'}</h3>{tiers[side].map((n:string,i:number)=><label key={i}>第{i+1}档<input inputMode="decimal" value={n} onChange={e=>setTiers({...tiers,[side]:tiers[side].map((v:string,j:number)=>j===i?e.target.value:v)})}/></label>)}</div>)}</div>}
    {modal.kind==='import'&&<><p>默认另存为独立账本。电脑版备份中没有日期的记录会保留为“日期未知”。</p><label className="field-label">导入后的账本名称<input value={name} onChange={e=>setName(e.target.value)}/></label><label className="checkbox"><input type="checkbox" checked={replace} onChange={e=>setReplace(e.target.checked)}/>覆盖当前账本：{book.name}</label>{replace&&<label className="checkbox confirm-warning"><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/>我确认替换这本账本；原账本先保留为备份。</label>}</>}
-   <div className="modal-actions"><button className="button secondary" disabled={busy} onClick={closeModal}>取消</button><button className="button" disabled={busy||(modal.kind==='import'&&replace&&!ack)||(modal.kind==='twenty-plan'&&!!planError)||(modal.kind==='virtual'&&(!/^\\d+(?:\\.\\d{1,2})?$/.test(value.trim())||Number(value)<=0))} onClick={confirmModal}>{busy?<><LoaderCircle className="spin" size={15}/>正在保存</>:modal.kind==='import'?(replace?'备份原账本并覆盖':'另存为独立账本'):'确认保存'}</button></div></>}
+   <div className="modal-actions"><button className="button secondary" disabled={busy} onClick={closeModal}>取消</button><button className="button" disabled={busy||(modal.kind==='import'&&replace&&!ack)||(modal.kind==='twenty-plan'&&!!planError)||(modal.kind==='virtual'&&(!/^\d+(?:\.\d{1,2})?$/.test(value.trim())||Number(value)<=0))} onClick={confirmModal}>{busy?<><LoaderCircle className="spin" size={15}/>正在保存</>:modal.kind==='import'?(replace?'备份原账本并覆盖':'另存为独立账本'):'确认保存'}</button></div></>}
   </section></div>}
  </div>;
 }
