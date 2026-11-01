@@ -16,6 +16,10 @@ def legacy(name):
     # Generated fixture only. Mimic exactly the tables available in schema2.
     db=sqlite3.connect(w.active_path())
     with db:
+        # Windows clocks may give the reset session and its following entry
+        # the same timestamp; migration/replay must keep reset-before-add.
+        last=db.execute('SELECT id,created_ns FROM virtual_sessions ORDER BY id DESC LIMIT 1').fetchone()
+        db.execute('UPDATE virtual_entries SET created_ns=? WHERE session_id=?',(last[1],last[0]))
         db.execute('DROP TABLE virtual_entry_anchors');db.execute('DROP TABLE virtual_provenance')
         db.execute('DROP INDEX virtual_session_round_lookup');db.execute('DROP INDEX virtual_entries_time_lookup');db.execute('PRAGMA user_version=2')
     db.close();w._point(w.active_path(),2)
@@ -40,3 +44,4 @@ for phase in ('after_backup','after_migration','after_activation'):
 checks.append('three migration fault points preserve schema2 source and allow safe retry')
 (ROOT/'统一整改旧版升级测试.json').write_text(json.dumps({'status':'passed','checks':checks,'limits':['generated schema2 fixture; installer cross-version test separate']},ensure_ascii=False,indent=2),encoding='utf-8')
 print('unified schema3 migration passed',len(checks))
+

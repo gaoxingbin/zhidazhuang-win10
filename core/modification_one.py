@@ -125,7 +125,10 @@ class Rules:
         for anchor,stamp_ns in self.db.execute("SELECT s.anchor_event,s.created_ns FROM virtual_sessions s JOIN virtual_provenance p ON p.session_id=s.id WHERE p.kind='manual'"):
             timeline.setdefault(anchor,[]).append((stamp_ns,'reset',D(0)))
         def anchored(eid):
-            for _,kind,value in sorted(timeline.get(eid,[])):
+            # Windows' clock can assign an identical timestamp to a manual
+            # reset and the entry created immediately after it.  The session
+            # reset is the logical boundary and must win that tie.
+            for _,kind,value in sorted(timeline.get(eid,[]),key=lambda x:(x[0],0 if x[1]=='reset' else 1)):
                 if kind=='reset':
                     cur=summaries['current'];cur.real=D(0);cur.target=D(0);cur.reached=set()
                 else:
