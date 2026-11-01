@@ -44,6 +44,8 @@ class Desktop:
 
     def set_actions(self):
         if getattr(self,'ui_closed',False):return
+        self.action_widgets=[widget for widget in self.action_widgets if widget.winfo_exists()]
+        self.edit_widgets=[(widget,normal) for widget,normal in self.edit_widgets if widget.winfo_exists()]
         ready=not self.busy and self.controller is not None and not getattr(self.controller,'closed',False) and not getattr(self,'history_pending',False)
         for widget in self.action_widgets:widget.configure(state='normal' if ready else 'disabled')
         for widget,normal in self.edit_widgets:widget.configure(state=normal if ready else 'disabled')
@@ -104,6 +106,12 @@ class Desktop:
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
         self.suppress_live=False;self.live_calculation()
         if hasattr(self,'modification_ui'):self.modification_ui.render(view['modification'])
+        if hasattr(self,'feature_menu'):self.feature_menu.render(view)
+        manager=getattr(self,'virtual_manager',None)
+        if manager is not None and manager.winfo_exists():
+            pending=getattr(manager,'refresh_timer',None)
+            if pending:self.root.after_cancel(pending)
+            manager.refresh_timer=self.root.after(120,manager.manager_load)
         for window,load in list(getattr(self,'summary_windows',[])):
             if window.winfo_exists():self.root.after(150,load)
         self.summary_windows=[(w,fn) for w,fn in getattr(self,'summary_windows',[]) if w.winfo_exists()]
@@ -248,24 +256,25 @@ class Desktop:
         value=askstring('虚拟利润目标逐笔追加','本笔追加金额（不进入真实资金和盈亏）：',parent=self.root)
         if value is not None:self.submit(lambda:self.controller.append_virtual(value),self.render,'正在登记虚拟目标并更新动态计算……')
 
-    def edit_virtual_total(self):
+    def edit_virtual_total(self,on_success=None,parent=None):
         if not self.controller or self.busy:return
         from tkinter.simpledialog import askstring
-        value=self.view['virtual']['target'] if hasattr(self,'view') else '0'
-        new=askstring('修改本回合虚拟追加','修改当前有效追加总额（不是另追加）。旧总额 '+str(value)+' 元。填0可清零；更改前将完整备份。',initialvalue=str(value),parent=self.root)
+        parent=parent or self.root
+        value=self.view['virtual'].get('manual_target',self.view['virtual']['target']) if hasattr(self,'view') else '0'
+        new=askstring('修改本回合手动虚拟追加','修改手动追加总额（不是另追加）。旧总额 '+str(value)+' 元。填0可清零；自动预增仍按预盈规则计算。',initialvalue=str(value),parent=parent)
         if new is None:return
         try:
             requested=amount(new)
             if requested<0:raise ValueError('虚拟追加总额不能小于0')
         except ValueError as error:self.messagebox.showerror('请检查金额',str(error));return
         if not self.messagebox.askyesno('确认修改虚拟追加','将本回合当前合计从 '+str(value)+' 元改成 '+str(requested)+' 元，原来多笔追加可能按最新顺序调整。真实下注和账户余额不变。确认后先备份并重新计算全部参考？',parent=self.root):return
-        self.submit(lambda:self.controller.set_virtual_total(requested),self.render,'正在备份并更正本回合虚拟追加……')
+        self.submit(lambda:self.controller.set_virtual_total(requested),on_success or self.render,'正在备份并更正本回合虚拟追加……')
 
     def zero_virtual_total(self):
         if not self.controller or self.busy:return
-        target=self.view['virtual']['target'] if hasattr(self,'view') else '0'
-        if Decimal(str(target))==0:self.messagebox.showinfo('虚拟追加','本回合追加已经是0元');return
-        if not self.messagebox.askyesno('清零本回合虚拟追加','确认把本回合有效虚拟追加总额 '+str(target)+' 元改成0吗？这是撤销本回合全部有效虚拟利润，真实下注不变；操作前会备份。',parent=self.root):return
+        target=self.view['virtual'].get('manual_target',self.view['virtual']['target']) if hasattr(self,'view') else '0'
+        if Decimal(str(target))==0:self.messagebox.showinfo('虚拟追加','本回合手动追加已经是0元。自动预增仍按预盈规则计算。');return
+        if not self.messagebox.askyesno('全部虚拟追加归零','确认把本回合全部手动虚拟追加 '+str(target)+' 元改成0吗？真实下注不变；自动预增仍按预盈规则计算；操作前会备份。',parent=self.root):return
         self.submit(lambda:self.controller.set_virtual_total(0),self.render,'正在备份并清零本回合虚拟追加……')
 
     def reset_virtual(self):

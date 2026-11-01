@@ -21,6 +21,11 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: '3.12'
+      - name: Unified menu native operations
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/test_feature_menu_ui.py --direction '${{ matrix.direction }}'
       - name: Calculation and retained turnover checks
         shell: pwsh
         env:
@@ -79,6 +84,7 @@ jobs:
             build-output/*/installed-check.json
             delivery_reports/player-random-10000.json
             delivery_reports/banker-random-10000.json
+            delivery_reports/feature-menu-*-ui.json
   publish:
     needs: build
     runs-on: ubuntu-latest
@@ -104,7 +110,7 @@ jobs:
               if data.get('status')!='native_candidate_passed': raise SystemExit(f'failed report: {path}')
               installers=list(path.parent.rglob('*-Setup.exe'))
               if len(installers)!=1: raise SystemExit(f'expected one installer beside {path}, got {len(installers)}')
-              shutil.copy2(installers[0],pathlib.Path('release-assets')/f"81858-{data['direction']}-18-Setup.exe")
+              shutil.copy2(installers[0],pathlib.Path('release-assets')/data['asset_name'])
           installers=list(pathlib.Path('verified').rglob('*-Setup.exe'))
           if len(installers)!=2: raise SystemExit(f'expected two installers, got {len(installers)}')
           PY
@@ -112,5 +118,5 @@ jobs:
           TAG="modification-one-18-${GITHUB_SHA::7}"
           gh release create "$TAG" release-assets/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "只打庄/只打闲81858-18 Windows候选版" \
-            --notes "Windows原生矩阵已通过：计算与旧账迁移、Tk界面、PyInstaller、Inno安装、静默安装、安装后独立数据库自检及卸载。只打闲输入B=闲赢/P=庄输，旧账按真实结果保留。物理Windows 10与iPhone长期实机仍未认证；SHA256见附件。"
+            --title "只打庄81858 / 只打闲81858-B 统一更多功能候选版" \
+            --notes "Windows原生矩阵已通过：计算与旧账迁移、Tk界面、PyInstaller、Inno安装、静默安装、安装后独立数据库自检及卸载。两版更多功能已统一分组去重；只打闲81858-B输入B=闲赢/P=庄输，定盘令上方原品牌名保留。物理Windows 10与iPhone长期实机仍未认证；SHA256见附件。"

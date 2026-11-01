@@ -48,7 +48,7 @@ class Controller:
     def snapshot(self,preview_amount=None,direction='庄'):
         status=self.ledger.store.status();state=status['state'] or zero()
         virtual=self.virtual.view();mod=self.modification.projection()
-        virtual=dict(virtual,target=mod['current']['target'],profit=mod['current']['profit'],assets=str(Decimal(self.ledger.initial)+Decimal(mod['current']['profit'])))
+        virtual=dict(virtual,manual_target=virtual['target'],target=mod['current']['target'],profit=mod['current']['profit'],assets=str(Decimal(self.ledger.initial)+Decimal(mod['current']['profit'])))
         strategy=dict(state,I=mod['current']['profit'],L=mod['history']['profit'])
         display=self.controls.view(strategy,preview_amount,direction)
         return {'modification':mod,'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,

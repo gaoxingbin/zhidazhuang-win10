@@ -164,19 +164,15 @@ def build(app,root,directory):
     app.align_assets=align_assets
     app.fund_text.trace_add('write',align_assets);align_assets()
     virtual_edit_bar=ttk.Frame(assets);virtual_edit_bar.pack(fill='x',pady=(1,0))
-    for text,command in [('修改虚拟追加',app.edit_virtual_total),('追加归零',app.zero_virtual_total)]:
-        b=ttk.Button(virtual_edit_bar,text='修改追加' if text=='修改虚拟追加' else text,command=command,style='RecordTools.TButton');b.pack(side='left',padx=1);app.action_widgets.append(b)
+    for text,command in [('虚拟追加管理',app.virtual_history),('全部虚拟追加归零',app.zero_virtual_total)]:
+        b=ttk.Button(virtual_edit_bar,text=text,command=command,style='RecordTools.TButton');b.pack(side='left',padx=1);app.action_widgets.append(b)
     controls=ttk.Frame(top)
     checkbox=ttk.Checkbutton(controls,text='下一口重开回合',variable=app.manual);app.edit_widgets.append((checkbox,'normal'))
     control_widgets=[checkbox]
     for label,fn in [('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]:
         b=ttk.Button(controls,text=label,command=fn);control_widgets.append(b);app.action_widgets.append(b)
     tools=ttk.Frame(top)
-    operations=[('逐笔追加虚拟利润',app.append_virtual),('重新做盘（仅虚拟）',app.reset_virtual),('虚拟追加历史',app.virtual_history),('资金存取',app.cash),('初始资金',app.initial),('完整导出/备份',app.backup),('自动导入旧版',app.import_complete),('选择文件导入',lambda:app.import_complete(True)),('恢复备份',app.restore_backup),('按口号更正',app.correct_history),('重试备份',app.retry),('自动自检',app.check),('历史回合',app.rounds),('走势图',app.graph),('导出历史',app.export),('流水统计',app.turnover)]
-    buttons=[]
-    for label,fn in operations:
-        b=ttk.Button(tools,text=label,command=fn);buttons.append(b);app.action_widgets.append(b)
-    app.tool_buttons=buttons
+    app.tool_buttons=[]
     def wrap_buttons(widgets,available):
         available=max(200,available-2);used=0;row=0;column=0
         for widget in widgets:
@@ -298,30 +294,10 @@ def build(app,root,directory):
     hist_btn.configure(command=toggle_history)
     history_popup.protocol('WM_DELETE_WINDOW',hide_history)
     ttk.Button(hw,text='收起历史 ×',command=hide_history).pack(anchor='e')
-    tools_popup=tk.Toplevel(root);tools_popup.withdraw()
-    tools_popup.title('更多功能（原版操作）');tools_popup.geometry('470x450')
-    tools_popup.transient(root);app.tools_popup=tools_popup
-    body=ttk.Frame(tools_popup,padding=8);body.pack(fill='both',expand=True)
-    for i,(name,handler) in enumerate(operations):
-        b=ttk.Button(body,text=name,command=handler)
-        b.grid(row=i//2,column=i%2,padx=2,pady=3,sticky='ew')
-        app.action_widgets.append(b)
-    body.columnconfigure(0,weight=1);body.columnconfigure(1,weight=1)
-    extra=ttk.LabelFrame(body,text='回合与预览',padding=3)
-    extra.grid(row=8,column=0,columnspan=2,sticky='ew',pady=3)
-    next_round=ttk.Checkbutton(extra,text='下一口重开回合',variable=app.manual)
-    next_round.grid(row=0,column=0,columnspan=3,sticky='w');app.edit_widgets.append((next_round,'normal'))
-    for i,(text,handler) in enumerate([('和局（不计口）',lambda:app.record('T')),('预览',app.preview),('保存注码',app.save_tiers)]):
-        b=ttk.Button(extra,text=text,command=handler);b.grid(row=1,column=i,padx=1);app.action_widgets.append(b)
-    ttk.Button(body,text='关闭',command=tools_popup.withdraw).grid(row=9,column=0,columnspan=2,sticky='e')
-    def toggle_tools():
-        if tools_popup.state()!='withdrawn':
-            tools_popup.withdraw();return
-        tools_popup.geometry(f'470x450+{max(0,root.winfo_rootx()-470)}+{max(0,root.winfo_rooty()+70)}')
-        tools_popup.deiconify();tools_popup.lift()
-    tools_popup.protocol('WM_DELETE_WINDOW',tools_popup.withdraw)
-    more=ttk.Button(header_tools,text='更多功能 ▾',command=toggle_tools)
-    more.pack(side='right',padx=2)
+    app.toggle_history=toggle_history
+    from feature_menu import FeatureMenu
+    app.feature_menu=FeatureMenu(app,header_tools)
+    body=app.feature_menu.body
     wrap_buttons(control_widgets,max(200,assets.winfo_reqwidth()-12))
 
     tools.grid_remove()

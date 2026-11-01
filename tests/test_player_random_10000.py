@@ -235,7 +235,7 @@ def native():
     from threading import Event
     import edition
     edition.DIRECTION = 'P'
-    edition.NAME = '只打闲81858-18'
+    edition.NAME = '只打闲81858-B'
     edition.PROFILE = 'ZhiDaZhuang81858-P-18'
     from desktop_app import Desktop
     root = tk.Tk()

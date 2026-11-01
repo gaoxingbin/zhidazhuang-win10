@@ -98,7 +98,12 @@ def undo_recent(app):
 
 def detail_history(app,kind):
     if not app.controller:return
-    window=app.tk.Toplevel(app.root);window.title('历史回合' if kind=='rounds' else '虚拟利润逐笔追加历史');window.geometry('1020x600')
+    if kind=='virtual':
+        existing=getattr(app,'virtual_manager',None)
+        if existing is not None and existing.winfo_exists():
+            existing.deiconify();existing.lift();existing.manager_load();return
+    window=app.tk.Toplevel(app.root);window.title('历史回合' if kind=='rounds' else '虚拟追加管理');window.geometry('1020x600')
+    if kind=='virtual':app.virtual_manager=window
     columns=('W','X','Y','Z','AB','AC') if kind=='rounds' else ('request_id','round','original_round','session','amount','created_ns')
     headers=('回合号','回合真实盈亏','结束类型','历史口数','回合口数','结算资金') if kind=='rounds' else ('追加编号','当前归属回合','原始回合','会话','追加金额','登记时间')
     frame=app.ttk.Frame(window);frame.pack(fill='both',expand=True,padx=8,pady=8)
@@ -108,7 +113,7 @@ def detail_history(app,kind):
     scroll=app.ttk.Scrollbar(frame,orient='vertical',command=tree.yview);scroll.pack(side='right',fill='y');tree.configure(yscrollcommand=scroll.set)
     page=[0];page_label=app.tk.StringVar();bar=app.ttk.Frame(window,padding=8);bar.pack(fill='x')
     def load(delta=0):
-        if app.busy or not window.winfo_exists():return
+        if app.busy or not window.winfo_exists() or not app.controller or app.controller.closed or getattr(app,'history_pending',False):return
         page[0]=max(0,page[0]+delta)
         def done(rows):
             if not window.winfo_exists():return
@@ -135,7 +140,14 @@ def detail_history(app,kind):
             return [records[rid] for rid in tree.selection() if rid in records]
         def finished(view):
             app.render(view)
-            if window.winfo_exists():window.after(120,lambda:load(0))
+        def add_virtual():
+            from tkinter.simpledialog import askstring
+            from app_controller import amount
+            new=askstring('新增虚拟追加','本笔追加金额（不进入真实账户）：',parent=window)
+            if new is None:return
+            try:value=amount(new,positive=True)
+            except ValueError as e:app.messagebox.showerror('金额有误',str(e),parent=window);return
+            app.submit(lambda:app.controller.append_virtual(value),finished,'正在新增虚拟追加……')
         def edit_virtual():
             chosen=virtual_selection()
             if len(chosen)!=1:app.messagebox.showinfo('修改虚拟追加','先选中一笔虚拟利润记录。',parent=window);return
@@ -156,8 +168,11 @@ def detail_history(app,kind):
             preview='、'.join(str(row['amount'])+'元' for row in chosen[:5])
             if not app.messagebox.askyesno('删除虚拟追加确认','将撤销所选'+str(len(chosen))+'笔虚拟追加（'+preview+'），共'+str(total)+'元。先备份；实际账户与真实下注不变，做盘参考自动重算。确认删除？',parent=window):return
             app.submit(lambda:app.controller.remove_virtual_entries([row['request_id'] for row in chosen]),finished,'正在备份并删除所选虚拟追加……')
-        app.ttk.Button(bar,text='修改选中追加',command=edit_virtual).pack(side='right',padx=4)
-        app.ttk.Button(bar,text='删除选中追加',command=delete_virtual).pack(side='right',padx=4)
+        window.manager_buttons={}
+        for key,text,command in [('add','新增追加',add_virtual),('edit','修改选中追加',edit_virtual),('revoke','撤销选中追加',delete_virtual),('total','修改手动追加总额',lambda:app.edit_virtual_total(finished,window))]:
+            button=app.ttk.Button(bar,text=text,command=command);button.pack(side='right',padx=4)
+            window.manager_buttons[key]=button;app.action_widgets.append(button)
+        window.manager_tree=tree;window.manager_load=load
     load()
 
 

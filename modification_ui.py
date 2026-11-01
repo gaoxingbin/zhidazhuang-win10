@@ -33,9 +33,7 @@ class ModificationUI:
         ttk.Button(self.clock_frame,text='结束本回合',command=self.end_clock).pack(anchor='w')
         self.old_clock=ttk.LabelFrame(self.clock_frame,text='已结束回合（点击查看）');self.old_clock.pack(fill='x')
         self.clock_open=False
-        # Existing tools remain untouched. New controls append in their own row.
-        ttk.Button(tools,text='修改一：明细、曲线与区间统计',command=self.open_details).grid(row=10,column=0,columnspan=2,sticky='ew')
-        self.details=None
+        self.details=None;self.active_section=None
     def draw_banner(self,event=None):
         c=self.banner;c.delete('all');x=c.winfo_width()/2
         c.create_polygon(x-4,4,x+4,4,x,9,fill='#b58b28',outline='')
@@ -115,14 +113,16 @@ class ModificationUI:
         rate=self.clock_rate.get()
         def task():a.controller.modification.set('clock.rate',rate);a.controller.modification.finish_clock();return a.controller.snapshot()
         a.submit(task,a.render,'正在保存手动回合……')
-    def open_details(self):
+    def selected_side(self):return {'当前回合':'current','历史累计':'history'}.get(self.side.get(),self.side.get())
+    def open_details(self,section=None):
         a=self.app;tk=a.tk;ttk=a.ttk
-        if self.details and self.details.winfo_exists():self.details.lift();return
-        self.details=tk.Toplevel(a.root);self.details.title(NAME+' 更多功能');self.details.geometry('760x650')
-        self.side=tk.StringVar(value='current');ttk.Combobox(self.details,textvariable=self.side,values=('current','history'),state='readonly').pack(anchor='w');self.side.trace_add('write',lambda *_:self.refresh_details())
+        self.active_section=section
+        if self.details and self.details.winfo_exists():self.details.lift();self.refresh_details();return
+        self.details=tk.Toplevel(a.root);self.details.title(NAME+' 数据明细');self.details.geometry('760x650')
+        self.side=tk.StringVar(value='当前回合');ttk.Combobox(self.details,textvariable=self.side,values=('当前回合','历史累计'),state='readonly').pack(anchor='w');self.side.trace_add('write',lambda *_:self.refresh_details())
         params=ttk.Frame(self.details);params.pack(fill='x');ttk.Button(params,text='修改所选系统预盈',command=self.edit_side_goal).pack(side='left');ttk.Button(params,text='设置时薪每小时口数',command=self.wage_rate).pack(side='left')
         self.start=tk.StringVar(value='1');self.end=tk.StringVar(value=str(a.view['state']['S']))
-        ttk.Label(params,text='区间').pack(side='left');ttk.Entry(params,textvariable=self.start,width=7).pack(side='left');ttk.Entry(params,textvariable=self.end,width=7).pack(side='left');ttk.Button(params,text='查询选中范围',command=self.query).pack(side='left')
+        ttk.Label(params,text='区间').pack(side='left');self.start_entry=ttk.Entry(params,textvariable=self.start,width=7);self.start_entry.pack(side='left');ttk.Entry(params,textvariable=self.end,width=7).pack(side='left');ttk.Button(params,text='查询选中范围',command=self.query).pack(side='left')
         selected=list(a.tree.selection())
         if selected:
             counts=[a.row_by_id[x]['count'] for x in selected if x in a.row_by_id]
@@ -134,7 +134,7 @@ class ModificationUI:
         self.chart=tk.Canvas(self.details,height=180,bg='white');self.chart.pack(fill='x');self.refresh_details()
     def edit_side_goal(self):
         from tkinter.simpledialog import askstring
-        side=self.side.get();v=askstring('独立预盈','所选系统预盈',initialvalue=self.data['settings'][side+'.goal'],parent=self.details)
+        side=self.selected_side();v=askstring('独立预盈','所选系统预盈',initialvalue=self.data['settings'][side+'.goal'],parent=self.details)
         if v is not None:self.save_setting(side+'.goal',v)
     def wage_rate(self):
         from tkinter.simpledialog import askstring
@@ -149,10 +149,12 @@ class ModificationUI:
     def refresh_details(self):
         import json
         if not self.data:return
-        side=self.side.get();s=self.data[side]
+        side=self.selected_side();s=self.data[side]
         self.text.delete('1.0','end')
-        sections=[('动态下注13档',s['dynamic']),('起注基准',str(D(self.data['settings'][side+'.goal'])*15/1000)),('预盈分布',s['distribution']),('本回合最大动用资产',s['max_assets']),('资金回合历史',s['money_rounds']),('庄闲回归（峰值倒序）',s['returns']),('进行中庄闲回归',s['return_current']),('时薪阶段',self.data['wages']),('综合时薪',self.data['wage_total'])]
+        sections=[('预盈分布',s['distribution']),('加权平均输',s['average']),('动态下注13档',s['dynamic']),('起注基准',str(D(self.data['settings'][side+'.goal'])*15/1000)),('本回合最大动用资产',s['max_assets']),('资金回合历史',s['money_rounds']),('庄闲回归（峰值倒序）',s['returns']),('进行中庄闲回归',s['return_current']),('时薪阶段',self.data['wages']),('综合时薪',self.data['wage_total'])]
         for title,value in sections:
+            self.text.mark_set(title,'end-1c')
+            self.text.mark_gravity(title,'left')
             self.text.insert('end',title+'\n')
             if title=='动态下注13档':
                 self.text.insert('end','　'.join('×'+str((13+i)/10)+'：'+str(v) for i,v in enumerate(value)))
@@ -168,6 +170,8 @@ class ModificationUI:
             elif title=='综合时薪':self.text.insert('end',f"共{value['count']}口｜真实净输赢{value['profit']}｜折算{value['hours']}小时"+(f"｜综合时薪{value['hourly']}" if value['hourly'] else ''))
             else:self.text.insert('end',str(value))
             self.text.insert('end','\n\n')
+        if self.active_section=='区间查询':self.start_entry.focus_set()
+        elif self.active_section in self.text.mark_names():self.text.see(self.active_section)
         self.chart.delete('all');rows=s['money_rounds']+([{'number':s['money_number'],'max_assets':s['max_assets']}] if s['count'] else [])
         if self.chart_choice.get()=='时薪':rows=[{'number':i+1,'max_assets':w['hourly']} for i,w in enumerate(self.data['wages']) if w['hourly'] is not None]
         if not rows:return

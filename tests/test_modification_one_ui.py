@@ -24,6 +24,8 @@ def drive():
    ui.draw_banner();x=ui.banner.winfo_width()/2
    for item in ui.banner.find_all():
     left,_,right,_=ui.banner.bbox(item);assert abs((left+right)/2-x)<=.5
+   texts=[ui.banner.itemcget(i,'text') for i in ui.banner.find_all() if ui.banner.type(i)=='text']
+   assert texts==['只打庄81858' if DIRECTION=='B' else '只打闲81858','定盘令']
    app.bet.set('100');app.record('P')
   elif stage[0]==1:
    assert Decimal(app.view['funds'])==1900;assert app.view['state']['E']==('P' if DIRECTION=='B' else 'B')
