@@ -445,8 +445,13 @@ def build(app,root,directory):
     def fit_top():
         if not panes.winfo_exists() or panes.winfo_height()<200:return
         height=panes.winfo_height()
-        # Permanently fixed split: dashboard <= 40%, B/P records >= 60%.
-        panes.sashpos(0,round(height*.40))
+        # Golden-section dashboard: 38.2% grey above, 61.8% B/P below.
+        # If the native Tk account labels need a little more room, allow at
+        # most 40% above, without hiding any numeric row or adding scrollbars.
+        golden=round(height*.382)
+        ceiling=round(height*.40)
+        need=top.winfo_reqheight()
+        panes.sashpos(0,min(ceiling,max(golden,need)))
     # Prevent users accidentally dragging the dividing sash. Only the B/P
     # ledger scrolls; the upper values stay put during the whole session.
     panes.bind('<B1-Motion>',lambda e:'break')
