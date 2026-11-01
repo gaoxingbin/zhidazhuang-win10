@@ -48,7 +48,8 @@ class UnifiedFeatureMenu:
         parent.columnconfigure(0,weight=1)
         ttk.Label(parent,text='更多功能：34项分类操作',font=('Microsoft YaHei',12,'bold')).grid(row=0,column=0,sticky='w',pady=(2,8))
         ttk.Label(parent,text='有效口数、注码和时薪，以及原25条全部统计，都保留在同一窗口内。',wraplength=700).grid(row=1,column=0,sticky='w',pady=(0,8))
-        self.buttons={};group=None;row=2
+        ttk.Label(parent,textvariable=app.virtual_asset_reference,foreground='#5d6472').grid(row=2,column=0,sticky='w',pady=(0,4))
+        self.buttons={};group=None;row=3
         for index,(category,key,label) in enumerate(FEATURES,1):
             if category!=group:
                 ttk.Label(parent,text=category,font=('Microsoft YaHei',10,'bold'),foreground='#694720').grid(row=row,column=0,sticky='w',pady=(8,2))
