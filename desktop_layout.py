@@ -83,9 +83,9 @@ def build(app,root,directory):
     bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,sticky='ew',pady=(0,1));app.bet_controls=bet_controls
     ttk.Label(bet_controls,text='下一注：',style='CoreLabel.TLabel').grid(row=0,column=0,sticky='w')
     entry=ttk.Entry(bet_controls,textvariable=app.bet,width=7,justify='center');entry.grid(row=0,column=1,padx=2);app.edit_widgets.append((entry,'normal'))
-    entry=ttk.Combobox(bet_controls,textvariable=app.direction,values=(('闲',) if DIRECTION=='P' else ('庄','闲')),state='readonly',width=3);entry.grid(row=0,column=2,padx=2);app.edit_widgets.append((entry,'readonly'))
+    entry=ttk.Combobox(bet_controls,textvariable=app.direction,values=('庄','闲'),state='disabled' if DIRECTION=='P' else 'readonly',width=3);entry.grid(row=0,column=2,padx=2);app.edit_widgets.append((entry,'disabled' if DIRECTION=='P' else 'readonly'))
     app.record_buttons=[]
-    for column,text,result,color in [(3,'闲赢 B' if DIRECTION=='P' else '记录庄 B','B','#c92336'),(4,'庄输 P' if DIRECTION=='P' else '记录闲 P','P','#1558bb')]:
+    for column,text,result,color in [(3,'B 闲赢' if DIRECTION=='P' else '记录庄 B','B','#c92336'),(4,'P 庄输' if DIRECTION=='P' else '记录闲 P','P','#1558bb')]:
         button=tk.Button(bet_controls,text=text,fg=color,font=app.ui_fonts['record_button'],padx=6,pady=1,command=lambda r=result:app.record(r))
         button.grid(row=0,column=column,padx=2,sticky='ew');app.record_buttons.append(button)
     # "预赢" is an independent, ephemeral on-screen note ONLY.
@@ -112,7 +112,7 @@ def build(app,root,directory):
     app.tiers={side:[tk.StringVar(value=value) for value in ('30','100','200','300')] for side in ('current','history')}
     app.tier_text={side:tk.StringVar(value='—') for side in ('current','history')}
     current.columnconfigure(1,weight=0);current.columnconfigure(3,weight=0)
-    fields=[(0,0,'已开','count'),(0,2,'庄P/闲B' if DIRECTION=='P' else '庄/闲','bp'),(1,0,'胜率','rate'),(1,2,'庄闲差','diff'),(2,0,'做盘盈亏','profit')]
+    fields=[(0,0,'已开','count'),(0,2,'闲/庄 B/P' if DIRECTION=='P' else '庄/闲','bp'),(1,0,'胜率','rate'),(1,2,'闲庄差' if DIRECTION=='P' else '庄闲差','diff'),(2,0,'做盘盈亏','profit')]
     for row,column,label,key in fields:
         ttk.Label(current,text=label+'：').grid(row=row,column=column,sticky='w')
         w=ttk.Label(current,textvariable=app.sides['current'][key],font=app.ui_fonts['stats'],anchor='w')
@@ -197,7 +197,7 @@ def build(app,root,directory):
     bar.bind('<Configure>',lambda e:wrap_buttons(record_tools,e.width))
     table=ttk.Frame(lower);table.pack(fill='both',expand=True,padx=1,pady=1)
     columns=('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')
-    labels=('全局口数','B闲赢/P庄输' if DIRECTION=='P' else '庄闲','注额','本口盈亏','回合号','回合差','回合真实盈亏','累计真实盈亏','真实总资金','结算类型')
+    labels=('全局口数','庄闲','注额','本口盈亏','回合号','回合差','回合真实盈亏','累计真实盈亏','真实总资金','结算类型')
     class ScrollableRecords(ttk.Treeview):
         """Treeview with visual-only trailing scroll space for any record count.
 
@@ -238,6 +238,8 @@ def build(app,root,directory):
     app.tree.bind('<<TreeviewSelect>>',lambda e:app.tree.update_scroll_padding() if any(
         str(i).startswith(app.tree.padding_prefix) for i in app.tree.selection()) else None,add='+')
     for key,label in zip(columns,labels):
+        if DIRECTION=='P' and key=='result':label='记号'
+        if DIRECTION=='P' and key=='round_diff':label='回合闲庄差'
         # Preserve all ten columns and horizontal scrolling; front-load narrow-window essentials.
         preferred={'count':67,'result':49,'bet':75,'profit':95}
         app.tree.heading(key,text=label);app.tree.column(key,width=preferred.get(key,110),minwidth=45,anchor='center' if key in ('result','end') else 'e',stretch=True)
@@ -263,7 +265,7 @@ def build(app,root,directory):
     history_popup.transient(root);app.history_popup=history_popup
     hw=ttk.Frame(history_popup,padding=8);hw.pack(fill='both',expand=True)
     ttk.Label(hw,text='历史统计（使用原版数据）',font=app.ui_fonts['stats']).pack(anchor='w')
-    for title,key in [('全局口数','count'),('庄P/闲B' if DIRECTION=='P' else '庄/闲','bp'),('闲胜率' if DIRECTION=='P' else '庄胜率','rate'),('庄闲差','diff'),
+    for title,key in [('全局口数','count'),('闲/庄 B/P' if DIRECTION=='P' else '庄/闲','bp'),('闲胜率' if DIRECTION=='P' else '庄胜率','rate'),('闲庄差' if DIRECTION=='P' else '庄闲差','diff'),
                       ('真实累计盈亏','profit'),('平均差','average'),('动态下注','interval')]:
         line=ttk.Frame(hw);line.pack(fill='x',pady=1)
         ttk.Label(line,text=title+'：',width=14).pack(side='left')
@@ -348,6 +350,5 @@ def build(app,root,directory):
     app.modification_ui=ModificationUI(app,top,assets,body)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
-
 
 

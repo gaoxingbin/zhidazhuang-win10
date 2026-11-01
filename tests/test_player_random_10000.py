@@ -139,8 +139,7 @@ def run(controller, emit=None):
             ref.record(result, profit)
         if f == 0:
             cur.reset(True)
-        # Exercise the new visible B=win/P=loss input on every generated hand.
-        v = c.record_input('B' if result=='P' else 'P', stake, manual=manual, cash=transfer)
+        v = c.record_symbol('B' if result=='P' else 'P', stake, manual=manual, cash=transfer)
         wages[-1]['count'] += 1
         wages[-1]['profit'] += profit
         state = v['state']
@@ -164,7 +163,8 @@ def run(controller, emit=None):
         assert mod['wage_total']['hourly'] == (str(total/hours) if total > 0 else None)
         checks += 1
         if emit:
-            emit(v, dict(n=i, count=g, banker=banker, round_banker=h, raw=f, stake=stake))
+            emit(v, dict(n=i, count=g, banker=banker, round_banker=h, raw=f, stake=stake,
+                         table=c.batch_rows()['rows'] if i%1000==0 else None))
         if i % 500 == 0:
             for _ in range(5):
                 a = rng.randint(1, i)
@@ -294,11 +294,11 @@ def native():
                     count = ref['count'] if side == 'current' else n
                     b = ref['round_banker'] if side == 'current' else ref['banker']
                     equal(side+'.count', app.sides[side]['count'].get(), count, n)
-                    equal(side+'.bp', app.sides[side]['bp'].get(), str(b)+' / '+str(count-b), n)
+                    equal(side+'.bp', app.sides[side]['bp'].get(), str(count-b)+' / '+str(b), n)
                     equal(side+'.win_rate', app.sides[side]['rate'].get(), format(D(count-b)/count*100, '.2f')+'%' if count else '—', n)
                     equal(side+'.average', app.sides[side]['average'].get(), view['modification'][side]['average'], n)
                     equal(side+'.dynamic', app.sides[side]['interval'].get(), ' / '.join(map(str,view['modification'][side]['dynamic'][:3])) or '—', n)
-                    equal(side+'.difference', app.sides[side]['diff'].get(), view['state']['F' if side=='current' else 'K'], n)
+                    equal(side+'.difference', app.sides[side]['diff'].get(), -view['state']['F' if side=='current' else 'K'], n)
                     equal(side+'.profit', D(app.sides[side]['profit'].get()), D(view['virtual']['profit'] if side=='current' else view['state']['L']), n)
                 expected_assets = [view['funds'],view['virtual']['initial'],view['virtual']['assets'],
                                    view['virtual']['target'],str(view['state']['I']),view['virtual']['profit'],
@@ -324,6 +324,12 @@ def native():
                         expected_avg = rounded(-expected/(-difference)) if difference<0 and expected<0 else '—'
                         equal(side+'.preview_average_'+kind, averages[kind].get(), expected_avg, n)
                 if n % 1000 == 0:
+                    app.render_rows(dict(batch=view['input_batch'],rows=ref['table']))
+                    for row in ref['table']:
+                        shown=app.tree.item(str(row['id']))
+                        symbol='B' if row['result']=='P' else 'P'
+                        assert shown['values'][1]==symbol and list(shown['tags'])==[symbol]
+                        assert D(str(shown['values'][3]))==D(row['profit'])
                     ui = app.modification_ui
                     ui.open_details()
                     for side in ('current', 'history'):
@@ -374,11 +380,51 @@ def native():
             assert '真实净输赢 '+expected['profit'] in ui.result.get()
             assert '平均每口 '+expected['average'] in ui.result.get()
             detail_checks += 1
+        # Actual user commands and row colours, beyond controller ingestion.
+        baseline=D(app.view['funds'])
+        for symbol,change,actual in [('B',15,'P'),('P',0,'B')]:
+            app.bet.set('15');app.record(symbol)
+            while app.busy:root.update();time.sleep(.001)
+            assert D(app.view['funds'])==baseline+change
+            assert app.view['state']['E']==actual
+            last=app.tree.get_children()[-1]
+            assert app.tree.item(last)['values'][1]==symbol
+            assert list(app.tree.item(last)['tags'])==[symbol]
+        # Legacy summary, dated turnover and both direction-sensitive graphs.
+        from desktop_history_ui import summary_window
+        from turnover_periods import show
+        def idle():
+            while app.busy:root.update();time.sleep(.001)
+            if errors:raise AssertionError(errors)
+        summary_window(app);idle()
+        summary=app.summary_windows[-1][0]
+        tree=next(w for w in summary.winfo_children() if w.winfo_class()=='Treeview')
+        assert tree.item('player')['values'][0]=='历史闲B口数'
+        assert tree.item('banker')['values'][0]=='历史庄P口数'
+        assert int(tree.item('history_diff')['values'][1])==-app.view['state']['K']
+        summary.destroy()
+        show(app);idle()
+        assert 'B=闲赢' in app.turnover_tree.heading('4')['text']
+        assert app.turnover_tree.item(app.turnover_tree.get_children()[0])['values'][4]=='P'
+        app.turnover_window.destroy()
+        app.graph();idle()
+        chart,load=app.chart_windows[-1]
+        combo=next(w for parent in chart.winfo_children() for w in parent.winfo_children() if w.winfo_class()=='TCombobox')
+        for title in ('历史闲庄差','历史闲胜率回归（%）'):
+            combo.set(title);load();idle()
+            last=chart.last_points[-1]
+            if title=='历史闲庄差':assert D(str(last[1]))==-app.view['state']['K']
+            else:
+                expected=D(app.view['state']['S']-app.view['state']['J'])*100/app.view['state']['S']
+                assert abs(D(str(last[1]))-expected)<D('1e-20')
+        chart.destroy()
         def close():
             app.controller.close(False)
             app.controller.workspace.audit.close()
         app.executor.submit(close).result()
         report.update(native_rendered_hands=rendered, native_details_checks=detail_checks,
+                      input_symbols='B=Player win, P=Banker loss',native_symbol_button_checks=2,
+                      legacy_summary_turnover_directional_charts='passed',
                       ui_findings=findings, platform=sys.platform,
                       physical_windows10='not_verified', dpi_long_run='not_verified')
         if findings:
@@ -409,4 +455,3 @@ if __name__ == '__main__':
     print(json.dumps(report, ensure_ascii=False), flush=True)
     if report.get('status') != 'passed':
         raise SystemExit(1)
-

@@ -8,11 +8,6 @@ from app_controller import Controller,amount
 from upgrade_core import Workspace
 from health_check import check_database
 from version_policy import APP_VERSION,RELEASE_RECORD_LIMIT,APP_NAME,EXCEL_STANDARD
-from result_notation import translate,legend
-
-def displayed_result(raw):
-    from edition import DIRECTION
-    return translate(raw,DIRECTION)
 
 def desktop_controller(directory):
     controller=Controller(directory)
@@ -78,8 +73,7 @@ class Desktop:
     def load_preferences(self,controller):
         preferences=getattr(controller,'desktop_preferences',{})
         self.suppress_live=True
-        from edition import DIRECTION
-        self.bet.set(preferences.get('preview.amount','15'));self.direction.set('闲' if DIRECTION=='P' else preferences.get('preview.direction','庄'))
+        self.bet.set(preferences.get('preview.amount','15'));self.direction.set('闲' if controller.modification.settings()['direction']=='P' else preferences.get('preview.direction','庄'))
         self.suppress_live=False
 
     def replaced(self,data):
@@ -95,8 +89,9 @@ class Desktop:
         for side in ('current','history'):
             current=side=='current';count=s['G'] if current else s['S'];banker=s['H'] if current else s['J']
             wins=count-banker if player else banker
-            values={'count':count,'bp':str(banker)+' / '+str(count-banker),'rate':format(Decimal(wins)/count*100,'.2f')+'%' if count else '—',
-                    'diff':s['F'] if current else s['K'],'profit':view['virtual']['profit'] if current else s['L'],
+            first,second=(count-banker,banker) if player else (banker,count-banker)
+            values={'count':count,'bp':str(first)+' / '+str(second),'rate':format(Decimal(wins)/count*100,'.2f')+'%' if count else '—',
+                    'diff':(s['F'] if current else s['K'])*(-1 if player else 1),'profit':view['virtual']['profit'] if current else s['L'],
                     'average':view['display'][side]['average'],'interval':view['display'][side]['text']}
             for key,value in values.items():self.sides[side][key].set(str(value))
             for variable,value in zip(self.tiers[side],view['tiers'][side]):variable.set(str(value))
@@ -191,7 +186,10 @@ class Desktop:
         self.batch.set(str(data['batch']));self.tree.delete(*old_ids)
         for row in data['rows']:
             values=[row[k] for k in ('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')]
-            values[1]=displayed_result(row['result'])
+            from result_symbols import result_symbol
+            direction=self.view['modification']['settings']['direction']
+            values[1]=result_symbol(row['result'],direction)
+            if direction=='P':values[5]=-values[5]
             for index in (2,3,6,7,8):
                 if values[index] is not None and values[index]!='':values[index]=format(Decimal(str(values[index])),'.2f')
             self.tree.insert('', 'end',iid=str(row['id']),values=values,tags=(values[1],))
@@ -211,7 +209,7 @@ class Desktop:
         def task():
             self.controller.set_tiers(current,history)
             self.controller.modification.set('current.goal',goal)
-            return self.controller.record_input(result,bet,manual),self.controller.batch_rows()
+            return self.controller.record_symbol(result,bet,manual),self.controller.batch_rows()
         def done(data):
             if result in ('B','P'):self.manual.set(False)
             self.render(data[0]);self.render_rows(data[1])
@@ -322,11 +320,9 @@ class Desktop:
         from tkinter.simpledialog import askinteger,askstring
         count=askinteger('修改错口','请输入要修改的全局口数：',minvalue=1,parent=self.root)
         if count is None:return
-        from edition import DIRECTION
-        result=askstring('修改错口','正确结果：'+legend(DIRECTION),parent=self.root)
+        player=self.view['modification']['settings']['direction']=='P'
+        result=askstring('修改错口','正确记号：B代表闲赢、P代表庄输' if player else '正确结果：B代表庄、P代表闲',parent=self.root)
         if result is None:return
-        try:result=translate(result,DIRECTION)
-        except ValueError as error:self.messagebox.showerror('输入结果',str(error));return
         value=askstring('修改错口','正确注额（留空保留原注额）：',parent=self.root)
         if value is None:return
         try:stake=amount(value) if value.strip() else None
@@ -338,7 +334,8 @@ class Desktop:
             return row[0]
         def found(eid):
             from desktop_history_ui import begin
-            patch={'a':result}
+            from result_symbols import actual_result
+            patch={'a':actual_result(result,'P' if player else 'B')}
             if stake is not None:patch['b']=stake
             begin(self,{eid:patch},reason='按口号更正（与选中口使用同一安全流程）')
         self.submit(lookup,found,'正在定位历史记录……')
@@ -386,6 +383,8 @@ class Desktop:
         if not self.controller:return
         window=self.tk.Toplevel(self.root);window.title('已记录数据走势图');window.geometry('1050x650')
         choices={'当前回合庄闲差':'current_diff','历史庄闲差':'history_diff','回合真实盈亏':'round_profit','历史累计盈亏':'history_profit','总资金':'funds','手动区间庄闲差':'manual_diff','已结算回合盈亏':'settled_profit','已结算回合资金':'settled_funds','回合庄胜率回归（%）':'current_rate','历史庄胜率回归（%）':'history_rate','原版当前回合盈亏（归零为0）':'original_round_profit','最近30局·各局结算盈亏':'recent_settled_profit','最近30局·历史累计盈亏（双线）':'recent_settled_history'}
+        player=self.view['modification']['settings']['direction']=='P'
+        if player:choices={label.replace('庄闲差','闲庄差').replace('庄胜率','闲胜率'):series for label,series in choices.items()}
         selected=self.tk.StringVar(value='总资金');bar=self.ttk.Frame(window);bar.pack(fill='x',padx=10,pady=10)
         self.ttk.Combobox(bar,textvariable=selected,values=list(choices),state='readonly',width=24).pack(side='left')
         canvas=self.tk.Canvas(window,bg='white',width=1020,height=540);canvas.pack(fill='both',expand=True,padx=10)
@@ -400,7 +399,13 @@ class Desktop:
             if not window.winfo_exists():return
             if self.busy:self.root.after(150,load);return
             title=selected.get();series=choices[title]
-            self.submit(lambda:(self.controller.chart('recent_settled_profit'),self.controller.chart('recent_settled_total')) if series=='recent_settled_history' else self.controller.chart(series),lambda points:draw(points,title),'正在读取真实曲线数据……')
+            def query():
+                if series=='recent_settled_history':return self.controller.chart('recent_settled_profit'),self.controller.chart('recent_settled_total')
+                points=self.controller.chart(series)
+                if player and series in ('current_diff','history_diff','manual_diff'):return [(x,-Decimal(str(y))) for x,y in points]
+                if player and series in ('current_rate','history_rate'):return [(x,Decimal(100)-Decimal(str(y))) for x,y in points]
+                return points
+            self.submit(query,lambda points:draw(points,title),'正在读取真实曲线数据……')
         self.chart_windows=getattr(self,'chart_windows',[])+[(window,load)]
         canvas.bind('<Configure>',lambda e:draw(window.last_points,window.last_title) if hasattr(window,'last_points') else None)
         self.ttk.Button(bar,text='显示曲线',command=load).pack(side='left',padx=10)
@@ -510,6 +515,5 @@ def main():
     Desktop(root,isolated);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())
-
 
 

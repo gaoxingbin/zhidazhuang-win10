@@ -56,9 +56,9 @@ class Controller:
                 'tiers':{side:self.controls.tiers(side) for side in ('current','history')},
                 'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning}
 
-    def record_input(self,result,bet=None,manual=False,cash=None,request_id=None):
-        from result_notation import translate
-        return self.record(translate(result,self.modification.settings()['direction']),bet,manual,cash,request_id)
+    def record_symbol(self,symbol,bet=None,manual=False,cash=None,request_id=None):
+        from result_symbols import actual_result
+        return self.record(actual_result(symbol,self.modification.settings()['direction']),bet,manual,cash,request_id)
 
     def record(self,result,bet=None,manual=False,cash=None,request_id=None):
         if self.blocked:raise ValueError('上一批备份未完成，请先点“重试备份”或选择其他备份目录')
@@ -224,6 +224,7 @@ class Controller:
     def export(self,destination,kind='history'):
         functions={'history':export_history,'rounds':export_rounds,'cash':export_cash_events}
         if kind not in functions:raise ValueError('导出类别无效')
+        if kind=='history':return export_history(self.ledger.path,destination,symbol_direction=self.modification.settings()['direction'])
         return functions[kind](self.ledger.path,destination)
 
     def self_check(self,full=True):return check_database(self.ledger.path,full)
@@ -246,5 +247,4 @@ def overview_data(s,initial,last=None,last_funds=None):
             'round_capital':str(balance-real),'settled_rounds':last['W'] if last else 0,
             'last_profit':str(last['X']) if last else '0','last_funds':str(last_funds) if last else str(initial),
             'cash_total':s['V'],'lead':'庄领先' if s['K']>0 else '闲领先' if s['K']<0 else '相等','lead_count':abs(s['K'])}
-
 

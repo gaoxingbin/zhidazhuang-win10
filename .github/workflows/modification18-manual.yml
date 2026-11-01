@@ -26,7 +26,9 @@ jobs:
         env:
           PYTHONUTF8: '1'
         run: |
-          python tests/test_player_result_notation.py
+          python tests/test_result_symbols.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_banker_more_controls.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_modification_one.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -49,10 +51,13 @@ jobs:
         shell: pwsh
         env:
           PYTHONUTF8: '1'
-        run: |
-          python tests/test_result_notation_ui.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tests/test_player_random_10000.py --native-ui
+        run: python tests/test_player_random_10000.py --native-ui
+      - name: Banker 10000 native regression
+        if: matrix.direction == 'B'
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/test_banker_random_10000.py --native-ui
       - name: Build and install isolated candidate
         shell: pwsh
         env:
@@ -73,7 +78,7 @@ jobs:
             build-output/*/build-status.json
             build-output/*/installed-check.json
             delivery_reports/player-random-10000.json
-            delivery_reports/result-notation-native.json
+            delivery_reports/banker-random-10000.json
   publish:
     needs: build
     runs-on: ubuntu-latest
@@ -108,5 +113,4 @@ jobs:
           gh release create "$TAG" release-assets/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "只打庄/只打闲81858-18 Windows候选版" \
-            --notes "Windows原生矩阵已通过：计算与旧账迁移、Tk界面、PyInstaller、Inno安装、静默安装、安装后独立数据库自检及卸载。物理Windows 10与iPhone长期实机仍未认证；SHA256见附件。"
-
+            --notes "Windows原生矩阵已通过：计算与旧账迁移、Tk界面、PyInstaller、Inno安装、静默安装、安装后独立数据库自检及卸载。只打闲输入B=闲赢/P=庄输，旧账按真实结果保留。物理Windows 10与iPhone长期实机仍未认证；SHA256见附件。"

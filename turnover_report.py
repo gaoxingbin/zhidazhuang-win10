@@ -9,7 +9,8 @@ def money(value):
     return format(Decimal(str(value)), '.2f')
 
 
-def report(database, page=0, page_size=200, destination=None):
+def report(database, page=0, page_size=200, destination=None, symbol_direction='B'):
+    from result_symbols import result_symbol,result_heading
     if type(page) is not int or page < 0 or not 1 <= page_size <= 1000:
         raise ValueError('流水查询页码或数量无效')
     database = Path(database).resolve()
@@ -31,7 +32,7 @@ def report(database, page=0, page_size=200, destination=None):
         if destination is not None:
             output = Path(destination).open('w', encoding='utf-8-sig', newline='')
             writer = csv.writer(output)
-            writer.writerow(['全局口数','庄闲结果','回合号','本口流水','本回合累计流水','历史累计流水'])
+            writer.writerow(['全局口数',result_heading(symbol_direction),'回合号','本口流水','本回合累计流水','历史累计流水'])
         for number, result, stake, current_round in db.execute(query):
             if current_round != round_number:
                 round_number = current_round
@@ -44,7 +45,7 @@ def report(database, page=0, page_size=200, destination=None):
             round_total += value
             positive += int(value > 0)
             round_count += 1
-            row = [number, str(result).upper(), current_round, money(value), money(round_total), money(total)]
+            row = [number, result_symbol(str(result).upper(),symbol_direction), current_round, money(value), money(round_total), money(total)]
             if page * page_size <= count < (page + 1) * page_size:
                 rows.append(row)
             if output is not None:
@@ -61,6 +62,9 @@ def report(database, page=0, page_size=200, destination=None):
 
 
 def show(app):
+    from edition import NAME
+    from result_symbols import result_heading
+    direction=app.view['modification']['settings']['direction']
     if not app.controller or app.busy:
         return
     existing = getattr(app, 'turnover_window', None)
@@ -71,7 +75,7 @@ def show(app):
     tk, ttk = app.tk, app.ttk
     window = tk.Toplevel(app.root)
     app.turnover_window = window
-    window.title('只打庄81858 · 流水统计与明细')
+    window.title(NAME+' · 流水统计与明细')
     window.geometry('900x560')
     window.minsize(600, 360)
     summary = tk.StringVar(value='正在统计已保存记录……')
@@ -82,7 +86,7 @@ def show(app):
               wraplength=850).pack(fill='x', padx=12, pady=(0, 8))
     frame = ttk.Frame(window)
     frame.pack(fill='both', expand=True, padx=10)
-    headings = ['全局口数','庄闲结果','回合号','本口流水','本回合累计流水','历史累计流水']
+    headings = ['全局口数',result_heading(direction),'回合号','本口流水','本回合累计流水','历史累计流水']
     tree = ttk.Treeview(frame, columns=list(range(6)), show='headings')
     for index, heading in enumerate(headings):
         tree.heading(str(index), text=heading)
@@ -117,18 +121,18 @@ def show(app):
                         '回合流水：' + data['round_total'] + ' 元\n有效记录：' + str(data['count']) +
                         '口　其中注额大于0：' + str(data['positive_count']) + '口')
             status.set('第' + str(page[0]+1) + '/' + str(pages[0]) + '页，每页200口；新增或更正记录后点刷新')
-        app.submit(lambda: report(database, requested), done, '正在只读统计全部历史流水……')
+        app.submit(lambda: report(database, requested,symbol_direction=direction), done, '正在只读统计全部历史流水……')
 
     def export():
         if app.busy:
             return
         destination = app.filedialog.asksaveasfilename(parent=window, title='导出全部流水明细',
-                       defaultextension='.csv', initialfile='只打庄81858_流水明细.csv',
+                       defaultextension='.csv', initialfile=NAME+'_流水明细.csv',
                        filetypes=[('表格文件', '*.csv')])
         if not destination:
             return
         database = app.controller.ledger.path
-        app.submit(lambda: report(database, destination=destination),
+        app.submit(lambda: report(database, destination=destination,symbol_direction=direction),
                    lambda _: app.messagebox.showinfo('流水已导出', '全部流水明细已导出。', parent=window)
                    if window.winfo_exists() else None, '正在导出全部流水明细……')
 

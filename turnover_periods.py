@@ -58,7 +58,8 @@ def validate_dates(start, end):
         raise ValueError('开始日期不能晚于结束日期')
 
 
-def dated_report(database, period=None, start='', end='', page=0, destination=None):
+def dated_report(database, period=None, start='', end='', page=0, destination=None, symbol_direction='B'):
+    from result_symbols import result_symbol,result_heading
     validate_dates(start,end)
     if type(page) is not int or page<0:
         raise ValueError('页码无效')
@@ -84,7 +85,7 @@ def dated_report(database, period=None, start='', end='', page=0, destination=No
         if destination:
             output = Path(destination).open('w',encoding='utf-8-sig',newline='')
             writer = csv.writer(output)
-            writer.writerow(['日期','录入时间（UTC）','流水期','全局口数','庄闲','注额流水','所选范围累计流水'])
+            writer.writerow(['日期','录入时间（UTC）','流水期','全局口数',result_heading(symbol_direction),'注额流水','所选范围累计流水'])
         query = """SELECT e.global_count,json_extract(e.payload,'$.a'),json_extract(e.payload,'$.b'),
                    t.recorded_utc,t.recorded_day,COALESCE(t.period_id,'legacy') FROM events e
                    LEFT JOIN turnover_stamps t ON t.request_id=e.request_id
@@ -104,7 +105,7 @@ def dated_report(database, period=None, start='', end='', page=0, destination=No
                 last=day if last is None else max(last,day)
             key=day or '日期未知'
             daily[key]=daily.get(key,Decimal(0))+value
-            row=[day or '日期未知',timestamp or '未知',names.get(pid,'日期未知'),number,str(result).upper(),money(value),money(selected)]
+            row=[day or '日期未知',timestamp or '未知',names.get(pid,'日期未知'),number,result_symbol(str(result).upper(),symbol_direction),money(value),money(selected)]
             if page*200<=count<(page+1)*200:rows.append(row)
             if output:writer.writerow(row)
             count+=1
@@ -123,12 +124,15 @@ def dated_report(database, period=None, start='', end='', page=0, destination=No
 
 
 def show(app):
+    from edition import NAME
+    from result_symbols import result_heading
+    direction=app.view['modification']['settings']['direction']
     if app.busy or not app.controller:return
     existing=getattr(app,'turnover_window',None)
     if existing is not None and existing.winfo_exists():existing.lift();return
     tk,ttk=app.tk,app.ttk
     window=tk.Toplevel(app.root);app.turnover_window=window
-    window.title('只打庄81858 流水 · 日期统计与独立分期')
+    window.title(NAME+' 流水 · 日期统计与独立分期')
     window.geometry('1060x660');window.minsize(680,480)
     summary=tk.StringVar(value='正在读取流水……')
     ttk.Label(window,textvariable=summary,font=('Microsoft YaHei',12,'bold'),wraplength=1000).pack(fill='x',padx=12,pady=8)
@@ -153,7 +157,7 @@ def show(app):
         frame.columnconfigure(0,weight=1);frame.rowconfigure(0,weight=1)
         return tree
     daily=table('每日流水',['日期','当天流水'])
-    detail=table('逐口明细',['日期','录入时间（UTC）','流水期','全局口数','庄闲','注额流水','所选范围累计流水'])
+    detail=table('逐口明细',['日期','录入时间（UTC）','流水期','全局口数',result_heading(direction),'注额流水','所选范围累计流水'])
     periods_tree=table('历史分期',['流水期','开始日期','结束日期','状态','本期总流水'])
     bar=ttk.Frame(window,padding=8);bar.pack(fill='x')
     status=tk.StringVar();ttk.Label(window,textvariable=status).pack(fill='x',padx=12,pady=(0,8))
@@ -177,17 +181,17 @@ def show(app):
             for p in data['periods']:periods_tree.insert('','end',values=(p['name'],p['start_day'] or '未知',p['end_day'] or '—','进行中' if p['end_utc'] is None else '已结束',p['total']))
             summary.set('所选流水：'+data['selected_total']+' 元　｜　历史总流水：'+data['total']+' 元\n日期：'+data['start']+' 至 '+data['end']+'　共'+str(data['days'])+'天（含首尾）')
             status.set('明细第'+str(data['page']+1)+'/'+str(data['pages'])+'页，每页200口；日期未知流水共'+data['unknown_total']+'元，日期筛选时不计入。')
-        app.submit(lambda:dated_report(database,period,a,b,page),done,'正在查询日期与分期流水……')
+        app.submit(lambda:dated_report(database,period,a,b,page,symbol_direction=direction),done,'正在查询日期与分期流水……')
     def finish():
         if app.busy:return
         if not app.messagebox.askyesno('结束本期，开始新一期','只结束当前流水期，新一期从零累计。牌局、资金和历史记录不变。结束前会完整备份。继续吗？',parent=window):return
         app.submit(lambda:new_period(app.controller),lambda _:load(active=True) if window.winfo_exists() else None,'正在备份并开启新一期流水……')
     def export():
         if app.busy:return
-        destination=app.filedialog.asksaveasfilename(parent=window,title='导出所选日期和流水期明细',defaultextension='.csv',initialfile='只打庄81858_日期流水.csv',filetypes=[('中文表格','*.csv')])
+        destination=app.filedialog.asksaveasfilename(parent=window,title='导出所选日期和流水期明细',defaultextension='.csv',initialfile=NAME+'_日期流水.csv',filetypes=[('中文表格','*.csv')])
         if not destination:return
         p,a,b=options();database=app.controller.ledger.path
-        app.submit(lambda:dated_report(database,p,a,b,destination=destination),lambda _:app.messagebox.showinfo('导出完成','所选范围流水明细已导出。',parent=window) if window.winfo_exists() else None,'正在导出流水……')
+        app.submit(lambda:dated_report(database,p,a,b,destination=destination,symbol_direction=direction),lambda _:app.messagebox.showinfo('导出完成','所选范围流水明细已导出。',parent=window) if window.winfo_exists() else None,'正在导出流水……')
     ttk.Button(filters,text='查询 / 刷新',command=lambda:load()).grid(row=0,column=4,padx=5)
     ttk.Button(filters,text='查看当前期',command=lambda:load(active=True)).grid(row=1,column=4,padx=5)
     for text,fn in [('上一页',lambda:load(max(0,state['page']-1))),('下一页',lambda:load(min(state['pages']-1,state['page']+1))),('导出所选明细',export),('结束本期，开始新一期',finish)]:ttk.Button(bar,text=text,command=fn).pack(side='left',padx=4)

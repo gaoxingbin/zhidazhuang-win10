@@ -2,9 +2,7 @@
 from decimal import Decimal
 from datetime import datetime
 from history_edit import prepare_edit,finish_edit
-from desktop_app import displayed_result
-from result_notation import legend
-from edition import DIRECTION
+from result_symbols import result_symbol,actual_result,result_heading
 
 def selected(app):
     return [app.row_by_id[str(i)] for i in app.tree.selection() if str(i) in app.row_by_id]
@@ -59,8 +57,9 @@ def edit_selected(app):
     rows=selected(app)
     if len(rows)!=1:app.messagebox.showinfo('修改选中口','请先在下方单击选中一口记录。');return
     row=rows[0];window=app.tk.Toplevel(app.root);window.title('修改第'+str(row['count'])+'口');window.transient(app.root)
-    direction=app.tk.StringVar(value=displayed_result(row['result']));stake=app.tk.StringVar(value=str(row['bet'] or 0))
-    app.ttk.Label(window,text=legend(DIRECTION)).grid(row=0,column=0,padx=12,pady=8)
+    edition=app.view['modification']['settings']['direction']
+    direction=app.tk.StringVar(value=result_symbol(row['result'],edition));stake=app.tk.StringVar(value=str(row['bet'] or 0))
+    app.ttk.Label(window,text=result_heading(edition)).grid(row=0,column=0,padx=12,pady=8)
     app.ttk.Combobox(window,textvariable=direction,values=('B','P'),state='readonly',width=12).grid(row=0,column=1,padx=12)
     app.ttk.Label(window,text='下注金额（0仍计口）').grid(row=1,column=0,padx=12,pady=8)
     app.ttk.Entry(window,textvariable=stake,width=16).grid(row=1,column=1,padx=12)
@@ -71,7 +70,7 @@ def edit_selected(app):
             value=amount(stake.get() or 0)
             if value<0:raise ValueError('金额不能为负数')
         except ValueError as e:app.messagebox.showerror('请检查金额',str(e),parent=window);return
-        patch[0]={'a':displayed_result(direction.get()),'b':value};window.destroy()
+        patch[0]={'a':actual_result(direction.get(),edition),'b':value};window.destroy()
     app.ttk.Button(window,text='备份并更正',command=accept).grid(row=2,column=0,padx=12,pady=12)
     app.ttk.Button(window,text='取消',command=window.destroy).grid(row=2,column=1,pady=12)
     window.grab_set();app.root.wait_window(window)
@@ -79,7 +78,8 @@ def edit_selected(app):
 
 def delete_rows(app,rows):
     if not rows:app.messagebox.showinfo('删除选中记录','请先选择需要删除的记录。');return
-    if review_table(app,'确认删除 '+str(len(rows))+' 口',['全局口数','庄闲','注额','本口盈亏'],[(r['count'],displayed_result(r['result']),r['bet'],r['profit']) for r in rows],'共选中 '+str(len(rows))+' 口。删除后这些口不再计数，后续自动连续编号；原始记录可从更正前完整备份恢复。关联资金存取流水保留。'):
+    edition=app.view['modification']['settings']['direction']
+    if review_table(app,'确认删除 '+str(len(rows))+' 口',['全局口数',result_heading(edition),'注额','本口盈亏'],[(r['count'],result_symbol(r['result'],edition),r['bet'],r['profit']) for r in rows],'共选中 '+str(len(rows))+' 口。删除后这些口不再计数，后续自动连续编号；原始记录可从更正前完整备份恢复。关联资金存取流水保留。'):
         begin(app,deletes=[r['id'] for r in rows],reason='删除选中记录')
 
 def delete_selected(app):
@@ -168,7 +168,11 @@ def summary_window(app):
     tree.heading('label',text='统计项目（与主版辅助统计核对）');tree.heading('value',text='当前值')
     tree.column('label',width=430,anchor='w');tree.column('value',width=300,anchor='e');tree.pack(side='left',fill='both',expand=True,padx=8,pady=8)
     bar=app.ttk.Scrollbar(window,orient='vertical',command=tree.yview);bar.pack(side='left',fill='y');tree.configure(yscrollcommand=bar.set)
-    labels=[('history_count','历史有效口数'),('banker','历史庄P口数' if DIRECTION=='P' else '历史庄B口数'),('player','历史闲B口数' if DIRECTION=='P' else '历史闲P口数'),('banker_rate','庄百分比'),('player_rate','闲百分比'),('history_diff','历史庄闲差'),('lead','谁领先'),('lead_count','领先口数'),('zero_returns','历史回归零轴次数'),('manual_diff','当前手动区间差'),('round_count','当前回合口数'),('next_round','当前或下一回合号'),('round_profit','本回合真实下注盈亏'),('history_profit','历史所有真实下注盈亏'),('initial','初始账户资产'),('funds','赌场真实账户资产（含存取）'),('round_capital','当前回合本金（真实资金结转）'),('cash_total','累计追加/取出真实资金'),('settled_rounds','历史已结算回合数'),('last_profit','最近已结束回合盈亏'),('last_funds','最后一局结算后资金')]
+    labels=[('history_count','历史有效口数'),('banker','历史庄B口数'),('player','历史闲P口数'),('banker_rate','庄百分比'),('player_rate','闲百分比'),('history_diff','历史庄闲差'),('lead','谁领先'),('lead_count','领先口数'),('zero_returns','历史回归零轴次数'),('manual_diff','当前手动区间差'),('round_count','当前回合口数'),('next_round','当前或下一回合号'),('round_profit','本回合真实下注盈亏'),('history_profit','历史所有真实下注盈亏'),('initial','初始账户资产'),('funds','赌场真实账户资产（含存取）'),('round_capital','当前回合本金（真实资金结转）'),('cash_total','累计追加/取出真实资金'),('settled_rounds','历史已结算回合数'),('last_profit','最近已结束回合盈亏'),('last_funds','最后一局结算后资金')]
+    player=app.view['modification']['settings']['direction']=='P'
+    if player:
+        replacements={'banker':'历史庄P口数','player':'历史闲B口数','history_diff':'历史闲庄差','manual_diff':'当前手动区间闲庄差'}
+        labels=[(key,replacements.get(key,label)) for key,label in labels]
     money={'round_profit','history_profit','initial','funds','round_capital','cash_total','last_profit','last_funds'}
     def load():
         if not window.winfo_exists():return
@@ -178,10 +182,10 @@ def summary_window(app):
             tree.delete(*tree.get_children())
             for key,label in labels:
                 value=data[key]
+                if player and key in ('history_diff','manual_diff'):value=-value
                 if key.endswith('_rate'):value=format(Decimal(value)*100,'.2f')+'%'
                 elif key in money:value=format(Decimal(value),'.2f')
                 tree.insert('','end',iid=key,values=(label,value))
         app.submit(app.controller.overview,done,'正在核对全部历史、归零次数和真实资金统计……')
     app.summary_windows=getattr(app,'summary_windows',[])+[(window,load)]
     load()
-
