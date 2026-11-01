@@ -41,16 +41,19 @@ class PlayerVirtualReset(unittest.TestCase):
                         archive = c.backup_now()
                         expected = after['virtual']
                         c.close(False)
+                        c.workspace.audit.close()
                         c = self.controller(root, direction)
                         self.assertEqual(c.snapshot()['virtual'], expected)
                         c.close(False)
                         c.workspace.restore_backup(archive['path'])
+                        c.workspace.audit.close()
                         c = self.controller(root, direction)
                         self.assertEqual(c.snapshot()['virtual'], expected)
                         self.assertEqual(c.self_check(True)['status'], 'passed')
                     finally:
                         if not c.closed:
                             c.close(False)
+                        c.workspace.audit.close()
 
     def test_mixed_history_and_corruption_still_rejected(self):
         with tempfile.TemporaryDirectory() as root:
@@ -64,6 +67,7 @@ class PlayerVirtualReset(unittest.TestCase):
                 archive = c.backup_now()
             finally:
                 c.close(False)
+                c.workspace.audit.close()
             for mutation in ('wrong_profit', 'invalid_direction'):
                 with self.subTest(mutation=mutation):
                     copy = Path(root) / (mutation + '.sqlite')
