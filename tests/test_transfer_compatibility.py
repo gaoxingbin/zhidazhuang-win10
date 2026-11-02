@@ -61,12 +61,38 @@ def main():
    start=code.index('    def render_rows(self,data):')
    end=code.index('    def record(self,result):',start)
    return code[:start]+code[end:]
-  expected=before.replace('ZhiDaZhuang16-Compact-v0521','ZhiDaZhuang16-Compact-v0522-LiuShuiDates')
+  expected=before.replace('ZhiDaZhuang16-Compact-v0521','ZhiDaZhuang16-Compact-v0522-LedgerToggle')
   addition="    def turnover(self):\n        from turnover_periods import show\n        show(self)\n\n"
   assert after.count(addition)==1,'Expected read-only turnover entry point missing'
   setup="    from turnover_periods import initialize\n    initialize(controller.ledger.store.db)\n"
   assert after.count(setup)==1
-  assert without_viewport_method(after.replace(addition,'').replace(setup,''))==without_viewport_method(expected),'Original business handlers changed'
+  # Keep accounting/storage byte checks above. Only normalize the reviewed
+  # ledger-view refresh hook, toggle, viewport and smoke-test additions.
+  toggle="    def toggle_turnover(self):\n        window=getattr(self,'turnover_window',None)\n        if window is not None and window.winfo_exists() and window.state()!='withdrawn':\n            self.turnover_hide()\n        else:self.turnover()\n\n"
+  refresh="        if hasattr(self,'schedule_turnover_refresh'):self.schedule_turnover_refresh()\n"
+  assert after.count(toggle)==1 and after.count(refresh)==1
+  normalized=after.replace(addition,'').replace(setup,'').replace(toggle,'').replace(refresh,'')
+  new_smoke="""                elif stage[0]==9:
+                    canvases=[child for window in root.winfo_children() for child in window.winfo_children() if child.winfo_class()=='Canvas']
+                    assert canvases and any(canvas.find_all() for canvas in canvases)
+                    app.turnover()
+                elif stage[0]==10:
+                    assert app.turnover_window.state()=='normal' and len(app.turnover_tree.get_children())==3
+                    app.toggle_turnover()
+                elif stage[0]==11:
+                    assert app.turnover_window.state()=='withdrawn'
+                    app.turnover()
+                else:
+                    assert app.turnover_window.state()=='normal' and len(app.turnover_tree.get_children())==3
+                    app.turnover_hide()
+"""
+  old_smoke="""                else:
+                    canvases=[child for window in root.winfo_children() for child in window.winfo_children() if child.winfo_class()=='Canvas']
+                    assert canvases and any(canvas.find_all() for canvas in canvases)
+"""
+  assert normalized.count(new_smoke)==1
+  normalized=normalized.replace(new_smoke,old_smoke)
+  assert without_viewport_method(normalized).rstrip()==without_viewport_method(expected).rstrip(),'Original business handlers changed'
 
  def call(core,profile,mode,extra):
   result=subprocess.run([sys.executable,'-c',WORKER,str(core.resolve()),str(profile),mode,str(extra)],capture_output=True,text=True,timeout=180)
