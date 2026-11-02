@@ -1,0 +1,44 @@
+{
+  "checked_on": "2026-11-02",
+  "application_name": "只打庄81858电脑版-3",
+  "branch": "81858-compact-ledger-toggle-20261026",
+  "build_commit": "6b28c109a7bb2d9a14b93745fb1d97f9e9deebb0",
+  "workflow_run": 41508381760,
+  "workflow_url": "https://github.com/gaoxingbin/zhidazhuang-win10/actions/runs/41508381760",
+  "workflow_conclusion": "success",
+  "status": "windows_server_candidate_verified_not_windows10_accepted",
+  "platform": "Windows Server 2022",
+  "installer_name": "ZhiDaZhuang-81858-Desktop-3-Setup.exe",
+  "installer_sha256": "a21f864606f617cd74cec0553255b8a9718b4fd03b8dc6c234ccf51f0cd28131",
+  "installer_bytes": 12334425,
+  "release_url": "https://github.com/gaoxingbin/zhidazhuang-win10/releases/tag/v0.522-81858-ledger-toggle-candidate",
+  "installer_url": "https://github.com/gaoxingbin/zhidazhuang-win10/releases/download/v0.522-81858-ledger-toggle-candidate/ZhiDaZhuang-81858-Desktop-3-Setup.exe",
+  "verification": {
+    "installer_checksum_matches_release_and_artifact": true,
+    "windows_regression_scripts_passed": 28,
+    "windows_regression_scripts_failed": 0,
+    "native_ledger_hide_reopen_save_refresh": "passed",
+    "native_compact_layout": "passed",
+    "actual_051_052_0511_0521_compatibility": "passed",
+    "installed_display_name": "只打庄81858电脑版-3 version 0.522",
+    "install_uninstall_reinstall_data_preservation": "passed",
+    "installed_041_coexistence_and_migration": "passed",
+    "core_py_files_unchanged_from_date_ledger_baseline": 28
+  },
+  "not_verified": [
+    "Windows 10 physical client acceptance",
+    "Windows long-duration stability",
+    "Private original Excel read-only regression: original spreadsheet not present in build"
+  ],
+  "preserved": [
+    "81858-1 development line",
+    "existing date-period ledger desktop-2",
+    "all previous installers, profiles and backups",
+    "current later P/B development lines"
+  ],
+  "scope_note": "This is the independent compact ledger branch requested by the user, not the newer P/B product line.",
+  "upgrade_note": "Existing EXEs do not update when source names change. Install this distinct candidate, back up existing data before importing a full ZIP, and verify balances.",
+  "next_baseline": "Use this branch's newest checkpoint for subsequent work on this independent desktop-3 ledger copy.",
+  "billing_changed": false,
+  "paid_actions_requested": false
+}
