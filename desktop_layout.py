@@ -136,7 +136,9 @@ def build(app,root,directory):
     # Combine two short live figures in one row; the same StringVars,
     # update callbacks and financial formulas remain completely unchanged.
     for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
-        ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
+        label_holder=ttk.Frame(compact);label_holder.grid(row=2,column=column,sticky='w',pady=0)
+        ttk.Label(label_holder,text=label,style='CoreLabel.TLabel').pack(side='left')
+        if column==0:ttk.Button(label_holder,text='▸',width=2,command=lambda:app.modification_ui.show_money_averages()).pack(side='left')
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
     app.fund_text=tk.StringVar(value='账户检查中……')
     # Keep the original eight right-side asset lines and their height.
@@ -514,5 +516,6 @@ def build(app,root,directory):
     bind_more_wheel(body)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
+
 
 

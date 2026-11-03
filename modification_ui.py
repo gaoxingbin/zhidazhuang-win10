@@ -74,6 +74,22 @@ class ModificationUI:
         show_all25.grid(row=8,column=0,columnspan=2,sticky='ew',pady=4)
         self.details=None
         self.recovery_window=None
+    def show_money_averages(self):
+        a=self.app;tk=a.tk;ttk=a.ttk
+        data=a.controller.modification.projection()['current']
+        w=tk.Toplevel(a.root);w.title('本回合最大加权平均负');w.geometry('540x480')
+        text=tk.Text(w,wrap='word',font=('Microsoft YaHei',12));text.pack(side='left',fill='both',expand=True)
+        scroll=ttk.Scrollbar(w,command=text.yview);scroll.pack(side='right',fill='y');text.configure(yscrollcommand=scroll.set)
+        current={'number':data['money_number'],'tiers':a.controller.controls.tiers('current'),'max_weighted_average':data['money_average_peak']}
+        def show(row,active=False):
+            ranges=' / '.join(row.get('tiers') or []) or '未记录'
+            peak=row.get('max_weighted_average');peak='未记录' if peak is None else str(peak)
+            text.insert('end',f"第{row['number']}资金回合"+('（进行中）' if active else '')+f"\n注码范围：{ranges}\n本回合最大加权平均负：{peak}\n\n")
+        show(current,True)
+        text.insert('end','历史回合（最大值从大到小）\n\n')
+        for row in sorted(data['money_rounds'],key=lambda r:(-(r.get('max_weighted_average') if r.get('max_weighted_average') is not None else -1),-r['number'])):show(row)
+        text.configure(state='disabled')
+
     def draw_banner(self,event=None):
         """Display approved image art directly; no hand-drawn cloud curls."""
         c=self.banner
@@ -376,3 +392,4 @@ class ModificationUI:
         for i,r in enumerate(rows):
             x=35+i*(width-70)/max(1,len(rows)-1);y=145-float(D(r['max_assets'])/maximum)*110;points.extend((x,y));self.chart.create_text(x,y-12,text=r['max_assets']);self.chart.create_text(x,165,text=str(r['number']))
         if len(points)>2:self.chart.create_line(*points,fill='#b58b28',width=2)
+

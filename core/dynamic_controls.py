@@ -1,5 +1,6 @@
 """Display calculations transcribed from the frozen source workbook formulas."""
 from decimal import Decimal,ROUND_HALF_UP
+import json,time
 from ledger_engine import decimal,numeric
 
 def rounded(value,places=2):
@@ -56,9 +57,14 @@ class Controls:
         if side not in ('current','history') or isinstance(index,bool) or index not in (1,2,3,4):raise ValueError('注码位置无效')
         if not numeric(amount):raise ValueError('注码须为有限数字')
         with self.ledger.store.db:
-            self.ledger.store.db.execute('UPDATE configuration SET value=? WHERE key=?',(str(amount),side+'.tier'+str(index)))
+            db=self.ledger.store.db
+            db.execute('UPDATE configuration SET value=? WHERE key=?',(str(amount),side+'.tier'+str(index)))
+            db.execute('CREATE TABLE IF NOT EXISTS money_tier_changes(id INTEGER PRIMARY KEY, anchor_event INTEGER NOT NULL, created_ns INTEGER NOT NULL, side TEXT NOT NULL, tiers TEXT NOT NULL)')
+            anchor=db.execute('SELECT COALESCE(MAX(id),0) FROM events').fetchone()[0]
+            db.execute('INSERT INTO money_tier_changes(anchor_event,created_ns,side,tiers) VALUES(?,?,?,?)',(anchor,time.time_ns(),side,json.dumps(self.tiers(side))))
 
     def view(self,state,amount=None,direction='庄'):
         return {'current':interval(state,self.tiers('current'),True),
                 'history':interval(state,self.tiers('history'),False),
                 'preview':preview(state,amount,direction)}
+
