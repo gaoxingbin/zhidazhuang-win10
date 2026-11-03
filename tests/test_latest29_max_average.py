@@ -30,6 +30,8 @@ with tempfile.TemporaryDirectory() as root:
   assert saved['max_average']==150 and saved['tiers']==['50','300','800','1500']
   c.set_tiers(['20','40','60','80'],['30','100','200','300'])
   assert c.snapshot()['modification']['current']['money_rounds'][0]==saved
+  c.modification.set('current.goal','9000')
+  assert c.snapshot()['modification']['current']['money_rounds'][0]==saved
   c.close(False);c.workspace.audit.close();c=boot(root)
   assert c.snapshot()['modification']['current']['money_rounds'][0]==saved
   assert c.snapshot()['modification']['current']['max_average']==0

@@ -155,6 +155,8 @@ class Rules:
             if not self.db.execute('SELECT 1 FROM money_tier_changes LIMIT 1').fetchone():
                 self.db.execute('INSERT INTO money_tier_changes(anchor_event,created_ns,tiers) VALUES(?,?,?)',
                     (self.latest_id(),time.time_ns(),json.dumps({side:[str(v) for v in controller.controls.tiers(side)] for side in ('current','history')})))
+        with self.db:
+            self.db.execute('CREATE TABLE IF NOT EXISTS money_average_observed(side TEXT NOT NULL,start_count INTEGER NOT NULL,peak INTEGER NOT NULL,closed INTEGER NOT NULL,tiers TEXT NOT NULL,PRIMARY KEY(side,start_count))')
         self.cache=None;self.replay=None
     def save_money_tiers(self,current,history):
         tiers={'current':list(map(str,current)),'history':list(map(str,history))}
@@ -292,6 +294,26 @@ class Rules:
             hours=D(w['count'])/D(w['rate']);wage_hours+=hours;wage_profit+=w['profit'];wage_count+=w['count']
             w['hours']=str(hours);w['hourly']=str(w['profit']/hours) if hours and w['profit']>0 else None;w['profit']=str(w['profit'])
         total={'count':wage_count,'profit':str(wage_profit),'hours':str(wage_hours),'hourly':str(wage_profit/wage_hours) if wage_hours and wage_profit>0 else None}
+        # Historical peaks describe values actually observed, not a retroactive
+        # recomputation with a later goal. Preserve them independently of replay.
+        observed={(side,start):(peak,closed,json.loads(tiers)) for side,start,peak,closed,tiers in
+                  self.db.execute('SELECT side,start_count,peak,closed,tiers FROM money_average_observed')}
+        pending=[]
+        for side,summary in summaries.items():
+            for row in summary.money_rounds:
+                start=row['end']-row['hands'];old=observed.get((side,start))
+                if old and old[1]:row['max_average']=old[0];row['tiers']=list(old[2])
+                else:
+                    row['max_average']=max(row['max_average'],old[0] if old else 0)
+                    pending.append((side,start,row['max_average'],1,json.dumps(row['tiers'])))
+            if summary.count>summary.money_start:
+                old=observed.get((side,summary.money_start))
+                summary.money_max_average=max(summary.money_max_average,old[0] if old and not old[1] else 0)
+                if not old or not old[1] and summary.money_max_average!=old[0]:
+                    pending.append((side,summary.money_start,summary.money_max_average,0,json.dumps(summary.money_tiers)))
+        if pending:
+            self.controller.ledger.store._check_main_file()
+            with self.db:self.db.executemany('INSERT OR REPLACE INTO money_average_observed VALUES(?,?,?,?,?)',pending)
         result={side:s.view() for side,s in summaries.items()}
         result.update(clock=list(reversed(clock)),wages=wages,wage_total=total,settings=settings,
                       recovery={'rate':settings['recovery.rate'],'rows':recovery.view('latest')})
