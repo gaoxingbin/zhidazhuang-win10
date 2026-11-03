@@ -151,6 +151,7 @@ class Controller:
         if len(current)!=4 or len(history)!=4:raise ValueError('左右各需要四档注码')
         prepared=[(str(amount(value)),side+'.tier'+str(i)) for side,values in [('current',current),('history',history)] for i,value in enumerate(values,1)]
         with self.ledger.store.db:self.ledger.store.db.executemany('UPDATE configuration SET value=? WHERE key=?',prepared)
+        self.modification.save_money_tiers(current,history)
         self.workspace.audit.record('personal_tiers_saved',self.ledger.path)
         return self.snapshot()
 
@@ -270,4 +271,5 @@ def overview_data(s,initial,last=None,last_funds=None):
             'round_capital':str(balance-real),'settled_rounds':last['W'] if last else 0,
             'last_profit':str(last['X']) if last else '0','last_funds':str(last_funds) if last else str(initial),
             'cash_total':s['V'],'lead':'庄领先' if s['K']>0 else '闲领先' if s['K']<0 else '相等','lead_count':abs(s['K'])}
+
 

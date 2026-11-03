@@ -68,6 +68,8 @@ class Summary:
     money_active:bool=False
     money_start:int=0
     money_rounds:list=field(default_factory=list)
+    money_max_average:int=0
+    money_tiers:list=field(default_factory=list)
     return_number:int=1
     return_diff:int=0
     return_start:int=0
@@ -82,6 +84,7 @@ class Summary:
         remaining=max(D(0),self.money_target-self.money_real)
         self.money_rounds.append({
             'number':self.money_number,'max_assets':str(self.money_peak),
+            'max_average':self.money_max_average,'tiers':list(self.money_tiers),
             'end':self.count,'end_event':event_id,'type':reason,
             'hands':self.count-self.money_start,'real_profit':str(self.money_real),
             'virtual_goal':str(self.money_target),'unrecovered_goal':str(remaining)
@@ -89,13 +92,19 @@ class Summary:
         self.money_number+=1
         self.money_start=self.count
         self.money_real=D(0);self.money_target=D(0)
-        self.money_peak=D(0);self.money_active=False
+        self.money_peak=D(0);self.money_active=False;self.money_max_average=0
+
+    def observe_average(self):
+        need=self.manual_target+self.auto_target-self.real_for_average
+        if self.diff<0 and need>0:
+            self.money_max_average=max(self.money_max_average,integer(need/D(-self.diff)))
 
     def virtual(self,amount,source='manual'):
         amount=D(str(amount));self.target+=amount;self.money_target+=amount
         if source=='automatic':self.auto_target+=amount
         else:self.manual_target+=amount
         if self.money_target-self.money_real>0:self.money_active=True
+        self.observe_average()
     def record(self,result,profit):
         self.count+=1;self.diff+=1 if result==self.direction else -1
         profit=D(str(profit));self.real+=profit;self.real_for_average+=profit;self.money_real+=profit
@@ -104,6 +113,7 @@ class Summary:
             for threshold,addition in goal_nodes(self.goal):
                 if deficit>=threshold and threshold not in self.reached:
                     self.reached.add(threshold);self.virtual(addition,'automatic')
+        self.observe_average()
         self.money_peak=max(self.money_peak,-self.money_real)
         outstanding=self.money_target-self.money_real
         if outstanding>0:self.money_active=True
@@ -129,7 +139,7 @@ class Summary:
         for threshold,addition in goal_nodes(self.goal):
             total+=addition
             distribution.append({'deficit':threshold,'addition':str(addition),'cumulative':str(total)})
-        return {'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':[integer(avg*D(i)/10) for i in range(13,26)] if avg is not None else [],'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_profit':str(self.money_real),'money_goal':str(self.money_target),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
+        return {'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':[integer(avg*D(i)/10) for i in range(13,26)] if avg is not None else [],'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_profit':str(self.money_real),'money_goal':str(self.money_target),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
 
 class Rules:
     """Projections are rebuilt from corrected valid events, never from stale totals."""
@@ -140,6 +150,19 @@ class Rules:
             for k,v in [('direction','B'),('current.goal','1000'),('history.goal','1000'),('clock.rate',''),('recovery.rate','100'),('clock.boundaries','[]'),('wage.segments','[]')]:self.db.execute('INSERT OR IGNORE INTO modification_settings VALUES(?,?)',(k,v))
         with self.db:
             self.db.execute('CREATE TABLE IF NOT EXISTS money_manual_closures(anchor_event INTEGER PRIMARY KEY, created_ns INTEGER NOT NULL, end_count INTEGER NOT NULL)')
+        with self.db:
+            self.db.execute('CREATE TABLE IF NOT EXISTS money_tier_changes(id INTEGER PRIMARY KEY,anchor_event INTEGER NOT NULL,created_ns INTEGER NOT NULL,tiers TEXT NOT NULL)')
+            if not self.db.execute('SELECT 1 FROM money_tier_changes LIMIT 1').fetchone():
+                self.db.execute('INSERT INTO money_tier_changes(anchor_event,created_ns,tiers) VALUES(?,?,?)',
+                    (self.latest_id(),time.time_ns(),json.dumps({side:[str(v) for v in controller.controls.tiers(side)] for side in ('current','history')})))
+        self.cache=None;self.replay=None
+    def save_money_tiers(self,current,history):
+        tiers={'current':list(map(str,current)),'history':list(map(str,history))}
+        last=self.db.execute('SELECT tiers FROM money_tier_changes ORDER BY id DESC LIMIT 1').fetchone()
+        if last and json.loads(last[0])==tiers:return
+        with self.db:
+            self.db.execute('INSERT INTO money_tier_changes(anchor_event,created_ns,tiers) VALUES(?,?,?)',
+                            (self.latest_id(),time.time_ns(),json.dumps(tiers)))
         self.cache=None;self.replay=None
     def finish_money_round(self):
         """Explicit manual funding-cycle boundary; never mark unrealized virtual profit as cash."""
@@ -201,12 +224,16 @@ class Rules:
             timeline.setdefault(anchor,[]).append((stamp_ns,'reset',D(0)))
         for anchor,stamp_ns in self.db.execute('SELECT anchor_event,created_ns FROM money_manual_closures'):
             timeline.setdefault(anchor,[]).append((stamp_ns,'money_close',D(0)))
+        for anchor,stamp_ns,tiers in self.db.execute('SELECT anchor_event,created_ns,tiers FROM money_tier_changes'):
+            timeline.setdefault(anchor,[]).append((stamp_ns,'tiers',json.loads(tiers)))
         def anchored(eid):
             # Windows' clock can assign an identical timestamp to a manual
             # reset and the entry created immediately after it.  The session
             # reset is the logical boundary and must win that tie.
             for _,kind,value in sorted(timeline.get(eid,[]),key=lambda x:(x[0],0 if x[1]=='reset' else 1)):
-                if kind=='money_close':
+                if kind=='tiers':
+                    for side,summary in summaries.items():summary.money_tiers=list(value[side])
+                elif kind=='money_close':
                     for summary in summaries.values():
                         if summary.count>summary.money_start:
                             summary.close_money('manual',eid)
@@ -273,3 +300,4 @@ class Rules:
         if not isinstance(start,int) or not isinstance(end,int) or start<1 or end<start:raise ValueError('请输入有效的起止口号')
         vals=[D(raw) for raw, in self.db.execute("SELECT json_extract(state,'$.D') FROM events WHERE valid=1 AND global_count BETWEEN ? AND ?",(start,end))]
         return {'start':start,'end':end,'count':len(vals),'profit':str(sum(vals,D(0))),'average':str(sum(vals,D(0))/len(vals)) if vals else None}
+

@@ -74,6 +74,27 @@ class ModificationUI:
         show_all25.grid(row=8,column=0,columnspan=2,sticky='ew',pady=4)
         self.details=None
         self.recovery_window=None
+        self.average_window=None
+    def toggle_average_history(self):
+        if self.average_window and self.average_window.winfo_exists():
+            self.average_window.destroy();self.average_window=None;return
+        a=self.app;w=a.tk.Toplevel(a.root);self.average_window=w
+        w.title('本回合最大加权平均负');w.geometry('420x500')
+        self.average_text=a.tk.Text(w,wrap='word',font=('Microsoft YaHei',12))
+        scroll=a.ttk.Scrollbar(w,command=self.average_text.yview)
+        self.average_text.configure(yscrollcommand=scroll.set)
+        scroll.pack(side='right',fill='y');self.average_text.pack(fill='both',expand=True)
+        self.refresh_average_history()
+    def refresh_average_history(self):
+        if not self.data:return
+        s=self.data['current'];lines=[]
+        def entry(number,tiers,peak,status):
+            return f"第{number}资金回合（{status}）\n注码范围：{' / '.join(tiers) if tiers else '更新前未记录'}\n本回合最大加权平均负：{peak}\n"
+        lines.append(entry(s['money_number'],s['money_tiers'],s['max_average'],'进行中'))
+        for row in sorted(s['money_rounds'],key=lambda r:(-r.get('max_average',0),r['number'])):
+            lines.append(entry(row['number'],row.get('tiers',[]),row.get('max_average','更新前未记录'),'已结束'))
+        self.average_text.configure(state='normal');self.average_text.delete('1.0','end')
+        self.average_text.insert('1.0','\n'.join(lines));self.average_text.configure(state='disabled')
     def draw_banner(self,event=None):
         """Display approved image art directly; no hand-drawn cloud curls."""
         c=self.banner
@@ -138,6 +159,7 @@ class ModificationUI:
         for row in data['clock'][1:]:
             self.app.ttk.Button(self.old_clock,text='第'+str(row['number'])+'回合 ▸',command=lambda r=row:self.app.messagebox.showinfo('本回合已结束',self.clock_label(r))).pack(anchor='w')
         self.all25.render(data)
+        if self.average_window and self.average_window.winfo_exists():self.refresh_average_history()
         if self.details and self.details.winfo_exists():self.refresh_details()
         if self.recovery_window and self.recovery_window.winfo_exists():self.refresh_recovery()
     def live(self):
@@ -376,3 +398,4 @@ class ModificationUI:
         for i,r in enumerate(rows):
             x=35+i*(width-70)/max(1,len(rows)-1);y=145-float(D(r['max_assets'])/maximum)*110;points.extend((x,y));self.chart.create_text(x,y-12,text=r['max_assets']);self.chart.create_text(x,165,text=str(r['number']))
         if len(points)>2:self.chart.create_line(*points,fill='#b58b28',width=2)
+

@@ -5,16 +5,16 @@
  #define Direction "B"
 #endif
 #if Direction == "P"
- #define EditionName "只打闲81858-B3"
+ #define EditionName "只打闲81858-B4"
  #define Identity "C27E8185-4858-4300-9523-202610302502"
 #else
- #define EditionName "只打庄81858-28"
+ #define EditionName "只打庄81858-29"
  #define Identity "C27E8185-4858-4300-9523-202610302501"
 #endif
 [Setup]
 AppId={{{#Identity}}
 AppName={#EditionName}
-AppVersion=0.28
+AppVersion=0.29
 DefaultDirName={localappdata}\Programs\81858-{#Direction}-25
 UsePreviousAppDir=no
 DefaultGroupName={#EditionName}
@@ -52,3 +52,4 @@ Name: "{autodesktop}\{#EditionName}"; Filename: "{app}\81858.exe"
 Name: "{autoprograms}\{#EditionName}"; Filename: "{app}\81858.exe"
 [Run]
 Filename: "{app}\81858.exe"; Description: "启动{#EditionName}"; Flags: postinstall nowait skipifsilent
+
