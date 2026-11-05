@@ -5,7 +5,7 @@
  #define Direction "B"
 #endif
 #if Direction == "P"
- #define EditionName "只打闲81858-B4"
+ #define EditionName "只打闲81858-B5"
  #define Identity "C27E8185-4858-4300-9523-202610302502"
 #else
  #define EditionName "只打庄81858-30"
@@ -15,7 +15,7 @@
 AppId={{{#Identity}}
 AppName={#EditionName}
 #if Direction == "P"
-AppVersion=0.29
+AppVersion=0.30
 #else
 AppVersion=0.30
 #endif
@@ -33,6 +33,10 @@ CloseApplications=no
 UninstallDisplayIcon={app}\81858.exe
 [InstallDelete]
 #if Direction == "P"
+Type: files; Name: "{autodesktop}\\只打闲81858-B4.lnk"
+Type: files; Name: "{autoprograms}\\只打闲81858-B4.lnk"
+Type: files; Name: "{autodesktop}\\只打闲81858-B3.lnk"
+Type: files; Name: "{autoprograms}\\只打闲81858-B3.lnk"
 Type: files; Name: "{autodesktop}\\只打闲81858-B2.lnk"
 Type: files; Name: "{autoprograms}\\只打闲81858-B2.lnk"
 Type: files; Name: "{autodesktop}\\只打闲81858-B1.lnk"
