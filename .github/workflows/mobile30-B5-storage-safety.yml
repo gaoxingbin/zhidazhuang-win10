@@ -5,7 +5,7 @@ on:
       - 81858-mobile30-B5-storage-safety-20261105
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   mobile:
     runs-on: ubuntu-24.04
@@ -72,9 +72,13 @@ jobs:
             site/tsconfig.json site/next.config.ts site/vite.config.ts \
             site/postcss.config.mjs site/drizzle.config.ts site/components.json \
             site/cloudflare-env.d.ts site/.npmrc site/README-81858-CN.txt site/BUILD-PROVENANCE.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: 81858-${{ matrix.direction }}-storagefix-site-source
-          path: handoff/out/*.zip
-          retention-days: 30
-          if-no-files-found: error
+      - name: Publish validated source candidate as a GitHub prerelease (not Sites)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SIDE="${{ matrix.direction }}"
+          if [ "$SIDE" = B ]; then VERSION=30; else VERSION=B5; fi
+          TAG="81858-mobile30-B5-storagefix-${SIDE}-${GITHUB_SHA::7}"
+          gh release create "$TAG" handoff/out/*.zip --prerelease --target "$GITHUB_SHA" \
+            --title "81858 手机版 ${SIDE}${VERSION} - 安全存储修复候选源码" \
+            --notes "通过独立B/P版旧账本异常数据保护测试、原有计算回归、TypeScript和生产网站编译。未部署到 ChatGPT Sites，使用前必须核对备份及iPhone实机验收。原有本地数据库命名空间不变。下次手机版本以庄30/闲B5为候选蓝本。"
