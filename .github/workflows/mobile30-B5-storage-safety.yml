@@ -1,0 +1,80 @@
+name: Mobile 81858 30 B5 storage safety verification
+on:
+  push:
+    branches:
+      - 81858-mobile30-B5-storage-safety-20261105
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        direction: [B, P]
+    env:
+      NEXT_PUBLIC_81858_BET_DIRECTION: ${{ matrix.direction }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Retain previous accounting, layout and dual-direction assertions
+        run: |
+          node mobile/tests/latest27-pair.mjs
+          node mobile/tests/latest29-desktop-parity.mjs
+          node --check mobile/lib/store.mjs
+          node --check mobile/tests/storage-startup-safety.mjs
+      - name: Checkout installed source scaffold without any user's device data
+        uses: actions/checkout@v4
+        with:
+          ref: 81858-mobile-full-source-25
+          path: source-scaffold
+      - name: Apply mobile30/B5 bugfix to original source scaffold
+        run: |
+          mkdir -p handoff/site handoff/out
+          cp -a source-scaffold/mobile-full-original/. handoff/site/
+          cp -a mobile/app/. handoff/site/app/
+          rm -f handoff/site/app/downwind-recovery.tsx
+          cp -a mobile/lib/. handoff/site/lib/
+          cp -a mobile/tests/. handoff/site/tests/
+          cp -a mobile/public/. handoff/site/public/
+          node mobile/scripts/prepare-dual-edition.mjs handoff/site "${{ matrix.direction }}"
+          test -s handoff/site/public/approved-plaque.png
+          test -s handoff/site/public/approved-dragon.png
+          test -s handoff/site/public/approved-tiger.png
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - name: Install frozen dependencies
+        working-directory: handoff/site
+        run: pnpm install --frozen-lockfile
+      - name: Test corrupted legacy IndexedDB rows without wiping records
+        working-directory: handoff/site
+        run: node tests/storage-startup-safety.mjs
+      - name: Typecheck and compile site for both banker and player
+        working-directory: handoff/site
+        run: |
+          pnpm exec tsc --noEmit
+          pnpm build
+      - name: Package reproducible site source (not deployed)
+        run: |
+          SIDE="${{ matrix.direction }}"
+          if [ "$SIDE" = B ]; then VERSION=30; else VERSION=B5; fi
+          printf 'Mobile version: %s%s\nSource commit: %s\nExisting local storage namespace deliberately unchanged\nNOT DEPLOYED TO CHATGPT SITES\n' "$SIDE" "$VERSION" "$GITHUB_SHA" > handoff/site/BUILD-PROVENANCE.txt
+          printf '此包经过代码和模拟数据库测试；不是手机网站上线证明。不得清理iPhone网站数据。部署前先备份，部署后用旧账本实机验收。\n' > handoff/site/README-81858-CN.txt
+          cd handoff
+          zip -q -r "out/81858-${SIDE}${VERSION}-safe-storage-Sites-source.zip" \
+            site/app site/lib site/public site/tests site/components site/db site/drizzle \
+            site/hooks site/types site/scripts site/docs \
+            site/package.json site/pnpm-lock.yaml site/pnpm-workspace.yaml \
+            site/tsconfig.json site/next.config.ts site/vite.config.ts \
+            site/postcss.config.mjs site/drizzle.config.ts site/components.json \
+            site/cloudflare-env.d.ts site/.npmrc site/README-81858-CN.txt site/BUILD-PROVENANCE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 81858-${{ matrix.direction }}-storagefix-site-source
+          path: handoff/out/*.zip
+          retention-days: 30
+          if-no-files-found: error
