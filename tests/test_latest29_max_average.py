@@ -39,4 +39,40 @@ with tempfile.TemporaryDirectory() as root:
  finally:
   if not c.closed:c.close(False)
   c.workspace.audit.close()
+# The displayed average and recorded peak use the same ROUND_HALF_UP integer.
+# An obsolete cached peak must not contaminate the current funding cycle.
+for side in ('B','P'):
+ with tempfile.TemporaryDirectory() as root:
+  c=boot(root)
+  try:
+   bad='P' if side=='B' else 'B'
+   if c.modification.settings()['direction']!=side:
+    # The installed edition is configured with its own fixed direction.
+    continue
+   c.record(bad,'74.49')
+   first=c.snapshot()['modification']['current']
+   assert first['average']=='74' and first['max_average']==74
+   c.record(bad,'74.51')
+   second=c.snapshot()['modification']['current']
+   assert second['average']=='75' and second['max_average']==75
+   db=c.ledger.store.db
+   with db:
+    db.execute("UPDATE money_average_observed SET peak=7610 WHERE side='current' AND start_count=0")
+   c.modification.cache=None
+   c.modification.replay=None
+   repaired=c.snapshot()['modification']['current']
+   assert repaired['max_average']==75, 'PEAK_STALE_OBSERVATION: stale 7610 was reused'
+   assert db.execute("SELECT peak FROM money_average_observed WHERE side='current' AND start_count=0").fetchone()[0]==75
+   c.finish_money_round()
+   history=c.snapshot()['modification']['current']
+   assert history['money_rounds'][-1]['max_average']==75
+   assert history['max_average']==0
+   # A manual addition before the new funding cycle's first hand is not
+   # itself a valid observed hand in that new funding cycle.
+   c.append_virtual('1000')
+   assert c.snapshot()['modification']['current']['max_average']==0
+  finally:
+   if not c.closed:c.close(False)
+   c.workspace.audit.close()
+
 print('LATEST29_MAX_AVERAGE_PEAK_TIERS_REOPEN_PASSED')
