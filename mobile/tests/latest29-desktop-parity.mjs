@@ -15,7 +15,7 @@ const original=fs.readFileSync(new URL('approved_plaque_asset.py',root),'utf8');
 const a=original.match(/APPROVED_PLAQUE_IMAGE\s*=\s*\(\s*"([A-Za-z0-9+/=]+)"/);
 assert.ok(a);
 assert.deepEqual(fs.readFileSync(new URL(files[0],root)),Buffer.from(a[1],'base64'),'must exactly match selected desktop plaque pixels');
-assert.equal(NAME,DIRECTION==='B'?'只打庄81858手机版-29':'只打闲81858手机版-B4');
+assert.equal(NAME,DIRECTION==='B'?'只打庄81858手机版-30':'只打闲81858手机版-B5');
 assert.equal(NAMESPACE,'modification18-'+DIRECTION);
 const state=freshHead('8000');
 const event=(h,type,value)=>apply(h,{type,value,day:'2026-11-01',at:'2026-11-01T21:39:00Z'}).head;
