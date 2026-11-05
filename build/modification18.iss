@@ -8,13 +8,17 @@
  #define EditionName "只打闲81858-B4"
  #define Identity "C27E8185-4858-4300-9523-202610302502"
 #else
- #define EditionName "只打庄81858-29"
+ #define EditionName "只打庄81858-30"
  #define Identity "C27E8185-4858-4300-9523-202610302501"
 #endif
 [Setup]
 AppId={{{#Identity}}
 AppName={#EditionName}
+#if Direction == "P"
 AppVersion=0.29
+#else
+AppVersion=0.30
+#endif
 DefaultDirName={localappdata}\Programs\81858-{#Direction}-25
 UsePreviousAppDir=no
 DefaultGroupName={#EditionName}
@@ -38,6 +42,10 @@ Type: files; Name: "{autoprograms}\\只打闲81858-B.lnk"
 Type: files; Name: "{autodesktop}\\只打闲81858-25.lnk"
 Type: files; Name: "{autoprograms}\\只打闲81858-25.lnk"
 #else
+Type: files; Name: "{autodesktop}\\只打庄81858-29.lnk"
+Type: files; Name: "{autoprograms}\\只打庄81858-29.lnk"
+Type: files; Name: "{autodesktop}\\只打庄81858-28.lnk"
+Type: files; Name: "{autoprograms}\\只打庄81858-28.lnk"
 Type: files; Name: "{autodesktop}\\只打庄81858-27.lnk"
 Type: files; Name: "{autoprograms}\\只打庄81858-27.lnk"
 Type: files; Name: "{autodesktop}\\只打庄81858-26.lnk"
