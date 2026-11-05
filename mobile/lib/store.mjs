@@ -15,13 +15,25 @@ export async function db(){
 }
 const complete=t=>new Promise((resolve,reject)=>{t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('保存未完成'));});
 export function device(){let id=localStorage.getItem(DEVICE_KEY);if(!id){id=uuid();localStorage.setItem(DEVICE_KEY,id);}return id;}
-export async function books(){const d=await db();return (await request(d.transaction('books').objectStore('books').getAll())).filter(b=>b.status!=='importing').sort((a,b)=>b.updated.localeCompare(a.updated));}
+// Startup scanning is read-only: malformed legacy entries remain intact for recovery.
+export function usableBooks(rows){
+ if(!Array.isArray(rows))throw Error('本机账本列表读取异常，原数据未修改');
+ return rows.filter(b=>b!==null&&typeof b==='object'&&typeof b.id==='string'&&b.id.length>0&&['active','archived','importing'].includes(b.status));
+}
+export async function books(){const d=await db(),all=await request(d.transaction('books').objectStore('books').getAll());return usableBooks(all).filter(b=>b.status!=='importing').sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||'')));}
 export async function getBook(id){const d=await db();return request(d.transaction('books').objectStore('books').get(id));}
 export async function ensureActiveBook(){
  const d=await db(),t=d.transaction(['books','events'],'readwrite'),done=complete(t),bookStore=t.objectStore('books');
  try{
- let b=(await request(bookStore.getAll())).find(b=>b.status==='active');
- if(!b){const now=new Date().toISOString();b={id:uuid(),device:device(),name:'手机赌场账本',seq:1,cloudSeq:0,head:freshHead(),status:'active',created:now,updated:now};bookStore.put(b);t.objectStore('events').add({...action('import-head',b.head),book:b.id,seq:1});}
+ const existing=await request(bookStore.getAll()),valid=usableBooks(existing);
+ let b=valid.find(entry=>entry.status==='active');
+ if(b&&(!b.head||typeof b.head!=='object'||!b.head.state))throw Error('本机活动账本内容不完整，已停止操作并保留原始数据');
+ // Never silently replace an old nonempty database with a new blank account.
+ if(!b){
+  if(existing.length)throw Error('本机存在旧账本但没有可用的活动账本，已停止自动新建；原数据保留，请先检查备份');
+  const now=new Date().toISOString();b={id:uuid(),device:device(),name:'手机赌场账本',seq:1,cloudSeq:0,head:freshHead(),status:'active',created:now,updated:now};
+  bookStore.put(b);t.objectStore('events').add({...action('import-head',b.head),book:b.id,seq:1});
+ }
  await done;return b;
  }catch(error){try{t.abort();}catch{}await done.catch(()=>{});throw error;}
 }
