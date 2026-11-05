@@ -94,10 +94,18 @@ class Summary:
         self.money_real=D(0);self.money_target=D(0)
         self.money_peak=D(0);self.money_active=False;self.money_max_average=0
 
-    def observe_average(self):
+    def weighted_average(self):
+        """Unrounded weighted loss used by the visible average and the funding peak."""
         need=self.manual_target+self.auto_target-self.real_for_average
-        if self.diff<0 and need>0:
-            self.money_max_average=max(self.money_max_average,integer(need/D(-self.diff)))
+        return need/D(-self.diff) if self.diff<0 and need>0 else None
+
+    def observe_average(self):
+        # The new funding cycle cannot record a peak before its first hand.
+        if self.count<=self.money_start:return
+        average=self.weighted_average()
+        if average is not None:
+            # The display and historical peak both use ROUND_HALF_UP.
+            self.money_max_average=max(self.money_max_average,integer(average))
 
     def virtual(self,amount,source='manual'):
         amount=D(str(amount));self.target+=amount;self.money_target+=amount
@@ -134,7 +142,7 @@ class Summary:
         # physical losses + manual virtual entries + automatically accrued stages.
         need_average=self.manual_target+self.auto_target-self.real_for_average
         deficit=max(0,-self.diff)
-        avg=need_average/D(deficit) if deficit and need_average>0 else None
+        avg=self.weighted_average()
         total=D(0);distribution=[]
         for threshold,addition in goal_nodes(self.goal):
             total+=addition
@@ -308,8 +316,10 @@ class Rules:
                     pending.append((side,start,row['max_average'],1,json.dumps(row['tiers'])))
             if summary.count>summary.money_start:
                 old=observed.get((side,summary.money_start))
-                summary.money_max_average=max(summary.money_max_average,old[0] if old and not old[1] else 0)
-                if not old or not old[1] and summary.money_max_average!=old[0]:
+                # Active peaks belong to this cycle's valid replayed observations.
+                # A previously saved value may be obsolete after a history edit,
+                # virtual correction or recovery; never resurrect it as a maximum.
+                if not old or old[1] or summary.money_max_average!=old[0]:
                     pending.append((side,summary.money_start,summary.money_max_average,0,json.dumps(summary.money_tiers)))
         if pending:
             self.controller.ledger.store._check_main_file()
