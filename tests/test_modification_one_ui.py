@@ -21,6 +21,8 @@ def drive():
   ui=app.modification_ui
   if stage[0]==0:
    assert root.title()==NAME
+   if DIRECTION=='B':
+    b9=ui.open_b9();assert b9.title()=='B9 比例追加 · 电脑版31';b9.destroy()
    # Real plaque has centered title/triangle and symmetric left/right
    # images. Never test dragon/tiger as centered, they flank the plaque.
    ui.draw_banner();x=ui.banner.winfo_width()/2
@@ -268,3 +270,4 @@ def drive():
   stage[0]+=1;root.after(50,drive)
  except Exception:return finish('failed',traceback.format_exc())
 root.after(50,drive);root.mainloop()
+

@@ -85,6 +85,16 @@ class ModificationUI:
         a.ttk.Checkbutton(w,text='启用B9自动虚拟追加',variable=enabled).pack(anchor='w')
         row=a.ttk.Frame(w);row.pack(fill='x');a.ttk.Label(row,text='起始注（15对应目标平均负130）：').pack(side='left')
         a.ttk.Entry(row,textvariable=stake,width=12).pack(side='left')
+        plan_text=a.tk.StringVar()
+        def show_plan(*_):
+            try:
+                from core.b9_plan import nodes
+                base=positive(stake.get());stages=nodes(base)
+                total=sum((amount for _,amount in stages),D(0))
+                plan_text.set('前20口累计虚拟追加：'+format(total,'.2f')+'\n各档：'+'；'.join(str(node)+'口 '+format(amount,'.2f') for node,amount in stages)+'\n100口及以后目标平均负：'+format(D(130)*base/15,'.2f'))
+            except (ValueError,ArithmeticError):plan_text.set('请输入有效起始注金额')
+        stake.trace_add('write',show_plan);show_plan()
+        a.ttk.Label(w,textvariable=plan_text,wraplength=730,foreground='#164cc3').pack(anchor='w',pady=5)
         a.ttk.Label(w,text='首次下风20锁定实际平均负；30—100每10个下风口分八档补差。\n100后每10个下风口继续补足130×起始注÷15；达标不补，同一节点不重复。\n启用时前四档追加也按起始注÷15等比缩放，B9起始注优先于预盈输入。\n动态提示上限200×起始注÷15；虚拟追加不改变真实资金。设置从当前口以后生效。',wraplength=730).pack(anchor='w',pady=8)
         def save():
             enabled_value=enabled.get();stake_value=stake.get()
@@ -96,6 +106,7 @@ class ModificationUI:
         for r in b['rows']:
             text.insert('end',' | '.join(str(r[k]) for k in ('count','node','denominator','before','target','addition'))+'\n')
         text.configure(state='disabled')
+        return w
     def toggle_average_history(self):
         if self.average_window and self.average_window.winfo_exists():
             self.average_window.destroy();self.average_window=None;return

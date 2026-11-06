@@ -3,9 +3,13 @@ import sys,tempfile,json
 from pathlib import Path
 from decimal import Decimal as D,ROUND_CEILING
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT),str(ROOT/'core')]
-from b9_plan import target,addition,dynamic
+from b9_plan import target,addition,dynamic,nodes
 from modification_one import Summary,net
 from desktop_app import boot
+# Both the first20 cumulative goal and the post100 goal scale from one stake.
+for base,total in [('15','1100'),('30','2200'),('45','3300'),('50','3666.67'),('60','4400'),('70','5133.33')]:
+ assert sum((v for _,v in nodes(base)),D(0))==D(total)
+ assert all(v>=0 for _,v in nodes(base))
 # Exact screenshot examples, including denominator != downwind node.
 for n,a,want in [(30,80,'56.25'),(40,85,'150'),(50,96,'0'),(60,99,'210'),(70,110,'0'),(80,114,'180'),(90,120,'281.25'),(100,125,'500')]:
  assert addition(n,75,D(a)*n,n)==D(want),(n,addition(n,75,D(a)*n,n))
