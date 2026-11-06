@@ -1,0 +1,99 @@
+name: Desktop 32 and B6 proportional pair
+on:
+  push:
+    branches: [81858-pair32-B6-proportional-20261106]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-pair32-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        direction: [B, P]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Formula and preserved functionality regressions
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python tests/test_latest31_b9.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest31_b9_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest25_menu.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest25_player_accounting.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest26_max_assets.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest27_manual_range.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest29_max_average.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest28_quick_virtual.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_modification_one.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_downwind_recovery.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_controller.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_virtual_integration.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_schema3_migration.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_modification_one_3m.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_turnover_periods.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest32_pair.py
+          exit $LASTEXITCODE
+      - name: Native Windows build install and uninstall
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m pip install -r build/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python build/build_modification18.py --direction ${{ matrix.direction }} --iscc "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          exit $LASTEXITCODE
+      - name: Publish verified installer directly
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_DIRECTION: ${{ matrix.direction }}
+          PYTHONUTF8: '1'
+        run: |
+          @'
+          import pathlib,json,os,hashlib,shutil,subprocess
+          d=os.environ['BUILD_DIRECTION'];v='32' if d=='B' else 'B6';cn='只打庄' if d=='B' else '只打闲'
+          root=pathlib.Path('build-output')/('modification32-'+d)
+          report=json.loads((root/'build-status.json').read_text(encoding='utf-8'))
+          installed=json.loads((root/'installed-check.json').read_text(encoding='utf-8'))
+          if report.get('status')!='native_candidate_passed' or report.get('direction')!=d or installed.get('status')!='passed':raise SystemExit('Native checks failed')
+          installers=list((root/'installer').glob('*-Setup.exe'))
+          if len(installers)!=1:raise SystemExit('Expected one installer')
+          digest=hashlib.sha256(installers[0].read_bytes()).hexdigest()
+          if digest!=report['sha256']:raise SystemExit('Checksum failed')
+          out=pathlib.Path('release-assets');out.mkdir()
+          filename=('ZhiDaZhuang-81858-32' if d=='B' else 'ZhiDaXian-81858-B6')+'-Setup.exe'
+          installer=out/filename;shutil.copy2(installers[0],installer)
+          for name in ('build-status.json','installed-check.json'):shutil.copy2(root/name,out/name)
+          (out/'SHA256SUMS.txt').write_text(digest+'  '+filename+'\n',encoding='utf-8')
+          notes='电脑版庄31/闲B5为基线。同步B9比例系统：前20下风口累计1100×起始注÷15，30—100八档补差，100后每10下风口继续补足130×起始注÷15；单笔动态提示上限200×起始注÷15。设置窗口直接显示当前比例上限，庄赢扣5%与闲赢不抽水保持各自结算。原安装身份及数据目录保留，不追补已过节点。通过公式/预览/原生窗口/安装卸载自动检查后发布，实体Windows10尚未验收。下一次以'+cn+'81858-'+v+'为蓝本。'
+          tag='modification-one-'+v+'-'+os.environ['GITHUB_SHA'][:7]
+          subprocess.run(['gh','release','create',tag,*[str(x) for x in out.iterdir()],'--repo',os.environ['GITHUB_REPOSITORY'],'--target',os.environ['GITHUB_SHA'],'--prerelease','--title',cn+'81858-'+v+' 比例追加与上限联动版','--notes',notes],check=True)
+          '@ | python -
+          exit $LASTEXITCODE

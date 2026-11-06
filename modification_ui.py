@@ -75,12 +75,11 @@ class ModificationUI:
         self.details=None
         self.recovery_window=None
         self.average_window=None
-        if DIRECTION=='B':
-            ttk.Button(tools,text='B9 比例追加与节点记录',command=self.open_b9).grid(row=10,column=0,columnspan=2,sticky='ew',pady=3)
+        ttk.Button(tools,text='B9 比例追加与节点记录',command=self.open_b9).grid(row=10,column=0,columnspan=2,sticky='ew',pady=3)
     def open_b9(self):
         a=self.app
         if not self.data or a.busy:return
-        b=self.data['current']['b9'];w=a.tk.Toplevel(a.root);w.title('B9 比例追加 · 电脑版31');w.geometry('760x540')
+        b=self.data['current']['b9'];w=a.tk.Toplevel(a.root);w.title('B9 比例追加 · '+NAME);w.geometry('760x540')
         enabled=a.tk.BooleanVar(value=b['enabled']);stake=a.tk.StringVar(value=b['stake'])
         a.ttk.Checkbutton(w,text='启用B9自动虚拟追加',variable=enabled).pack(anchor='w')
         row=a.ttk.Frame(w);row.pack(fill='x');a.ttk.Label(row,text='起始注（15对应目标平均负130）：').pack(side='left')
@@ -91,7 +90,7 @@ class ModificationUI:
                 from core.b9_plan import nodes
                 base=positive(stake.get());stages=nodes(base)
                 total=sum((amount for _,amount in stages),D(0))
-                plan_text.set('前20口累计虚拟追加：'+format(total,'.2f')+'\n各档：'+'；'.join(str(node)+'口 '+format(amount,'.2f') for node,amount in stages)+'\n100口及以后目标平均负：'+format(D(130)*base/15,'.2f'))
+                plan_text.set('前20口累计虚拟追加：'+format(total,'.2f')+'\n各档：'+'；'.join(str(node)+'口 '+format(amount,'.2f') for node,amount in stages)+'\n100口及以后目标平均负：'+format(D(130)*base/15,'.2f')+'\n单笔动态下注上限：'+format(D(200)*base/15,'.2f'))
             except (ValueError,ArithmeticError):plan_text.set('请输入有效起始注金额')
         stake.trace_add('write',show_plan);show_plan()
         a.ttk.Label(w,textvariable=plan_text,wraplength=730,foreground='#164cc3').pack(anchor='w',pady=5)
@@ -451,5 +450,6 @@ class ModificationUI:
         for i,r in enumerate(rows):
             x=35+i*(width-70)/max(1,len(rows)-1);y=145-float(D(r['max_assets'])/maximum)*110;points.extend((x,y));self.chart.create_text(x,y-12,text=r['max_assets']);self.chart.create_text(x,165,text=str(r['number']))
         if len(points)>2:self.chart.create_line(*points,fill='#b58b28',width=2)
+
 
 
