@@ -372,6 +372,11 @@ class Rules:
             self.controller.ledger.store._check_main_file()
             with self.db:self.db.executemany('INSERT OR REPLACE INTO money_average_observed VALUES(?,?,?,?,?)',pending)
         result={side:s.view() for side,s in summaries.items()}
+        if summaries['current'].b9_enabled:
+            # History counts the same actual B9 virtual entries, so its plan and cap match.
+            result['history']['distribution']=list(result['current']['distribution'])
+            avg=result['history']['average_exact']
+            result['history']['dynamic']=dynamic_values(D(avg) if avg is not None else None,summaries['current'].b9_stake)
         result.update(clock=list(reversed(clock)),wages=wages,wage_total=total,settings=settings,
                       recovery={'rate':settings['recovery.rate'],'rows':recovery.view('latest')})
         self.cache=(stamp,result);return result

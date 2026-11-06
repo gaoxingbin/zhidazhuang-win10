@@ -60,6 +60,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
  assert D(data['average_exact'])>=260
  assert before['funds']==str(D(2000)-120*30)
  assert D(before['modification']['history']['auto_target'])==D(data['auto_target'])
+ assert before['modification']['history']['distribution']==data['distribution']
+ assert all(D(str(v))<=400 for v in before['modification']['history']['dynamic'])
  c.modification.cache=None;c.modification.replay=None
  assert c.snapshot()['modification']['current']==data
  c.close(False);c.workspace.audit.close();c=boot(root)
