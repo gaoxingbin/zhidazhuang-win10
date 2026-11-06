@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
   push:
     branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101, 81858-average-dynamic-fix-20261101, 81858-auto-goal-account-panel-20261101, 81858-compact-autogoal-20261101, 81858-fixed-compact-dashboard-20261101, 81858-golden-ratio-dashboard-20261101, 81858-final-plaque-dragon-tiger-20261101, 81858-bright-goldred-xingshu-20261101, 81858-curved-plaque-gold-heading-20261101, 81858-reference-xingshu-plaque-20261101, 81858-approved-goldglow-cloud-20261101, 81858-assets-unclip-gold-triangle-20261101, 81858-fix-player-reset-20261101, 81858-latest25-unified-menu-playerB-20261101, 81858-latest26-maxdrawdown-assets-20261101, 81858-latest27-manual-fundsclose-bp-range-20261101, 81858-latest29-max-average-20261103, 81858-latest30-rename-20261105, 81858-latest31-b9-proportional-20261106]
+concurrency:
+  group: 81858-native-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:

@@ -193,7 +193,7 @@ class Rules:
             if not self.db.execute('SELECT 1 FROM b9_changes LIMIT 1').fetchone():
                 # Upgrade activates only AFTER the existing ledger; never rewrite old events.
                 self.db.execute('INSERT INTO b9_changes(anchor_event,created_ns,value) VALUES(?,?,?)',
-                    (self.latest_id(),time.time_ns(),json.dumps({'enabled':self.settings()['direction']=='B','stake':'15'})))
+                    (self.latest_id(),time.time_ns(),json.dumps({'enabled':self.settings()['direction']=='B','stake':str((D(self.settings()['current.goal'])*15/1000).quantize(D('.01'),rounding=ROUND_HALF_UP))})))
         self.cache=None;self.replay=None
     def set_b9(self,enabled,stake):
         if self.controller.blocked:raise ValueError('备份核对未完成，暂不可修改')

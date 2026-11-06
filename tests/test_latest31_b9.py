@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
  c.close(False);c.workspace.audit.close()
 # Upgrade an old ledger: no historical B9 charge, no cash/data edits, next new node only.
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
- c=boot(root);c.modification.set_b9(False,'15')
+ c=boot(root);c.modification.set_b9(False,'15');c.modification.set('current.goal','2000')
  for _ in range(35):c.record('P','15')
  old=c.snapshot()['modification']['current'];db=c.ledger.store.db
  raw=list(db.execute('SELECT * FROM events ORDER BY id'))
@@ -81,6 +81,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
  for key in ('real','target','manual_target','auto_target','average_exact','money_rounds'):
   assert now[key]==old[key],key
  assert now['b9']['rows']==[]
+ assert D(now['b9']['stake'])==30
  assert list(c.ledger.store.db.execute('SELECT * FROM events ORDER BY id'))==raw
  for _ in range(5):c.record('P','15')
  assert [r['node'] for r in c.snapshot()['modification']['current']['b9']['rows']]==[40]
