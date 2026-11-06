@@ -69,47 +69,29 @@ jobs:
           $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
           python build/build_modification18.py --direction '${{ matrix.direction }}' --iscc "$Compiler"
           exit $LASTEXITCODE
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always()
-        with:
-          name: 81858-31-${{ matrix.direction }}-native-candidate
-          retention-days: 30
-          path: |
-            build-output/*/installer/*.exe
-            build-output/*/build-status.json
-            build-output/*/installed-check.json
-  publish:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: 81858-31-*-native-candidate
-          merge-multiple: true
-          path: verified
-      - name: Verify native results and create prerelease
-        shell: bash
+      - name: Publish verified installer directly without Actions artifact storage
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          PYTHONUTF8: '1'
         run: |
-          set -euo pipefail
-          python - <<'PY'
-          import json,pathlib,shutil
-          pathlib.Path('release-assets').mkdir()
-          reports=list(pathlib.Path('verified').rglob('build-status.json'))
-          if len(reports)!=1: raise SystemExit(f'expected one banker build report, got {len(reports)}')
-          for path in reports:
-              data=json.loads(path.read_text(encoding='utf-8'))
-              if data.get('status')!='native_candidate_passed' or data.get('direction')!='B' or data.get('name')!='只打庄81858-31': raise SystemExit(f'failed or wrong edition report: {path}')
-              installers=list(path.parent.rglob('*-Setup.exe'))
-              if len(installers)!=1: raise SystemExit(f'expected one installer beside {path}, got {len(installers)}')
-              shutil.copy2(installers[0],pathlib.Path('release-assets')/'只打庄81858-31-Setup.exe')
-          installers=list(pathlib.Path('verified').rglob('*-Setup.exe'))
-          if len(installers)!=1: raise SystemExit(f'expected one installer, got {len(installers)}')
-          PY
-          (cd release-assets && sha256sum *-Setup.exe > SHA256SUMS.txt)
-          TAG="modification-one-31-${GITHUB_SHA::7}"
-          gh release create "$TAG" release-assets/* \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "只打庄81858-31 B9比例追加版" \
-            --notes "以只打庄81858-30（6bcf963）为母本升级31。加入B9比例虚拟追加：下风20锁定实际平均负，30到100每10下风口分八档补差；110以后每10下风口持续补到130×起始注÷15，无1000口上限。达标不补，同一节点不重复；动态提示上限200×起始注÷15，手动下注仍由用户选择。可在更多功能的B9比例追加与节点记录中配置起始注15/30/45/50/60/70等及开关。升级从现有账本最后一口以后生效，不补收历史节点；真实B/P流水、资金曲线、旧数据目录与安装身份保留。通过公式、180项真实界面预览、1000节点比例、重开和备份恢复回归，以及Windows原生构建安装检查后发布候选；实体Windows10尚未验收。下一次以31版为蓝本。"
+          @'
+          import hashlib,json,os,pathlib,shutil,subprocess
+          root=pathlib.Path('build-output/modification31-B')
+          report=json.loads((root/'build-status.json').read_text(encoding='utf-8'))
+          installed=json.loads((root/'installed-check.json').read_text(encoding='utf-8'))
+          if report.get('status')!='native_candidate_passed' or report.get('direction')!='B' or report.get('name')!='只打庄81858-31':raise SystemExit('Native candidate report failed')
+          if installed.get('status')!='passed':raise SystemExit('Installed EXE check failed')
+          installers=list((root/'installer').glob('*-Setup.exe'))
+          if len(installers)!=1:raise SystemExit('Expected exactly one banker installer')
+          digest=hashlib.sha256(installers[0].read_bytes()).hexdigest()
+          if digest!=report['sha256']:raise SystemExit('Installer checksum does not match tested report')
+          out=pathlib.Path('release-assets');out.mkdir()
+          installer=out/'ZhiDaZhuang-81858-31-Setup.exe';shutil.copy2(installers[0],installer)
+          for name in ('build-status.json','installed-check.json'):shutil.copy2(root/name,out/name)
+          (out/'SHA256SUMS.txt').write_text(digest+'  '+installer.name+'\n',encoding='utf-8')
+          tag='modification-one-31-'+os.environ['GITHUB_SHA'][:7]
+          notes='以只打庄81858-30为母本升级31。B9启用时前20下风口四档累计1100×起始注÷15；30到100每10下风口分八档补差；110以后每10下风口继续补到平均负130×起始注÷15，无1000口截止。达标不补，同一节点不重复。更多功能→B9比例追加与节点记录，可设置起始注15/30/45/50/60/70等并查看前20口各档及总额。动态提示上限200×起始注÷15。升级不追补历史节点，沿用旧安装身份和数据目录，真实B/P、资金流水和现金曲线保留。通过公式、180项界面预览、比例至1000、备份恢复及Windows原生窗口/安装/卸载检查。Windows10实体电脑尚未验收。下一次以31版为蓝本。'
+          subprocess.run(['gh','release','create',tag,*[str(x) for x in out.iterdir()],'--repo',os.environ['GITHUB_REPOSITORY'],'--target',os.environ['GITHUB_SHA'],'--prerelease','--title','只打庄81858-31 B9比例追加版','--notes',notes],check=True)
+          '@ | python -
+          exit $LASTEXITCODE
