@@ -2,7 +2,10 @@ from pathlib import Path
 import sys,tempfile,unittest
 sys.path[:0]=[str(Path(__file__).resolve().parents[1]),str(Path(__file__).resolve().parents[1]/'core')]
 from modification_one import Summary,D,net,duration,goal_nodes
-from desktop_app import boot
+from desktop_app import boot as boot_current
+# Retained legacy-mode regression; B9-enabled paths have their own independent suite.
+def boot(*args,**kwargs):
+ c=boot_current(*args,**kwargs);c.modification.set_b9(False,'15');return c
 class Requirements(unittest.TestCase):
  def test_nodes_and_integer_rounding(self):
   s=Summary()
@@ -163,3 +166,4 @@ class Requirements(unittest.TestCase):
   c.modification.set('wage.rate','90');c.record('B',100)
   v=c.snapshot()['modification'];self.assertEqual([x['count'] for x in v['wages']],[2,1]);self.assertEqual(v['wage_total']['profit'],'90.00');c.close(False)
 if __name__=='__main__':unittest.main()
+

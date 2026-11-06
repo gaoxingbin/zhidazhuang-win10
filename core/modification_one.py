@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from downwind_recovery import Downwind,rate_value
 import json
 import time
+from b9_plan import addition as b9_addition, target as b9_target, dynamic as dynamic_values, nodes as b9_nodes
 D=Decimal
 NODES=((5,D(10)),(10,D(20)),(15,D(70)),(20,D(1000)))
 
@@ -77,6 +78,17 @@ class Summary:
     return_positions:list=field(default_factory=list)
     return_side:str=''
     returns:list=field(default_factory=list)
+    b9_enabled:bool=False
+    b9_stake:D=D(15)
+    b9_baseline:object=None
+    b9_max_deficit:int=0
+    b9_rows:list=field(default_factory=list)
+    def reset_b9(self):
+        self.b9_baseline=None;self.b9_max_deficit=0
+    def b9_preview(self,diff,need):
+        deficit=max(0,-diff)
+        if not self.b9_enabled or self.b9_baseline is None or deficit<=self.b9_max_deficit:return D(0)
+        return b9_addition(deficit,self.b9_baseline,need,deficit,self.b9_stake)
     def close_money(self,reason='automatic',event_id=None):
         """Close ONLY this capital cycle. B/P streaks, past cash and history do not reset."""
         if self.count<=self.money_start:
@@ -113,14 +125,24 @@ class Summary:
         else:self.manual_target+=amount
         if self.money_target-self.money_real>0:self.money_active=True
         self.observe_average()
-    def record(self,result,profit):
+    def record(self,result,profit,extra_virtual=D(0)):
         self.count+=1;self.diff+=1 if result==self.direction else -1
         profit=D(str(profit));self.real+=profit;self.real_for_average+=profit;self.money_real+=profit
         deficit=max(0,-self.diff)
         if deficit>=5 and len(self.reached)<len(NODES):
-            for threshold,addition in goal_nodes(self.goal):
+            for threshold,addition in (b9_nodes(self.b9_stake) if self.b9_enabled else goal_nodes(self.goal)):
                 if deficit>=threshold and threshold not in self.reached:
                     self.reached.add(threshold);self.virtual(addition,'automatic')
+        if deficit>=20 and self.b9_baseline is None:
+            self.b9_baseline=max(D(0),self.manual_target+self.auto_target-self.real_for_average)/D(deficit)
+        if self.b9_enabled and self.b9_baseline is not None and deficit>self.b9_max_deficit and deficit>=30 and deficit%10==0:
+            need=self.manual_target+self.auto_target-self.real_for_average
+            extra=self.b9_preview(self.diff,need)
+            goal=b9_target(deficit,self.b9_baseline,self.b9_stake)
+            self.b9_rows.append({'count':self.count,'node':deficit,'denominator':deficit,'baseline':str(self.b9_baseline),'stake':str(self.b9_stake),'before':str(need/D(deficit)),'target':str(goal) if goal is not None else None,'addition':str(extra)})
+            if extra:self.virtual(extra,'automatic')
+        if extra_virtual:self.virtual(extra_virtual,'automatic')
+        self.b9_max_deficit=max(self.b9_max_deficit,deficit)
         self.observe_average()
         self.money_peak=max(self.money_peak,-self.money_real)
         outstanding=self.money_target-self.money_real
@@ -144,10 +166,10 @@ class Summary:
         deficit=max(0,-self.diff)
         avg=self.weighted_average()
         total=D(0);distribution=[]
-        for threshold,addition in goal_nodes(self.goal):
+        for threshold,addition in (b9_nodes(self.b9_stake) if self.b9_enabled else goal_nodes(self.goal)):
             total+=addition
             distribution.append({'deficit':threshold,'addition':str(addition),'cumulative':str(total)})
-        return {'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':[integer(avg*D(i)/10) for i in range(13,26)] if avg is not None else [],'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_profit':str(self.money_real),'money_goal':str(self.money_target),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
+        return {'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_profit':str(self.money_real),'money_goal':str(self.money_target),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
 
 class Rules:
     """Projections are rebuilt from corrected valid events, never from stale totals."""
@@ -165,6 +187,21 @@ class Rules:
                     (self.latest_id(),time.time_ns(),json.dumps({side:[str(v) for v in controller.controls.tiers(side)] for side in ('current','history')})))
         with self.db:
             self.db.execute('CREATE TABLE IF NOT EXISTS money_average_observed(side TEXT NOT NULL,start_count INTEGER NOT NULL,peak INTEGER NOT NULL,closed INTEGER NOT NULL,tiers TEXT NOT NULL,PRIMARY KEY(side,start_count))')
+        with self.db:
+            self.db.execute('CREATE TABLE IF NOT EXISTS b9_changes(id INTEGER PRIMARY KEY,anchor_event INTEGER NOT NULL,created_ns INTEGER NOT NULL,value TEXT NOT NULL)')
+            if not self.db.execute('SELECT 1 FROM b9_changes LIMIT 1').fetchone():
+                # Upgrade activates only AFTER the existing ledger; never rewrite old events.
+                self.db.execute('INSERT INTO b9_changes(anchor_event,created_ns,value) VALUES(?,?,?)',
+                    (self.latest_id(),time.time_ns(),json.dumps({'enabled':self.settings()['direction']=='B','stake':'15'})))
+        self.cache=None;self.replay=None
+    def set_b9(self,enabled,stake):
+        if self.controller.blocked:raise ValueError('备份核对未完成，暂不可修改')
+        stake=positive(stake)
+        if stake!=stake.quantize(D('.01')) or stake>D(1000000000):raise ValueError('起始注最多两位小数，且不超过十亿')
+        if enabled and self.settings()['direction']!='B':raise ValueError('本次B9规则仅适用于只打庄')
+        self.controller.ledger.store._check_main_file()
+        with self.db:self.db.execute('INSERT INTO b9_changes(anchor_event,created_ns,value) VALUES(?,?,?)',
+            (self.latest_id(),time.time_ns(),json.dumps({'enabled':bool(enabled),'stake':str(stake)})))
         self.cache=None;self.replay=None
     def save_money_tiers(self,current,history):
         tiers={'current':list(map(str,current)),'history':list(map(str,history))}
@@ -236,12 +273,16 @@ class Rules:
             timeline.setdefault(anchor,[]).append((stamp_ns,'money_close',D(0)))
         for anchor,stamp_ns,tiers in self.db.execute('SELECT anchor_event,created_ns,tiers FROM money_tier_changes'):
             timeline.setdefault(anchor,[]).append((stamp_ns,'tiers',json.loads(tiers)))
+        for anchor,stamp_ns,value in self.db.execute('SELECT anchor_event,created_ns,value FROM b9_changes ORDER BY id'):
+            timeline.setdefault(anchor,[]).append((stamp_ns,'b9',json.loads(value)))
         def anchored(eid):
             # Windows' clock can assign an identical timestamp to a manual
             # reset and the entry created immediately after it.  The session
             # reset is the logical boundary and must win that tie.
             for _,kind,value in sorted(timeline.get(eid,[]),key=lambda x:(x[0],0 if x[1]=='reset' else 1)):
-                if kind=='tiers':
+                if kind=='b9':
+                    cur=summaries['current'];cur.b9_enabled=value['enabled'] and direction=='B';cur.b9_stake=D(value['stake'])
+                elif kind=='tiers':
                     for side,summary in summaries.items():summary.money_tiers=list(value[side])
                 elif kind=='money_close':
                     for summary in summaries.values():
@@ -278,10 +319,15 @@ class Rules:
             if valid:
                 if s['R']!=current_round:
                     if current_round is not None:
-                        cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.manual_target=D(0);cur.auto_target=D(0);cur.reached=set()
+                        cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.manual_target=D(0);cur.auto_target=D(0);cur.reached=set();cur.reset_b9()
                     current_round=s['R']
                 profit=D(s['D'])
-                for summary in summaries.values():summary.record(s['E'],profit)
+                cur=summaries['current']
+                cur.record(s['E'],profit)
+                history=summaries['history']
+                # New B9 supplements are virtual targets in both current and total views.
+                extra=D(cur.b9_rows[-1]['addition']) if cur.b9_rows and cur.b9_rows[-1]['count']==cur.count else D(0)
+                history.record(s['E'],profit,extra)
                 recovery.record(s['E'],direction)
                 # A natural zero return closes the original program's current
                 # cycle on this hand.  The following hand must start with no
@@ -290,7 +336,7 @@ class Rules:
                 # made immediately after the boundary still belongs to the
                 # newly opened cycle.
                 if s['F']==0:
-                    cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.manual_target=D(0);cur.auto_target=D(0);cur.reached=set()
+                    cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.manual_target=D(0);cur.auto_target=D(0);cur.reached=set();cur.reset_b9()
                 if wages:
                     index=max((i for i,w in enumerate(wages) if eid>w['after']),default=None)
                     if index is not None:wages[index]['count']+=1;wages[index]['profit']+=profit
@@ -332,4 +378,5 @@ class Rules:
         if not isinstance(start,int) or not isinstance(end,int) or start<1 or end<start:raise ValueError('请输入有效的起止口号')
         vals=[D(raw) for raw, in self.db.execute("SELECT json_extract(state,'$.D') FROM events WHERE valid=1 AND global_count BETWEEN ? AND ?",(start,end))]
         return {'start':start,'end':end,'count':len(vals),'profit':str(sum(vals,D(0))),'average':str(sum(vals,D(0))/len(vals)) if vals else None}
+
 

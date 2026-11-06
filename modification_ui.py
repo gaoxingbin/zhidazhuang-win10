@@ -75,6 +75,27 @@ class ModificationUI:
         self.details=None
         self.recovery_window=None
         self.average_window=None
+        if DIRECTION=='B':
+            ttk.Button(tools,text='B9 比例追加与节点记录',command=self.open_b9).grid(row=10,column=0,columnspan=2,sticky='ew',pady=3)
+    def open_b9(self):
+        a=self.app
+        if not self.data or a.busy:return
+        b=self.data['current']['b9'];w=a.tk.Toplevel(a.root);w.title('B9 比例追加 · 电脑版31');w.geometry('760x540')
+        enabled=a.tk.BooleanVar(value=b['enabled']);stake=a.tk.StringVar(value=b['stake'])
+        a.ttk.Checkbutton(w,text='启用B9自动虚拟追加',variable=enabled).pack(anchor='w')
+        row=a.ttk.Frame(w);row.pack(fill='x');a.ttk.Label(row,text='起始注（15对应目标平均负130）：').pack(side='left')
+        a.ttk.Entry(row,textvariable=stake,width=12).pack(side='left')
+        a.ttk.Label(w,text='首次下风20锁定实际平均负；30—100每10个下风口分八档补差。\n100后每10个下风口继续补足130×起始注÷15；达标不补，同一节点不重复。\n启用时前四档追加也按起始注÷15等比缩放，B9起始注优先于预盈输入。\n动态提示上限200×起始注÷15；虚拟追加不改变真实资金。设置从当前口以后生效。',wraplength=730).pack(anchor='w',pady=8)
+        def save():
+            enabled_value=enabled.get();stake_value=stake.get()
+            def task():a.controller.modification.set_b9(enabled_value,stake_value);return a.controller.snapshot()
+            a.submit(task,a.render,'正在保存B9比例规则……');w.destroy()
+        a.ttk.Button(w,text='保存规则',command=save).pack(anchor='w')
+        text=a.tk.Text(w,wrap='none');text.pack(fill='both',expand=True)
+        text.insert('end','口号 | 下风节点 | 真实分母 | 追加前平均负 | 目标 | 本次虚拟追加\n')
+        for r in b['rows']:
+            text.insert('end',' | '.join(str(r[k]) for k in ('count','node','denominator','before','target','addition'))+'\n')
+        text.configure(state='disabled')
     def toggle_average_history(self):
         if self.average_window and self.average_window.winfo_exists():
             self.average_window.destroy();self.average_window=None;return
@@ -169,7 +190,12 @@ class ModificationUI:
             current=self.data['current'];goal=positive(self.goal.get());old=D(self.data['settings']['current.goal'])
             from core.modification_one import goal_nodes
             reached=set(current['reached'])
+            b=current.get('b9',{})
+            if b.get('enabled'):old=goal=D(b['stake'])*1000/15
             old_nodes=dict(goal_nodes(old));new_nodes=dict(goal_nodes(goal))
+            if b.get('enabled'):
+                from core.b9_plan import nodes
+                old_nodes=new_nodes=dict(nodes(b['stake']))
             scaled_auto=D(current.get('auto_target',0))+sum(new_nodes[n]-old_nodes[n] for n in reached if n in old_nodes)
             manual=D(current.get('manual_target',0))
             real_for_average=D(current.get('real_for_average',current['real']))
@@ -177,26 +203,41 @@ class ModificationUI:
             avg=need_average/D(-current['diff']) if current['diff']<0 and need_average>0 else None
             from core.modification_one import integer
             self.app.sides['current']['average'].set(str(integer(avg)) if avg is not None else '—')
-            text=' / '.join(str(integer(avg*D(i)/10)) for i in (13,14,15)) if avg is not None else '—'
+            from core.b9_plan import dynamic
+            b=current.get('b9',{});text=' / '.join(map(str,dynamic(avg,b.get('stake') if b.get('enabled') else None)[:3])) or '—'
             self.app.sides['current']['interval'].set(text);self.dynamic.set(text)
             from core.modification_one import net,integer
             stake=D(str(self.app.bet.get() or 0))
             for kind,win in [('win',True),('loss',False)]:
+                current_extra=D(0)
                 change=net(DIRECTION,stake,DIRECTION) if win else -stake
                 for side,totals,averages in [('current',self.app.preview_totals,self.app.preview_averages),('history',self.app.history_totals,self.app.history_averages)]:
                     r=self.data[side];diff=r['diff']+(1 if win else -1)
                     g=goal if side=='current' else D(self.data['settings']['history.goal'])
                     old_goal=D(self.data['settings'][side+'.goal'])
+                    b=r.get('b9',{})
+                    if b.get('enabled'):old_goal=g=D(b['stake'])*1000/15
                     old_auto=dict(goal_nodes(old_goal));new_auto=dict(goal_nodes(g))
+                    if b.get('enabled'):
+                        from core.b9_plan import nodes
+                        old_auto=new_auto=dict(nodes(b['stake']))
                     reached=set(r['reached'])
                     changed=sum(new_auto[n]-old_auto[n] for n in reached)
                     crossed=sum(a for n,a in new_auto.items() if -diff>=n and n not in reached)
                     # Virtual subtotal preview is independent from average-loss basis.
                     virtual_total=D(r['target'])+changed+crossed
                     total_real=D(r['real'])+change
-                    totals[kind].set(str(total_real-virtual_total))
+
                     average_need=(D(r.get('manual_target',0))+D(r.get('auto_target',0))
                                   +changed+crossed-D(r.get('real_for_average',r['real']))-change)
+                    b=r.get('b9',{});extra=D(0)
+                    if side=='current' and b.get('enabled') and b.get('baseline') is not None and -diff>b.get('max_deficit',0):
+                        from core.b9_plan import addition
+                        extra=addition(-diff,D(b['baseline']),average_need,-diff,b['stake'])
+                    if side=='current':current_extra=extra
+                    else:extra=current_extra
+                    average_need+=extra;virtual_total+=extra
+                    totals[kind].set(str(total_real-virtual_total))
                     averages[kind].set(str(integer(average_need/D(-diff))) if diff<0 and average_need>0 else '—')
         except (ValueError,ArithmeticError):pass
     def toggle_clock(self):
@@ -398,4 +439,5 @@ class ModificationUI:
         for i,r in enumerate(rows):
             x=35+i*(width-70)/max(1,len(rows)-1);y=145-float(D(r['max_assets'])/maximum)*110;points.extend((x,y));self.chart.create_text(x,y-12,text=r['max_assets']);self.chart.create_text(x,165,text=str(r['number']))
         if len(points)>2:self.chart.create_line(*points,fill='#b58b28',width=2)
+
 

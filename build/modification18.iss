@@ -8,7 +8,7 @@
  #define EditionName "只打闲81858-B4"
  #define Identity "C27E8185-4858-4300-9523-202610302502"
 #else
- #define EditionName "只打庄81858-30"
+ #define EditionName "只打庄81858-31"
  #define Identity "C27E8185-4858-4300-9523-202610302501"
 #endif
 [Setup]
@@ -17,7 +17,7 @@ AppName={#EditionName}
 #if Direction == "P"
 AppVersion=0.29
 #else
-AppVersion=0.30
+AppVersion=0.31
 #endif
 DefaultDirName={localappdata}\Programs\81858-{#Direction}-25
 UsePreviousAppDir=no
@@ -42,6 +42,8 @@ Type: files; Name: "{autoprograms}\\只打闲81858-B.lnk"
 Type: files; Name: "{autodesktop}\\只打闲81858-25.lnk"
 Type: files; Name: "{autoprograms}\\只打闲81858-25.lnk"
 #else
+Type: files; Name: "{autodesktop}\\只打庄81858-30.lnk"
+Type: files; Name: "{autoprograms}\\只打庄81858-30.lnk"
 Type: files; Name: "{autodesktop}\\只打庄81858-29.lnk"
 Type: files; Name: "{autoprograms}\\只打庄81858-29.lnk"
 Type: files; Name: "{autodesktop}\\只打庄81858-28.lnk"
@@ -60,4 +62,5 @@ Name: "{autodesktop}\{#EditionName}"; Filename: "{app}\81858.exe"
 Name: "{autoprograms}\{#EditionName}"; Filename: "{app}\81858.exe"
 [Run]
 Filename: "{app}\81858.exe"; Description: "启动{#EditionName}"; Flags: postinstall nowait skipifsilent
+
 
