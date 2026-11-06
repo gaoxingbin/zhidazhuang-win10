@@ -1,8 +1,8 @@
-name: 81858-31 B9 proportional native candidate
+name: 81858-32 B6 proportional rule native candidates
 on:
   workflow_dispatch:
   push:
-    branches: [81858-modification-one-18, 81858-modification-one-25-recovery, 81858-mod25-recovery-vertical-20261101, 81858-mod25-25items-singlepanel-20261101, 81858-mod25-profit-fee5-20261101, 81858-bp-drag-autoscroll-20261101, 81858-average-dynamic-fix-20261101, 81858-auto-goal-account-panel-20261101, 81858-compact-autogoal-20261101, 81858-fixed-compact-dashboard-20261101, 81858-golden-ratio-dashboard-20261101, 81858-final-plaque-dragon-tiger-20261101, 81858-bright-goldred-xingshu-20261101, 81858-curved-plaque-gold-heading-20261101, 81858-reference-xingshu-plaque-20261101, 81858-approved-goldglow-cloud-20261101, 81858-assets-unclip-gold-triangle-20261101, 81858-fix-player-reset-20261101, 81858-latest25-unified-menu-playerB-20261101, 81858-latest26-maxdrawdown-assets-20261101, 81858-latest27-manual-fundsclose-bp-range-20261101, 81858-latest29-max-average-20261103, 81858-latest30-rename-20261105, 81858-latest31-b9-proportional-20261106]
+    branches: [81858-latest32-B6-proportional-pair-20261106]
 concurrency:
   group: 81858-native-${{ github.ref }}
   cancel-in-progress: true
@@ -10,13 +10,13 @@ permissions:
   contents: write
 jobs:
   build:
-    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.ref_name == '81858-modification-one-18' || github.ref_name == '81858-modification-one-25-recovery' || github.ref_name == '81858-mod25-recovery-vertical-20261101' || github.ref_name == '81858-mod25-25items-singlepanel-20261101' || github.ref_name == '81858-mod25-profit-fee5-20261101' || github.ref_name == '81858-bp-drag-autoscroll-20261101' || github.ref_name == '81858-average-dynamic-fix-20261101' || github.ref_name == '81858-auto-goal-account-panel-20261101' || github.ref_name == '81858-compact-autogoal-20261101' || github.ref_name == '81858-fixed-compact-dashboard-20261101' || github.ref_name == '81858-golden-ratio-dashboard-20261101' || github.ref_name == '81858-final-plaque-dragon-tiger-20261101' || github.ref_name == '81858-bright-goldred-xingshu-20261101' || github.ref_name == '81858-curved-plaque-gold-heading-20261101' || github.ref_name == '81858-reference-xingshu-plaque-20261101' || github.ref_name == '81858-approved-goldglow-cloud-20261101' || github.ref_name == '81858-assets-unclip-gold-triangle-20261101' || github.ref_name == '81858-fix-player-reset-20261101' || github.ref_name == '81858-latest25-unified-menu-playerB-20261101' || github.ref_name == '81858-latest26-maxdrawdown-assets-20261101' || github.ref_name == '81858-latest27-manual-fundsclose-bp-range-20261101' || github.ref_name == '81858-latest29-max-average-20261103' || github.ref_name == '81858-latest30-rename-20261105' || github.ref_name == '81858-latest31-b9-proportional-20261106') && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
+    if: github.repository == 'gaoxingbin/zhidazhuang-win10' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'build18:'))
     runs-on: windows-2022
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        direction: [B]
+        direction: [B, P]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -29,6 +29,8 @@ jobs:
         env:
           PYTHONUTF8: '1'
         run: |
+          python tests/test_latest32_scaled_cap.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_latest31_b9.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_latest31_b9_ui.py
@@ -74,24 +76,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PYTHONUTF8: '1'
+          BUILD_DIRECTION: ${{ matrix.direction }}
         run: |
           @'
           import hashlib,json,os,pathlib,shutil,subprocess
-          root=pathlib.Path('build-output/modification31-B')
+          direction=os.environ['BUILD_DIRECTION'];business='32' if direction=='B' else 'B6';name='只打庄81858-32' if direction=='B' else '只打闲81858-B6'
+          root=pathlib.Path('build-output/modification32-'+direction)
           report=json.loads((root/'build-status.json').read_text(encoding='utf-8'))
           installed=json.loads((root/'installed-check.json').read_text(encoding='utf-8'))
-          if report.get('status')!='native_candidate_passed' or report.get('direction')!='B' or report.get('name')!='只打庄81858-31':raise SystemExit('Native candidate report failed')
+          if report.get('status')!='native_candidate_passed' or report.get('direction')!=direction or report.get('name')!=name:raise SystemExit('Native candidate report failed')
           if installed.get('status')!='passed':raise SystemExit('Installed EXE check failed')
           installers=list((root/'installer').glob('*-Setup.exe'))
           if len(installers)!=1:raise SystemExit('Expected exactly one banker installer')
           digest=hashlib.sha256(installers[0].read_bytes()).hexdigest()
           if digest!=report['sha256']:raise SystemExit('Installer checksum does not match tested report')
           out=pathlib.Path('release-assets');out.mkdir()
-          installer=out/'ZhiDaZhuang-81858-31-Setup.exe';shutil.copy2(installers[0],installer)
+          installer=out/(('ZhiDaZhuang-81858-32' if direction=='B' else 'ZhiDaXian-81858-B6')+'-Setup.exe');shutil.copy2(installers[0],installer)
           for name in ('build-status.json','installed-check.json'):shutil.copy2(root/name,out/name)
           (out/'SHA256SUMS.txt').write_text(digest+'  '+installer.name+'\n',encoding='utf-8')
-          tag='modification-one-31-'+os.environ['GITHUB_SHA'][:7]
-          notes='以只打庄81858-30为母本升级31。B9启用时前20下风口四档累计1100×起始注÷15；30到100每10下风口分八档补差；110以后每10下风口继续补到平均负130×起始注÷15，无1000口截止。达标不补，同一节点不重复。更多功能→B9比例追加与节点记录，可设置起始注15/30/45/50/60/70等并查看前20口各档及总额。动态提示上限200×起始注÷15。升级不追补历史节点，沿用旧安装身份和数据目录，真实B/P、资金流水和现金曲线保留。通过公式、180项界面预览、比例至1000、备份恢复及Windows原生窗口/安装/卸载检查。Windows10实体电脑尚未验收。下一次以31版为蓝本。'
-          subprocess.run(['gh','release','create',tag,*[str(x) for x in out.iterdir()],'--repo',os.environ['GITHUB_REPOSITORY'],'--target',os.environ['GITHUB_SHA'],'--prerelease','--title','只打庄81858-31 B9比例追加版','--notes',notes],check=True)
+          tag='modification-one-'+business+'-'+direction+'-'+os.environ['GITHUB_SHA'][:7]
+          notes='以最新庄31和闲B5为母本，庄升级32、闲升级B6。已核实庄31动态上限本来即为200×起始注÷15，本轮增加庄闲双向验证与统一配置。B9启用时前20下风口四档累计1100×起始注÷15；30到100每10下风口分八档补差；110以后每10下风口继续补到平均负130×起始注÷15，无1000口截止。达标不补，同一节点不重复。更多功能→B9比例追加与节点记录，可设置起始注15/30/45/50/60/70等并查看前20口各档及总额。动态提示上限200×起始注÷15。升级不追补历史节点，沿用旧安装身份和数据目录，真实B/P、资金流水和现金曲线保留。通过公式、180项界面预览、比例至1000、备份恢复及Windows原生窗口/安装/卸载检查。Windows10实体电脑尚未验收。下一次以庄32／闲B6为蓝本。'
+          subprocess.run(['gh','release','create',tag,*[str(x) for x in out.iterdir()],'--repo',os.environ['GITHUB_REPOSITORY'],'--target',os.environ['GITHUB_SHA'],'--prerelease','--title',name+' 比例追加与动态上限版','--notes',notes],check=True)
           '@ | python -
           exit $LASTEXITCODE

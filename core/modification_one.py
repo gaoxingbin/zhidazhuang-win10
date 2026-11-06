@@ -193,13 +193,12 @@ class Rules:
             if not self.db.execute('SELECT 1 FROM b9_changes LIMIT 1').fetchone():
                 # Upgrade activates only AFTER the existing ledger; never rewrite old events.
                 self.db.execute('INSERT INTO b9_changes(anchor_event,created_ns,value) VALUES(?,?,?)',
-                    (self.latest_id(),time.time_ns(),json.dumps({'enabled':self.settings()['direction']=='B','stake':str((D(self.settings()['current.goal'])*15/1000).quantize(D('.01'),rounding=ROUND_HALF_UP))})))
+                    (self.latest_id(),time.time_ns(),json.dumps({'enabled':True,'stake':str((D(self.settings()['current.goal'])*15/1000).quantize(D('.01'),rounding=ROUND_HALF_UP))})))
         self.cache=None;self.replay=None
     def set_b9(self,enabled,stake):
         if self.controller.blocked:raise ValueError('备份核对未完成，暂不可修改')
         stake=positive(stake)
         if stake!=stake.quantize(D('.01')) or stake>D(1000000000):raise ValueError('起始注最多两位小数，且不超过十亿')
-        if enabled and self.settings()['direction']!='B':raise ValueError('本次B9规则仅适用于只打庄')
         self.controller.ledger.store._check_main_file()
         with self.db:self.db.execute('INSERT INTO b9_changes(anchor_event,created_ns,value) VALUES(?,?,?)',
             (self.latest_id(),time.time_ns(),json.dumps({'enabled':bool(enabled),'stake':str(stake)})))
@@ -282,7 +281,7 @@ class Rules:
             # reset is the logical boundary and must win that tie.
             for _,kind,value in sorted(timeline.get(eid,[]),key=lambda x:(x[0],0 if x[1]=='reset' else 1)):
                 if kind=='b9':
-                    cur=summaries['current'];cur.b9_enabled=value['enabled'] and direction=='B';cur.b9_stake=D(value['stake'])
+                    cur=summaries['current'];cur.b9_enabled=value['enabled'];cur.b9_stake=D(value['stake'])
                 elif kind=='tiers':
                     for side,summary in summaries.items():summary.money_tiers=list(value[side])
                 elif kind=='money_close':
