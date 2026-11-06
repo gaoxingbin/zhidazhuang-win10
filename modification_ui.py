@@ -209,7 +209,7 @@ class ModificationUI:
             from core.modification_one import net,integer
             stake=D(str(self.app.bet.get() or 0))
             for kind,win in [('win',True),('loss',False)]:
-                current_extra=D(0)
+                current_added=D(0)
                 change=net(DIRECTION,stake,DIRECTION) if win else -stake
                 for side,totals,averages in [('current',self.app.preview_totals,self.app.preview_averages),('history',self.app.history_totals,self.app.history_averages)]:
                     r=self.data[side];diff=r['diff']+(1 if win else -1)
@@ -224,6 +224,8 @@ class ModificationUI:
                     reached=set(r['reached'])
                     changed=sum(new_auto[n]-old_auto[n] for n in reached)
                     crossed=sum(a for n,a in new_auto.items() if -diff>=n and n not in reached)
+                    if side=='history' and current.get('b9',{}).get('enabled'):
+                        changed=D(0);crossed=current_added
                     # Virtual subtotal preview is independent from average-loss basis.
                     virtual_total=D(r['target'])+changed+crossed
                     total_real=D(r['real'])+change
@@ -234,8 +236,7 @@ class ModificationUI:
                     if side=='current' and b.get('enabled') and b.get('baseline') is not None and -diff>b.get('max_deficit',0):
                         from core.b9_plan import addition
                         extra=addition(-diff,D(b['baseline']),average_need,-diff,b['stake'])
-                    if side=='current':current_extra=extra
-                    else:extra=current_extra
+                    if side=='current':current_added=crossed+extra
                     average_need+=extra;virtual_total+=extra
                     totals[kind].set(str(total_real-virtual_total))
                     averages[kind].set(str(integer(average_need/D(-diff))) if diff<0 and average_need>0 else '—')

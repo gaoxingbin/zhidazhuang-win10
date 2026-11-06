@@ -125,14 +125,15 @@ class Summary:
         else:self.manual_target+=amount
         if self.money_target-self.money_real>0:self.money_active=True
         self.observe_average()
-    def record(self,result,profit,extra_virtual=D(0)):
+    def record(self,result,profit,extra_virtual=D(0),auto_stages=True):
         self.count+=1;self.diff+=1 if result==self.direction else -1
         profit=D(str(profit));self.real+=profit;self.real_for_average+=profit;self.money_real+=profit
         deficit=max(0,-self.diff)
         if deficit>=5 and len(self.reached)<len(NODES):
             for threshold,addition in (b9_nodes(self.b9_stake) if self.b9_enabled else goal_nodes(self.goal)):
                 if deficit>=threshold and threshold not in self.reached:
-                    self.reached.add(threshold);self.virtual(addition,'automatic')
+                    self.reached.add(threshold)
+                    if auto_stages:self.virtual(addition,'automatic')
         if deficit>=20 and self.b9_baseline is None:
             self.b9_baseline=max(D(0),self.manual_target+self.auto_target-self.real_for_average)/D(deficit)
         if self.b9_enabled and self.b9_baseline is not None and deficit>self.b9_max_deficit and deficit>=30 and deficit%10==0:
@@ -322,12 +323,12 @@ class Rules:
                         cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.manual_target=D(0);cur.auto_target=D(0);cur.reached=set();cur.reset_b9()
                     current_round=s['R']
                 profit=D(s['D'])
-                cur=summaries['current']
+                cur=summaries['current'];auto_before=cur.auto_target
                 cur.record(s['E'],profit)
                 history=summaries['history']
                 # New B9 supplements are virtual targets in both current and total views.
-                extra=D(cur.b9_rows[-1]['addition']) if cur.b9_rows and cur.b9_rows[-1]['count']==cur.count else D(0)
-                history.record(s['E'],profit,extra)
+                extra=cur.auto_target-auto_before if cur.b9_enabled else D(0)
+                history.record(s['E'],profit,extra,auto_stages=not cur.b9_enabled)
                 recovery.record(s['E'],direction)
                 # A natural zero return closes the original program's current
                 # cycle on this hand.  The following hand must start with no

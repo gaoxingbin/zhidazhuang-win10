@@ -23,6 +23,7 @@ for stake in (D(15),D(30),D(45),D(50),D(60),D(70)):
  assert all(D(v)<=200*ratio+D('.005') for v in dynamic(D(500),stake))
 assert addition(100,150,100*100,100)==0
 assert addition(110,150,100*110,110)==3300
+assert addition(1010,75,100*1010,1010)==30300
 # Actual engine: early4 scaled stages, all nodes to1000, no repeat after retrace.
 for stake in (D(15),D(30),D(45),D(50),D(60),D(70)):
  s=Summary(b9_enabled=True,b9_stake=stake)
@@ -44,16 +45,16 @@ for stake in (D(15),D(30),D(45),D(50),D(60),D(70)):
  for _ in range(5):s.record('P',-stake)
  assert len(s.b9_rows)==prior
 # Full SQLite integration: replay, reopen, virtual totals, cash history unchanged by configuration.
-with tempfile.TemporaryDirectory() as root:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
  c=boot(root)
- c.modification.set_b9(True,'15')
- for _ in range(120):c.record('P','15')
+ c.modification.set_b9(True,'30')
+ for _ in range(120):c.record('P','30')
  before=c.snapshot();db=c.ledger.store.db
  raw=list(db.execute('SELECT id,payload,state,valid FROM events ORDER BY id'))
  data=before['modification']['current'];rows=data['b9']['rows'];assert len(rows)==10
  assert data['b9']['rows'][-1]['node']==120
- assert D(data['average_exact'])>=130
- assert before['funds']==str(D(2000)-120*15)
+ assert D(data['average_exact'])>=260
+ assert before['funds']==str(D(2000)-120*30)
  assert D(before['modification']['history']['auto_target'])==D(data['auto_target'])
  c.modification.cache=None;c.modification.replay=None
  assert c.snapshot()['modification']['current']==data
@@ -69,7 +70,7 @@ with tempfile.TemporaryDirectory() as root:
  assert c.snapshot()['modification']['current']['b9']['rows']==rows
  c.close(False);c.workspace.audit.close()
 # Upgrade an old ledger: no historical B9 charge, no cash/data edits, next new node only.
-with tempfile.TemporaryDirectory() as root:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
  c=boot(root);c.modification.set_b9(False,'15')
  for _ in range(35):c.record('P','15')
  old=c.snapshot()['modification']['current'];db=c.ledger.store.db
