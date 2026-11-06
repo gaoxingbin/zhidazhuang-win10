@@ -1,0 +1,21 @@
+name: Repair 32 B6 release labels
+on:
+  push:
+    branches: [81858-latest32-B6-proportional-pair-20261106]
+    paths: [.github/workflows/81858-release-label-repair.yml]
+permissions:
+  contents: write
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify retained installers and correct display labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release view modification-one-32-B-92137b3 --json assets --jq '.assets[].name' | grep -Fx 'ZhiDaZhuang-81858-32-Setup.exe'
+          gh release edit modification-one-32-B-92137b3 --title '只打庄81858-32 比例追加与动态上限版'
+          gh release view modification-one-B6-P-92137b3 --json assets --jq '.assets[].name' | grep -Fx 'ZhiDaXian-81858-B6-Setup.exe'
+          gh release edit modification-one-B6-P-92137b3 --title '只打闲81858-B6 比例追加与动态上限版'
