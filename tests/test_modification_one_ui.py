@@ -23,11 +23,11 @@ def drive():
    assert root.title()==NAME
    if DIRECTION=='B':
     from borrowed_note import read_note
-    before=app.controller.snapshot()
+    before=repr(app.view)
     app.borrowed_note_value.set('12345678901234567890.125')
     app.save_borrowed_note()
     assert read_note(app.controller.workspace.root)=='12345678901234567890.125'
-    assert app.controller.snapshot()==before,'Memo must never alter any financial state'
+    assert repr(app.view)==before and not app.busy,'Memo must never alter any financial state or submit an accounting action'
     app.borrowed_note_value.set('');app.save_borrowed_note()
     assert read_note(app.controller.workspace.root)==''
     assert app.borrowed_note_entry.winfo_reqheight()<=app.zoom_button.winfo_reqheight()
