@@ -517,7 +517,11 @@ def build(app,root,directory):
         size=(event.width,event.height)
         if event.widget is panes and event.height>=200 and last_size[0]!=size:
             last_size[0]=size;root.after_idle(fit_top)
-    panes.bind('<Configure>',resized,add='+');root.after(150,fit_top)
+    panes.bind('<Configure>',resized,add='+')
+    # Refit after asynchronous data/font/banner geometry settles, including
+    # the optional reserve row. Pane size alone need not change.
+    top.bind('<Configure>',lambda event:root.after_idle(fit_top),add='+')
+    root.after(150,fit_top)
     from modification_ui import ModificationUI
     app.modification_ui=ModificationUI(app,top,assets,body)
     bind_more_wheel(body)
