@@ -559,6 +559,7 @@ class Desktop:
         load()
 
     def close(self):
+        if hasattr(self,'save_borrowed_note'):self.save_borrowed_note()
         if self.busy or getattr(self,'history_pending',False):self.notice.set('正在保存或核对，请等待当前操作完成后再退出。');return
         if not self.controller:self.ui_closed=True;self.executor.shutdown(wait=False);self.root.destroy();return
         def done(_):self.ui_closed=True;self.executor.shutdown(wait=False);self.root.destroy()
@@ -660,5 +661,6 @@ def main():
     Desktop(root,isolated);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())
+
 
 

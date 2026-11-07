@@ -21,6 +21,17 @@ def drive():
   ui=app.modification_ui
   if stage[0]==0:
    assert root.title()==NAME
+   if DIRECTION=='B':
+    from borrowed_note import read_note
+    before=app.controller.snapshot()
+    app.borrowed_note_value.set('12345678901234567890.125')
+    app.save_borrowed_note()
+    assert read_note(app.controller.workspace.root)=='12345678901234567890.125'
+    assert app.controller.snapshot()==before,'Memo must never alter any financial state'
+    app.borrowed_note_value.set('');app.save_borrowed_note()
+    assert read_note(app.controller.workspace.root)==''
+    assert app.borrowed_note_entry.winfo_reqheight()<=app.zoom_button.winfo_reqheight()
+
    reserve_window=ui.toggle_reserve();assert reserve_window.title()=='可动用注码余额'
    assert app.reserve_text.get().endswith('注');assert hasattr(ui,'reserve_total') and hasattr(ui,'reserve_remaining') and hasattr(ui,'reserve_average')
    reserve_window.destroy()
