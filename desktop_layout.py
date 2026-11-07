@@ -119,11 +119,10 @@ def build(app,root,directory):
     for row,column,label,key in fields:
         ttk.Label(current,text=label+'：').grid(row=row,column=column,sticky='w')
         w=ttk.Label(current,textvariable=app.sides['current'][key],font=app.ui_fonts['stats'],anchor='w')
-        w.grid(row=row,column=column+1,columnspan=3 if key=='profit' and p_view else 1,sticky='w',padx=0)
+        w.grid(row=row,column=column+1,columnspan=1,sticky='w',padx=0)
         if key=='profit':app.profit_indicator=w
-    if not p_view:
-        from borrowed_note import attach
-        attach(app,current,directory)
+    from borrowed_note import attach
+    attach(app,current,directory)
     # The four editable stake tiers live under More Functions. They no
     # longer duplicate the main weighted average and 3 dynamic stakes.
     compact=ttk.Frame(current);compact.grid(row=3,column=0,columnspan=4,sticky='ew');app.core_current=compact
