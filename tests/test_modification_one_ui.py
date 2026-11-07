@@ -21,6 +21,9 @@ def drive():
   ui=app.modification_ui
   if stage[0]==0:
    assert root.title()==NAME
+   reserve_window=ui.toggle_reserve();assert reserve_window.title()=='可动用注码余额'
+   assert app.reserve_text.get().endswith('注');assert hasattr(ui,'reserve_total') and hasattr(ui,'reserve_remaining') and hasattr(ui,'reserve_average')
+   reserve_window.destroy()
    b9=ui.open_b9();assert b9.title()==NAME+' · B9比例追加';b9.destroy()
    # Real plaque has centered title/triangle and symmetric left/right
    # images. Never test dragon/tiger as centered, they flank the plaque.

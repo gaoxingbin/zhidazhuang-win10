@@ -135,13 +135,18 @@ def build(app,root,directory):
             ttk.Label(compact,text=text or '',textvariable=var or '',style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(row=row,column=column,sticky='w',padx=(0,2),pady=1)
     # Combine two short live figures in one row; the same StringVars,
     # update callbacks and financial formulas remain completely unchanged.
+    app.reserve_text=tk.StringVar(value='—注')
+    reserve_label=ttk.Frame(compact);reserve_label.grid(row=2,column=0,sticky='w')
+    ttk.Label(reserve_label,text='可动用注码余额：',style='CoreLabel.TLabel').pack(side='left')
+    ttk.Button(reserve_label,text='▸',width=2,command=lambda:app.modification_ui.toggle_reserve()).pack(side='left')
+    ttk.Label(compact,textvariable=app.reserve_text,style='CoreValue.TLabel').grid(row=2,column=1,columnspan=3,sticky='w')
     for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
         if column==0:
-            labelbox=ttk.Frame(compact);labelbox.grid(row=2,column=column,sticky='w')
+            labelbox=ttk.Frame(compact);labelbox.grid(row=3,column=column,sticky='w')
             ttk.Label(labelbox,text=label,style='CoreLabel.TLabel').pack(side='left')
             ttk.Button(labelbox,text='▸',width=2,command=lambda:app.modification_ui.toggle_average_history()).pack(side='left')
-        else:ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=2,column=column,sticky='w',pady=0)
-        ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=2,column=column+1,sticky='w',padx=(0,2),pady=0)
+        else:ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=3,column=column,sticky='w',pady=0)
+        ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=3,column=column+1,sticky='w',padx=(0,2),pady=0)
     app.fund_text=tk.StringVar(value='账户检查中……')
     # Keep the original eight right-side asset lines and their height.
     # Display automatic/manual values together in one line. The freed
@@ -518,6 +523,7 @@ def build(app,root,directory):
     bind_more_wheel(body)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
+
 
 
 

@@ -75,7 +75,34 @@ class ModificationUI:
         self.details=None
         self.recovery_window=None
         self.average_window=None
+        self.reserve_window=None
         ttk.Button(tools,text='B9 比例追加与节点记录',command=self.open_b9).grid(row=10,column=0,columnspan=2,sticky='ew',pady=3)
+    def toggle_reserve(self):
+        a=self.app
+        if self.reserve_window and self.reserve_window.winfo_exists():self.reserve_window.destroy();self.reserve_window=None;return
+        if not self.data or a.busy:return
+        w=a.tk.Toplevel(a.root);self.reserve_window=w;w.title('可动用注码余额');w.geometry('430x240')
+        f=a.ttk.Frame(w,padding=12);f.pack(fill='both',expand=True)
+        self.reserve_total=a.tk.StringVar(value=self.data['current']['reserve']['total'] or '')
+        self.reserve_remaining=a.tk.StringVar();self.reserve_average=a.tk.StringVar()
+        for row,label in enumerate(('总资产','剩余资产','真实平均输')):a.ttk.Label(f,text=label+'：').grid(row=row,column=0,sticky='w',pady=6)
+        a.ttk.Entry(f,textvariable=self.reserve_total,width=20).grid(row=0,column=1,sticky='w')
+        a.ttk.Label(f,textvariable=self.reserve_remaining).grid(row=1,column=1,sticky='w')
+        a.ttk.Label(f,textvariable=self.reserve_average).grid(row=2,column=1,sticky='w')
+        a.ttk.Label(f,text='只填总资产；按本资金回合真实净亏和下风口数估算。\n不计虚拟追加；资金打平或手动结束后转入新资金回合。',wraplength=400).grid(row=3,column=0,columnspan=2,sticky='w',pady=6)
+        def save():
+            value=self.reserve_total.get()
+            def task():a.controller.modification.set_reserve_budget(value);return a.controller.snapshot()
+            a.submit(task,a.render,'正在保存总资产……')
+        a.ttk.Button(f,text='保存总资产',command=save).grid(row=4,column=0,columnspan=2,sticky='w')
+        self.refresh_reserve();return w
+    def refresh_reserve(self):
+        if not self.data:return
+        r=self.data['current'].get('reserve',{})
+        self.app.reserve_text.set((str(r['capacity']) if r.get('capacity') is not None else '—')+'注')
+        if self.reserve_window and self.reserve_window.winfo_exists():
+            self.reserve_remaining.set(r.get('remaining') or '—')
+            self.reserve_average.set(r.get('real_average') or '—')
     def open_b9(self):
         a=self.app
         if not self.data or a.busy:return
@@ -177,6 +204,7 @@ class ModificationUI:
         if not self.app.suppress_live:self.save_setting('current.goal',self.goal.get())
     def render(self,data):
         self.data=data
+        self.refresh_reserve()
         a=self.app;a.suppress_live=True
         if a.root.focus_get() is not a.expected_profit_entry:self.goal.set(data['settings']['current.goal'])
         self.clock_rate.set(data['settings']['clock.rate'])
