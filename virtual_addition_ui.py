@@ -51,6 +51,11 @@ def open_manager(ui):
         button=a.ttk.Button(manual,text=label,command=command);button.pack(fill='x',pady=8);w.manual_buttons.append(button)
     a.ttk.Label(manual,text='自动与手动追加分开记录、合并参与虚拟计算。真实资金和B/P原始记录不因追加而改变。',wraplength=780).pack(fill='x',pady=10)
     a.ttk.Label(history,text='每次实际检查均留记录，包括本次追加0元；当前庄闲回合内的节点，不倒补旧历史。').pack(anchor='w',pady=5)
+    page=[0];page_info=a.tk.StringVar();bar=a.ttk.Frame(history);bar.pack(fill='x')
+    def move_page(delta):page[0]=max(0,page[0]+delta);w.refresh()
+    a.ttk.Button(bar,text='较新500条',command=lambda:move_page(-1)).pack(side='left')
+    a.ttk.Label(bar,textvariable=page_info).pack(side='left',padx=8)
+    a.ttk.Button(bar,text='较早500条',command=lambda:move_page(1)).pack(side='left')
     cols=('count','node','denominator','before','target','addition');tree=a.ttk.Treeview(history,columns=cols,show='headings',height=16)
     for key,label in zip(cols,('全局口号','下风节点','实际分母','追加前平均负','目标平均负','本次自动追加')):
         tree.heading(key,text=label);tree.column(key,width=112,anchor='e')
@@ -60,7 +65,12 @@ def open_manager(ui):
         c=ui.data['current'];b=c['b9'];den=max(0,-c['diff']);next_node=max(30,(b['max_deficit']//10+1)*10)
         header.set(('自动追加：已启用' if b['enabled'] else '自动追加：已暂停，勾选并保存后生效')+'｜当前下风 '+str(den)+'口｜下一新下风节点 '+str(next_node)+'口\n自动累计 '+c['auto_target']+'；手动累计 '+c['manual_target']+'；加权平均负 '+c['average'])
         manual_text.set('当前手动累计：'+c['manual_target']+' 元\n当前自动累计：'+c['auto_target']+' 元\n两项合计：'+display(D(c['manual_target'])+D(c['auto_target']))+' 元')
-        for item in tree.get_children():tree.delete(item)
-        for row in reversed(b['rows']):tree.insert('','end',values=[row[k] if row[k] is not None else '不补' for k in cols])
+        rows=b['rows'];page[0]=min(page[0],max(0,(len(rows)-1)//500));end=max(0,len(rows)-page[0]*500);start=max(0,end-500)
+        page_info.set('共'+str(len(rows))+'条｜第'+str(page[0]+1)+'页，最新在前')
+        signature=(len(rows),page[0],repr(rows[-1]) if rows else '')
+        if getattr(w,'history_signature',None)!=signature:
+            for item in tree.get_children():tree.delete(item)
+            for row in reversed(rows[start:end]):tree.insert('','end',values=[row[k] if row[k] is not None else '不补' for k in cols])
+            w.history_signature=signature
         show_plan()
     w.refresh=refresh;refresh();return w
