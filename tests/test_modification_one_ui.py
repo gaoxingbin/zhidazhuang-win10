@@ -36,6 +36,10 @@ def drive():
    assert app.reserve_text.get().endswith('注');assert hasattr(ui,'reserve_total') and hasattr(ui,'reserve_remaining') and hasattr(ui,'reserve_average')
    reserve_window.destroy()
    b9=ui.open_b9();assert b9.title()==NAME+' · B9比例追加';b9.destroy()
+   manager=app.virtual_history();assert manager.title()=='虚拟追加管理 · 自动补差与手动追加'
+   assert len(manager.tabs.tabs())==3 and len(manager.targets.get_children())==8
+   assert len(manager.manual_buttons)==3
+   manager.destroy()
    # Real plaque has centered title/triangle and symmetric left/right
    # images. Never test dragon/tiger as centered, they flank the plaque.
    ui.draw_banner();x=ui.banner.winfo_width()/2

@@ -422,8 +422,8 @@ class Desktop:
         self.notice.set('B/P选中区间统计已复制')
 
     def virtual_history(self):
-        from desktop_history_ui import detail_history
-        detail_history(self,'virtual')
+        from virtual_addition_ui import open_manager
+        return open_manager(self.modification_ui)
 
     def backup(self):
         if self.controller and not self.busy:

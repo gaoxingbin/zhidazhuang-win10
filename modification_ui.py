@@ -205,6 +205,8 @@ class ModificationUI:
     def render(self,data):
         self.data=data
         self.refresh_reserve()
+        panel=getattr(self,'virtual_additions_window',None)
+        if panel and panel.winfo_exists():panel.refresh()
         a=self.app;a.suppress_live=True
         if a.root.focus_get() is not a.expected_profit_entry:self.goal.set(data['settings']['current.goal'])
         self.clock_rate.set(data['settings']['clock.rate'])
