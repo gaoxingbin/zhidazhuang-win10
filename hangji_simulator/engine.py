@@ -1,6 +1,6 @@
-"""只打庄81858随机打 — experimental simulation core, NOT yet integrated with 81858 desktop strategy.
-Uses standard baccarat third-card rules. The staking adapter is deliberately provisional.
-No assertion that Macau or Resorts World proprietary shuffling is reproduced.
+"""只打庄81858挂机打 — 发牌模拟核心（开发原型）。
+注意：本文件仍使用临时15美元下注适配器，未接入最新版电脑版的全部下注算法，
+不得将其模拟结果称为11条规则的验证结果。
 """
 from __future__ import annotations
 from dataclasses import dataclass, asdict
@@ -30,11 +30,10 @@ def deal(cards):
     if third is None:
         draw_b = b <= 5
     else:
-        draw_b = (b <= 2 or
-                  (b == 3 and third != 8) or
-                  (b == 4 and 2 <= third <= 7) or
-                  (b == 5 and 4 <= third <= 7) or
-                  (b == 6 and 6 <= third <= 7))
+        draw_b = (b <= 2 or (b == 3 and third != 8)
+                  or (b == 4 and 2 <= third <= 7)
+                  or (b == 5 and 4 <= third <= 7)
+                  or (b == 6 and 6 <= third <= 7))
     if draw_b:
         b = (b+value(cards.pop()))%10
     return "T" if p == b else ("B" if b > p else "P")
@@ -52,54 +51,38 @@ class Round:
     status: str = "open"
 
 class ProvisionalStake:
-    """PLACEHOLDER ONLY. Replace with verified 81858 B1–B10 desktop calculation."""
+    """临时适配器；必须替换成已核对的电脑版B1-B10算法。"""
     def bet(self, outcomes, profit, virtual_additions):
         return 15.0
 
-def simulate(target_hands=10000, initial_capital=40000, seed=1, mode="macau",
-             safety_hands=2000000):
+def simulate(target_hands=10000, initial_capital=40000, seed=1, mode="macau"):
+    if target_hands < 1 or initial_capital < 0:
+        raise ValueError("invalid simulation parameters")
     if mode not in ("macau", "genting"):
         raise ValueError("mode must be macau or genting")
     rng = Random(seed)
     cards = shoe(rng)
     strategy = ProvisionalStake()
-    records, outcomes = [], []
+    outcomes = []
     total_profit = 0.0
-    hand = 0
-    round_id = 0
-    active = None
-    round_profit = 0.0
-    # No verified virtual-addition schedule: threshold settlement DISABLED.
-    # Never claim 70% success using a made-up recovery ledger.
     peak_capital = initial_capital
-    while hand < target_hands:
-        if active is None:
-            round_id += 1
-            active = Round(round_id, hand+1)
-            round_profit = 0.0
+    for hand in range(1, target_hands + 1):
         if len(cards) < 6:
             cards = shoe(rng)
-        stake = strategy.bet(outcomes, round_profit, 0)
+        stake = strategy.bet(outcomes, total_profit, 0)
         outcome = deal(cards)
-        hand += 1
-        delta = round(stake*.95, 2) if outcome == "B" else (-stake if outcome == "P" else 0)
-        round_profit = round(round_profit + delta, 2)
+        delta = round(stake * .95, 2) if outcome == "B" else (-stake if outcome == "P" else 0)
         total_profit = round(total_profit + delta, 2)
         outcomes.append(outcome)
-        active.hands += 1
-        active.net_profit = round_profit
-        active.max_drawdown = max(active.max_drawdown, -round_profit)
-        active.max_capital_required = max(active.max_capital_required, initial_capital - total_profit)
         peak_capital = max(peak_capital, initial_capital-total_profit)
-    active.end_hand = hand
-    active.status = "incomplete: verified B1-B10 and 70% recovery ledger not integrated"
-    records.append(asdict(active))
-    return {"name":"只打庄81858随机打", "mode":mode, "status":"prototype, NOT strategy validated",
-            "target_hands":target_hands, "actual_hands":hand,
-            "initial_capital":initial_capital, "net_profit_provisional":total_profit,
+    return {"name":"只打庄81858挂机打", "mode":mode,
+            "status":"发牌原型，原版下注及70%结算尚未集成",
+            "target_hands":target_hands, "actual_hands":target_hands,
+            "initial_capital":initial_capital,
+            "net_profit_provisional":total_profit,
             "peak_capital_required_provisional":round(peak_capital,2),
             "extra_capital_required_provisional":round(max(0,peak_capital-initial_capital),2),
-            "rounds":records, "warning":"70% settlement and original 81858 strategy not yet implemented"}
+            "warning":"不得用于判断完整挂机策略是否盈利或必然回归"}
 
 if __name__ == "__main__":
     parser=argparse.ArgumentParser()
