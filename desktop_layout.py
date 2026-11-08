@@ -595,10 +595,7 @@ def build(app,root,directory):
     root.after(150,fit_top)
     from modification_ui import ModificationUI
     app.modification_ui=ModificationUI(app,top,assets,body)
-    # Put the two original dynamic-mode switches next to the live quote;
-    # do not replace their persisted mode/percentage controls.
-    app.modification_ui.dynamic_panel.frame.grid_configure(
-        row=2,column=2,columnspan=2,sticky='w')
+    # DynamicPanel already occupies left-column row 2 (zero-based row 1).
     bind_more_wheel(body)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
