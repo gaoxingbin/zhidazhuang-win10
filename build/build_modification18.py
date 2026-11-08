@@ -15,6 +15,7 @@ side='庄' if a.direction=='B' else '闲';name='只打闲81858-B12' if a.directi
 policy=source/'core/version_policy.py';text=policy.read_text(encoding='utf-8');text=text.replace("APP_NAME='只打庄300万口'",f'APP_NAME={name!r}');policy.write_text(text,encoding='utf-8')
 env=dict(os.environ,PYTHONUTF8='1');checks=[]
 def run(args,cwd=source):subprocess.run(list(map(str,args)),cwd=cwd,env=env,check=True,timeout=900)
+run([sys.executable,'tests/test_integer_display.py']);checks.append('integer-only display, negative half-up and unmodified precise settlement')
 run([sys.executable,'tests/test_latest35_count_dynamic.py'])
 run([sys.executable,'tests/test_latest33_reserve.py']);checks.append('real-loss capacity, independent funding rounds, persistence and unchanged wagers')
 run([sys.executable,'tests/test_latest32_scaled_cap.py']);checks.append('proportional B9 cap in current edition, history, restart and cash checks')
