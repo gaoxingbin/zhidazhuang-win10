@@ -247,7 +247,8 @@ class ModificationUI:
             from core.b9_plan import dynamic
             b=current.get('b9',{});text=' / '.join(map(str,dynamic(avg,b.get('stake') if b.get('enabled') else None)[:3])) or '—'
             self.app.sides['current']['interval'].set(text);self.dynamic.set(text)
-            self.dynamic_panel.refresh(current,need_average,dynamic(avg,b.get('stake') if b.get('enabled') else None))
+            if hasattr(self,'dynamic_panel'):
+                self.dynamic_panel.refresh(current,need_average,dynamic(avg,b.get('stake') if b.get('enabled') else None))
             from core.modification_one import net,integer
             stake=D(str(self.app.bet.get() or 0))
             for kind,win in [('win',True),('loss',False)]:
