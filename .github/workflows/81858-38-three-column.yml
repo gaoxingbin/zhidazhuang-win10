@@ -10,7 +10,7 @@ on:
       - .github/workflows/81858-38-three-column.yml
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   windows-three-column:
     runs-on: windows-2022
@@ -50,3 +50,28 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
           path: delivery_reports/81858-38-three-column-native.png
+
+      - name: Publish actual -38 screenshot to private repository
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $Image = 'delivery_reports/81858-38-three-column-native.png'
+          if (!(Test-Path -LiteralPath $Image)) { throw 'Native Windows image not captured' }
+          $Size = (Get-Item -LiteralPath $Image).Length
+          if ($Size -lt 10000) { throw 'Invalid or unexpectedly small native screenshot' }
+          $Payload = @{
+            message = 'docs: capture banker -38 actual Windows desktop view'
+            branch = '81858-latest38-three-column-dashboard-20261108'
+            content = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $Image)))
+          } | ConvertTo-Json -Compress
+          $Payload | Out-File -FilePath "$env:RUNNER_TEMP/screenshot-payload.json" -Encoding utf8
+          gh api repos/gaoxingbin/zhidazhuang-win10/contents/docs/screenshots/81858-B-38-main-window.png -X PUT --input "$env:RUNNER_TEMP/screenshot-payload.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Add actual -38 screenshot to existing private prerelease
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload '81858-B-38-desktop-candidate-20261108' 'delivery_reports/81858-38-three-column-native.png' --repo gaoxingbin/zhidazhuang-win10
+          exit $LASTEXITCODE
