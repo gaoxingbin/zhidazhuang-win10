@@ -8,6 +8,7 @@ import json
 import time
 from available_stakes import available_stakes,budget_value
 from b9_plan import addition as b9_addition, target as b9_target, dynamic as dynamic_values, nodes as b9_nodes
+from stake_recovery import Recovery
 D=Decimal
 NODES=((5,D(10)),(10,D(20)),(15,D(70)),(20,D(1000)))
 
@@ -86,8 +87,10 @@ class Summary:
     b9_baseline:object=None
     b9_max_deficit:int=0
     b9_rows:list=field(default_factory=list)
+    stake_recovery:Recovery=field(default_factory=Recovery)
     def reset_b9(self):
         self.b9_baseline=None;self.b9_max_deficit=0
+        self.stake_recovery=Recovery()
     def b9_preview(self,diff,need):
         deficit=max(0,-diff)
         if not self.b9_enabled or self.b9_baseline is None or deficit<=self.b9_max_deficit:return D(0)
@@ -151,6 +154,7 @@ class Summary:
             if extra:self.virtual(extra,'automatic')
         if extra_virtual:self.virtual(extra_virtual,'automatic')
         self.b9_max_deficit=max(self.b9_max_deficit,deficit)
+        self.stake_recovery.observe(deficit,result!=self.direction)
         self.observe_average()
         self.money_peak=max(self.money_peak,-self.money_real)
         outstanding=self.money_target-self.money_real
@@ -177,7 +181,7 @@ class Summary:
         for threshold,addition in (b9_nodes(self.b9_stake) if self.b9_enabled else goal_nodes(self.goal)):
             total+=addition
             distribution.append({'deficit':threshold,'addition':str(addition),'cumulative':str(total)})
-        return {'reserve':available_stakes(self.reserve_budget,self.money_real,self.money_diff),'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_profit':str(self.money_real),'money_goal':str(self.money_target),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
+        return {'stake_dynamic':self.stake_recovery.rows(deficit,need_average,self.direction),'reserve':available_stakes(self.reserve_budget,self.money_real,self.money_diff),'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_profit':str(self.money_real),'money_goal':str(self.money_target),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
 
 class Rules:
     """Projections are rebuilt from corrected valid events, never from stale totals."""

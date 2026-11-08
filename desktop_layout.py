@@ -149,7 +149,9 @@ def build(app,root,directory):
             ttk.Label(labelbox,text=label,style='CoreLabel.TLabel').pack(side='left')
             ttk.Button(labelbox,text='▸',width=2,command=lambda:app.modification_ui.toggle_average_history()).pack(side='left')
         else:ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=3,column=column,sticky='w',pady=0)
-        ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=3,column=column+1,sticky='w',padx=(0,2),pady=0)
+        if column==0:ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=3,column=column+1,sticky='w',padx=(0,2),pady=0)
+    from stake_dynamic_ui import StakeDynamicUI
+    app.stake_dynamic_ui=StakeDynamicUI(app,compact)
     app.fund_text=tk.StringVar(value='账户检查中……')
     # Keep the original eight right-side asset lines and their height.
     # Display automatic/manual values together in one line. The freed

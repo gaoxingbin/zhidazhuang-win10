@@ -1,8 +1,8 @@
-name: 81858-35 unified virtual additions 20 to N
+name: 81858-36 six recovery tiers and retained money dynamics
 on:
   workflow_dispatch:
   push:
-    branches: [81858-latest35-virtual-manager-20261106]
+    branches: [81858-latest36-stake-dynamic-20261107]
 concurrency:
   group: 81858-native-${{ github.ref }}
   cancel-in-progress: true
@@ -29,6 +29,10 @@ jobs:
         env:
           PYTHONUTF8: '1'
         run: |
+          python tests/test_stake_recovery.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_stake_recovery_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_latest33_reserve.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_latest32_scaled_cap.py
@@ -82,8 +86,8 @@ jobs:
         run: |
           @'
           import hashlib,json,os,pathlib,shutil,subprocess
-          direction=os.environ['BUILD_DIRECTION'];business='35' if direction=='B' else 'B7';name='只打庄81858-35' if direction=='B' else '只打闲81858-B7'
-          root=pathlib.Path('build-output/modification35-'+direction)
+          direction=os.environ['BUILD_DIRECTION'];business='36' if direction=='B' else 'B7';name='只打庄81858-36' if direction=='B' else '只打闲81858-B7'
+          root=pathlib.Path('build-output/modification36-'+direction)
           report=json.loads((root/'build-status.json').read_text(encoding='utf-8'))
           installed=json.loads((root/'installed-check.json').read_text(encoding='utf-8'))
           if report.get('status')!='native_candidate_passed' or report.get('direction')!=direction or report.get('name')!=name:raise SystemExit('Native candidate report failed')
@@ -93,11 +97,11 @@ jobs:
           digest=hashlib.sha256(installers[0].read_bytes()).hexdigest()
           if digest!=report['sha256']:raise SystemExit('Installer checksum does not match tested report')
           out=pathlib.Path('release-assets');out.mkdir()
-          installer=out/(('ZhiDaZhuang-81858-35' if direction=='B' else 'ZhiDaXian-81858-B7')+'-Setup.exe');shutil.copy2(installers[0],installer)
+          installer=out/(('ZhiDaZhuang-81858-36' if direction=='B' else 'ZhiDaXian-81858-B7')+'-Setup.exe');shutil.copy2(installers[0],installer)
           for report_file in ('build-status.json','installed-check.json'):shutil.copy2(root/report_file,out/report_file)
           (out/'SHA256SUMS.txt').write_text(digest+'  '+installer.name+'\n',encoding='utf-8')
           tag='modification-one-'+business+'-'+direction+'-'+os.environ['GITHUB_SHA'][:7]
-          notes='以只打庄电脑版34为蓝本升级35。保留原B9自动引擎，在更多功能→虚拟追加管理集中显示自动设置、20—100口八档目标、100口后每十下风口补足目标、实际节点流水和手动追加。起始注15：前20口累计1100，100口目标平均负130，之后持续补差；全部按起始注÷15缩放。按未取整平均负和原公式实际分母计算；达标不补、同节点不重复，设置仅从后续口生效，不倒补旧记录。保留全部手动追加、已借、可动用注码余额、资金回合结束与原数据。Windows界面及安装检查通过；实体Windows10待验收。下一次以只打庄电脑版35为蓝本。'
+          notes='以只打庄电脑版35为基础升级36。新增注码动态90%/80%/70%/60%/50%/40%六档，各自记录回归边界：赢钱沿用，输钱按最新下风口数重新计算；回归口数四舍五入，下注额按剩余待追回金额÷距边界口数÷0.95，向上取至分。原13档改名金额动态，点动态下注旁黑色小三角切换查看。保留原账本、虚拟追加管理及金额动态算法；仅提示金额，实际下注仍由用户录入。Windows计算、界面及安装检查通过；实体Windows10待验收。'
           subprocess.run(['gh','release','create',tag,*[str(x) for x in out.iterdir()],'--repo',os.environ['GITHUB_REPOSITORY'],'--target',os.environ['GITHUB_SHA'],'--prerelease','--title',name+' 自动补差20至N口版','--notes',notes],check=True)
           '@ | python -
           exit $LASTEXITCODE

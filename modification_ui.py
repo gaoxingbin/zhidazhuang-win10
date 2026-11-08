@@ -216,6 +216,7 @@ class ModificationUI:
             a.sides[side]['average'].set(data[side]['average']);a.sides[side]['interval'].set(' / '.join(map(str,data[side]['dynamic'][:3])) or '—')
         a.suppress_live=False;self.live();self.clock_live()
         self.dynamic.set(' / '.join(map(str,data['current']['dynamic'][:3])) or '—')
+        if hasattr(a,'stake_dynamic_ui'):a.stake_dynamic_ui.refresh(data)
         for widget in self.old_clock.winfo_children():widget.destroy()
         for row in data['clock'][1:]:
             self.app.ttk.Button(self.old_clock,text='第'+str(row['number'])+'回合 ▸',command=lambda r=row:self.app.messagebox.showinfo('本回合已结束',self.clock_label(r))).pack(anchor='w')
@@ -246,6 +247,8 @@ class ModificationUI:
             from core.b9_plan import dynamic
             b=current.get('b9',{});text=' / '.join(map(str,dynamic(avg,b.get('stake') if b.get('enabled') else None)[:3])) or '—'
             self.app.sides['current']['interval'].set(text);self.dynamic.set(text)
+            if hasattr(self.app,'stake_dynamic_ui'):
+                self.app.stake_dynamic_ui.refresh(self.data,need_average,dynamic(avg,b.get('stake') if b.get('enabled') else None))
             from core.modification_one import net,integer
             stake=D(str(self.app.bet.get() or 0))
             for kind,win in [('win',True),('loss',False)]:
@@ -455,10 +458,10 @@ class ModificationUI:
         if not self.data:return
         side=self.side.get();s=self.data[side]
         self.text.delete('1.0','end')
-        sections=[('动态下注13档',s['dynamic']),('起注基准',str(D(self.data['settings'][side+'.goal'])*15/1000)),('预盈分布',s['distribution']),('本回合最大动用资产',s['max_assets']),('资金回合历史',s['money_rounds']),('庄闲回归（峰值倒序）',s['returns']),('进行中庄闲回归',s['return_current']),('时薪阶段',self.data['wages']),('综合时薪',self.data['wage_total'])]
+        sections=[('金额动态13档',s['dynamic']),('起注基准',str(D(self.data['settings'][side+'.goal'])*15/1000)),('预盈分布',s['distribution']),('本回合最大动用资产',s['max_assets']),('资金回合历史',s['money_rounds']),('庄闲回归（峰值倒序）',s['returns']),('进行中庄闲回归',s['return_current']),('时薪阶段',self.data['wages']),('综合时薪',self.data['wage_total'])]
         for title,value in sections:
             self.text.insert('end',title+'\n')
-            if title=='动态下注13档':
+            if title=='金额动态13档':
                 self.text.insert('end','　'.join('×'+str((13+i)/10)+'：'+str(v) for i,v in enumerate(value)))
             elif title=='预盈分布':
                 for r in value:self.text.insert('end',f"下风{r['deficit']}口：本档新增 {r['addition']}，累计 {r['cumulative']}\n")
