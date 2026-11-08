@@ -8,33 +8,37 @@ class DynamicPanel:
         self.amount=a.tk.IntVar(value=0)
         self.frame=a.ttk.Frame(parent);self.frame.grid(row=4,column=0,columnspan=4,sticky='ew')
         bar=a.ttk.Frame(self.frame);bar.pack(anchor='w')
-        self.count_open=True;self.amount_open=False
-        self.count_arrow=a.ttk.Button(bar,text='▾',style='Fold.TButton',width=1,command=self.toggle_count);self.count_arrow.pack(side='left')
+        self.count_open=False;self.amount_open=False
+        self.count_arrow=a.ttk.Button(bar,text='▸',style='Fold.TButton',width=1,command=self.toggle_count);self.count_arrow.pack(side='left')
         a.ttk.Radiobutton(bar,text='注码动态',variable=self.mode,value='count',command=self.select).pack(side='left')
         self.amount_arrow=a.ttk.Button(bar,text='▸',style='Fold.TButton',width=1,command=self.toggle_amount);self.amount_arrow.pack(side='left')
         a.ttk.Radiobutton(bar,text='金额动态',variable=self.mode,value='amount',command=self.select).pack(side='left')
-        self.count_frame=a.ttk.Frame(self.frame);self.count_frame.pack(anchor='w')
+        self.count_window=a.tk.Toplevel(a.root);self.count_window.title('注码动态 · 六档');self.count_window.withdraw()
+        self.count_window.protocol('WM_DELETE_WINDOW',self.toggle_count)
+        self.count_frame=a.ttk.Frame(self.count_window,padding=6);self.count_frame.pack(anchor='w')
         self.values={}
         for i,rate in enumerate((90,80,70,60,50,40)):
-            row=a.ttk.Frame(self.count_frame);row.grid(row=i//3,column=i%3,sticky='w',padx=(0,5))
+            row=a.ttk.Frame(self.count_frame);row.grid(row=i//2,column=i%2,sticky='w',padx=(0,5))
             a.ttk.Radiobutton(row,text=str(rate)+'%',variable=self.rate,value=rate,command=self.select_count).pack(side='left')
             value=a.tk.StringVar(value='—');self.values[rate]=value
             a.ttk.Label(row,textvariable=value).pack(side='left')
-        self.amount_frame=a.ttk.Frame(self.frame);self.amount_values=[]
+        self.amount_window=a.tk.Toplevel(a.root);self.amount_window.title('金额动态 · 十三档');self.amount_window.withdraw()
+        self.amount_window.protocol('WM_DELETE_WINDOW',self.toggle_amount)
+        self.amount_frame=a.ttk.Frame(self.amount_window,padding=6);self.amount_frame.pack(anchor='w');self.amount_values=[]
         for i in range(13):
             value=a.tk.StringVar(value='—');self.amount_values.append(value)
-            a.ttk.Radiobutton(self.amount_frame,textvariable=value,variable=self.amount,value=i,command=self.select_amount).grid(row=i//3,column=i%3,sticky='w',padx=(0,6))
-        self.note=a.tk.StringVar();a.ttk.Label(self.frame,textvariable=self.note).pack(anchor='w')
+            a.ttk.Radiobutton(self.amount_frame,textvariable=value,variable=self.amount,value=i,command=self.select_amount).grid(row=i//2,column=i%2,sticky='w',padx=(0,6))
+        self.note=a.tk.StringVar();a.ttk.Label(self.count_window,textvariable=self.note).pack(anchor='w',padx=6,pady=4)
 
     def toggle_count(self):
         self.count_open=not self.count_open
-        if self.count_open:self.count_frame.pack(after=self.frame.winfo_children()[0],anchor='w')
-        else:self.count_frame.pack_forget()
+        if self.count_open:self.count_window.deiconify();self.count_window.lift()
+        else:self.count_window.withdraw()
         self.count_arrow.configure(text='▾' if self.count_open else '▸')
     def toggle_amount(self):
         self.amount_open=not self.amount_open
-        if self.amount_open:self.amount_frame.pack(before=self.frame.winfo_children()[-1],anchor='w')
-        else:self.amount_frame.pack_forget()
+        if self.amount_open:self.amount_window.deiconify();self.amount_window.lift()
+        else:self.amount_window.withdraw()
         self.amount_arrow.configure(text='▾' if self.amount_open else '▸')
     def select_count(self):self.mode.set('count');self.select()
     def select_amount(self):self.mode.set('amount');self.select()
