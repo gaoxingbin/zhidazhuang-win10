@@ -1,0 +1,48 @@
+name: 81858-38 three-column native UI validation
+on:
+  push:
+    branches: [81858-latest38-three-column-dashboard-20261108]
+    paths:
+      - desktop_layout.py
+      - desktop_app.py
+      - edition.py
+      - tests/test_latest38_three_column_ui.py
+      - .github/workflows/81858-38-three-column.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-three-column:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile touched Python sources
+        env:
+          PYTHONUTF8: '1'
+        run: python -m py_compile desktop_layout.py desktop_app.py edition.py count_dynamic_ui.py modification_ui.py tests/test_latest38_three_column_ui.py
+      - name: Real Tk desktop layout and fold test
+        env:
+          PYTHONUTF8: '1'
+        run: python tests/test_latest38_three_column_ui.py
+      - name: Preserve dynamic mode and virtual addition calculations
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python tests/test_latest35_count_dynamic.py
+          python tests/test_latest28_quick_virtual.py
+      - name: Save real Windows screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 81858-38-three-column-native-evidence
+          retention-days: 30
+          if-no-files-found: warn
+          path: delivery_reports/81858-38-three-column-native.png
