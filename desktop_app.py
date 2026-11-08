@@ -59,6 +59,10 @@ class Desktop:
     def set_actions(self):
         if getattr(self,'ui_closed',False):return
         ready=not self.busy and self.controller is not None and not getattr(self.controller,'closed',False) and not getattr(self,'history_pending',False)
+        # Popup controls may have been destroyed by closing an auxiliary window.
+        # Skip stale Tk widgets instead of aborting the next save/record.
+        self.action_widgets=[widget for widget in self.action_widgets if widget.winfo_exists()]
+        self.edit_widgets=[(widget,normal) for widget,normal in self.edit_widgets if widget.winfo_exists()]
         for widget in self.action_widgets:widget.configure(state='normal' if ready else 'disabled')
         for widget,normal in self.edit_widgets:widget.configure(state=normal if ready else 'disabled')
         blocked=not ready or (hasattr(self,'view') and (self.view['backup_blocked'] or self.view['state']['S']>=self.view['record_limit']))
