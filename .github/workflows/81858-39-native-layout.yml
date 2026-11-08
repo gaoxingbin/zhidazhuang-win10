@@ -50,11 +50,14 @@ jobs:
           if ($Data.Length -lt 10000) { throw 'Native screenshot unexpectedly small' }
           $Latest = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-latest39-true2080-layout-20261108 --jq .object.sha
           if ($LASTEXITCODE -ne 0 -or $Latest.Trim() -ne $env:GITHUB_SHA) { throw 'Superseded UI check' }
-          $Payload = @{
-            message='Capture genuine -39 compact Windows desktop for visual approval'
+          $Current = gh api repos/gaoxingbin/zhidazhuang-win10/contents/docs/screenshots/81858-B-39-main-window.png --jq .sha 2>$null
+          $PayloadData = @{
+            message='Refresh genuine -39 compact Windows desktop screenshot'
             branch='81858-latest39-true2080-layout-20261108'
             content=[Convert]::ToBase64String($Data)
-          } | ConvertTo-Json -Compress
+          }
+          if ($LASTEXITCODE -eq 0 -and $Current) { $PayloadData.sha=$Current.Trim() }
+          $Payload = $PayloadData | ConvertTo-Json -Compress
           $Payload | Out-File -FilePath "$env:RUNNER_TEMP/39-picture.json" -Encoding utf8
           gh api repos/gaoxingbin/zhidazhuang-win10/contents/docs/screenshots/81858-B-39-main-window.png -X PUT --input "$env:RUNNER_TEMP/39-picture.json"
           exit $LASTEXITCODE
