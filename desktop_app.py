@@ -1,6 +1,7 @@
 """Desktop development candidate. Native Windows visual acceptance pending."""
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+from display_rounding import whole
 from pathlib import Path
 import argparse,json,sys,tempfile,time
 sys.path.insert(0,str(Path(__file__).resolve().parent/'core'))
@@ -102,22 +103,22 @@ class Desktop:
         for side in ('current','history'):
             current=side=='current';count=s['G'] if current else s['S'];banker=s['H'] if current else s['J']
             wins=count-banker if DIRECTION=='P' else banker
-            values={'count':count,'bp':str(wins)+' / '+str(count-wins),'rate':format(Decimal(wins)/count*100,'.2f')+'%' if count else '—',
+            values={'count':count,'bp':str(wins)+' / '+str(count-wins),'rate':whole(Decimal(wins)/count*100)+'%' if count else '—',
                     'diff':(-int(s['F'] if current else s['K'])) if DIRECTION=='P' else (s['F'] if current else s['K']),'profit':view['virtual']['combined_profit'] if current else s['L'],
                     'average':view['display'][side]['average'],'interval':view['display'][side]['text']}
-            for key,value in values.items():self.sides[side][key].set(str(value))
+            for key,value in values.items():self.sides[side][key].set(whole(value) if key in ('profit','average') else str(value))
             for variable,value in zip(self.tiers[side],view['tiers'][side]):variable.set(str(value))
         v=view['virtual']
         if hasattr(self,'virtual_asset_reference'):
-            self.virtual_asset_reference.set('虚拟资产（仅参考）：'+str(v['combined_assets']))
+            self.virtual_asset_reference.set('虚拟资产（仅参考）：'+whole(v['combined_assets']))
         # Only the auto/manual breakdown appears in the compact grey
         # dashboard. The existing asset lines below show the combined total.
         # These are projections of the same recorded amounts, not extra entries.
         # The same two projections are also available for the accounting
         # details and native tests. They are NOT new ledger entries.
         if hasattr(self,'auto_goal_total'):
-            self.auto_goal_total.set('自动累计追加：'+v['auto_added']+'元')
-            self.auto_goal_manual.set('手动追加：'+v['manual_added']+'元')
+            self.auto_goal_total.set('自动累计追加：'+whole(v['auto_added'])+'元')
+            self.auto_goal_manual.set('手动追加：'+whole(v['manual_added'])+'元')
         # The main asset lines show the integrated virtual reference. The
         # "运营自动追加" box above explains the same amount in its four
         # stages: it is a breakdown, never an extra addition.
@@ -125,14 +126,14 @@ class Desktop:
         # and existing virtual session history/restart behavior.
         if hasattr(self,'profit_indicator'):self.profit_indicator.configure(
             foreground='#c92336' if Decimal(v['combined_profit'])<0 else '#111111')
-        self.fund_text.set('本回合账户资产：'+view['funds']+
-                           '\n初始账户资产：'+v['initial']+
-                           '\n本回合最大动用资产：'+view['modification']['current']['max_assets']+
-                           '\n本回合虚拟追加：'+v['combined_added']+
-                           '\n自动／手动追加：'+v['auto_added']+' / '+v['manual_added']+
+        self.fund_text.set('本回合账户资产：'+whole(view['funds'])+
+                           '\n初始账户资产：'+whole(v['initial'])+
+                           '\n本回合最大动用资产：'+whole(view['modification']['current']['max_assets'])+
+                           '\n本回合虚拟追加：'+whole(v['combined_added'])+
+                           '\n自动／手动追加：'+whole(v['auto_added'])+' / '+whole(v['manual_added'])+
                            '\n手动虚拟增加：'+
-                           '\n账户回合实盈亏：'+str(s['I'])+
-                           '\n做盘虚拟盈亏：'+v['combined_profit'])
+                           '\n账户回合实盈亏：'+whole(s['I'])+
+                           '\n做盘虚拟盈亏：'+whole(v['combined_profit']))
         self.effective_count_text.set('有效口数：'+str(s['S'])+' / '+str(view['record_limit']))
         self.batch.set(str(view['input_batch']))
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
@@ -155,10 +156,10 @@ class Desktop:
             for side in ('current','history'):
                 values=[amount(value.get()) for value in self.tiers[side]]
                 data=interval(state,values,side=='current')
-                self.sides[side]['average'].set(str(data['average']));self.sides[side]['interval'].set(data['text'])
+                self.sides[side]['average'].set(whole(data['average']));self.sides[side]['interval'].set(data['text'])
                 if hasattr(self,'tier_text'):self.tier_text[side].set('－'.join(str(v) for v in values[:3])+' // '+str(values[3]))
             p=preview(state,amount(self.bet.get() if self.bet.get().strip() else 0),self.direction.get())
-            self.preview_text.set('预览不计入真实资金：假如赢后历史盈亏 '+str(p['I7'])+'，假如输后 '+str(p['K7'])+'；当前加权平均负口盈亏：赢 '+str(p['B5'])+'，输 '+str(p['B6']))
+            self.preview_text.set('预览不计入真实资金：假如赢后历史盈亏 '+whole(p['I7'])+'，假如输后 '+whole(p['K7'])+'；当前加权平均负口盈亏：赢 '+whole(p['B5'])+'，输 '+whole(p['B6']))
             if hasattr(self,'win_preview'):
                 net=p['B9'];stake=amount(self.bet.get() if self.bet.get().strip() else 0)
                 if net!='':
@@ -170,15 +171,15 @@ class Desktop:
                     # previews, not ledger entries or actual cash balances.
                     win_round=Decimal(state['I'])+Decimal(str(net))
                     loss_round=Decimal(state['I'])-Decimal(str(stake))
-                    self.win_preview.set('假如赢：'+format(win_round,'.2f')+'　平均：'+str(p['B5']))
-                    self.loss_preview.set('假如输：'+format(loss_round,'.2f')+'　平均：'+str(p['B6']))
+                    self.win_preview.set('假如赢：'+whole(win_round)+'　平均：'+whole(p['B5']))
+                    self.loss_preview.set('假如输：'+whole(loss_round)+'　平均：'+whole(p['B6']))
                     # Keep historical what-if profit and average on the right
                     # in rows aligned with the two left current-round outcomes.
-                    self.win_history_preview.set('历史盈亏：'+str(p['I7'])+'　历史平均：'+str(p['I9']))
-                    self.loss_history_preview.set('历史盈亏：'+str(p['K7'])+'　历史平均：'+str(p['K9']))
+                    self.win_history_preview.set('历史盈亏：'+whole(p['I7'])+'　历史平均：'+whole(p['I9']))
+                    self.loss_history_preview.set('历史盈亏：'+whole(p['K7'])+'　历史平均：'+whole(p['K9']))
                     for kind,total,avg,htotal,havg in (
-                        ('win',format(win_round,'.2f'),str(p['B5']),str(p['I7']),str(p['I9'])),
-                        ('loss',format(loss_round,'.2f'),str(p['B6']),str(p['K7']),str(p['K9']))
+                        ('win',whole(win_round),whole(p['B5']),whole(p['I7']),whole(p['I9'])),
+                        ('loss',whole(loss_round),whole(p['B6']),whole(p['K7']),whole(p['K9']))
                     ):
                         self.preview_totals[kind].set(total)
                         self.preview_averages[kind].set(avg)
@@ -226,7 +227,7 @@ class Desktop:
             values=[row[k] for k in ('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')]
             values[1]=result_symbol(values[1],DIRECTION)
             for index in (2,3,6,7,8):
-                if values[index] is not None and values[index]!='':values[index]=format(Decimal(str(values[index])),'.2f')
+                if values[index] is not None and values[index]!='':values[index]=whole(values[index])
             self.tree.insert('', 'end',iid=str(row['id']),values=values,tags=(values[1],))
         if hasattr(self.tree,'update_scroll_padding'):self.tree.update_scroll_padding()
         new_ids=self.tree.get_children()
@@ -259,7 +260,7 @@ class Desktop:
         current=[v.get() for v in self.tiers['current']];history=[v.get() for v in self.tiers['history']]
         def done(view):
             self.render(view);p=view['display']['preview']
-            self.preview_text.set('预览不计入真实资金：假如赢后历史盈亏 '+str(p['I7'])+'，假如输后 '+str(p['K7'])+'；当前加权平均负口盈亏：赢 '+str(p['B5'])+'，输 '+str(p['B6']))
+            self.preview_text.set('预览不计入真实资金：假如赢后历史盈亏 '+whole(p['I7'])+'，假如输后 '+whole(p['K7'])+'；当前加权平均负口盈亏：赢 '+whole(p['B5'])+'，输 '+whole(p['B6']))
         def task():self.controller.set_tiers(current,history);return self.controller.save_preview(value,direction)
         self.submit(task,done,'正在计算预览……')
 
@@ -327,8 +328,8 @@ class Desktop:
         def update_preview(*_):
             try:
                 projected=quick_virtual_preview(v,entered.get())
-                preview.set('追加后手动累计：'+f"{projected['manual_after']:,.2f}"+
-                            ' 元\n追加后虚拟总额：'+f"{projected['combined_after']:,.2f}"+' 元')
+                preview.set('追加后手动累计：'+whole(projected['manual_after'])+
+                            ' 元\n追加后虚拟总额：'+whole(projected['combined_after'])+' 元')
                 save.configure(state='normal')
             except (ValueError,KeyError):
                 preview.set('请输入大于0且最多两位小数的金额。')
@@ -375,7 +376,8 @@ class Desktop:
         if stats.get('money_hands',0)<=0:
             self.messagebox.showinfo('手动结束资金回合','当前资金回合没有新的有效口数，不能重复结束。',parent=self.root)
             return
-        from decimal import Decimal as D
+        from decimal import Decimal
+from display_rounding import whole as D
         actual=D(stats['money_profit']);target=D(stats['money_goal'])
         remaining=max(D(0),target-actual)
         title='手动结束资金回合'
