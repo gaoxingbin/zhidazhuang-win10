@@ -1,0 +1,60 @@
+name: 81858-39 Windows full-window BP ratio and usability
+on:
+  push:
+    branches: [81858-latest39-true2080-layout-20261108]
+    paths:
+      - desktop_layout.py
+      - edition.py
+      - tests/test_latest39_true2080_ui.py
+      - .github/workflows/81858-39-native-layout.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: banker-39-actual-bp-window
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Python 3.12 with native Tk
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Native Windows UI and actual full-window area check
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m py_compile desktop_layout.py desktop_app.py edition.py tests/test_latest39_true2080_ui.py
+          python tests/test_latest39_true2080_ui.py
+      - name: Check original dynamic betting and virtual accounting
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python tests/test_latest35_count_dynamic.py
+          python tests/test_latest28_quick_virtual.py
+      - name: Preserve real Windows screenshot in the branch
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ('${{ github.repository }}' -ne 'gaoxingbin/zhidazhuang-win10') { throw 'Unexpected repository' }
+          $Image = 'delivery_reports/81858-39-compact-native.png'
+          if (!(Test-Path -LiteralPath $Image)) { throw 'Native screenshot missing' }
+          $Data = [System.IO.File]::ReadAllBytes((Resolve-Path $Image))
+          if ($Data.Length -lt 10000) { throw 'Native screenshot unexpectedly small' }
+          $Latest = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-latest39-true2080-layout-20261108 --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $Latest.Trim() -ne $env:GITHUB_SHA) { throw 'Superseded UI check' }
+          $Payload = @{
+            message='Capture genuine -39 compact Windows desktop for visual approval'
+            branch='81858-latest39-true2080-layout-20261108'
+            content=[Convert]::ToBase64String($Data)
+          } | ConvertTo-Json -Compress
+          $Payload | Out-File -FilePath "$env:RUNNER_TEMP/39-picture.json" -Encoding utf8
+          gh api repos/gaoxingbin/zhidazhuang-win10/contents/docs/screenshots/81858-B-39-main-window.png -X PUT --input "$env:RUNNER_TEMP/39-picture.json"
+          exit $LASTEXITCODE
