@@ -149,10 +149,6 @@ class All25Panel:
         if not self.data:return
         total=len(self.data['recovery']['rows'])
         self.page=max(0,min(max(0,(total-1)//30),self.page+change))
-        # The 25 read-only detail fields share the same rounding as the dashboard.
-        # Keep ×1.3 / ×1.4 multipliers and 0.95 commission text unchanged.
-        for field in self.info.values():
-            field.set(whole_text(field.get()))
         self.recovery_update()
     def recovery_update(self):
         if not self.data:return
@@ -278,4 +274,8 @@ class All25Panel:
                 self.chart(canvas,[r['peak'] for r in histories])
             elif idx==13:self.chart(canvas,money)
             elif idx==16:self.chart(canvas,[float(x['hourly'] or 0) for x in data['wages']])
+        # The 25 read-only detail fields share the same rounding as the dashboard.
+        # Keep ×1.3 / ×1.4 multipliers and 0.95 commission text unchanged.
+        for field in self.info.values():
+            field.set(whole_text(field.get()))
         self.recovery_update()
