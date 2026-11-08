@@ -2,6 +2,7 @@
 import csv
 import sqlite3
 from decimal import Decimal
+from display_rounding import whole
 from pathlib import Path
 
 
@@ -112,9 +113,9 @@ def show(app):
             page[0], pages[0] = data['page'], data['pages']
             tree.delete(*tree.get_children())
             for row in data['rows']:
-                tree.insert('', 'end', values=row)
-            summary.set('历史总流水：' + data['total'] + ' 元　｜　第' + str(data['round']) +
-                        '回合流水：' + data['round_total'] + ' 元\n有效记录：' + str(data['count']) +
+                tree.insert('', 'end', values=[*row[:3],*(whole(v) for v in row[3:])])
+            summary.set('历史总流水：' + whole(data['total']) + ' 元　｜　第' + str(data['round']) +
+                        '回合流水：' + whole(data['round_total']) + ' 元\n有效记录：' + str(data['count']) +
                         '口　其中注额大于0：' + str(data['positive_count']) + '口')
             status.set('第' + str(page[0]+1) + '/' + str(pages[0]) + '页，每页200口；新增或更正记录后点刷新')
         app.submit(lambda: report(database, requested), done, '正在只读统计全部历史流水……')
