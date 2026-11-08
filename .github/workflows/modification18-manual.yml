@@ -1,4 +1,4 @@
-name: 81858-36 fixed tier distribution from desktop35
+name: 81858-36 dynamic mode indicator from desktop35
 on:
   workflow_dispatch:
   push:
@@ -101,7 +101,7 @@ jobs:
           for report_file in ('build-status.json','installed-check.json'):shutil.copy2(root/report_file,out/report_file)
           (out/'SHA256SUMS.txt').write_text(digest+'  '+installer.name+'\n',encoding='utf-8')
           tag='modification-one-'+business+'-'+direction+'-'+os.environ['GITHUB_SHA'][:7]
-          notes='以电脑版35为蓝本升级。动态下注旁唯一小三角入口切换模式及查看十三档/六档。主界面固定前三档金额。资金动态与注码动态均显示三档，所选档位联动真实剩余资产注数；新增注码动态90%至40%六档，输钱重设边界，赢钱沿用最近边界；保留资金动态十三档并折叠；功能区三角缩小去框。独立安装目录与数据，保留34版。'
+          notes='以电脑版35为蓝本，仅新增主界面动态下注（资金）/动态下注（注码）模式提示，随原有模式选择同步更新。保留原布局、档位、计算与联动。独立安装目录，保留旧版。'
           subprocess.run(['gh','release','create',tag,*[str(x) for x in out.iterdir()],'--repo',os.environ['GITHUB_REPOSITORY'],'--target',os.environ['GITHUB_SHA'],'--prerelease','--title',name+' 注码动态六档','--notes',notes],check=True)
           '@ | python -
           exit $LASTEXITCODE
