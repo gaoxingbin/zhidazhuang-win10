@@ -29,6 +29,8 @@ jobs:
         env:
           PYTHONUTF8: '1'
         run: |
+          python tests/test_dynamic_linkage.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_latest35_count_dynamic.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_latest33_reserve.py
@@ -84,7 +86,7 @@ jobs:
         run: |
           @'
           import hashlib,json,os,pathlib,shutil,subprocess
-          direction=os.environ['BUILD_DIRECTION'];business='35' if direction=='B' else 'B7';name='只打庄81858-35' if direction=='B' else '只打闲81858-B7'
+          direction=os.environ['BUILD_DIRECTION'];business='35' if direction=='B' else 'B10';name='只打庄81858-35' if direction=='B' else '只打闲81858-B10'
           root=pathlib.Path('build-output/modification35-'+direction)
           report=json.loads((root/'build-status.json').read_text(encoding='utf-8'))
           installed=json.loads((root/'installed-check.json').read_text(encoding='utf-8'))
@@ -95,11 +97,11 @@ jobs:
           digest=hashlib.sha256(installers[0].read_bytes()).hexdigest()
           if digest!=report['sha256']:raise SystemExit('Installer checksum does not match tested report')
           out=pathlib.Path('release-assets');out.mkdir()
-          installer=out/(('ZhiDaZhuang-81858-35' if direction=='B' else 'ZhiDaXian-81858-B7')+'-Setup.exe');shutil.copy2(installers[0],installer)
+          installer=out/(('ZhiDaZhuang-81858-35' if direction=='B' else 'ZhiDaXian-81858-B10')+'-Setup.exe');shutil.copy2(installers[0],installer)
           for report_file in ('build-status.json','installed-check.json'):shutil.copy2(root/report_file,out/report_file)
           (out/'SHA256SUMS.txt').write_text(digest+'  '+installer.name+'\n',encoding='utf-8')
           tag='modification-one-'+business+'-'+direction+'-'+os.environ['GITHUB_SHA'][:7]
-          notes='以电脑版34复制升级35。新增注码动态90%至40%六档，输钱重设边界，赢钱沿用最近边界；保留金额动态十三档并折叠；功能区三角缩小去框。独立安装目录与数据，保留34版。'
+          notes='以电脑版34复制升级35。资金动态与注码动态均显示三档，所选档位联动真实剩余资产注数；新增注码动态90%至40%六档，输钱重设边界，赢钱沿用最近边界；保留资金动态十三档并折叠；功能区三角缩小去框。独立安装目录与数据，保留34版。'
           subprocess.run(['gh','release','create',tag,*[str(x) for x in out.iterdir()],'--repo',os.environ['GITHUB_REPOSITORY'],'--target',os.environ['GITHUB_SHA'],'--prerelease','--title',name+' 注码动态六档','--notes',notes],check=True)
           '@ | python -
           exit $LASTEXITCODE

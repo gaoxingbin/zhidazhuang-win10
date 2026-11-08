@@ -28,3 +28,15 @@ def quotes(deficit, need, boundaries, direction='B'):
             stake=(need/D(remaining)/(D('.95') if direction=='B' else D(1))).quantize(D('.01'),rounding=ROUND_CEILING)
         rows.append({'rate':rate,'boundary':edge,'remaining':remaining,'need':str(need),'stake':str(stake) if stake is not None else None,'status':status})
     return rows
+
+
+def selected_view(rows, amounts, choice='count:80:0', remaining=None):
+    """Display three adjacent tiers including the selected tier; never place a bet."""
+    mode,rate,index=choice.split(':');rate=int(rate);index=int(index)
+    values=[r['stake'] for r in rows] if mode=='count' else list(map(str,amounts))
+    selected=RATES.index(rate) if mode=='count' else index
+    start=min(max(0,selected-1),max(0,len(values)-3))
+    visible=(values[start:start+3]+[None]*3)[:3]
+    stake=values[selected] if selected<len(values) else None
+    capacity=None if remaining is None or stake is None or D(stake)<=0 else int(D(str(remaining))//D(stake))
+    return {'visible':visible,'stake':stake,'capacity':capacity,'start':start,'selected':selected,'mode':mode}

@@ -1,5 +1,5 @@
 """Compact selectable count and amount dynamic suggestions; never records a bet."""
-from core.count_dynamic import quotes
+from core.count_dynamic import quotes, selected_view
 
 class DynamicPanel:
     def __init__(self, owner, parent):
@@ -12,7 +12,7 @@ class DynamicPanel:
         self.count_arrow=a.ttk.Button(bar,text='▸',style='Fold.TButton',width=1,command=self.toggle_count);self.count_arrow.pack(side='left')
         a.ttk.Radiobutton(bar,text='注码动态',variable=self.mode,value='count',command=self.select).pack(side='left')
         self.amount_arrow=a.ttk.Button(bar,text='▸',style='Fold.TButton',width=1,command=self.toggle_amount);self.amount_arrow.pack(side='left')
-        a.ttk.Radiobutton(bar,text='金额动态',variable=self.mode,value='amount',command=self.select).pack(side='left')
+        a.ttk.Radiobutton(bar,text='资金动态',variable=self.mode,value='amount',command=self.select).pack(side='left')
         self.count_window=a.tk.Toplevel(a.root);self.count_window.title('注码动态 · 六档');self.count_window.withdraw()
         self.count_window.protocol('WM_DELETE_WINDOW',self.toggle_count)
         self.count_frame=a.ttk.Frame(self.count_window,padding=6);self.count_frame.pack(anchor='w')
@@ -22,7 +22,7 @@ class DynamicPanel:
             a.ttk.Radiobutton(row,text=str(rate)+'%',variable=self.rate,value=rate,command=self.select_count).pack(side='left')
             value=a.tk.StringVar(value='—');self.values[rate]=value
             a.ttk.Label(row,textvariable=value).pack(side='left')
-        self.amount_window=a.tk.Toplevel(a.root);self.amount_window.title('金额动态 · 十三档');self.amount_window.withdraw()
+        self.amount_window=a.tk.Toplevel(a.root);self.amount_window.title('资金动态 · 十三档');self.amount_window.withdraw()
         self.amount_window.protocol('WM_DELETE_WINDOW',self.toggle_amount)
         self.amount_frame=a.ttk.Frame(self.amount_window,padding=6);self.amount_frame.pack(anchor='w');self.amount_values=[]
         for i in range(13):
@@ -61,9 +61,13 @@ class DynamicPanel:
         for i,var in enumerate(self.amount_values):var.set('×'+format((13+i)/10,'.1f')+'：'+(str(amounts[i]) if i<len(amounts) else '—'))
         if self.mode.get()=='count':
             row=next((r for r in rows if r['rate']==self.rate.get()),None)
-            text=(str(self.rate.get())+'%：'+(row['stake'] or '—')) if row else '—'
+            text='—'
             self.note.set(('边界 '+str(row['boundary'])+'口｜剩余 '+str(row['remaining'])+'口｜'+row['status']) if row and row['boundary'] is not None else '下风20口完成布局后启用')
         else:
             text='×'+format((13+self.amount.get())/10,'.1f')+'：'+(str(amounts[self.amount.get()]) if len(amounts)>self.amount.get() else '—')
-            self.note.set('金额动态：保留原十三档计算')
+            self.note.set('资金动态：保留原十三档计算')
+        selected=selected_view(rows,amounts,self.mode.get()+':'+str(self.rate.get())+':'+str(self.amount.get()),current.get('reserve',{}).get('remaining'))
+        text=' / '.join(str(v) if v is not None else '—' for v in selected['visible'])
+        self.selected=selected
         self.app.sides['current']['interval'].set(text);self.owner.dynamic.set(text)
+        self.app.reserve_text.set((str(selected['capacity']) if selected['capacity'] is not None else '—')+'注')

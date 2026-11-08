@@ -6,6 +6,7 @@ ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT),str(ROOT/'core'
 from count_dynamic import advance,quotes,boundary,RATES
 from modification_one import Summary,net
 from desktop_app import boot
+from edition import DIRECTION
 
 edges={}
 advance(edges,20,True)
@@ -35,8 +36,8 @@ for rate in RATES:
 
 with tempfile.TemporaryDirectory() as folder:
     c=boot(folder)
-    for _ in range(23):c.record('P','15')
-    c.record('B','15')
+    for _ in range(23):c.record('P' if DIRECTION=='B' else 'B','15')
+    c.record(DIRECTION,'15')
     v=c.snapshot()['modification']['current']
     assert next(r for r in v['count_dynamic'] if r['rate']==80)['boundary']==5
     original=v['dynamic']

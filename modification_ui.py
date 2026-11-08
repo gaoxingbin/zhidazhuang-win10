@@ -91,7 +91,7 @@ class ModificationUI:
         a.ttk.Entry(f,textvariable=self.reserve_total,width=20).grid(row=0,column=1,sticky='w')
         a.ttk.Label(f,textvariable=self.reserve_remaining).grid(row=1,column=1,sticky='w')
         a.ttk.Label(f,textvariable=self.reserve_average).grid(row=2,column=1,sticky='w')
-        a.ttk.Label(f,text='只填总资产；按本资金回合真实净亏和下风口数估算。\n不计虚拟追加；资金打平或手动结束后转入新资金回合。',wraplength=400).grid(row=3,column=0,columnspan=2,sticky='w',pady=6)
+        a.ttk.Label(f,text='只填总资产；可动用注数按剩余资产÷所选动态注额向下取整。\n不计虚拟追加；资金打平或手动结束后转入新资金回合。',wraplength=400).grid(row=3,column=0,columnspan=2,sticky='w',pady=6)
         def save():
             value=self.reserve_total.get()
             def task():a.controller.modification.set_reserve_budget(value);return a.controller.snapshot()
@@ -458,10 +458,10 @@ class ModificationUI:
         if not self.data:return
         side=self.side.get();s=self.data[side]
         self.text.delete('1.0','end')
-        sections=[('金额动态13档',s['dynamic']),('起注基准',str(D(self.data['settings'][side+'.goal'])*15/1000)),('预盈分布',s['distribution']),('本回合最大动用资产',s['max_assets']),('资金回合历史',s['money_rounds']),('庄闲回归（峰值倒序）',s['returns']),('进行中庄闲回归',s['return_current']),('时薪阶段',self.data['wages']),('综合时薪',self.data['wage_total'])]
+        sections=[('资金动态13档',s['dynamic']),('起注基准',str(D(self.data['settings'][side+'.goal'])*15/1000)),('预盈分布',s['distribution']),('本回合最大动用资产',s['max_assets']),('资金回合历史',s['money_rounds']),('庄闲回归（峰值倒序）',s['returns']),('进行中庄闲回归',s['return_current']),('时薪阶段',self.data['wages']),('综合时薪',self.data['wage_total'])]
         for title,value in sections:
             self.text.insert('end',title+'\n')
-            if title=='金额动态13档':
+            if title=='资金动态13档':
                 self.text.insert('end','　'.join('×'+str((13+i)/10)+'：'+str(v) for i,v in enumerate(value)))
             elif title=='预盈分布':
                 for r in value:self.text.insert('end',f"下风{r['deficit']}口：本档新增 {r['addition']}，累计 {r['cumulative']}\n")

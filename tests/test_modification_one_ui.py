@@ -35,6 +35,7 @@ def drive():
    panel=ui.dynamic_panel
    assert panel.mode.get()=='count' and panel.rate.get()==80
    assert len(panel.values)==6 and len(panel.amount_values)==13
+   assert app.sides['current']['interval'].get().count(' / ')==2
    assert not panel.amount_open
    panel.toggle_amount();root.update_idletasks();assert panel.amount_frame.winfo_ismapped()
    panel.toggle_amount();assert not panel.amount_open
