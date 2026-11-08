@@ -22,5 +22,7 @@ for direction in ('B','P'):
    for mode in ('count','amount'):
     amounts=list(range(10,140,10));v=selected_view(rows,amounts,f'{mode}:{rate}:{n%13}','45000.00')
     assert len(v['visible'])==3
+    expected_visible=[r['stake'] for r in rows[:3]] if mode=='count' else list(map(str,amounts[:3]))
+    assert v['visible']==expected_visible and v['start']==0
     assert v['capacity']==(int(D(45000)//D(v['stake'])) if v['stake'] is not None and D(v['stake'])>0 else None)
  print(direction,'10000_HANDS_SIX_TIERS_AND_CAPACITY_PASSED')

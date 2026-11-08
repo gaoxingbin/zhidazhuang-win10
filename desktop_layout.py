@@ -150,7 +150,11 @@ def build(app,root,directory):
             labelbox=ttk.Frame(compact);labelbox.grid(row=3,column=column,sticky='w')
             ttk.Label(labelbox,text=label,style='CoreLabel.TLabel').pack(side='left')
             ttk.Button(labelbox,text='▸',width=1,style='Fold.TButton',command=lambda:app.modification_ui.toggle_average_history()).pack(side='left')
-        else:ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=3,column=column,sticky='w',pady=0)
+        else:
+            labelbox=ttk.Frame(compact);labelbox.grid(row=3,column=column,sticky='w')
+            app.dynamic_mode_label=tk.StringVar(value='注码动态：')
+            ttk.Label(labelbox,textvariable=app.dynamic_mode_label,style='CoreLabel.TLabel').pack(side='left')
+            ttk.Button(labelbox,text='▸',width=1,style='Fold.TButton',command=lambda:app.modification_ui.dynamic_panel.toggle()).pack(side='left')
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=3,column=column+1,sticky='w',padx=(0,2),pady=0)
     app.fund_text=tk.StringVar(value='账户检查中……')
     # Keep the original eight right-side asset lines and their height.
