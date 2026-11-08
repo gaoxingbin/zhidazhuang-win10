@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from downwind_recovery import Downwind,rate_value
 import json
 import time
-from count_dynamic import advance as advance_counts, quotes as count_quotes
+from count_dynamic import advance as advance_counts, quotes as count_quotes, selected_view
 from available_stakes import available_stakes,budget_value
 from b9_plan import addition as b9_addition, target as b9_target, dynamic as dynamic_values, nodes as b9_nodes
 D=Decimal
@@ -75,6 +75,11 @@ class Summary:
     # Display-only observations: never participate in staking, settlement or virtual funds.
     money_max_downwind:int=0
     money_max_capacity:object=None
+    money_max_upwind:int=0
+    dynamic_choice:object=None
+    dynamic_stake_limit:object=None
+    money_capacity_partial:bool=False
+    money_max_capacity_details:object=None
     money_rounds:list=field(default_factory=list)
     money_max_average:int=0
     money_tiers:list=field(default_factory=list)
@@ -102,6 +107,7 @@ class Summary:
         """Close ONLY this capital cycle. B/P streaks, past cash and history do not reset."""
         if self.count<=self.money_start:
             raise ValueError('当前资金回合没有新增有效口数，不能重复结束')
+        self.observe_capacity()
         reserve=available_stakes(self.reserve_budget,self.money_real,self.money_diff)
         remaining=max(D(0),self.money_target-self.money_real)
         self.money_rounds.append({
@@ -109,15 +115,42 @@ class Summary:
             'max_average':self.money_max_average,'tiers':list(self.money_tiers),
             'end':self.count,'end_event':event_id,'type':reason,
             'hands':self.count-self.money_start,'real_profit':str(self.money_real),
-            'virtual_goal':str(self.money_target),'unrecovered_goal':str(remaining)
+            'virtual_goal':str(self.money_target),'unrecovered_goal':str(remaining),
+            'direction':self.direction,'max_downwind':-self.money_max_downwind,
+            'max_upwind':self.money_max_upwind,'end_diff':self.money_diff,
+            'max_capacity':self.money_max_capacity,
+            'capacity_partial':self.money_capacity_partial,
+            'max_capacity_details':dict(self.money_max_capacity_details) if self.money_max_capacity_details else None
         })
         if reserve['remaining'] is not None:self.reserve_budget=D(reserve['remaining'])
         self.money_diff=0
         self.money_number+=1
         self.money_start=self.count
-        self.money_max_downwind=0;self.money_max_capacity=None
+        self.money_max_downwind=0;self.money_max_upwind=0;self.money_max_capacity=None
+        self.money_capacity_partial=False;self.money_max_capacity_details=None
         self.money_real=D(0);self.money_target=D(0)
         self.money_peak=D(0);self.money_active=False;self.money_max_average=0
+
+    def observe_capacity(self):
+        """Observe the exact selected dynamic stake, without rewriting any money input.
+
+        Old ledgers have no historical selection timeline. Keep those observations
+        unknown, rather than applying today's selected tier to yesterday's hands.
+        """
+        if self.count<=self.money_start:return
+        if self.dynamic_choice is None or self.reserve_budget is None:
+            self.money_capacity_partial=True
+            return
+        need=max(D(0),self.manual_target+self.auto_target-self.real_for_average)
+        rows=count_quotes(max(0,-self.diff),need,self.count_boundaries,self.direction)
+        amounts=dynamic_values(self.weighted_average(),self.b9_stake if self.b9_enabled else self.dynamic_stake_limit)
+        reserve=available_stakes(self.reserve_budget,self.money_real,self.money_diff)
+        chosen=selected_view(rows,amounts,self.dynamic_choice,reserve['remaining'])
+        capacity=chosen['capacity']
+        if capacity is not None and (self.money_max_capacity is None or capacity>self.money_max_capacity):
+            self.money_max_capacity=capacity
+            self.money_max_capacity_details={'choice':self.dynamic_choice,'stake':str(chosen['stake']),
+                'remaining':reserve['remaining'],'count':self.count}
 
     def weighted_average(self):
         """Unrounded weighted loss used by the visible average and the funding peak."""
@@ -141,16 +174,11 @@ class Summary:
     def record(self,result,profit,extra_virtual=D(0),auto_stages=True):
         self.count+=1;self.diff+=1 if result==self.direction else -1
         self.money_diff+=1 if result==self.direction else -1
-        # Signed largest absolute B/P imbalance seen within this money round.
-        # Positive means our chosen side led, negative means the other side led.
-        # Display-only: do not affect the loss denominator or betting logic.
-        if abs(self.money_diff)>abs(self.money_max_downwind):
-            self.money_max_downwind=self.money_diff
+        # Adverse and favorable peaks are independent within the funding cycle.
+        self.money_max_downwind=min(self.money_max_downwind,self.money_diff)
+        self.money_max_upwind=max(self.money_max_upwind,self.money_diff)
         advance_counts(self.count_boundaries,max(0,-self.diff),result!=self.direction)
         profit=D(str(profit));self.real+=profit;self.real_for_average+=profit;self.money_real+=profit
-        # Observe capacity after actual money settles; this is read-only reporting.
-        capacity=available_stakes(self.reserve_budget,self.money_real,self.money_diff)['capacity']
-        if capacity is not None:self.money_max_capacity=max(self.money_max_capacity or 0,capacity)
         deficit=max(0,-self.diff)
         if deficit>=5 and len(self.reached)<len(NODES):
             for threshold,addition in (b9_nodes(self.b9_stake) if self.b9_enabled else goal_nodes(self.goal)):
@@ -169,6 +197,8 @@ class Summary:
         self.b9_max_deficit=max(self.b9_max_deficit,deficit)
         self.observe_average()
         self.money_peak=max(self.money_peak,-self.money_real)
+        # Observe only after all automatic additions have settled for this hand.
+        self.observe_capacity()
         outstanding=self.money_target-self.money_real
         if outstanding>0:self.money_active=True
         if self.money_active and outstanding<=0:
@@ -193,7 +223,7 @@ class Summary:
         for threshold,addition in (b9_nodes(self.b9_stake) if self.b9_enabled else goal_nodes(self.goal)):
             total+=addition
             distribution.append({'deficit':threshold,'addition':str(addition),'cumulative':str(total)})
-        return {'count_dynamic':count_quotes(deficit,need_average,self.count_boundaries,self.direction),'reserve':available_stakes(self.reserve_budget,self.money_real,self.money_diff),'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_max_downwind':self.money_max_downwind,'money_max_capacity':self.money_max_capacity,'money_profit':str(self.money_real),'money_goal':str(self.money_target),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
+        return {'count_dynamic':count_quotes(deficit,need_average,self.count_boundaries,self.direction),'reserve':available_stakes(self.reserve_budget,self.money_real,self.money_diff),'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_max_downwind':self.money_max_downwind,'money_max_capacity':self.money_max_capacity,'money_max_upwind':self.money_max_upwind,'money_capacity_partial':self.money_capacity_partial,'money_max_capacity_details':self.money_max_capacity_details,'money_profit':str(self.money_real),'money_goal':str(self.money_target),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
 
 class Rules:
     """Projections are rebuilt from corrected valid events, never from stale totals."""
@@ -218,6 +248,11 @@ class Rules:
                 self.db.execute('INSERT INTO b9_changes(anchor_event,created_ns,value) VALUES(?,?,?)',
                     (self.latest_id(),time.time_ns(),json.dumps({'enabled':True,'stake':str((D(self.settings()['current.goal'])*15/1000).quantize(D('.01'),rounding=ROUND_HALF_UP))})))
         with self.db:self.db.execute('CREATE TABLE IF NOT EXISTS reserve_budget_changes(id INTEGER PRIMARY KEY,anchor_event INTEGER NOT NULL,created_ns INTEGER NOT NULL,amount TEXT NOT NULL)')
+        with self.db:
+            self.db.execute('CREATE TABLE IF NOT EXISTS dynamic_choice_changes(id INTEGER PRIMARY KEY,anchor_event INTEGER NOT NULL,created_ns INTEGER NOT NULL,value TEXT NOT NULL)')
+            if not self.db.execute('SELECT 1 FROM dynamic_choice_changes LIMIT 1').fetchone():
+                self.db.execute('INSERT INTO dynamic_choice_changes(anchor_event,created_ns,value) VALUES(?,?,?)',
+                    (self.latest_id(),time.time_ns(),self.settings().get('dynamic.choice','count:80:0')))
         self.cache=None;self.replay=None
     def set_reserve_budget(self,value):
         if self.controller.blocked:raise ValueError('备份核对未完成，暂不可修改总资产')
@@ -276,7 +311,11 @@ class Rules:
             key='wage.segments';value=json.dumps(segments)
         if self.settings().get(key)==str(value):return
         self.controller.ledger.store._check_main_file()
-        with self.db:self.db.execute('INSERT OR REPLACE INTO modification_settings VALUES(?,?)',(key,str(value)))
+        with self.db:
+            self.db.execute('INSERT OR REPLACE INTO modification_settings VALUES(?,?)',(key,str(value)))
+            if key=='dynamic.choice':
+                self.db.execute('INSERT INTO dynamic_choice_changes(anchor_event,created_ns,value) VALUES(?,?,?)',
+                    (self.latest_id(),time.time_ns(),str(value)))
         self.cache=None
     def latest_id(self):return self.db.execute('SELECT COALESCE(MAX(id),0) FROM events').fetchone()[0]
     def finish_clock(self):
@@ -309,15 +348,20 @@ class Rules:
             timeline.setdefault(anchor,[]).append((stamp_ns,'b9',json.loads(value)))
         for anchor,stamp_ns,value in self.db.execute('SELECT anchor_event,created_ns,amount FROM reserve_budget_changes ORDER BY id'):
             timeline.setdefault(anchor,[]).append((stamp_ns,'reserve_budget',D(value)))
+        for anchor,stamp_ns,value in self.db.execute('SELECT anchor_event,created_ns,value FROM dynamic_choice_changes ORDER BY id'):
+            timeline.setdefault(anchor,[]).append((stamp_ns,'dynamic_choice',value))
         def anchored(eid):
             # Windows' clock can assign an identical timestamp to a manual
             # reset and the entry created immediately after it.  The session
             # reset is the logical boundary and must win that tie.
             for _,kind,value in sorted(timeline.get(eid,[]),key=lambda x:(x[0],0 if x[1]=='reset' else 1)):
-                if kind=='reserve_budget':
+                if kind=='dynamic_choice':
+                    for summary in summaries.values():summary.dynamic_choice=value
+                elif kind=='reserve_budget':
                     for summary in summaries.values():summary.reserve_budget=value
                 elif kind=='b9':
                     cur=summaries['current'];cur.b9_enabled=value['enabled'];cur.b9_stake=D(value['stake'])
+                    summaries['history'].dynamic_stake_limit=cur.b9_stake if cur.b9_enabled else None
                 elif kind=='tiers':
                     for side,summary in summaries.items():summary.money_tiers=list(value[side])
                 elif kind=='money_close':
@@ -338,6 +382,8 @@ class Rules:
                     # Only the virtual-account subtotal is reset.
                 else:
                     for summary in summaries.values():summary.virtual(value)
+            # Settings/manual changes are observations at their original event anchor.
+            for summary in summaries.values():summary.observe_capacity()
 
         def count_at(eid):
             row=self.db.execute('SELECT state FROM events WHERE id<=? ORDER BY id DESC LIMIT 1',(eid,)).fetchone()
@@ -419,5 +465,3 @@ class Rules:
         if not isinstance(start,int) or not isinstance(end,int) or start<1 or end<start:raise ValueError('请输入有效的起止口号')
         vals=[D(raw) for raw, in self.db.execute("SELECT json_extract(state,'$.D') FROM events WHERE valid=1 AND global_count BETWEEN ? AND ?",(start,end))]
         return {'start':start,'end':end,'count':len(vals),'profit':str(sum(vals,D(0))),'average':str(sum(vals,D(0))/len(vals)) if vals else None}
-
-

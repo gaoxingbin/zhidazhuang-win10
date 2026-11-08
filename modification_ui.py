@@ -1,3 +1,4 @@
+from statistics_display import capacity_text
 """Widgets extending the preserved desktop dashboard."""
 from decimal import Decimal
 from core.modification_one import DEFAULT_DISCIPLINE,Summary,D,positive
@@ -482,7 +483,7 @@ class ModificationUI:
             elif title=='预盈分布':
                 for r in value:self.text.insert('end',f"下风{r['deficit']}口：本档新增 {r['addition']}，累计 {r['cumulative']}\n")
             elif title=='资金回合历史':
-                for r in value:self.text.insert('end',f"第{r['number']}资金回合｜{'手动结束' if r.get('type')=='manual' else '自动归零'}｜{r.get('hands','—')}口｜最大动用资产 {r['max_assets']}｜真实净盈亏 {r.get('real_profit','—')}｜未追回目标 {r.get('unrecovered_goal','—')}\n")
+                for r in value:self.text.insert('end',f"第{r['number']}资金回合｜{'手动结束' if r.get('type')=='manual' else '自动归零'}｜{r.get('hands','—')}口｜最大动用资产 {r['max_assets']}｜真实净盈亏 {r.get('real_profit','—')}｜未追回目标 {r.get('unrecovered_goal','—')}｜最大下风{r.get('max_downwind','未记录')}口｜最大上风{r.get('max_upwind','未记录')}口｜最大可动用{capacity_text(r.get('max_capacity'),r.get('max_capacity_details'),r.get('capacity_partial',False))}\n")
             elif title=='庄闲回归（峰值倒序）':
                 for r in value:self.text.insert('end',f"第{r['number']}回合｜{'庄' if r['side']=='B' else '闲'}领先{r['peak']}口｜到峰值{r['to_peak']}口｜峰值到归零{r['to_zero']}口｜共{r['total']}口\n")
             elif title=='进行中庄闲回归':self.text.insert('end',f"第{value['number']}回合｜最高领先{value['peak']}口｜累计{value['count']}口")
@@ -502,5 +503,3 @@ class ModificationUI:
         for i,r in enumerate(rows):
             x=35+i*(width-70)/max(1,len(rows)-1);y=145-float(D(r['max_assets'])/maximum)*110;points.extend((x,y));self.chart.create_text(x,y-12,text=r['max_assets']);self.chart.create_text(x,165,text=str(r['number']))
         if len(points)>2:self.chart.create_line(*points,fill='#b58b28',width=2)
-
-

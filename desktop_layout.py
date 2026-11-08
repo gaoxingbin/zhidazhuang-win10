@@ -133,13 +133,16 @@ def build(app,root,directory):
     app.tier_text={side:tk.StringVar(value='—') for side in ('current','history')}
     # Right column: three rows, four original B/P statistics.
     app.downwind_peak_text=tk.StringVar(value='本回合最大下风：—')
+    app.upwind_peak_text=tk.StringVar(value='本回合最大上风：—')
     app.downwind_hands_text=tk.StringVar(value='本回合已打口数：—')
     downwind_window=tk.Toplevel(root)
     downwind_window.withdraw();downwind_window.title('庄闲差｜本回合统计')
     downwind_window.transient(root)
     downwind_frame=ttk.Frame(downwind_window,padding=12);downwind_frame.pack(fill='both',expand=True)
     ttk.Label(downwind_frame,textvariable=app.downwind_peak_text,font=app.ui_fonts['stats']).pack(anchor='w',pady=4)
+    ttk.Label(downwind_frame,textvariable=app.upwind_peak_text,font=app.ui_fonts['stats']).pack(anchor='w',pady=4)
     ttk.Label(downwind_frame,textvariable=app.downwind_hands_text,font=app.ui_fonts['stats']).pack(anchor='w',pady=4)
+    ttk.Button(downwind_frame,text='资金回合历史 ▸',style='Fold.TButton',command=lambda:app.modification_ui.open_details()).pack(anchor='w',pady=4)
     def toggle_downwind_details():
         if downwind_window.state()=='withdrawn':
             downwind_window.deiconify();downwind_window.lift()
@@ -599,7 +602,3 @@ def build(app,root,directory):
     bind_more_wheel(body)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
-
-
-
-
