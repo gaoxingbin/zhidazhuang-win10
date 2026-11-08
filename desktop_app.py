@@ -137,6 +137,16 @@ class Desktop:
                            '\n手动虚拟增加：'+
                            '\n账户回合实盈亏：'+whole(s['I'])+
                            '\n做盘虚拟盈亏：'+whole(v['combined_profit']))
+        # Display-only additions in the two folding views; all original money math stays intact.
+        money_stats=view['modification']['current']
+        if hasattr(self,'downwind_peak_text'):
+            peak=money_stats['money_max_downwind']
+            side='闲' if DIRECTION=='B' else '庄'
+            self.downwind_peak_text.set('本回合最大下风：'+(side+'多'+str(peak)+'口' if peak else '0口'))
+            self.downwind_hands_text.set('本回合已打口数：'+str(money_stats['money_hands'])+'口')
+        if hasattr(self,'max_available_text'):
+            maximum=money_stats['money_max_capacity']
+            self.max_available_text.set(str(maximum)+'注' if maximum is not None else '—')
         self.effective_count_text.set('有效口数：'+str(s['S'])+' / '+str(view['record_limit']))
         self.batch.set(str(view['input_batch']))
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
