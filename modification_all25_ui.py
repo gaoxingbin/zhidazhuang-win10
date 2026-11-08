@@ -8,6 +8,7 @@ from tkinter import messagebox, simpledialog
 from core.modification_one import DEFAULT_DISCIPLINE
 from core.downwind_recovery import rate_value
 from edition import NAME, DIRECTION
+from display_rounding import whole, whole_text
 
 SECTIONS=[
  ('预盈输入与下风虚增','保留原1000元方案。预盈2000元时，虚拟追加合计2100元（预留5%）；前5/10/15口按原比例增加20/40/140元，扣除前三档200元，剩余1900元全部归第20口。'),
@@ -148,6 +149,10 @@ class All25Panel:
         if not self.data:return
         total=len(self.data['recovery']['rows'])
         self.page=max(0,min(max(0,(total-1)//30),self.page+change))
+        # The 25 read-only detail fields share the same rounding as the dashboard.
+        # Keep ×1.3 / ×1.4 multipliers and 0.95 commission text unchanged.
+        for field in self.info.values():
+            field.set(whole_text(field.get()))
         self.recovery_update()
     def recovery_update(self):
         if not self.data:return
@@ -174,7 +179,7 @@ class All25Panel:
             messagebox.showerror('区间','起口、末口必须为有效整数');return
         def done(result):
             text=f"第{result['start']}—{result['end']}口：有效{result['count']}口\n真实净输赢：{result['profit']}\n平均每口：{result['average'] or '—'}"
-            self.info[19].set(text);self.info[20].set(text)
+            self.info[19].set(whole_text(text));self.info[20].set(whole_text(text))
         self.app.submit(lambda:self.app.controller.modification.interval(start,end),done,'正在查询真实输赢区间……')
     def chart(self,canvas,values):
         canvas.delete('all')
@@ -191,7 +196,7 @@ class All25Panel:
         for i in sorted(set([0,len(vals)-1])):
             x,y=points[2*i:2*i+2]
             canvas.create_oval(x-3,y-3,x+3,y+3,fill='#a87b23',outline='')
-            canvas.create_text(x,y-8,text=format(vals[i],'.2f'),anchor='s',font=('Arial',9))
+            canvas.create_text(x,y-8,text=whole(vals[i]),anchor='s',font=('Arial',9))
     def render(self,data):
         if not data:return
         self.data=data
