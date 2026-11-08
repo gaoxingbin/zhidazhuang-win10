@@ -50,7 +50,7 @@ jobs:
           if ($Data.Length -lt 10000) { throw 'Native screenshot unexpectedly small' }
           $Latest = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-latest39-true2080-layout-20261108 --jq .object.sha
           if ($LASTEXITCODE -ne 0 -or $Latest.Trim() -ne $env:GITHUB_SHA) { throw 'Superseded UI check' }
-          $Current = gh api repos/gaoxingbin/zhidazhuang-win10/contents/docs/screenshots/81858-B-39-main-window.png --jq .sha 2>$null
+          $Current = gh api "repos/gaoxingbin/zhidazhuang-win10/contents/docs/screenshots/81858-B-39-main-window.png?ref=81858-latest39-true2080-layout-20261108" --jq .sha 2>$null
           $PayloadData = @{
             message='Refresh genuine -39 compact Windows desktop screenshot'
             branch='81858-latest39-true2080-layout-20261108'
