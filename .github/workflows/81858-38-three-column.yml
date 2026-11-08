@@ -40,6 +40,10 @@ jobs:
           python tests/test_latest28_quick_virtual.py
       - name: Save real Windows screenshot
         if: always()
+        # Repository artifact storage can hit its quota; this should not
+        # invalidate a passing native UI test, but the screenshot remains
+        # unavailable for download until storage is freed.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: 81858-38-three-column-native-evidence
