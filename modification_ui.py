@@ -40,13 +40,15 @@ class ModificationUI:
         app.expected_profit_entry.bind('<FocusOut>',lambda e:self.save_goal())
         app.expected_profit_entry.bind('<Return>',lambda e:self.save_goal())
         self.dynamic=app.tk.StringVar(value='—')
+        from count_dynamic_ui import DynamicPanel
+        self.dynamic_panel=DynamicPanel(self,app.core_current)
         # The dynamic top three stakes are already on the same line as
         # 加权平均负; avoid a redundant second row beneath that display.
         # Move hand count and hourly clock into More Functions. The entire
         # upper dashboard now ends at the last virtual P/L line.
         self.clock_holder=ttk.Frame(app.more_extra)
         self.clock_holder.grid(row=6,column=0,columnspan=3,sticky='ew')
-        ttk.Button(app.more_extra,text='时薪及口数 ▾',command=self.toggle_clock).grid(row=5,column=0,columnspan=2,sticky='w',pady=1)
+        ttk.Button(app.more_extra,text='时薪及口数 ▾',style='Fold.TButton',command=self.toggle_clock).grid(row=5,column=0,columnspan=2,sticky='w',pady=1)
         self.clock_frame=ttk.Frame(self.clock_holder);self.clock_rate=tk.StringVar();self.clock_text=tk.StringVar()
         row=ttk.Frame(self.clock_frame);row.pack(fill='x');ttk.Label(row,text='一小时＝').pack(side='left')
         rate=ttk.Entry(row,textvariable=self.clock_rate,width=7);rate.pack(side='left');ttk.Label(row,text='口').pack(side='left')
@@ -70,7 +72,7 @@ class ModificationUI:
             else:
                 all_features.grid()
                 show_all25.configure(text='收起原25条详细统计 ▴')
-        show_all25=ttk.Button(tools,text='展开原25条详细统计 ▾',command=toggle_all25)
+        show_all25=ttk.Button(tools,text='展开原25条详细统计 ▾',style='Fold.TButton',command=toggle_all25)
         show_all25.grid(row=8,column=0,columnspan=2,sticky='ew',pady=4)
         self.details=None
         self.recovery_window=None
@@ -212,11 +214,12 @@ class ModificationUI:
             self.discipline.delete('1.0','end');self.discipline.insert('1.0',data['settings'].get('discipline') or '\n'.join(t.format(side='庄' if DIRECTION=='B' else '闲') for t in DEFAULT_DISCIPLINE))
         for side in ('current','history'):
             a.sides[side]['average'].set(data[side]['average']);a.sides[side]['interval'].set(' / '.join(map(str,data[side]['dynamic'][:3])) or '—')
+        self.dynamic_panel.render(data)
         a.suppress_live=False;self.live();self.clock_live()
-        self.dynamic.set(' / '.join(map(str,data['current']['dynamic'][:3])) or '—')
+        self.dynamic_panel.refresh(data['current'])
         for widget in self.old_clock.winfo_children():widget.destroy()
         for row in data['clock'][1:]:
-            self.app.ttk.Button(self.old_clock,text='第'+str(row['number'])+'回合 ▸',command=lambda r=row:self.app.messagebox.showinfo('本回合已结束',self.clock_label(r))).pack(anchor='w')
+            self.app.ttk.Button(self.old_clock,text='第'+str(row['number'])+'回合 ▸',style='Fold.TButton',command=lambda r=row:self.app.messagebox.showinfo('本回合已结束',self.clock_label(r))).pack(anchor='w')
         self.all25.render(data)
         if self.average_window and self.average_window.winfo_exists():self.refresh_average_history()
         if self.details and self.details.winfo_exists():self.refresh_details()
@@ -244,6 +247,7 @@ class ModificationUI:
             from core.b9_plan import dynamic
             b=current.get('b9',{});text=' / '.join(map(str,dynamic(avg,b.get('stake') if b.get('enabled') else None)[:3])) or '—'
             self.app.sides['current']['interval'].set(text);self.dynamic.set(text)
+            self.dynamic_panel.refresh(current,need_average,dynamic(avg,b.get('stake') if b.get('enabled') else None))
             from core.modification_one import net,integer
             stake=D(str(self.app.bet.get() or 0))
             for kind,win in [('win',True),('loss',False)]:
@@ -453,10 +457,10 @@ class ModificationUI:
         if not self.data:return
         side=self.side.get();s=self.data[side]
         self.text.delete('1.0','end')
-        sections=[('动态下注13档',s['dynamic']),('起注基准',str(D(self.data['settings'][side+'.goal'])*15/1000)),('预盈分布',s['distribution']),('本回合最大动用资产',s['max_assets']),('资金回合历史',s['money_rounds']),('庄闲回归（峰值倒序）',s['returns']),('进行中庄闲回归',s['return_current']),('时薪阶段',self.data['wages']),('综合时薪',self.data['wage_total'])]
+        sections=[('金额动态13档',s['dynamic']),('起注基准',str(D(self.data['settings'][side+'.goal'])*15/1000)),('预盈分布',s['distribution']),('本回合最大动用资产',s['max_assets']),('资金回合历史',s['money_rounds']),('庄闲回归（峰值倒序）',s['returns']),('进行中庄闲回归',s['return_current']),('时薪阶段',self.data['wages']),('综合时薪',self.data['wage_total'])]
         for title,value in sections:
             self.text.insert('end',title+'\n')
-            if title=='动态下注13档':
+            if title=='金额动态13档':
                 self.text.insert('end','　'.join('×'+str((13+i)/10)+'：'+str(v) for i,v in enumerate(value)))
             elif title=='预盈分布':
                 for r in value:self.text.insert('end',f"下风{r['deficit']}口：本档新增 {r['addition']}，累计 {r['cumulative']}\n")

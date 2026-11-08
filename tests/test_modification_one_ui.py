@@ -32,6 +32,13 @@ def drive():
     assert read_note(app.controller.workspace.root)==''
     assert app.borrowed_note_entry.winfo_reqheight()<=app.zoom_button.winfo_reqheight()
 
+   panel=ui.dynamic_panel
+   assert panel.mode.get()=='count' and panel.rate.get()==80
+   assert len(panel.values)==6 and len(panel.amount_values)==13
+   assert not panel.amount_open
+   panel.toggle_amount();root.update_idletasks();assert panel.amount_frame.winfo_ismapped()
+   panel.toggle_amount();assert not panel.amount_open
+   assert app.ttk.Style().layout('Fold.TButton')[0][0]=='Button.padding'
    reserve_window=ui.toggle_reserve();assert reserve_window.title()=='可动用注码余额'
    assert app.reserve_text.get().endswith('注');assert hasattr(ui,'reserve_total') and hasattr(ui,'reserve_remaining') and hasattr(ui,'reserve_average')
    reserve_window.destroy()
@@ -142,7 +149,7 @@ def drive():
    ui.goal.set('2000')
    ui.render(fake)
    assert app.sides['current']['average'].get()=='56',app.sides['current']['average'].get()
-   assert app.sides['current']['interval'].get()=='73 / 78 / 84',app.sides['current']['interval'].get()
+   assert ' / '.join(v.get().split('：')[-1] for v in ui.dynamic_panel.amount_values[:3])=='73 / 78 / 84',app.sides['current']['interval'].get()
    assert '真实净盈亏：-500' in ui.all25.info[2].get()
    assert '手动虚拟做盘追加：0' in ui.all25.info[2].get()
    assert '预盈分档自动追加：60' in ui.all25.info[2].get()
@@ -150,7 +157,7 @@ def drive():
    fake['current']=down.view()
    ui.render(fake)
    assert app.sides['current']['average'].get()=='61',app.sides['current']['average'].get()
-   assert app.sides['current']['interval'].get()=='79 / 85 / 92',app.sides['current']['interval'].get()
+   assert ' / '.join(v.get().split('：')[-1] for v in ui.dynamic_panel.amount_values[:3])=='79 / 85 / 92',app.sides['current']['interval'].get()
    assert '手动虚拟做盘追加：50' in ui.all25.info[2].get()
    assert '预盈分档自动追加：60' in ui.all25.info[2].get()
    assert '待回收合计：610' in ui.all25.info[2].get()
@@ -193,7 +200,7 @@ def drive():
    assert Decimal(app.virtual_asset_reference.get().split('：',1)[1])==Decimal(3583)
    assert '做盘虚拟盈亏：-4417' in app.fund_text.get()
    assert app.sides['current']['average'].get()=='71'
-   assert app.sides['current']['interval'].get()=='93 / 100 / 107'
+   assert ' / '.join(v.get().split('：')[-1] for v in ui.dynamic_panel.amount_values[:3])=='93 / 100 / 107'
    # Manually entered amounts are a separate single line; the original
    # seven fund entries show the combined virtual amount only once.
    fake_virtual['manual_added']='200'

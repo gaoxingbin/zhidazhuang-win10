@@ -8,8 +8,8 @@
  #define EditionName "只打闲81858-B7"
  #define Identity "C27E8185-4858-4300-9523-202610302502"
 #else
- #define EditionName "只打庄81858-34"
- #define Identity "C27E8185-4858-4300-9523-202610302501"
+ #define EditionName "只打庄81858-35"
+ #define Identity "C27E8185-4858-4300-9523-202611073501"
 #endif
 [Setup]
 AppId={{{#Identity}}
@@ -17,9 +17,9 @@ AppName={#EditionName}
 #if Direction == "P"
 AppVersion=0.32
 #else
-AppVersion=0.34
+AppVersion=0.35
 #endif
-DefaultDirName={localappdata}\Programs\81858-{#Direction}-25
+DefaultDirName={localappdata}\Programs\81858-{#Direction}-35
 UsePreviousAppDir=no
 DefaultGroupName={#EditionName}
 PrivilegesRequired=lowest

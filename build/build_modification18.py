@@ -3,18 +3,19 @@ import argparse,json,os,shutil,subprocess,sys,hashlib
 from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('--direction',choices=['B','P'],required=True);p.add_argument('--iscc',required=True);a=p.parse_args()
 if sys.platform!='win32':raise SystemExit('Requires native Windows x64 Python and Inno Setup')
-root=Path(__file__).resolve().parents[1];out=root/'build-output'/('modification34-'+a.direction);source=out/'source'
+root=Path(__file__).resolve().parents[1];out=root/'build-output'/('modification35-'+a.direction);source=out/'source'
 if out.exists():raise SystemExit('Build output already exists; preserve it and use a clean checkout')
 source.mkdir(parents=True)
 for path in root.iterdir():
  if path.name in ('.git','build-output','mobile','node_modules','__pycache__'):continue
  if path.is_dir():shutil.copytree(path,source/path.name,ignore=shutil.ignore_patterns('__pycache__','*.sqlite','*.zip'))
  elif path.suffix in ('.py','.md'):shutil.copy2(path,source/path.name)
-side='庄' if a.direction=='B' else '闲';name='只打闲81858-B7' if a.direction=='P' else '只打庄81858-34'
-(source/'edition.py').write_text(f"DIRECTION={a.direction!r}\nNAME={name!r}\nPROFILE={'ZhiDaZhuang81858-'+a.direction+'-25'!r}\n",encoding='utf-8')
+side='庄' if a.direction=='B' else '闲';name='只打闲81858-B7' if a.direction=='P' else '只打庄81858-35'
+(source/'edition.py').write_text(f"DIRECTION={a.direction!r}\nNAME={name!r}\nPROFILE={'ZhiDaZhuang81858-'+a.direction+'-35'!r}\n",encoding='utf-8')
 policy=source/'core/version_policy.py';text=policy.read_text(encoding='utf-8');text=text.replace("APP_NAME='只打庄300万口'",f'APP_NAME={name!r}');policy.write_text(text,encoding='utf-8')
 env=dict(os.environ,PYTHONUTF8='1');checks=[]
 def run(args,cwd=source):subprocess.run(list(map(str,args)),cwd=cwd,env=env,check=True,timeout=900)
+run([sys.executable,'tests/test_latest35_count_dynamic.py'])
 run([sys.executable,'tests/test_latest33_reserve.py']);checks.append('real-loss capacity, independent funding rounds, persistence and unchanged wagers')
 run([sys.executable,'tests/test_latest32_scaled_cap.py']);checks.append('proportional B9 cap in current edition, history, restart and cash checks')
 run([sys.executable,'tests/test_player_backup_reset.py']);checks.append('B/P direction-aware restored backup verification and manual 100-to-zero regression')
