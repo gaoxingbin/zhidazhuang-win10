@@ -10,7 +10,8 @@ def whole(value):
     try:
         amount=Decimal(str(value))
         if not amount.is_finite():return str(value)
-        return format(amount.quantize(Decimal('1'), rounding=ROUND_HALF_UP), '.0f')
+        rounded=amount.quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+        return '0' if rounded.is_zero() else format(rounded, '.0f')
     except (InvalidOperation, ValueError, TypeError):
         return str(value)
 
