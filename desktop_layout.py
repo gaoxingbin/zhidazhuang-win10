@@ -143,7 +143,7 @@ def build(app,root,directory):
     ttk.Label(reserve_label,text='可动用注码余额：',style='CoreLabel.TLabel').pack(side='left')
     ttk.Button(reserve_label,text='▸',width=2,command=lambda:app.modification_ui.toggle_reserve()).pack(side='left')
     ttk.Label(compact,textvariable=app.reserve_text,style='CoreValue.TLabel').grid(row=2,column=1,columnspan=3,sticky='w')
-    for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
+    for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'注码动态：',app.sides['current']['interval'])]:
         if column==0:
             labelbox=ttk.Frame(compact);labelbox.grid(row=3,column=column,sticky='w')
             ttk.Label(labelbox,text=label,style='CoreLabel.TLabel').pack(side='left')
