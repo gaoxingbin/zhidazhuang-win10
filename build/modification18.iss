@@ -5,21 +5,25 @@
  #define Direction "B"
 #endif
 #if Direction == "P"
- #define EditionName "只打闲81858-B9"
+ #define EditionName "只打闲81858-B10"
  #define Identity "C27E8185-4858-4300-9523-202610302502"
 #else
  #define EditionName "只打庄81858-35"
- #define Identity "C27E8185-4858-4300-9523-202610302501"
+ #define Identity "C27E8185-4858-4300-9523-202611073501"
 #endif
 [Setup]
 AppId={{{#Identity}}
 AppName={#EditionName}
 #if Direction == "P"
-AppVersion=0.34
+AppVersion=0.35
 #else
 AppVersion=0.35
 #endif
-DefaultDirName={localappdata}\Programs\81858-{#Direction}-25
+#if Direction == "P"
+DefaultDirName={localappdata}\Programs\81858-P-25
+#else
+DefaultDirName={localappdata}\Programs\81858-B-35
+#endif
 UsePreviousAppDir=no
 DefaultGroupName={#EditionName}
 PrivilegesRequired=lowest
@@ -31,50 +35,6 @@ Compression=lzma2
 SolidCompression=yes
 CloseApplications=no
 UninstallDisplayIcon={app}\81858.exe
-[InstallDelete]
-#if Direction == "P"
-Type: files; Name: "{autodesktop}\\只打闲81858-B8.lnk"
-Type: files; Name: "{autoprograms}\\只打闲81858-B8.lnk"
-Type: files; Name: "{autodesktop}\\只打闲81858-B7.lnk"
-Type: files; Name: "{autoprograms}\\只打闲81858-B7.lnk"
-Type: files; Name: "{autodesktop}\\只打闲81858-B6.lnk"
-Type: files; Name: "{autoprograms}\\只打闲81858-B6.lnk"
-Type: files; Name: "{autodesktop}\\只打闲81858-B5.lnk"
-Type: files; Name: "{autoprograms}\\只打闲81858-B5.lnk"
-Type: files; Name: "{autodesktop}\\只打闲81858-B4.lnk"
-Type: files; Name: "{autoprograms}\\只打闲81858-B4.lnk"
-Type: files; Name: "{autodesktop}\\只打闲81858-B3.lnk"
-Type: files; Name: "{autoprograms}\\只打闲81858-B3.lnk"
-Type: files; Name: "{autodesktop}\\只打闲81858-B2.lnk"
-Type: files; Name: "{autoprograms}\\只打闲81858-B2.lnk"
-Type: files; Name: "{autodesktop}\\只打闲81858-B1.lnk"
-Type: files; Name: "{autoprograms}\\只打闲81858-B1.lnk"
-Type: files; Name: "{autodesktop}\\只打闲81858-B.lnk"
-Type: files; Name: "{autoprograms}\\只打闲81858-B.lnk"
-Type: files; Name: "{autodesktop}\\只打闲81858-25.lnk"
-Type: files; Name: "{autoprograms}\\只打闲81858-25.lnk"
-#else
-Type: files; Name: "{autodesktop}\\只打庄81858-34.lnk"
-Type: files; Name: "{autoprograms}\\只打庄81858-34.lnk"
-Type: files; Name: "{autodesktop}\\只打庄81858-33.lnk"
-Type: files; Name: "{autoprograms}\\只打庄81858-33.lnk"
-Type: files; Name: "{autodesktop}\\只打庄81858-32.lnk"
-Type: files; Name: "{autoprograms}\\只打庄81858-32.lnk"
-Type: files; Name: "{autodesktop}\\只打庄81858-31.lnk"
-Type: files; Name: "{autoprograms}\\只打庄81858-31.lnk"
-Type: files; Name: "{autodesktop}\\只打庄81858-30.lnk"
-Type: files; Name: "{autoprograms}\\只打庄81858-30.lnk"
-Type: files; Name: "{autodesktop}\\只打庄81858-29.lnk"
-Type: files; Name: "{autoprograms}\\只打庄81858-29.lnk"
-Type: files; Name: "{autodesktop}\\只打庄81858-28.lnk"
-Type: files; Name: "{autoprograms}\\只打庄81858-28.lnk"
-Type: files; Name: "{autodesktop}\\只打庄81858-27.lnk"
-Type: files; Name: "{autoprograms}\\只打庄81858-27.lnk"
-Type: files; Name: "{autodesktop}\\只打庄81858-26.lnk"
-Type: files; Name: "{autoprograms}\\只打庄81858-26.lnk"
-Type: files; Name: "{autodesktop}\\只打庄81858-25.lnk"
-Type: files; Name: "{autoprograms}\\只打庄81858-25.lnk"
-#endif
 [Files]
 Source: "{#BuildRoot}\dist\81858\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]

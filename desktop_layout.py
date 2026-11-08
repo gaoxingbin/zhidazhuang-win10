@@ -31,6 +31,8 @@ def build(app,root,directory):
     bold={'stats','fund','fund_compact','asset_value','asset_final','head','core_title','core_label','core_value','record_button'}
     app.ui_fonts={key:tkfont.Font(root,family='Microsoft YaHei',size=size,weight='bold' if key in bold else 'normal') for key,size in sizes.items()}
     style=ttk.Style(root);style.theme_use('clam')
+    style.layout('Fold.TButton',[('Button.padding',{'sticky':'nswe','children':[('Button.label',{'sticky':'nswe'})]})])
+    style.configure('Fold.TButton',font=('Microsoft YaHei',8),padding=0,borderwidth=0,relief='flat')
     for kind in ('TLabel','TButton','TCheckbutton','TEntry','TCombobox'):style.configure(kind,font=app.ui_fonts['base'])
     style.configure('TLabelframe.Label',font=app.ui_fonts['core_title'])
     style.configure('Records.Treeview',font=app.ui_fonts['rows'],rowheight=23)
@@ -119,10 +121,11 @@ def build(app,root,directory):
     for row,column,label,key in fields:
         ttk.Label(current,text=label+'：').grid(row=row,column=column,sticky='w')
         w=ttk.Label(current,textvariable=app.sides['current'][key],font=app.ui_fonts['stats'],anchor='w')
-        w.grid(row=row,column=column+1,columnspan=1,sticky='w',padx=0)
+        w.grid(row=row,column=column+1,columnspan=3 if key=='profit' and p_view else 1,sticky='w',padx=0)
         if key=='profit':app.profit_indicator=w
-    from borrowed_note import attach
-    attach(app,current,directory)
+    if not p_view:
+        from borrowed_note import attach
+        attach(app,current,directory)
     # The four editable stake tiers live under More Functions. They no
     # longer duplicate the main weighted average and 3 dynamic stakes.
     compact=ttk.Frame(current);compact.grid(row=3,column=0,columnspan=4,sticky='ew');app.core_current=compact
@@ -140,13 +143,13 @@ def build(app,root,directory):
     app.reserve_text=tk.StringVar(value='—注')
     reserve_label=ttk.Frame(compact);reserve_label.grid(row=2,column=0,sticky='w')
     ttk.Label(reserve_label,text='可动用注码余额：',style='CoreLabel.TLabel').pack(side='left')
-    ttk.Button(reserve_label,text='▸',width=2,command=lambda:app.modification_ui.toggle_reserve()).pack(side='left')
+    ttk.Button(reserve_label,text='▸',width=1,style='Fold.TButton',command=lambda:app.modification_ui.toggle_reserve()).pack(side='left')
     ttk.Label(compact,textvariable=app.reserve_text,style='CoreValue.TLabel').grid(row=2,column=1,columnspan=3,sticky='w')
     for column,label,value in [(0,'加权平均负：',app.sides['current']['average']),(2,'动态下注：',app.sides['current']['interval'])]:
         if column==0:
             labelbox=ttk.Frame(compact);labelbox.grid(row=3,column=column,sticky='w')
             ttk.Label(labelbox,text=label,style='CoreLabel.TLabel').pack(side='left')
-            ttk.Button(labelbox,text='▸',width=2,command=lambda:app.modification_ui.toggle_average_history()).pack(side='left')
+            ttk.Button(labelbox,text='▸',width=1,style='Fold.TButton',command=lambda:app.modification_ui.toggle_average_history()).pack(side='left')
         else:ttk.Label(compact,text=label,style='CoreLabel.TLabel').grid(row=3,column=column,sticky='w',pady=0)
         ttk.Label(compact,textvariable=value,style='CoreValue.TLabel',anchor='e').grid(row=3,column=column+1,sticky='w',padx=(0,2),pady=0)
     app.fund_text=tk.StringVar(value='账户检查中……')
@@ -406,7 +409,7 @@ def build(app,root,directory):
         ttk.Label(row,textvariable=app.history_totals[kind]).pack(side='left')
         ttk.Label(row,text='　平均：').pack(side='left')
         ttk.Label(row,textvariable=app.history_averages[kind]).pack(side='left')
-    hist_btn=ttk.Button(header_tools,text='展开历史 ▾')
+    hist_btn=ttk.Button(header_tools,text='展开历史 ▾',style='Fold.TButton')
     hist_btn.pack(side='right',padx=2);app.history_toggle=hist_btn
     def hide_history():
         history_popup.withdraw()
@@ -478,7 +481,7 @@ def build(app,root,directory):
         more_canvas.yview_moveto(0)
         tools_popup.deiconify();tools_popup.lift()
     tools_popup.protocol('WM_DELETE_WINDOW',tools_popup.withdraw)
-    more=ttk.Button(header_tools,text='更多功能 ▾',command=toggle_tools)
+    more=ttk.Button(header_tools,text='更多功能 ▾',style='Fold.TButton',command=toggle_tools)
     more.pack(side='right',padx=2)
     wrap_buttons(control_widgets,max(200,assets.winfo_reqwidth()-12))
 

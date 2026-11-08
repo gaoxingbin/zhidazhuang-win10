@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from downwind_recovery import Downwind,rate_value
 import json
 import time
+from count_dynamic import advance as advance_counts, quotes as count_quotes
 from available_stakes import available_stakes,budget_value
 from b9_plan import addition as b9_addition, target as b9_target, dynamic as dynamic_values, nodes as b9_nodes
 D=Decimal
@@ -86,7 +87,9 @@ class Summary:
     b9_baseline:object=None
     b9_max_deficit:int=0
     b9_rows:list=field(default_factory=list)
+    count_boundaries:dict=field(default_factory=dict)
     def reset_b9(self):
+        self.count_boundaries.clear()
         self.b9_baseline=None;self.b9_max_deficit=0
     def b9_preview(self,diff,need):
         deficit=max(0,-diff)
@@ -134,6 +137,7 @@ class Summary:
     def record(self,result,profit,extra_virtual=D(0),auto_stages=True):
         self.count+=1;self.diff+=1 if result==self.direction else -1
         self.money_diff+=1 if result==self.direction else -1
+        advance_counts(self.count_boundaries,max(0,-self.diff),result!=self.direction)
         profit=D(str(profit));self.real+=profit;self.real_for_average+=profit;self.money_real+=profit
         deficit=max(0,-self.diff)
         if deficit>=5 and len(self.reached)<len(NODES):
@@ -177,7 +181,7 @@ class Summary:
         for threshold,addition in (b9_nodes(self.b9_stake) if self.b9_enabled else goal_nodes(self.goal)):
             total+=addition
             distribution.append({'deficit':threshold,'addition':str(addition),'cumulative':str(total)})
-        return {'reserve':available_stakes(self.reserve_budget,self.money_real,self.money_diff),'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_profit':str(self.money_real),'money_goal':str(self.money_target),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
+        return {'count_dynamic':count_quotes(deficit,need_average,self.count_boundaries,self.direction),'reserve':available_stakes(self.reserve_budget,self.money_real,self.money_diff),'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_profit':str(self.money_real),'money_goal':str(self.money_target),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
 
 class Rules:
     """Projections are rebuilt from corrected valid events, never from stale totals."""
@@ -243,7 +247,10 @@ class Rules:
         return self.projection()['current']
     def settings(self):return dict(self.db.execute('SELECT key,value FROM modification_settings'))
     def set(self,key,value):
-        if key not in ('current.goal','history.goal','clock.rate','recovery.rate','discipline','wage.rate'):raise ValueError('设置项无效')
+        if key not in ('current.goal','history.goal','clock.rate','recovery.rate','discipline','wage.rate','dynamic.choice'):raise ValueError('设置项无效')
+        if key=='dynamic.choice':
+            parts=str(value).split(':')
+            if len(parts)!=3 or parts[0] not in ('count','amount') or parts[1] not in ('90','80','70','60','50','40') or parts[2] not in tuple(map(str,range(13))):raise ValueError('动态档位无效')
         if key.endswith('.goal'):value=str(positive(value))
         if key=='clock.rate' and value!='':value=str(positive(value))
         if key=='recovery.rate':value=rate_value(value)
