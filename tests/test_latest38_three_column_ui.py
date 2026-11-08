@@ -1,0 +1,92 @@
+"""81858-38 real Tk smoke test: 3 columns, two separators and collapsed assets."""
+from pathlib import Path
+import sys, tempfile, time
+ROOT=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(ROOT),str(ROOT/'core')]
+import tkinter as tk
+from desktop_app import Desktop
+from display_rounding import whole
+
+with tempfile.TemporaryDirectory(prefix='81858-38-native-') as folder:
+    root=tk.Tk()
+    app=Desktop(root,Path(folder)/'banker38')
+    errors=[]
+    app.messagebox.showerror=lambda title,message,**kwargs:errors.append((title,message))
+    try:
+        limit=time.monotonic()+90
+        while app.busy or app.controller is None or not hasattr(app,'view'):
+            root.update()
+            time.sleep(.02)
+            assert time.monotonic()<limit,'startup timeout'
+        root.geometry('1500x900+0+0')
+        for _ in range(15):
+            root.update();time.sleep(.02)
+        assert not errors,errors
+        assert root.title()=='只打庄81858-38'
+        # Three actual columns, with two vertical line widgets between them.
+        a=app.current_panel;b=app.preview_panel;c=app.assets_panel
+        l=app.summary_divider;r=app.summary_divider_right
+        assert all(w.winfo_ismapped() for w in (a,b,c,l,r))
+        assert a.winfo_rootx()<l.winfo_rootx()<b.winfo_rootx()<r.winfo_rootx()<c.winfo_rootx()
+        assert l.winfo_height()>45 and r.winfo_height()>45
+        assert all(app.sides['current'][key].get() for key in ('count','bp','diff','rate','average','interval','profit'))
+        assert all(app.preview_totals[k].get() for k in ('win','loss'))
+        assert app.modification_ui.banner.winfo_ismapped()
+        assert app.modification_ui.dragon_icon.width()>0
+        assert app.modification_ui.tiger_icon.width()>0
+        assert app.modification_ui.reference_plaque.width()>0
+        # The dynamic-mode switch remains the original two-choice UI.
+        panel=app.modification_ui.dynamic_panel
+        assert panel.frame.winfo_ismapped()
+        assert panel.frame.grid_info()['row']==2
+        assert panel.frame.grid_info()['column']==2
+        assert panel.count_arrow.winfo_ismapped() and panel.amount_arrow.winfo_ismapped()
+        assert app.dynamic_mode_label.get() in ('注码动态：','资金动态：')
+        # The eight original asset rows and their actions are hidden, not destroyed.
+        assert app.asset_toggle.winfo_ismapped()
+        assert '▸' in app.asset_toggle.cget('text')
+        assert len(app.asset_rows)==8
+        assert not app.asset_rows[0][2].winfo_ismapped()
+        assert not app.finish_money_button.winfo_ismapped()
+        assert not app.quick_virtual_button.winfo_ismapped()
+        app.asset_toggle.invoke()
+        root.update()
+        assert '▾' in app.asset_toggle.cget('text')
+        assert all(row[2].winfo_ismapped() for row in app.asset_rows)
+        assert app.finish_money_button.winfo_ismapped()
+        assert app.quick_virtual_button.winfo_ismapped()
+        app.asset_toggle.invoke()
+        root.update()
+        assert not app.asset_rows[0][2].winfo_ismapped()
+        # Virtual addition is always visible, using the original accounting total.
+        old=app.view['funds']
+        app.controller.append_virtual('125')
+        app.render(app.controller.snapshot())
+        root.update()
+        assert app.view['funds']==old
+        assert app.virtual_added_text.get()==whole(app.view['virtual']['combined_added'])
+        assert app.virtual_added_text.get()!='—'
+        # The more-functions area still owns the editable four-tier entries.
+        assert len(app.tiers['current'])==4
+        assert app.more_extra.winfo_exists()
+        assert '四档注码区间与保存' in [label for _,_,label in __import__('feature_menu_latest').FEATURES]
+        # On a large desktop window give the B/P table most of the vertical room.
+        for _ in range(10):root.update();time.sleep(.02)
+        fraction=app.panes.sashpos(0)/max(1,app.panes.winfo_height())
+        assert .16<=fraction<=.38,f'header size unexpected: {fraction:.3f}'
+        assert app.tree.winfo_ismapped()
+        assert app.record_vertical_scrollbar.winfo_ismapped()
+        try:
+            from native_capture import capture
+            dest=ROOT/'delivery_reports'/'81858-38-three-column-native.png'
+            capture(root,dest)
+            print('WINDOWS_SCREENSHOT='+str(dest))
+        except Exception as error:
+            print('SCREENSHOT_UNAVAILABLE='+str(error))
+        print('81858_38_THREE_COLUMN_NATIVE_PASSED',round(fraction,3))
+    finally:
+        if app.controller:
+            app.controller.close(False)
+            app.controller.workspace.audit.close()
+        app.executor.shutdown(wait=False)
+        root.destroy()
