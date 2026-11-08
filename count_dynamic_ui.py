@@ -1,5 +1,6 @@
 """Compact selectable count and amount dynamic suggestions; never records a bet."""
 from core.count_dynamic import quotes, selected_view
+from display_rounding import whole
 
 class DynamicPanel:
     def __init__(self, owner, parent):
@@ -56,18 +57,18 @@ class DynamicPanel:
             edges={r['rate']:r['boundary'] for r in rows if r['boundary'] is not None}
             from edition import DIRECTION
             rows=quotes(max(0,-current['diff']),need,edges,DIRECTION)
-        for row in rows:self.values[row['rate']].set(row['stake'] or '—')
+        for row in rows:self.values[row['rate']].set(whole(row['stake']) if row['stake'] else '—')
         amounts=current['dynamic'] if amounts is None else amounts
-        for i,var in enumerate(self.amount_values):var.set('×'+format((13+i)/10,'.1f')+'：'+(str(amounts[i]) if i<len(amounts) else '—'))
+        for i,var in enumerate(self.amount_values):var.set('×'+format((13+i)/10,'.1f')+'：'+(whole(amounts[i]) if i<len(amounts) else '—'))
         if self.mode.get()=='count':
             row=next((r for r in rows if r['rate']==self.rate.get()),None)
             text='—'
             self.note.set(('边界 '+str(row['boundary'])+'口｜剩余 '+str(row['remaining'])+'口｜'+row['status']) if row and row['boundary'] is not None else '下风20口完成布局后启用')
         else:
-            text='×'+format((13+self.amount.get())/10,'.1f')+'：'+(str(amounts[self.amount.get()]) if len(amounts)>self.amount.get() else '—')
+            text='×'+format((13+self.amount.get())/10,'.1f')+'：'+(whole(amounts[self.amount.get()]) if len(amounts)>self.amount.get() else '—')
             self.note.set('资金动态：保留原十三档计算')
         selected=selected_view(rows,amounts,self.mode.get()+':'+str(self.rate.get())+':'+str(self.amount.get()),current.get('reserve',{}).get('remaining'))
-        text=' / '.join(str(v) if v is not None else '—' for v in selected['visible'])
+        text=' / '.join(whole(v) if v is not None else '—' for v in selected['visible'])
         self.selected=selected
         self.app.dynamic_mode_label.set('注码动态：' if self.mode.get()=='count' else '资金动态：')
         self.app.sides['current']['interval'].set(text);self.owner.dynamic.set(text)
