@@ -1,3 +1,4 @@
+from statistics_display import capacity_text
 """Desktop development candidate. Native Windows visual acceptance pending."""
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
@@ -149,10 +150,11 @@ class Desktop:
             elif peak>0:side='庄' if DIRECTION=='B' else '闲'
             else:side=''
             self.downwind_peak_text.set('本回合最大下风：'+(side+'多'+str(abs(peak))+'口' if peak else '0口'))
+            self.upwind_peak_text.set('本回合最大上风：'+('庄' if DIRECTION=='B' else '闲')+'多'+str(money_stats['money_max_upwind'])+'口')
             self.downwind_hands_text.set('本回合已打口数：'+str(money_stats['money_hands'])+'口')
         if hasattr(self,'max_available_text'):
             maximum=money_stats['money_max_capacity']
-            self.max_available_text.set(str(maximum)+'注' if maximum is not None else '—')
+            self.max_available_text.set(capacity_text(maximum,money_stats['money_max_capacity_details'],money_stats['money_capacity_partial']))
         self.effective_count_text.set('有效口数：'+str(s['S'])+' / '+str(view['record_limit']))
         self.batch.set(str(view['input_batch']))
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
@@ -682,6 +684,3 @@ def main():
     Desktop(root,isolated);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())
-
-
-
