@@ -2,7 +2,7 @@
 export function whole(value){
  if(value===null||value===undefined||String(value).trim()==='')return '—';
  const raw=String(value).trim().replace(/,/g,'');
- if(!/^[+-]?\\d+(?:\\.\\d+)?$/.test(raw))return String(value);
+ if(!/^[+-]?\d+(?:\.\d+)?$/.test(raw))return String(value);
  const negative=raw.startsWith('-');
  const number=raw.replace(/^[+-]/,'');
  const [integer,decimal='']=number.split('.');
@@ -12,7 +12,7 @@ export function whole(value){
 }
 export function wholeText(text){
  const raw=String(text??'');
- return raw.replace(/[-+]?\\d+\\.\\d+/g,(part,index)=>{
+ return raw.replace(/[-+]?\d+\.\d+/g,(part,index)=>{
   const before=raw.slice(0,index),after=raw.slice(index+part.length);
   if(before.endsWith('×')||after.startsWith('倍')||(part==='0.1'&&/^(记录|占位|计)/.test(after)))return part;
   return whole(part);
