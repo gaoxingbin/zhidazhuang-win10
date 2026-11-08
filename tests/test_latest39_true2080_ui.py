@@ -108,6 +108,12 @@ with tempfile.TemporaryDirectory(prefix='81858-39-native-') as folder:
         assert app.header_tools_right.winfo_ismapped()
         assert app.status_preview.winfo_ismapped()
         assert app.bet_controls.winfo_ismapped()
+        # A widget may be mapped but covered by an opaque banner. Check that
+        # hit-testing sees the actual button, proving it is user-clickable.
+        for button in (app.current_assets_button,app.zoom_button,app.history_toggle):
+            x=button.winfo_rootx()+button.winfo_width()//2
+            y=button.winfo_rooty()+button.winfo_height()//2
+            assert root.winfo_containing(x,y)==button, 'Toolbar button is visually covered: '+str(button)
         # Measure the ACTUAL full-window B/P table ratio, not Panedwindow
         # internal 20/80 weights (which omit toolbar and border heights).
         for _ in range(12):root.update();time.sleep(.02)
