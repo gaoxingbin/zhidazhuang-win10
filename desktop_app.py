@@ -109,6 +109,9 @@ class Desktop:
             for key,value in values.items():self.sides[side][key].set(whole(value) if key in ('profit','average') else str(value))
             for variable,value in zip(self.tiers[side],view['tiers'][side]):variable.set(str(value))
         v=view['virtual']
+        # Read-only top-bar display; uses the original combined virtual amount.
+        if hasattr(self,'virtual_added_text'):
+            self.virtual_added_text.set(whole(v['combined_added']))
         if hasattr(self,'virtual_asset_reference'):
             self.virtual_asset_reference.set('虚拟资产（仅参考）：'+whole(v['combined_assets']))
         # Only the auto/manual breakdown appears in the compact grey
