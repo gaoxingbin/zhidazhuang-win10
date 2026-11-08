@@ -3,14 +3,14 @@ STATUS = {'layout': '待20口', 'recovered': '已追回', 'boundary': '到界待
 
 
 class StakeDynamicUI:
-    def __init__(self, app, parent):
+    def __init__(self, app, parent, quotes_parent):
         self.app=app;self.window=None;self.rows=[];self.money=[]
-        self.frame=app.ttk.Frame(parent)
-        self.frame.grid(row=4,column=0,columnspan=4,sticky='ew')
+        self.frame=app.ttk.Frame(quotes_parent)
+        self.frame.pack(side='bottom',fill='x')
         self.values=[]
         for i,rate in enumerate((90,80,70,60,50,40)):
             var=app.tk.StringVar(value=f'{rate}% —');self.values.append(var)
-            app.ttk.Label(self.frame,textvariable=var,style='PreviewValue.TLabel').grid(row=i//3,column=i%3,sticky='w',padx=(0,5))
+            app.tk.Label(self.frame,textvariable=var,font=app.ui_fonts['asset_value'],anchor='w',bd=0,padx=0,pady=0,highlightthickness=0).grid(row=i//2,column=i%2,sticky='w',padx=(0,3))
         self.button=app.tk.Button(parent,text='▸',fg='black',bd=0,padx=2,pady=0,command=self.toggle)
         self.button.grid(row=3,column=3,sticky='w')
 
@@ -22,7 +22,7 @@ class StakeDynamicUI:
             tracker=Recovery({row['rate']:row['boundary'] for row in self.rows if row['boundary'] is not None},self.rows[0]['origin'])
             self.rows=tracker.rows(max(0,-current['diff']),need)
         for var,row in zip(self.values,self.rows):
-            var.set(f"{row['rate']}% {row['stake'] or STATUS[row['state']]}")
+            var.set(f"{row['rate']}% {row['stake'] or ('—' if row['state']=='layout' else '已平' if row['state']=='recovered' else '到界')}")
         if self.window and self.window.winfo_exists():
             for tree in (self.code_tree,self.money_tree):tree.delete(*tree.get_children())
             for row in self.rows:
