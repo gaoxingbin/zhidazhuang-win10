@@ -13,7 +13,7 @@ def review_table(app,title,headers,rows,warning):
     frame=app.ttk.Frame(window);frame.pack(fill='both',expand=True,padx=10)
     tree=app.ttk.Treeview(frame,columns=list(range(len(headers))),show='headings',selectmode='none')
     for i,h in enumerate(headers):tree.heading(str(i),text=h);tree.column(str(i),width=120,anchor='e')
-    for row in rows:tree.insert('','end',values=row)
+    for row in rows:tree.insert('','end',values=[whole(v) if any(t in str(headers[i]) for t in ('金额','注额','盈亏','利润','资金')) else v for i,v in enumerate(row)])
     tree.pack(side='left',fill='both',expand=True);bar=app.ttk.Scrollbar(frame,orient='vertical',command=tree.yview);bar.pack(side='right',fill='y');tree.configure(yscrollcommand=bar.set)
     approved=[False]
     def finish(value):approved[0]=value;window.destroy()
@@ -144,19 +144,19 @@ def detail_history(app,kind):
             if len(chosen)!=1:app.messagebox.showinfo('修改虚拟追加','先选中一笔虚拟利润记录。',parent=window);return
             row=chosen[0]
             from tkinter.simpledialog import askstring
-            new=askstring('修改本笔虚拟追加','原金额 '+str(row['amount'])+' 元；输入新金额（删除请用删除按钮）：',initialvalue=str(row['amount']),parent=window)
+            new=askstring('修改本笔虚拟追加','原金额 '+whole(row['amount'])+' 元；输入新金额（删除请用删除按钮）：',initialvalue=str(row['amount']),parent=window)
             if new is None:return
             from app_controller import amount
             try:
                 value=amount(new,positive=True)
             except ValueError as exc:app.messagebox.showerror('金额有误',str(exc),parent=window);return
-            if not app.messagebox.askyesno('确认修改单笔虚拟追加','将所选 '+str(row['request_id'])[:12]+'… 从 '+str(row['amount'])+' 元改为 '+str(value)+' 元；将先备份并重新计算全部做盘数据。真实下注不变。确认？',parent=window):return
+            if not app.messagebox.askyesno('确认修改单笔虚拟追加','将所选 '+str(row['request_id'])[:12]+'… 从 '+whole(row['amount'])+' 元改为 '+whole(value)+' 元；将先备份并重新计算全部做盘数据。真实下注不变。确认？',parent=window):return
             app.submit(lambda:app.controller.revise_virtual(row['request_id'],value),finished,'正在备份并更新单笔虚拟追加……')
         def delete_virtual():
             chosen=virtual_selection()
             if not chosen:app.messagebox.showinfo('删除虚拟追加','请先选中一笔或多笔虚拟追加记录。',parent=window);return
             total=sum((Decimal(str(row['amount'])) for row in chosen),Decimal(0))
-            preview='、'.join(str(row['amount'])+'元' for row in chosen[:5])
+            preview='、'.join(whole(row['amount'])+'元' for row in chosen[:5])
             if not app.messagebox.askyesno('删除虚拟追加确认','将撤销所选'+str(len(chosen))+'笔虚拟追加（'+preview+'），共'+str(total)+'元。先备份；实际账户与真实下注不变，做盘参考自动重算。确认删除？',parent=window):return
             app.submit(lambda:app.controller.remove_virtual_entries([row['request_id'] for row in chosen]),finished,'正在备份并删除所选虚拟追加……')
         def add_virtual():
