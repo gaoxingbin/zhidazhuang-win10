@@ -95,8 +95,8 @@ def build(app,root,directory):
             try:root.state('zoomed')
             except tk.TclError:root.geometry(f'{sw}x{max(500,sh-70)}+0+0')
             zoom_button.configure(text='还原 ↙')
-    zoom_button=ttk.Button(header_tools,text='放大 ↗',command=toggle_zoom)
-    zoom_button.pack(in_=header_right,side='right',padx=2);app.zoom_button=zoom_button
+    zoom_button=ttk.Button(header_right,text='放大 ↗',command=toggle_zoom)
+    zoom_button.pack(side='right',padx=2);app.zoom_button=zoom_button
 
     app.bet=tk.StringVar(value='15');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
     bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,sticky='ew',pady=(0,1));app.bet_controls=bet_controls
@@ -497,8 +497,8 @@ def build(app,root,directory):
         ttk.Label(row,textvariable=app.history_totals[kind]).pack(side='left')
         ttk.Label(row,text='　平均：').pack(side='left')
         ttk.Label(row,textvariable=app.history_averages[kind]).pack(side='left')
-    hist_btn=ttk.Button(header_tools,text='展开历史 ▾',style='Fold.TButton')
-    hist_btn.pack(in_=header_right,side='right',padx=2);app.history_toggle=hist_btn
+    hist_btn=ttk.Button(header_right,text='展开历史 ▾',style='Fold.TButton')
+    hist_btn.pack(side='right',padx=2);app.history_toggle=hist_btn
     def hide_history():
         history_popup.withdraw()
         hist_btn.configure(text='展开历史 ▾')
@@ -569,8 +569,8 @@ def build(app,root,directory):
         more_canvas.yview_moveto(0)
         tools_popup.deiconify();tools_popup.lift()
     tools_popup.protocol('WM_DELETE_WINDOW',tools_popup.withdraw)
-    more=ttk.Button(header_tools,text='更多功能 ▾',style='Fold.TButton',command=toggle_tools)
-    more.pack(in_=header_right,side='right',padx=2)
+    more=ttk.Button(header_right,text='更多功能 ▾',style='Fold.TButton',command=toggle_tools)
+    more.pack(side='right',padx=2)
     wrap_buttons(control_widgets,max(200,assets.winfo_reqwidth()-12))
 
     tools.grid_remove()
