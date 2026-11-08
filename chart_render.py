@@ -1,8 +1,9 @@
 """Real-data plots with visible zero, initial-capital and 50% reference lines."""
+from display_rounding import whole
 def draw(canvas,points,title,initial=None,rate=False,comparison=None):
     canvas.delete('all');width=max(240,canvas.winfo_width());height=max(180,canvas.winfo_height())
     references=[(0,'0轴','#293241',(),2)]
-    if initial is not None:references.append((float(initial),'初始资金：'+format(float(initial),'.2f')+'元','#b51d36',(8,4),2))
+    if initial is not None:references.append((float(initial),'初始资金：'+whole(initial)+'元','#b51d36',(8,4),2))
     if rate:references=[(50,'50%回归参考','#b51d36',(7,4),2)]
     if not points:
         canvas.create_text(width/2,height/2,text='暂无有效记录');return
@@ -24,6 +25,6 @@ def draw(canvas,points,title,initial=None,rate=False,comparison=None):
         if comparison is not None:
             x=left+number*150;canvas.create_line(x,15,x+20,15,fill=color,width=2)
             canvas.create_text(x+24,15,text=label,anchor='w',fill=color,font=('Microsoft YaHei',9,'bold'))
-    canvas.create_text(8,top,text=format(high,'.2f'),anchor='w');canvas.create_text(8,bottom,text=format(low,'.2f'),anchor='w')
+    canvas.create_text(8,top,text=whole(high),anchor='w');canvas.create_text(8,bottom,text=whole(low),anchor='w')
     canvas.create_text(left,height-18,text=str(xmin));canvas.create_text(right,height-18,text=str(xmax));canvas.create_text(width/2,15,text=title,font=('Microsoft YaHei',11,'bold'))
 
