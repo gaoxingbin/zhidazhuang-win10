@@ -1,4 +1,4 @@
-name: 81858-36 dynamic mode indicator from desktop35
+name: 81858-36 integer dynamic display revision
 on:
   workflow_dispatch:
   push:
@@ -29,6 +29,8 @@ jobs:
         env:
           PYTHONUTF8: '1'
         run: |
+          python tests/test_latest36_integer_dynamic.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_dynamic_linkage.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_latest35_count_dynamic.py
@@ -101,7 +103,7 @@ jobs:
           for report_file in ('build-status.json','installed-check.json'):shutil.copy2(root/report_file,out/report_file)
           (out/'SHA256SUMS.txt').write_text(digest+'  '+installer.name+'\n',encoding='utf-8')
           tag='modification-one-'+business+'-'+direction+'-'+os.environ['GITHUB_SHA'][:7]
-          notes='以电脑版35为蓝本，仅新增主界面动态下注（资金）/动态下注（注码）模式提示，随原有模式选择同步更新。保留原布局、档位、计算与联动。独立安装目录，保留旧版。'
-          subprocess.run(['gh','release','create',tag,*[str(x) for x in out.iterdir()],'--repo',os.environ['GITHUB_REPOSITORY'],'--target',os.environ['GITHUB_SHA'],'--prerelease','--title',name+' 注码动态六档','--notes',notes],check=True)
+          notes='以电脑版35升级到36的修正版：主界面直接随切换显示资金动态或注码动态；两种动态建议金额（含折叠档位）四舍五入为整数。内部资金计算和可动用注数继续使用原始精度，账本与已借独立记录保留。下一次以本36修正版为蓝本。'
+          subprocess.run(['gh','release','create',tag,*[str(x) for x in out.iterdir()],'--repo',os.environ['GITHUB_REPOSITORY'],'--target',os.environ['GITHUB_SHA'],'--prerelease','--title',name+' 动态金额整数修正版','--notes',notes],check=True)
           '@ | python -
           exit $LASTEXITCODE
