@@ -145,8 +145,10 @@ class Desktop:
         money_stats=view['modification']['current']
         if hasattr(self,'downwind_peak_text'):
             peak=money_stats['money_max_downwind']
-            side='闲' if DIRECTION=='B' else '庄'
-            self.downwind_peak_text.set('本回合最大下风：'+(side+'多'+str(peak)+'口' if peak else '0口'))
+            if peak<0:side='闲' if DIRECTION=='B' else '庄'
+            elif peak>0:side='庄' if DIRECTION=='B' else '闲'
+            else:side=''
+            self.downwind_peak_text.set('本回合最大下风：'+(side+'多'+str(abs(peak))+'口' if peak else '0口'))
             self.downwind_hands_text.set('本回合已打口数：'+str(money_stats['money_hands'])+'口')
         if hasattr(self,'max_available_text'):
             maximum=money_stats['money_max_capacity']
