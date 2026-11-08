@@ -382,10 +382,10 @@ class Desktop:
         title='手动结束资金回合'
         text=(f"当前资金回合：第{stats['money_number']}回合\\n"
               f"已记录：{stats['money_hands']}口\\n"
-              f"最大真实动用资产：{stats['max_assets']}\\n"
-              f"本回合真实净盈亏：{actual}\\n"
-              f"资金回合目标：{target}\\n"
-              f"尚未追回的目标：{remaining}\\n\\n"
+              f"最大真实动用资产：{whole(stats['max_assets'])}\\n"
+              f"本回合真实净盈亏：{whole(actual)}\\n"
+              f"资金回合目标：{whole(target)}\\n"
+              f"尚未追回的目标：{whole(remaining)}\\n\\n"
               "确认提前结束并归入历史吗？\\n"
               "下一资金回合的最大动用资产、资金净盈亏与资金目标将从零计算。\\n"
               "不会删除B/P记录、不会修改真实账户余额，也不会把未实现目标记为盈利。")
