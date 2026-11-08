@@ -76,7 +76,12 @@ with tempfile.TemporaryDirectory(prefix='81858-38-native-') as folder:
         for hand in ('P','P','B','P'):
             sample.record(hand,Decimal('-15') if hand=='P' else Decimal('14.25'))
         assert sample.view()['money_hands']==4
-        assert sample.view()['money_max_downwind']==2
+        assert sample.view()['money_max_downwind']==-2
+        opposite=Summary()
+        for hand in ('B','B','P','B'):
+            opposite.record(hand,Decimal('14.25') if hand=='B' else Decimal('-15'))
+        assert opposite.view()['money_max_downwind']==2
+        assert sample.view()['money_hands']==opposite.view()['money_hands']
         # Virtual addition is always visible, using the original accounting total.
         old=app.view['funds']
         def append_and_snapshot():
