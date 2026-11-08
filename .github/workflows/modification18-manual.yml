@@ -1,8 +1,8 @@
-name: 81858-36 dynamic mode indicator from desktop35
+name: 81858-37 and player B12 whole-number display only
 on:
   workflow_dispatch:
   push:
-    branches: [81858-latest36-fixed-tiers-20261107]
+    branches: [81858-latest37-B12-integer-display-20261107]
 concurrency:
   group: 81858-native-${{ github.ref }}
   cancel-in-progress: true
@@ -86,8 +86,8 @@ jobs:
         run: |
           @'
           import hashlib,json,os,pathlib,shutil,subprocess
-          direction=os.environ['BUILD_DIRECTION'];business='36' if direction=='B' else 'B11';name='只打庄81858-36' if direction=='B' else '只打闲81858-B11'
-          root=pathlib.Path('build-output/modification36-'+direction)
+          direction=os.environ['BUILD_DIRECTION'];business='37' if direction=='B' else 'B12';name='只打庄81858-37' if direction=='B' else '只打闲81858-B12'
+          root=pathlib.Path('build-output/modification37-'+direction)
           report=json.loads((root/'build-status.json').read_text(encoding='utf-8'))
           installed=json.loads((root/'installed-check.json').read_text(encoding='utf-8'))
           if report.get('status')!='native_candidate_passed' or report.get('direction')!=direction or report.get('name')!=name:raise SystemExit('Native candidate report failed')
@@ -97,11 +97,11 @@ jobs:
           digest=hashlib.sha256(installers[0].read_bytes()).hexdigest()
           if digest!=report['sha256']:raise SystemExit('Installer checksum does not match tested report')
           out=pathlib.Path('release-assets');out.mkdir()
-          installer=out/(('ZhiDaZhuang-81858-36' if direction=='B' else 'ZhiDaXian-81858-B11')+'-Setup.exe');shutil.copy2(installers[0],installer)
+          installer=out/(('ZhiDaZhuang-81858-37' if direction=='B' else 'ZhiDaXian-81858-B12')+'-Setup.exe');shutil.copy2(installers[0],installer)
           for report_file in ('build-status.json','installed-check.json'):shutil.copy2(root/report_file,out/report_file)
           (out/'SHA256SUMS.txt').write_text(digest+'  '+installer.name+'\n',encoding='utf-8')
           tag='modification-one-'+business+'-'+direction+'-'+os.environ['GITHUB_SHA'][:7]
-          notes='以电脑版35为蓝本，仅新增主界面动态下注（资金）/动态下注（注码）模式提示，随原有模式选择同步更新。保留原布局、档位、计算与联动。独立安装目录，保留旧版。'
-          subprocess.run(['gh','release','create',tag,*[str(x) for x in out.iterdir()],'--repo',os.environ['GITHUB_REPOSITORY'],'--target',os.environ['GITHUB_SHA'],'--prerelease','--title',name+' 注码动态六档','--notes',notes],check=True)
+          notes='以电脑版36为蓝本，主界面、动态下注、预览、流水与历史金额显示统一四舍五入为整数；0.1占位下注、庄抽水和实际记账仍保留原精度。独立安装目录，保留旧版。'
+          subprocess.run(['gh','release','create',tag,*[str(x) for x in out.iterdir()],'--repo',os.environ['GITHUB_REPOSITORY'],'--target',os.environ['GITHUB_SHA'],'--prerelease','--title',name+' 全金额显示整数','--notes',notes],check=True)
           '@ | python -
           exit $LASTEXITCODE
