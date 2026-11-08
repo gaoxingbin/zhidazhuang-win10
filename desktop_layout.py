@@ -1,4 +1,4 @@
-"""Two-column compact dashboard; all data and accounting use the original controller."""
+"""Three-column compact dashboard; original accounting and all actions preserved."""
 from concurrent.futures import ThreadPoolExecutor
 from version_policy import APP_NAME,APP_VERSION,EXCEL_STANDARD
 
@@ -67,7 +67,10 @@ def build(app,root,directory):
     core=ttk.Frame(top);core.grid(row=0,column=0,sticky='ew');core.columnconfigure(0,weight=1)
     app.core_reference=core
     header_tools=ttk.Frame(root,padding=(4,0));header_tools.pack(before=panes,fill='x')
-    ttk.Label(header_tools,text='本回合',font=app.ui_fonts['core_title']).pack(side='left',padx=1)
+    # Current-round assets are accessed from the existing header, not a tenth grey cell.
+    app.current_assets_button=ttk.Button(header_tools,text='当前回合 ▸',style='Fold.TButton',
+        command=lambda:toggle_current_assets())
+    app.current_assets_button.pack(side='left',padx=2)
     app.default_window_width=width
     normal_geometry=[None]
     def toggle_zoom():
@@ -128,18 +131,33 @@ def build(app,root,directory):
     app.sides={side:{key:tk.StringVar(value='—') for key in ('count','bp','rate','diff','profit','average','interval')} for side in ('current','history')}
     app.tiers={side:[tk.StringVar(value=value) for value in ('30','100','200','300')] for side in ('current','history')}
     app.tier_text={side:tk.StringVar(value='—') for side in ('current','history')}
-    # Right column: all live B/P statistics remain visible, including victory rate.
+    # Right column: three rows, four original B/P statistics.
+    app.downwind_peak_text=tk.StringVar(value='本回合最大下风：—')
+    app.downwind_hands_text=tk.StringVar(value='本回合已打口数：—')
+    downwind_window=tk.Toplevel(root)
+    downwind_window.withdraw();downwind_window.title('庄闲差｜本回合统计')
+    downwind_window.transient(root)
+    downwind_frame=ttk.Frame(downwind_window,padding=12);downwind_frame.pack(fill='both',expand=True)
+    ttk.Label(downwind_frame,textvariable=app.downwind_peak_text,font=app.ui_fonts['stats']).pack(anchor='w',pady=4)
+    ttk.Label(downwind_frame,textvariable=app.downwind_hands_text,font=app.ui_fonts['stats']).pack(anchor='w',pady=4)
+    def toggle_downwind_details():
+        if downwind_window.state()=='withdrawn':
+            downwind_window.deiconify();downwind_window.lift()
+        else:downwind_window.withdraw()
+    downwind_window.protocol('WM_DELETE_WINDOW',downwind_window.withdraw)
+    app.downwind_window=downwind_window
     stat_fields=[(0,0,'有效口数','count'),(1,0,'庄/闲' if not p_view else '赢/输','bp'),
-                 (1,2,'庄闲差' if not p_view else '赢输差','diff'),(2,0,'胜率','rate')]
+                 (2,0,'庄闲差' if not p_view else '赢输差','diff'),(2,2,'胜率','rate')]
     for row,column,label,key in stat_fields:
-        ttk.Label(assets,text=label+'：').grid(row=row,column=column,sticky='w')
+        if key=='diff':
+            label_box=ttk.Frame(assets);label_box.grid(row=row,column=column,sticky='w')
+            ttk.Label(label_box,text=label+'：').pack(side='left')
+            ttk.Button(label_box,text='▸',width=1,style='Fold.TButton',
+                       command=toggle_downwind_details).pack(side='left')
+        else:ttk.Label(assets,text=label+'：').grid(row=row,column=column,sticky='w')
         ttk.Label(assets,textvariable=app.sides['current'][key],
                   font=app.ui_fonts['stats']).grid(row=row,column=column+1,sticky='w')
-    if not p_view:
-        from borrowed_note import attach
-        attach(app,assets,directory)
-        app.borrowed_note_frame.grid_configure(row=0,column=2,columnspan=2)
-    # Left column: existing reserve/average/dynamic widgets keep the same bindings.
+    # Left column: weighted loss, dynamic selection, always-visible virtual addition.
     compact=ttk.Frame(current)
     compact.grid(row=0,column=0,sticky='ew')
     app.core_current=compact
@@ -149,38 +167,33 @@ def build(app,root,directory):
     app.history_averages={kind:tk.StringVar(value='—') for kind in ('win','loss')}
     app.win_preview=tk.StringVar(value='假如赢：—');app.loss_preview=tk.StringVar(value='假如输：—')
     app.win_history_preview=tk.StringVar(value='历史盈亏 —');app.loss_history_preview=tk.StringVar(value='历史盈亏 —')
-    # Center column: virtual additions stay in sight alongside P/L previews.
     app.virtual_added_text=tk.StringVar(value='—')
-    ttk.Label(preview_panel,text='虚拟追加：',style='CoreLabel.TLabel').grid(row=0,column=0,sticky='w')
-    ttk.Label(preview_panel,textvariable=app.virtual_added_text,style='CoreValue.TLabel').grid(row=0,column=1,sticky='w')
-    ttk.Label(preview_panel,text='做盘盈亏：').grid(row=0,column=2,sticky='w')
+    labelbox=ttk.Frame(compact);labelbox.grid(row=0,column=0,sticky='w')
+    ttk.Label(labelbox,text='加权平均负：',style='CoreLabel.TLabel').pack(side='left')
+    ttk.Button(labelbox,text='▸',width=1,style='Fold.TButton',
+               command=lambda:app.modification_ui.toggle_average_history()).pack(side='left')
+    ttk.Label(compact,textvariable=app.sides['current']['average'],
+              style='CoreValue.TLabel').grid(row=0,column=1,sticky='w')
+    app.dynamic_mode_label=tk.StringVar(value='注码动态：')
+    ttk.Label(compact,textvariable=app.dynamic_mode_label,
+              style='CoreLabel.TLabel').grid(row=1,column=0,sticky='w')
+    ttk.Label(compact,textvariable=app.sides['current']['interval'],
+              style='CoreValue.TLabel').grid(row=1,column=1,sticky='w')
+    ttk.Label(compact,text='虚拟追加：',style='CoreLabel.TLabel').grid(row=2,column=0,sticky='w')
+    ttk.Label(compact,textvariable=app.virtual_added_text,style='CoreValue.TLabel').grid(row=2,column=1,sticky='w')
+    # Center column: live P/L and two existing win/loss previews.
+    ttk.Label(preview_panel,text='做盘盈亏：').grid(row=0,column=0,sticky='w')
     app.profit_indicator=ttk.Label(preview_panel,textvariable=app.sides['current']['profit'],
                                    font=app.ui_fonts['stats'])
-    app.profit_indicator.grid(row=0,column=3,sticky='w')
+    app.profit_indicator.grid(row=0,column=1,sticky='w')
     for row,kind,title in [(1,'win','假如赢：'),(2,'loss','假如输：')]:
         for column,caption,var in [(0,title,None),(1,None,app.preview_totals[kind]),
                                    (2,'平均：',None),(3,None,app.preview_averages[kind])]:
             ttk.Label(preview_panel,text=caption or '',textvariable=var or '',
                       style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(
                           row=row,column=column,sticky='w',padx=(0,2),pady=1)
-    # Combine two short live figures in one row; the same StringVars,
-    # update callbacks and financial formulas remain completely unchanged.
+    # Reserve information is no longer a main-dashboard cell.
     app.reserve_text=tk.StringVar(value='—注')
-    reserve_label=ttk.Frame(compact);reserve_label.grid(row=0,column=0,sticky='w')
-    ttk.Label(reserve_label,text='可动用注码余额：',style='CoreLabel.TLabel').pack(side='left')
-    ttk.Button(reserve_label,text='▸',width=1,style='Fold.TButton',command=lambda:app.modification_ui.toggle_reserve()).pack(side='left')
-    ttk.Label(compact,textvariable=app.reserve_text,style='CoreValue.TLabel').grid(row=0,column=1,columnspan=3,sticky='w')
-    labelbox=ttk.Frame(compact);labelbox.grid(row=1,column=0,sticky='w')
-    ttk.Label(labelbox,text='加权平均负：',style='CoreLabel.TLabel').pack(side='left')
-    ttk.Button(labelbox,text='▸',width=1,style='Fold.TButton',
-               command=lambda:app.modification_ui.toggle_average_history()).pack(side='left')
-    ttk.Label(compact,textvariable=app.sides['current']['average'],
-              style='CoreValue.TLabel').grid(row=1,column=1,columnspan=3,sticky='w')
-    app.dynamic_mode_label=tk.StringVar(value='注码动态：')
-    ttk.Label(compact,textvariable=app.dynamic_mode_label,
-              style='CoreLabel.TLabel').grid(row=2,column=0,sticky='w')
-    ttk.Label(compact,textvariable=app.sides['current']['interval'],
-              style='CoreValue.TLabel').grid(row=2,column=1,sticky='w')
     app.fund_text=tk.StringVar(value='账户检查中……')
     # Keep the original eight right-side asset lines and their height.
     # Display automatic/manual values together in one line. The freed
@@ -188,23 +201,27 @@ def build(app,root,directory):
     # Accounting formulas and the 34-action More Functions menu are unchanged.
     app.auto_goal_total=tk.StringVar(value='自动累计追加：—')
     app.auto_goal_manual=tk.StringVar(value='手动追加：—')
-    # The original eight asset rows and action buttons remain fully functional.
-    # Default: collapsed to a title and triangle, occupying no extra dashboard height.
-    asset_grid=ttk.Frame(assets)
-    asset_grid.grid(row=3,column=0,columnspan=4,sticky='ew')
-    asset_grid.grid_remove()
-    def toggle_asset_details():
-        if asset_grid.winfo_ismapped():
-            asset_grid.grid_remove()
-            asset_toggle.configure(text='本回合资产 ▸')
-        else:
-            asset_grid.grid()
-            asset_toggle.configure(text='本回合资产 ▾')
-        root.after_idle(fit_top)
-    asset_toggle=ttk.Button(assets,text='本回合资产 ▸',
-                            style='Fold.TButton',command=toggle_asset_details)
-    asset_toggle.grid(row=2,column=2,columnspan=2,sticky='w')
-    app.asset_toggle=asset_toggle
+    # Asset details are in the Current Round popup; no collapsed asset title
+    # occupies the three-row right-hand statistics column.
+    asset_window=tk.Toplevel(root)
+    asset_window.withdraw();asset_window.title('当前回合｜本回合资产')
+    asset_window.transient(root);asset_window.geometry('510x440')
+    asset_wrapper=ttk.Frame(asset_window,padding=10)
+    asset_wrapper.pack(fill='both',expand=True)
+    ttk.Label(asset_wrapper,text='本回合资产',font=app.ui_fonts['core_title']).grid(row=0,column=0,sticky='w',pady=(0,4))
+    asset_grid=ttk.Frame(asset_wrapper)
+    asset_grid.grid(row=1,column=0,columnspan=4,sticky='ew')
+    def hide_current_assets():
+        asset_window.withdraw()
+        app.current_assets_button.configure(text='当前回合 ▸')
+    def toggle_current_assets():
+        if asset_window.state()=='withdrawn':
+            asset_window.deiconify();asset_window.lift()
+            app.current_assets_button.configure(text='当前回合 ▾')
+        else:hide_current_assets()
+    asset_window.protocol('WM_DELETE_WINDOW',hide_current_assets)
+    app.current_assets_window=asset_window
+    app.max_available_text=tk.StringVar(value='—')
     app.asset_rows=[]
     for i in range(8):
         caption=tk.StringVar(value='');value=tk.StringVar(value='—')
@@ -237,6 +254,20 @@ def build(app,root,directory):
             app.quick_virtual_button.pack(side='left',padx=(3,0))
             app.action_widgets.append(app.quick_virtual_button)
         app.asset_rows.append((caption,value,label,number))
+    reserve_row=ttk.Frame(asset_wrapper)
+    reserve_row.grid(row=2,column=0,columnspan=4,sticky='w',pady=(8,2))
+    ttk.Label(reserve_row,text='可动用注码余额：').pack(side='left')
+    ttk.Label(reserve_row,textvariable=app.reserve_text,style='CoreValue.TLabel').pack(side='left')
+    ttk.Button(reserve_row,text='设置 ▸',style='Fold.TButton',
+        command=lambda:app.modification_ui.toggle_reserve()).pack(side='left',padx=(5,0))
+    max_row=ttk.Frame(asset_wrapper)
+    max_row.grid(row=3,column=0,columnspan=4,sticky='w')
+    ttk.Label(max_row,text='本回合最大可动用注码数：').pack(side='left')
+    ttk.Label(max_row,textvariable=app.max_available_text,style='CoreValue.TLabel').pack(side='left')
+    if not p_view:
+        from borrowed_note import attach
+        attach(app,asset_wrapper,directory)
+        app.borrowed_note_frame.grid_configure(row=4,column=0,columnspan=4,sticky='w')
     def align_assets(*_):
         lines=app.fund_text.get().splitlines()
         for i,(caption,value,_,__) in enumerate(app.asset_rows):
