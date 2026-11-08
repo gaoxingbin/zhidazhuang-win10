@@ -127,5 +127,9 @@ with tempfile.TemporaryDirectory(prefix='81858-38-native-') as folder:
             while not getattr(app,'ui_closed',False) and time.monotonic()<deadline:
                 root.update();time.sleep(.02)
         if not getattr(app,'ui_closed',False):
-            app.executor.shutdown(wait=False)
+            app.executor.shutdown(wait=True)
             if root.winfo_exists():root.destroy()
+        # Windows cannot delete an open audit log. Controller.close() closes
+        # the ledger, whereas Workspace.audit has its own file descriptor.
+        if app.controller and hasattr(app.controller,'workspace'):
+            app.controller.workspace.audit.close()
