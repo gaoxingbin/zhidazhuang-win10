@@ -141,7 +141,11 @@ class Summary:
     def record(self,result,profit,extra_virtual=D(0),auto_stages=True):
         self.count+=1;self.diff+=1 if result==self.direction else -1
         self.money_diff+=1 if result==self.direction else -1
-        self.money_max_downwind=max(self.money_max_downwind,max(0,-self.money_diff))
+        # Signed largest absolute B/P imbalance seen within this money round.
+        # Positive means our chosen side led, negative means the other side led.
+        # Display-only: do not affect the loss denominator or betting logic.
+        if abs(self.money_diff)>abs(self.money_max_downwind):
+            self.money_max_downwind=self.money_diff
         advance_counts(self.count_boundaries,max(0,-self.diff),result!=self.direction)
         profit=D(str(profit));self.real+=profit;self.real_for_average+=profit;self.money_real+=profit
         # Observe capacity after actual money settles; this is read-only reporting.
