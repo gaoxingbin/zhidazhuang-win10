@@ -1,0 +1,101 @@
+name: 81858 banker -38 independent Windows installer candidate
+on:
+  push:
+    branches: [81858-latest38-three-column-dashboard-20261108]
+    paths:
+      - desktop_layout.py
+      - desktop_app.py
+      - modification_ui.py
+      - count_dynamic_ui.py
+      - edition.py
+      - core/modification_one.py
+      - tests/test_latest38_three_column_ui.py
+      - build/installer-38.iss
+      - .github/workflows/81858-38-private-installer.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-B-38-isolated-installer
+  cancel-in-progress: true
+jobs:
+  windows-package:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Require authorized private repository
+        shell: pwsh
+        run: |
+          if ('${{ github.repository }}' -ne 'gaoxingbin/zhidazhuang-win10' -or '${{ github.event.repository.private }}' -ne 'true') {
+            throw 'Authorized private repository required for this Windows package'
+          }
+      - name: Checkout banker -38
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Native UI layout, fold, and accounting compatibility tests
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m py_compile desktop_app.py desktop_layout.py modification_ui.py count_dynamic_ui.py core/modification_one.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest38_three_column_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest35_count_dynamic.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest28_quick_virtual.py
+          exit $LASTEXITCODE
+      - name: Install pinned Windows packaging dependency
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          exit $LASTEXITCODE
+      - name: Freeze separate -38 desktop executable
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaZhuang81858-B-38 --paths core --distpath dist38 --workpath build-work38 --specpath build-spec38 desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist38/ZhiDaZhuang81858-B-38/ZhiDaZhuang81858-B-38.exe')) { throw 'Expected banker -38 executable not found' }
+      - name: Run packaged EXE native Tk smoke check
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          & 'dist38/ZhiDaZhuang81858-B-38/ZhiDaZhuang81858-B-38.exe' --ui-smoke-test 'delivery_reports/81858-B-38-exe-smoke.json'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Status = Get-Content 'delivery_reports/81858-B-38-exe-smoke.json' -Encoding utf8 -Raw | ConvertFrom-Json
+          if ($Status.status -ne 'passed') { throw 'Packaged Windows GUI smoke test did not pass' }
+      - name: Compile independent Inno Setup installer
+        shell: pwsh
+        run: |
+          $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $Compiler)) { throw 'Inno Setup 6 compiler missing' }
+          $BuildRoot = (Get-Location).Path
+          & $Compiler "/DBuildRoot=$BuildRoot" 'build/installer-38.iss'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Installer = @(Get-ChildItem installer38 -Filter '*.exe')
+          if ($Installer.Count -ne 1) { throw 'Exactly one -38 installer is required' }
+          Get-FileHash -Algorithm SHA256 -LiteralPath $Installer[0].FullName
+      - name: Release distinct banker -38 prerelease, never replace -37
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $Head = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-latest38-three-column-dashboard-20261108 --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $Head.Trim() -ne $env:GITHUB_SHA) { throw 'Source branch moved; this build is superseded' }
+          $Tag = '81858-B-38-desktop-candidate-20261108'
+          $Prior = gh release view $Tag --repo gaoxingbin/zhidazhuang-win10 --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) { throw 'Existing release tag must not be overwritten' }
+          $Installer = @(Get-ChildItem installer38 -Filter '*.exe')
+          $Notes = '只打庄81858-38 电脑版候选版。灰色功能区三列三行；当前回合内查看资产；加权平均负可查看四档注码及最大均负历史；庄闲差可查看本回合最大下风与已打口数；虚拟追加常驻显示；正中定盘令与龙虎图案保持。\n独立AppId、安装目录、数据目录，不覆盖-37。此为Windows Server自动测试候选版，仍需在用户Windows10电脑上验收。'
+          gh release create $Tag "$($Installer[0].FullName)" --repo gaoxingbin/zhidazhuang-win10 --target "$env:GITHUB_SHA" --prerelease --title '只打庄81858-38 电脑版独立安装候选版' --notes $Notes
+          exit $LASTEXITCODE
