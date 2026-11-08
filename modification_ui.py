@@ -249,7 +249,7 @@ class ModificationUI:
             from core.modification_one import integer
             self.app.sides['current']['average'].set(str(integer(avg)) if avg is not None else '—')
             from core.b9_plan import dynamic
-            b=current.get('b9',{});text=' / '.join(map(str,dynamic(avg,b.get('stake') if b.get('enabled') else None)[:3])) or '—'
+            b=current.get('b9',{});text=' / '.join(whole(v) for v in dynamic(avg,b.get('stake') if b.get('enabled') else None)[:3]) or '—'
             self.app.sides['current']['interval'].set(text);self.dynamic.set(text)
             if hasattr(self,'dynamic_panel'):
                 self.dynamic_panel.refresh(current,need_average,dynamic(avg,b.get('stake') if b.get('enabled') else None))
