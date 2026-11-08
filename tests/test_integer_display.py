@@ -1,5 +1,8 @@
 """Display must round, but all authoritative cent amounts and stake inputs stay exact."""
 from decimal import Decimal
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from display_rounding import whole, whole_text
 
 for original,shown in [('92.3','92'),('92.5','93'),('92.499','92'),('92.50','93'),('-92.3','-92'),('-92.5','-93'),('0.1','0'),('0.50','1'),('-0.49','0'),('1000.01','1000'),('1000.99','1001')]:
