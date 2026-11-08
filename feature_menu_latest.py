@@ -12,7 +12,7 @@ FEATURES = [
  ('即时回合','next_round','下一口重开回合'),
  ('即时回合','tie','和局（不计口）'),
  ('即时计算','average','加权平均负'),
- ('即时计算','dynamic','动态下注（13档）'),
+ ('即时计算','dynamic','动态下注（注码／金额）'),
  ('即时计算','tiers','四档注码区间与保存'),
  ('即时计算','preview','下一口输赢预览'),
  ('真实资金','cash','资金存取'),
@@ -75,7 +75,8 @@ class UnifiedFeatureMenu:
         a=self.app
         if a.busy or not a.controller:return
         ui=a.modification_ui
-        if key in ('goal','distribution','average','dynamic','interval','capital','wage'):
+        if key=='dynamic':a.stake_dynamic_ui.toggle();return
+        if key in ('goal','distribution','average','interval','capital','wage'):
             ui.open_details()
             if key=='goal':ui.edit_side_goal()
             elif key=='wage':ui.wage_rate()
