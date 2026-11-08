@@ -79,8 +79,15 @@ with tempfile.TemporaryDirectory(prefix='81858-38-native-') as folder:
         assert sample.view()['money_max_downwind']==2
         # Virtual addition is always visible, using the original accounting total.
         old=app.view['funds']
-        app.controller.append_virtual('125')
-        app.render(app.controller.snapshot())
+        def append_and_snapshot():
+            app.controller.append_virtual('125')
+            return app.controller.snapshot()
+        assert app.submit(append_and_snapshot,app.render,'正在验证虚拟追加……')
+        deadline=time.monotonic()+45
+        while app.busy:
+            root.update()
+            time.sleep(.02)
+            assert time.monotonic()<deadline,'virtual addition verification timeout'
         root.update()
         assert app.view['funds']==old
         assert app.virtual_added_text.get()==whole(app.view['virtual']['combined_added'])
@@ -105,8 +112,15 @@ with tempfile.TemporaryDirectory(prefix='81858-38-native-') as folder:
             print('SCREENSHOT_UNAVAILABLE='+str(error))
         print('81858_38_THREE_COLUMN_NATIVE_PASSED',round(fraction,3))
     finally:
-        if app.controller:
-            app.controller.close(False)
-            app.controller.workspace.audit.close()
-        app.executor.shutdown(wait=False)
-        root.destroy()
+        # The SQLite controller was created on the executor thread.
+        # Close it through Desktop.close(), never on Tk's main thread.
+        if root.winfo_exists() and not getattr(app,'ui_closed',False):
+            deadline=time.monotonic()+45
+            while app.busy and time.monotonic()<deadline:
+                root.update();time.sleep(.02)
+            app.close()
+            while not getattr(app,'ui_closed',False) and time.monotonic()<deadline:
+                root.update();time.sleep(.02)
+        if not getattr(app,'ui_closed',False):
+            app.executor.shutdown(wait=False)
+            if root.winfo_exists():root.destroy()
