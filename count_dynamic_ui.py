@@ -7,7 +7,7 @@ class DynamicPanel:
         self.owner=owner;self.app=a=owner.app;self.data=None
         self.mode=a.tk.StringVar(value='count');self.rate=a.tk.IntVar(value=80)
         self.amount=a.tk.IntVar(value=0)
-        self.frame=a.ttk.Frame(parent);self.frame.grid(row=4,column=0,columnspan=4,sticky='ew')
+        self.frame=a.ttk.Frame(parent);self.frame.grid(row=1,column=2,columnspan=2,sticky='w')
         bar=a.ttk.Frame(self.frame);bar.pack(anchor='w')
         self.count_open=False;self.amount_open=False
         self.count_arrow=a.ttk.Button(bar,text='▸',style='Fold.TButton',width=1,command=self.toggle_count);self.count_arrow.pack(side='left')
