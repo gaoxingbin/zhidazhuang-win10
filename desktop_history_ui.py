@@ -1,5 +1,6 @@
 """Selected-row editing, explicit ownership review and paged detail tables."""
 from decimal import Decimal
+from display_rounding import whole
 from datetime import datetime
 from history_edit import prepare_edit,finish_edit
 
@@ -121,7 +122,7 @@ def detail_history(app,kind):
                 values=[]
                 for key in columns:
                     value=row[key]
-                    if key in ('X','AC','amount'):value=format(Decimal(str(value)),'.2f')
+                    if key in ('X','AC','amount'):value=whole(value)
                     if key=='created_ns':value=datetime.fromtimestamp(value/1000000000).strftime('%Y-%m-%d %H:%M:%S')
                     values.append(value)
                 profit=Decimal(str(row['X'])) if kind=='rounds' else Decimal(str(row['amount']))
@@ -192,8 +193,8 @@ def summary_window(app):
             tree.delete(*tree.get_children())
             for key,label in labels:
                 value=data[key]
-                if key.endswith('_rate'):value=format(Decimal(value)*100,'.2f')+'%'
-                elif key in money:value=format(Decimal(value),'.2f')
+                if key.endswith('_rate'):value=whole(Decimal(value)*100)+'%'
+                elif key in money:value=whole(value)
                 tree.insert('','end',iid=key,values=(label,value))
         app.submit(app.controller.overview,done,'正在核对全部历史、归零次数和真实资金统计……')
     app.summary_windows=getattr(app,'summary_windows',[])+[(window,load)]
