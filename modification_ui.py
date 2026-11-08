@@ -2,6 +2,7 @@
 from decimal import Decimal
 from core.modification_one import DEFAULT_DISCIPLINE,Summary,D,positive
 from edition import NAME,DIRECTION
+from display_rounding import whole, whole_text
 
 class ModificationUI:
     def __init__(self,app,top,assets,tools):
@@ -106,8 +107,8 @@ class ModificationUI:
         selected=selected_view(current.get('count_dynamic',[]),current['dynamic'],self.data.get('settings',{}).get('dynamic.choice','count:80:0'),r.get('remaining'))
         self.app.reserve_text.set((str(selected['capacity']) if selected['capacity'] is not None else '—')+'注')
         if self.reserve_window and self.reserve_window.winfo_exists():
-            self.reserve_remaining.set(r.get('remaining') or '—')
-            self.reserve_average.set(r.get('real_average') or '—')
+            self.reserve_remaining.set(whole(r.get('remaining')) if r.get('remaining') else '—')
+            self.reserve_average.set(whole(r.get('real_average')) if r.get('real_average') else '—')
     def open_b9(self):
         a=self.app
         if not self.data or a.busy:return
@@ -122,7 +123,7 @@ class ModificationUI:
                 from core.b9_plan import nodes
                 base=positive(stake.get());stages=nodes(base)
                 total=sum((amount for _,amount in stages),D(0))
-                plan_text.set('前20口累计虚拟追加：'+format(total,'.2f')+'\n各档：'+'；'.join(str(node)+'口 '+format(amount,'.2f') for node,amount in stages)+'\n100口及以后目标平均负：'+format(D(130)*base/15,'.2f'))
+                plan_text.set('前20口累计虚拟追加：'+whole(total)+'\n各档：'+'；'.join(str(node)+'口 '+whole(amount) for node,amount in stages)+'\n100口及以后目标平均负：'+whole(D(130)*base/15))
             except (ValueError,ArithmeticError):plan_text.set('请输入有效起始注金额')
         stake.trace_add('write',show_plan);show_plan()
         a.ttk.Label(w,textvariable=plan_text,wraplength=730,foreground='#164cc3').pack(anchor='w',pady=5)
@@ -152,12 +153,12 @@ class ModificationUI:
         if not self.data:return
         s=self.data['current'];lines=[]
         def entry(number,tiers,peak,status):
-            return f"第{number}资金回合（{status}）\n注码范围：{' / '.join(tiers) if tiers else '更新前未记录'}\n本回合最大加权平均负：{peak}\n"
+            return f"第{number}资金回合（{status}）\n注码范围：{' / '.join(tiers) if tiers else '更新前未记录'}\n本回合最大加权平均负：{whole(peak)}\n"
         lines.append(entry(s['money_number'],s['money_tiers'],s['max_average'],'进行中'))
         for row in sorted(s['money_rounds'],key=lambda r:(-r.get('max_average',0),r['number'])):
             lines.append(entry(row['number'],row.get('tiers',[]),row.get('max_average','更新前未记录'),'已结束'))
         self.average_text.configure(state='normal');self.average_text.delete('1.0','end')
-        self.average_text.insert('1.0','\n'.join(lines));self.average_text.configure(state='disabled')
+        self.average_text.insert('1.0',whole_text('\n'.join(lines)));self.average_text.configure(state='disabled')
     def draw_banner(self,event=None):
         """Display approved image art directly; no hand-drawn cloud curls."""
         c=self.banner
@@ -216,7 +217,7 @@ class ModificationUI:
         if not self.discipline_open:
             self.discipline.delete('1.0','end');self.discipline.insert('1.0',data['settings'].get('discipline') or '\n'.join(t.format(side='庄' if DIRECTION=='B' else '闲') for t in DEFAULT_DISCIPLINE))
         for side in ('current','history'):
-            a.sides[side]['average'].set(data[side]['average']);a.sides[side]['interval'].set(' / '.join(map(str,data[side]['dynamic'][:3])) or '—')
+            a.sides[side]['average'].set(whole(data[side]['average']));a.sides[side]['interval'].set(' / '.join(whole(v) for v in data[side]['dynamic'][:3]) or '—')
         self.dynamic_panel.render(data)
         a.suppress_live=False;self.live();self.clock_live()
         self.dynamic_panel.refresh(data['current'])
@@ -284,7 +285,7 @@ class ModificationUI:
                         extra=addition(-diff,D(b['baseline']),average_need,-diff,b['stake'])
                     if side=='current':current_added=crossed+extra
                     average_need+=extra;virtual_total+=extra
-                    totals[kind].set(str(total_real-virtual_total))
+                    totals[kind].set(whole(total_real-virtual_total))
                     averages[kind].set(str(integer(average_need/D(-diff))) if diff<0 and average_need>0 else '—')
         except (ValueError,ArithmeticError):pass
     def toggle_clock(self):
@@ -294,7 +295,7 @@ class ModificationUI:
     def clock_label(self,row,rate=None):
         from core.modification_one import duration
         t=duration(row['count'],row['rate'] if rate is None else rate)
-        time='请填写每小时口数' if t is None else str(t['hours'])+'小时'+format(D(t['minutes']),'.2f').rstrip('0').rstrip('.')+'分钟'
+        time='请填写每小时口数' if t is None else str(t['hours'])+'小时'+whole(t['minutes'])+'分钟'
         return '第'+str(row['number'])+'回合｜'+('本回合已结束｜共' if row['ended'] else '本回合进行中｜累计')+str(row['count'])+'口｜折算'+time
     def clock_live(self):
         if self.data:
@@ -378,7 +379,7 @@ class ModificationUI:
         def hours(number):
             if number is None:return '未完成'
             if rate is None:return '—'
-            return str((Decimal(number)/rate).quantize(Decimal('.01')))+'小时'
+            return whole(Decimal(number)/rate)+'小时'
         return [
             ('回合状态',row['state']),
             ('最大下风峰值',str(row['peak'])+'口'),
@@ -454,7 +455,7 @@ class ModificationUI:
         a=self.app
         try:start=int(self.start.get());end=int(self.end.get())
         except ValueError:a.messagebox.showerror('区间无效','请输入起止口号');return
-        def done(r):self.result.set(f"第{r['start']}—{r['end']}口｜{r['count']}口｜真实净输赢 {r['profit']}｜平均每口 {r['average'] or '—'}")
+        def done(r):self.result.set(f"第{r['start']}—{r['end']}口｜{r['count']}口｜真实净输赢 {whole(r['profit'])}｜平均每口 {whole(r['average']) if r['average'] is not None else '—'}")
         a.submit(lambda:a.controller.modification.interval(start,end),done,'正在查询真实资金区间……')
     def refresh_details(self):
         import json
@@ -476,6 +477,9 @@ class ModificationUI:
             elif title=='时薪阶段':
                 for i,r in enumerate(value,1):self.text.insert('end',f"第{i}阶段｜每小时{r['rate']}口｜累计{r['count']}口｜真实净输赢{r['profit']}｜折算{r['hours']}小时"+(f"｜时薪{r['hourly']}" if r['hourly'] else '')+'\n')
             elif title=='综合时薪':self.text.insert('end',f"共{value['count']}口｜真实净输赢{value['profit']}｜折算{value['hours']}小时"+(f"｜综合时薪{value['hourly']}" if value['hourly'] else ''))
+        # Read-only diagnostic text: do not alter the source values or any stake input.
+        rendered=self.text.get('1.0','end-1c')
+        self.text.delete('1.0','end');self.text.insert('1.0',whole_text(rendered))
             else:self.text.insert('end',str(value))
             self.text.insert('end','\n\n')
         self.chart.delete('all');rows=s['money_rounds']+([{'number':s['money_number'],'max_assets':s['max_assets']}] if s['count'] else [])
