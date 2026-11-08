@@ -42,7 +42,8 @@ def build(app,root,directory):
     for name,key in [('CoreLabel.TLabel','core_label'),('CoreValue.TLabel','core_value'),('PreviewLabel.TLabel','preview_label'),('PreviewValue.TLabel','preview_value')]:
         style.configure(name,font=app.ui_fonts[key],foreground='#b71932' if name=='CoreValue.TLabel' else '#222222')
     app.notice=tk.StringVar(value='正在检查和打开数据库……')
-    ttk.Label(root,textvariable=app.notice,foreground='#744219',anchor='w').pack(fill='x',padx=6,pady=(1,0))
+    # Status remains accessible in full on click, but no longer consumes a
+    # separate 20px-wide row above the ledger.
     panes=ttk.Panedwindow(root,orient='vertical');panes.pack(fill='both',expand=True);app.panes=panes
     upper=ttk.Frame(panes);lower=ttk.Frame(panes);panes.add(upper,weight=20);panes.add(lower,weight=80)
     # The upper summary targets 20%; the lower B/P ledger takes the rest.
@@ -66,11 +67,22 @@ def build(app,root,directory):
     top.bind('<Configure>',size_content)
     core=ttk.Frame(top);core.grid(row=0,column=0,sticky='ew');core.columnconfigure(0,weight=1)
     app.core_reference=core
-    header_tools=ttk.Frame(root,padding=(4,0));header_tools.pack(before=panes,fill='x')
+    # The command groups float on the two *sides* of the ceremonial banner.
+    # They leave the center plaque and both animal motifs unobstructed, and
+    # reclaim a full redundant toolbar row without reducing any numeric font.
+    header_tools=ttk.Frame(top,padding=(2,0))
+    header_right=ttk.Frame(top,padding=(2,0))
+    app.header_tools_left=header_tools;app.header_tools_right=header_right
     # Current-round assets are accessed from the existing header, not a tenth grey cell.
     app.current_assets_button=ttk.Button(header_tools,text='当前回合 ▸',style='Fold.TButton',
         command=lambda:toggle_current_assets())
     app.current_assets_button.pack(side='left',padx=2)
+    # A compact status preview remains directly clickable for the full message.
+    status_preview=ttk.Label(header_tools,textvariable=app.notice,anchor='w',
+        foreground='#744219',width=22)
+    status_preview.pack(side='left',padx=(2,0))
+    status_preview.bind('<Button-1>',lambda e:messagebox.showinfo('程序状态',app.notice.get(),parent=root))
+    app.status_preview=status_preview
     app.default_window_width=width
     normal_geometry=[None]
     def toggle_zoom():
@@ -84,7 +96,7 @@ def build(app,root,directory):
             except tk.TclError:root.geometry(f'{sw}x{max(500,sh-70)}+0+0')
             zoom_button.configure(text='还原 ↙')
     zoom_button=ttk.Button(header_tools,text='放大 ↗',command=toggle_zoom)
-    zoom_button.pack(side='right',padx=2);app.zoom_button=zoom_button
+    zoom_button.pack(in_=header_right,side='right',padx=2);app.zoom_button=zoom_button
 
     app.bet=tk.StringVar(value='15');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
     bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,sticky='ew',pady=(0,1));app.bet_controls=bet_controls
@@ -486,7 +498,7 @@ def build(app,root,directory):
         ttk.Label(row,text='　平均：').pack(side='left')
         ttk.Label(row,textvariable=app.history_averages[kind]).pack(side='left')
     hist_btn=ttk.Button(header_tools,text='展开历史 ▾',style='Fold.TButton')
-    hist_btn.pack(side='right',padx=2);app.history_toggle=hist_btn
+    hist_btn.pack(in_=header_right,side='right',padx=2);app.history_toggle=hist_btn
     def hide_history():
         history_popup.withdraw()
         hist_btn.configure(text='展开历史 ▾')
@@ -558,7 +570,7 @@ def build(app,root,directory):
         tools_popup.deiconify();tools_popup.lift()
     tools_popup.protocol('WM_DELETE_WINDOW',tools_popup.withdraw)
     more=ttk.Button(header_tools,text='更多功能 ▾',style='Fold.TButton',command=toggle_tools)
-    more.pack(side='right',padx=2)
+    more.pack(in_=header_right,side='right',padx=2)
     wrap_buttons(control_widgets,max(200,assets.winfo_reqwidth()-12))
 
     tools.grid_remove()
@@ -595,6 +607,10 @@ def build(app,root,directory):
     root.after(150,fit_top)
     from modification_ui import ModificationUI
     app.modification_ui=ModificationUI(app,top,assets,body)
+    # Use empty left/right stretches of the original 44px banner; never overlay
+    # the centered golden plaque. In particular no extra toolbar row is added.
+    header_tools.place(in_=app.modification_ui.banner,x=2,y=1)
+    header_right.place(in_=app.modification_ui.banner,relx=1,anchor='ne',x=-2,y=1)
     # DynamicPanel already occupies left-column row 2 (zero-based row 1).
     bind_more_wheel(body)
     from desktop_app import boot
