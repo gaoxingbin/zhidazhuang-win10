@@ -376,8 +376,7 @@ class Desktop:
         if stats.get('money_hands',0)<=0:
             self.messagebox.showinfo('手动结束资金回合','当前资金回合没有新的有效口数，不能重复结束。',parent=self.root)
             return
-        from decimal import Decimal
-from display_rounding import whole as D
+        from decimal import Decimal as D
         actual=D(stats['money_profit']);target=D(stats['money_goal'])
         remaining=max(D(0),target-actual)
         title='手动结束资金回合'
