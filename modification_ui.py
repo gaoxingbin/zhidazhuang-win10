@@ -143,11 +143,25 @@ class ModificationUI:
         if self.average_window and self.average_window.winfo_exists():
             self.average_window.destroy();self.average_window=None;return
         a=self.app;w=a.tk.Toplevel(a.root);self.average_window=w
-        w.title('本回合最大加权平均负');w.geometry('420x500')
-        self.average_text=a.tk.Text(w,wrap='word',font=('Microsoft YaHei',12))
-        scroll=a.ttk.Scrollbar(w,command=self.average_text.yview)
+        w.title('加权平均负｜注码档位与最大均负历史');w.geometry('520x560')
+        # The existing four editable tiers are reused, not duplicated as new settings.
+        tiers=a.ttk.LabelFrame(w,text='注码档位（四档）',padding=8)
+        tiers.pack(fill='x',padx=8,pady=7)
+        tier_line=a.ttk.Frame(tiers);tier_line.pack(anchor='w')
+        for position,value in enumerate(a.tiers['current'],1):
+            a.ttk.Label(tier_line,text='第'+str(position)+'档').pack(side='left',padx=(3,1))
+            editor=a.ttk.Entry(tier_line,textvariable=value,width=6,justify='right')
+            editor.pack(side='left',padx=(0,5))
+            a.edit_widgets.append((editor,'normal'))
+        save=a.ttk.Button(tiers,text='保存注码档位',command=a.save_tiers)
+        save.pack(anchor='w',pady=(5,0))
+        a.action_widgets.append(save)
+        a.ttk.Label(w,text='本回合最大加权平均负与历史记录').pack(anchor='w',padx=9)
+        body=a.ttk.Frame(w);body.pack(fill='both',expand=True,padx=8,pady=(0,8))
+        self.average_text=a.tk.Text(body,wrap='word',font=('Microsoft YaHei',12))
+        scroll=a.ttk.Scrollbar(body,command=self.average_text.yview)
         self.average_text.configure(yscrollcommand=scroll.set)
-        scroll.pack(side='right',fill='y');self.average_text.pack(fill='both',expand=True)
+        scroll.pack(side='right',fill='y');self.average_text.pack(side='left',fill='both',expand=True)
         self.refresh_average_history()
     def refresh_average_history(self):
         if not self.data:return
