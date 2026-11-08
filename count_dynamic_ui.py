@@ -69,6 +69,6 @@ class DynamicPanel:
         selected=selected_view(rows,amounts,self.mode.get()+':'+str(self.rate.get())+':'+str(self.amount.get()),current.get('reserve',{}).get('remaining'))
         text=' / '.join(str(v) if v is not None else '—' for v in selected['visible'])
         self.selected=selected
-        self.app.dynamic_mode_label.set('动态下注（注码）：' if self.mode.get()=='count' else '动态下注（资金）：')
+        self.app.dynamic_mode_label.set('注码动态：' if self.mode.get()=='count' else '资金动态：')
         self.app.sides['current']['interval'].set(text);self.owner.dynamic.set(text)
         self.app.reserve_text.set((str(selected['capacity']) if selected['capacity'] is not None else '—')+'注')
