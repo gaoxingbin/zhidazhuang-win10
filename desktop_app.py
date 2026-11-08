@@ -638,7 +638,8 @@ def main():
             if app.busy or not app.controller or not hasattr(app,'view'):root.after(100,drive);return
             try:
                 if stage[0]==0:
-                    assert root.title().startswith(APP_NAME)
+                    # Edition-specific name is shown in the Windows title bar.
+                    assert root.title().startswith(__import__('edition').NAME.rsplit('-',1)[0])
                     app.bet.set('100');app.record_buttons[0].invoke()
                 elif stage[0]==1:
                     assert app.view['state']['S']==1;app.record_buttons[1].invoke()
