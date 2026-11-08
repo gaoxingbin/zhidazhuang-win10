@@ -1,4 +1,4 @@
-"""81858-38 real Tk smoke test: 3 columns, two separators and collapsed assets."""
+"""81858-38 Tk smoke test: three-by-three dashboard and current-round asset popup."""
 from pathlib import Path
 import sys, tempfile, time
 ROOT=Path(__file__).resolve().parents[1]
@@ -38,26 +38,45 @@ with tempfile.TemporaryDirectory(prefix='81858-38-native-') as folder:
         # The dynamic-mode switch remains the original two-choice UI.
         panel=app.modification_ui.dynamic_panel
         assert panel.frame.winfo_ismapped()
-        assert panel.frame.grid_info()['row']==2
+        assert panel.frame.grid_info()['row']==1
         assert panel.frame.grid_info()['column']==2
         assert panel.count_arrow.winfo_ismapped() and panel.amount_arrow.winfo_ismapped()
         assert app.dynamic_mode_label.get() in ('注码动态：','资金动态：')
-        # The eight original asset rows and their actions are hidden, not destroyed.
-        assert app.asset_toggle.winfo_ismapped()
-        assert '▸' in app.asset_toggle.cget('text')
+        # The original asset rows and buttons remain available under 当前回合.
+        assert app.current_assets_button.winfo_ismapped()
+        assert app.current_assets_window.state()=='withdrawn'
         assert len(app.asset_rows)==8
         assert not app.asset_rows[0][2].winfo_ismapped()
         assert not app.finish_money_button.winfo_ismapped()
         assert not app.quick_virtual_button.winfo_ismapped()
-        app.asset_toggle.invoke()
+        app.current_assets_button.invoke()
         root.update()
-        assert '▾' in app.asset_toggle.cget('text')
+        assert app.current_assets_window.state()!='withdrawn'
         assert all(row[2].winfo_ismapped() for row in app.asset_rows)
         assert app.finish_money_button.winfo_ismapped()
         assert app.quick_virtual_button.winfo_ismapped()
-        app.asset_toggle.invoke()
+        assert app.borrowed_note_entry.winfo_ismapped()
+        assert app.max_available_text.get()=='—' or app.max_available_text.get().endswith('注')
+        app.current_assets_button.invoke()
         root.update()
+        assert app.current_assets_window.state()=='withdrawn'
         assert not app.asset_rows[0][2].winfo_ismapped()
+        assert app.downwind_window.state()=='withdrawn'
+        # 加权平均负 fold exposes editable stake tiers AND preserved peak history.
+        app.modification_ui.toggle_average_history()
+        root.update()
+        assert app.modification_ui.average_window.winfo_ismapped()
+        assert len(app.tiers['current'])==4
+        app.modification_ui.toggle_average_history()
+        assert not app.modification_ui.average_window or not app.modification_ui.average_window.winfo_exists()
+        # Existing core keeps the new downwind observations independent of funds.
+        from core.modification_one import Summary
+        from decimal import Decimal
+        sample=Summary()
+        for hand in ('P','P','B','P'):
+            sample.record(hand,Decimal('-15') if hand=='P' else Decimal('14.25'))
+        assert sample.view()['money_hands']==4
+        assert sample.view()['money_max_downwind']==2
         # Virtual addition is always visible, using the original accounting total.
         old=app.view['funds']
         app.controller.append_virtual('125')
@@ -66,6 +85,7 @@ with tempfile.TemporaryDirectory(prefix='81858-38-native-') as folder:
         assert app.view['funds']==old
         assert app.virtual_added_text.get()==whole(app.view['virtual']['combined_added'])
         assert app.virtual_added_text.get()!='—'
+        assert app.downwind_hands_text.get().startswith('本回合已打口数：')
         # The more-functions area still owns the editable four-tier entries.
         assert len(app.tiers['current'])==4
         assert app.more_extra.winfo_exists()
