@@ -611,6 +611,11 @@ def build(app,root,directory):
     # the centered golden plaque. In particular no extra toolbar row is added.
     header_tools.place(in_=app.modification_ui.banner,x=2,y=1)
     header_right.place(in_=app.modification_ui.banner,relx=1,anchor='ne',x=-2,y=1)
+    # ModificationUI created its banner AFTER these toolbar frames. Tk keeps
+    # the later canvas above earlier siblings unless these overlays are raised.
+    # The controls must actually be visible, not merely reported as mapped.
+    header_tools.lift()
+    header_right.lift()
     # DynamicPanel already occupies left-column row 2 (zero-based row 1).
     bind_more_wheel(body)
     from desktop_app import boot
