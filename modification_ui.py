@@ -101,7 +101,10 @@ class ModificationUI:
     def refresh_reserve(self):
         if not self.data:return
         r=self.data['current'].get('reserve',{})
-        self.app.reserve_text.set((str(r['capacity']) if r.get('capacity') is not None else '—')+'注')
+        from core.count_dynamic import selected_view
+        current=self.data['current']
+        selected=selected_view(current.get('count_dynamic',[]),current['dynamic'],self.data.get('settings',{}).get('dynamic.choice','count:80:0'),r.get('remaining'))
+        self.app.reserve_text.set((str(selected['capacity']) if selected['capacity'] is not None else '—')+'注')
         if self.reserve_window and self.reserve_window.winfo_exists():
             self.reserve_remaining.set(r.get('remaining') or '—')
             self.reserve_average.set(r.get('real_average') or '—')
