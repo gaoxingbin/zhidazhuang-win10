@@ -477,11 +477,11 @@ class ModificationUI:
             elif title=='时薪阶段':
                 for i,r in enumerate(value,1):self.text.insert('end',f"第{i}阶段｜每小时{r['rate']}口｜累计{r['count']}口｜真实净输赢{r['profit']}｜折算{r['hours']}小时"+(f"｜时薪{r['hourly']}" if r['hourly'] else '')+'\n')
             elif title=='综合时薪':self.text.insert('end',f"共{value['count']}口｜真实净输赢{value['profit']}｜折算{value['hours']}小时"+(f"｜综合时薪{value['hourly']}" if value['hourly'] else ''))
-        # Read-only diagnostic text: do not alter the source values or any stake input.
-        rendered=self.text.get('1.0','end-1c')
-        self.text.delete('1.0','end');self.text.insert('1.0',whole_text(rendered))
             else:self.text.insert('end',str(value))
             self.text.insert('end','\n\n')
+        # Read-only diagnostic text: never alter stake input or stored accounting.
+        rendered=self.text.get('1.0','end-1c')
+        self.text.delete('1.0','end');self.text.insert('1.0',whole_text(rendered))
         self.chart.delete('all');rows=s['money_rounds']+([{'number':s['money_number'],'max_assets':s['max_assets']}] if s['count'] else [])
         if self.chart_choice.get()=='时薪':rows=[{'number':i+1,'max_assets':w['hourly']} for i,w in enumerate(self.data['wages']) if w['hourly'] is not None]
         if not rows:return
