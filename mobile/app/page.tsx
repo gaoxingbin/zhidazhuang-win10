@@ -1,5 +1,6 @@
 'use client';
 import ModificationPanel from './modification-panel';
+import FeatureGroupsMobile43 from './feature-groups43';
 import {NAME,DIRECTION} from '../lib/edition.mjs';
 import {useEffect,useRef,useState} from 'react';
 import {BookOpen,BarChart3,History,Wallet,ChevronDown,Plus,ArrowDownToLine,ArrowUpFromLine,CloudCheck,CloudUpload,ShieldCheck,Settings2,X,ArrowRight,RotateCcw,Check,LoaderCircle,Smartphone,MoreHorizontal} from 'lucide-react';
@@ -120,6 +121,26 @@ export default function Home(){
  async function prepareLocalRestore(id:string){if(busy)return;setBusy(true);try{const b=await store.getBook(id);if(!b)throw Error('备份账本不存在');importRef.current={localId:b.id,name:b.name+' · 恢复副本'};setName(importRef.current.name);setReplace(false);setAck(false);setModal({kind:'import',title:'恢复本机备份副本'});}catch(e:any){setError(e.message);}finally{setBusy(false);}}
  async function loadCloud(){try{setCloud(await store.cloudList());}catch(e:any){setError(e.message);}}
  async function restoreCloud(id:string){setBusy(true);try{const data=await store.cloudBookInfo(id);setSync('已读取云端备份信息，等待确认恢复');importRef.current=data;setName(data.name+' · 恢复副本');setReplace(false);setAck(false);setModal({kind:'import',title:'恢复云端备份'});}catch(e:any){setError(e.message);}finally{setBusy(false);}}
+ function mobile43Action(action:string){
+  if(!book)return;
+  if(action==='record')navigateTab('record');
+  else if(action==='history')navigateTab('history');
+  else if(action==='turnover')navigateTab('turnover');
+  else if(action==='books')navigateTab('books');
+  else if(action==='charts')open('charts','历史统计与完整曲线');
+  else if(action==='tools')open('tools','账本功能');
+  else if(action==='virtual')open('virtual','追加虚拟利润');
+  else if(action==='target')open('target','修改虚拟追加总额',book.head.target);
+  else if(action==='reset')open('reset','重新做盘（仅虚拟）');
+  else if(action==='cash')open('cash','资金存取');
+  else if(action==='initial')open('initial','修改初始资金',book.head.initial);
+  else if(action==='tiers')open('tiers','当前与历史注码档位');
+  else if(action==='undo')open('undo','撤销最近一口');
+  else if(action==='sync')void syncBook(book.id);
+  else if(action==='audit')void checkBook();
+  else if(action==='export')void exportFile(false);
+  else if(action==='import')fileRef.current?.click();
+ }
  const isHistory=tab==='history';
  const h=book?.head,s=h?.state,v=virtualView(h||freshHead()),current=interval(h||freshHead(),true),historical=interval(h||freshHead(),false);
  let planTable:any=null,planError='';if(modal?.kind==='twenty-plan'){try{planTable=simulatePlan(value);}catch(e:any){planError=e.message;}}
@@ -127,6 +148,40 @@ export default function Home(){
  const periodId=period==='active'?h?.periodId:period;const filtered=daily.filter(r=>(period==='all'||r.period===periodId)&&(!start||(r.day&&r.day>=start))&&(!end||(r.day&&r.day<=end)));
  const dailyGrouped=filtered.reduce((a:any,r:any)=>{const day=r.day||'日期未知';a[day]=money(cents(a[day]||0)+cents(r.total));return a;},{});
  const selectedTotal=filtered.reduce((n,r)=>n+cents(r.total),0n);const dates=filtered.map(r=>r.day).filter(Boolean).sort();const first=start||dates[0],last=end||dates.at(-1);const days=first&&last?Math.max(0,Math.round((Date.parse(last+'T00:00:00Z')-Date.parse(first+'T00:00:00Z'))/86400000)+1):0;
+ const m43=h?.modification,cur43=m43?.current,his43=m43?.history;
+ const show43=(n:any)=>n===null||n===undefined?'—':fmt(n);
+ const values43:Record<string,string|number|null|undefined>={
+  moneyNumber:cur43?.moneyNumber??h?.virtualRound??'—',
+  moneyReal:show43(cur43?.moneyReal),
+  moneyTarget:show43(cur43?.moneyTarget),
+  funds:show43(v.funds),
+  initial:show43(h?.initial),
+  moneyPeak:show43(cur43?.moneyPeak),
+  real:show43(current?.real),
+  virtualProfit:show43(v.profit),
+  cumulativeProfit:show43(s?.L),
+  average:show43(current?.average),
+  dynamicText:wholeText(current?.text??'—'),
+  preview:'假赢 '+show43(pre?.winAverage)+' / 假输 '+show43(pre?.loseAverage),
+  target:show43(h?.target),
+  diff:s?.F??'—',
+  winRate:(s?.G?whole(Number(s.H)/Number(s.G)*100):'0')+'%（庄）',
+  recovery:show43(m43?.recovery?.peak??cur43?.returnPeak),
+  hands:s?.G??0,
+  hourRate:m43?.clock?.rate||'—',
+  sync,
+  moneyRounds:cur43?.moneyRounds?.length??0,
+  historyPeak:show43(his43?.moneyPeak),
+  historicalAverage:show43(historical?.average),
+  historicalDynamic:wholeText(historical?.text??'—'),
+  historyWinRate:(s?.S?whole(Number(s.J)/Number(s.S)*100):'0')+'%（庄）',
+  historyDiff:s?.K??0,
+  recoveryRounds:m43?.recovery?.rounds?.length??0,
+  historyHands:s?.S??0,
+  endedClock:m43?.clock?.ended?.length??0,
+  wageStages:m43?.wages?.length??0,
+  turnover:show43(h?.turnover)
+ };
  const tabs=[{id:'record',name:'记牌',icon:BookOpen},{id:'turnover',name:'流水',icon:BarChart3},{id:'history',name:'历史',icon:History},{id:'books',name:'账本',icon:Wallet}];
  if(loading)return <main className="loading"><span className="brandmark">B<span>P</span></span><h1>{NAME}</h1><p><LoaderCircle className="spin" size={16}/>正在打开本机账本…</p></main>;
  return <div className={(tab==='record'||isHistory)?"app-shell compact-record":"app-shell"}>
@@ -138,8 +193,8 @@ export default function Home(){
    {notice&&<div className="toast" role="status"><Check size={16}/>{notice}</div>}
    <section className="book-strip"><div className="book-choice"><span className="book-icon"><BookOpen size={20}/></span><div><label htmlFor="book-select">当前账本</label><select id="book-select" disabled={busy} value={book?.id||''} onChange={e=>{setPeriod('active');setGoal('');void chooseBook(e.target.value);}}>{list.filter(b=>b.status==='active').map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></div></div><button className="save-state" onClick={()=>book&&syncBook(book.id)} title="点击重试云端备份">{sync==='共同账本已同步'?<CloudCheck size={16}/>:<CloudUpload size={16}/>}<span>{sync}<small className="offline-state">{offline}</small></span></button></section>
    {book&&(tab==='record'||isHistory)&&<div className="phone-workspace">
-    <section className="function-zone" aria-label={isHistory?"历史统计功能区":"当前回合功能区"}><ModificationPanel book={book} run={run} busy={busy} side={isHistory?"history":"current"}/>
-     <div className="function-heading"><strong>{isHistory?"历史统计 · 全部记录":`当前回合 · 第${h.virtualRound}回合`}</strong><button onClick={()=>navigateTab(isHistory?"record":"history")}>{isHistory?"返回当前回合":"历史统计"}</button><button onClick={()=>open('tools','更多功能')}>更多功能</button></div>
+    <section className="function-zone" aria-label={isHistory?"历史统计功能区":"当前回合功能区"}><FeatureGroupsMobile43 values={values43} onAction={mobile43Action} disabled={busy}/><details className="feature43-legacy"><summary>原手机版详细统计、定盘令及全部原有设置 ▸</summary><ModificationPanel book={book} run={run} busy={busy} side={isHistory?"history":"current"}/></details>
+     <div className="function-heading"><strong>{isHistory?"历史B/P逐口记录":`当前回合 · 第${h.virtualRound}回合`}</strong></div>
      <div className="sync-line" role="status"><span>{sync}</span><button disabled={busy} onClick={()=>void syncBook(book.id)}>同步</button></div><div className="function-sheet">
       <span>真实资产</span><b>{fmt(v.funds)}</b><span>已开 / 庄胜</span><b>{isHistory?s.S:s.G} / {isHistory?s.J:s.H}</b>
       <span>{isHistory?"当前虚拟资产":"虚拟资产"}</span><b>{fmt(v.assets)}</b><span>庄闲差 / 胜率</span><b>{isHistory?s.K:s.F} / {(isHistory?s.S:s.G)?whole((isHistory?s.J:s.H)/(isHistory?s.S:s.G)*100):'0'}%</b>
