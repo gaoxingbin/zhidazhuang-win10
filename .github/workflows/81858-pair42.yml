@@ -5,6 +5,7 @@ on:
     paths:
       - desktop_layout.py
       - desktop_app.py
+      - feature_hubs_42.py
       - modification_ui.py
       - count_dynamic_ui.py
       - edition.py
@@ -59,7 +60,7 @@ jobs:
         run: |
           python -m py_compile desktop_app.py desktop_layout.py feature_hubs_42.py modification_ui.py count_dynamic_ui.py core/modification_one.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tests/test_latest40_statistics.py
+          python tests/test_latest41_statistics.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_latest42_ui.py
           exit $LASTEXITCODE
