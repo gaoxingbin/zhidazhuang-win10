@@ -67,6 +67,7 @@ def default_edition_directory():
 
 class Desktop:
     def __init__(self,root,directory=None):
+        self.hangji_enabled=True
         from desktop_layout import build
         build(self,root,directory if directory is not None else default_edition_directory())
 
@@ -105,7 +106,7 @@ class Desktop:
     def load_preferences(self,controller):
         preferences=getattr(controller,'desktop_preferences',{})
         self.suppress_live=True
-        self.bet.set(preferences.get('preview.amount','15'));self.direction.set(preferences.get('preview.direction','庄'))
+        self.bet.set(preferences.get('preview.amount','15'));self.direction.set('闲' if self.hangji_enabled else preferences.get('preview.direction','闲'))
         self.suppress_live=False
 
     def replaced(self,data):
@@ -172,7 +173,7 @@ class Desktop:
         self.batch.set(str(view['input_batch']))
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
-        self.suppress_live=False;self.live_calculation()
+        self.suppress_live=False;self.apply_hangji(view);self.live_calculation()
         if hasattr(self,'modification_ui'):self.modification_ui.render(view['modification'])
         if hasattr(self,'feature_hubs'):self.feature_hubs.refresh()
         for window,load in list(getattr(self,'summary_windows',[])):
@@ -182,6 +183,34 @@ class Desktop:
             for window,load in list(self.chart_windows):
                 if window.winfo_exists():self.root.after(150,load)
             self.chart_windows=[(w,fn) for w,fn in self.chart_windows if w.winfo_exists()]
+
+    def apply_hangji(self,view):
+        """Fill only the NEXT proposed stake; settled history is never changed."""
+        info=view.get('hangji') or {}
+        enabled=getattr(self,'hangji_enabled',False)
+        if hasattr(self,'hangji_toggle_text'):
+            self.hangji_toggle_text.set('关闭挂机注码' if enabled else '开启挂机注码')
+        if hasattr(self,'hangji_status'):
+            amount=info.get('stake') if info.get('ready') else None
+            self.hangji_status.set(
+                ('挂机开启｜' if enabled else '挂机关闭｜')+
+                info.get('mode_label','尚未读取')+'｜下一注：'+
+                (str(amount) if enabled and amount is not None else '保持手动输入')+
+                '｜'+info.get('reason',''))
+        if not enabled:return
+        old=self.suppress_live
+        self.suppress_live=True
+        try:
+            self.direction.set('闲')
+            if info.get('ready') and info.get('stake') is not None:
+                self.bet.set(str(info['stake']))
+        finally:self.suppress_live=old
+
+    def toggle_hangji(self):
+        self.hangji_enabled=not self.hangji_enabled
+        if hasattr(self,'view'):
+            self.apply_hangji(self.view)
+            self.live_calculation()
 
     def live_calculation(self):
         if self.suppress_live or not hasattr(self,'view'):return
