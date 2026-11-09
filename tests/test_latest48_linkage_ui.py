@@ -9,6 +9,8 @@ from desktop_app import Desktop
 
 with tempfile.TemporaryDirectory(prefix='81858-48-linkage-') as directory:
     root=tk.Tk();app=Desktop(root,Path(directory)/'data')
+    # Exercise tall user windows even on the hosted runner's 768px display.
+    root.maxsize(4000,3000)
     def settle():
         deadline=time.monotonic()+90
         while app.busy or app.controller is None or not hasattr(app,'view'):
