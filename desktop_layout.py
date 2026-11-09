@@ -618,6 +618,17 @@ def build(app,root,directory):
     # The controls must actually be visible, not merely reported as mapped.
     header_tools.lift()
     header_right.lift()
+    # 42: only two main feature entrances; original dialogs remain operational,
+    # reachable via the numbered groups. B/P recording stays on the main screen.
+    app.current_assets_button.pack_forget()
+    app.zoom_button.pack_forget()
+    app.status_preview.pack_forget()
+    app.history_toggle.pack_forget()
+    more.pack_forget()
+    app.record_tools_bar.pack_forget()
+    from feature_hubs_42 import FeatureHubs42
+    app.feature_hubs = FeatureHubs42(app, header_tools, header_right)
+    # Keep the original functions alive as compatibility details, not third top-level buttons.
     # DynamicPanel already occupies left-column row 2 (zero-based row 1).
     bind_more_wheel(body)
     from desktop_app import boot
