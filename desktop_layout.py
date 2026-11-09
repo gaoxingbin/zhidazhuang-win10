@@ -601,6 +601,8 @@ def build(app,root,directory):
         expanded=getattr(app,'dashboard_expanded',False)
         if getattr(app,'layout46_size',None)==(width,height,expanded):return
         app.layout46_size=(width,height,expanded)
+        app.dashboard_font_generation=getattr(app,'dashboard_font_generation',0)+1
+        generation=app.dashboard_font_generation
         app.dashboard_font_fitting=True
         app.dashboard_layout='nine-cells'
         small=width<700
@@ -636,7 +638,7 @@ def build(app,root,directory):
                 needed=max(app.summary_cells[row,col].winfo_reqheight() for col in range(3))
                 for group in summary_columns:group.rowconfigure(row,minsize=needed)
         def apply_scale(extra):
-            if not summary_panels.winfo_exists() or app.layout46_size!=scale_stamp:return
+            if not summary_panels.winfo_exists() or app.dashboard_font_generation!=generation:return
             for key,size in baseline.items():app.ui_fonts[key].configure(size=size+extra)
             style.configure('Fold.TButton',font=('Microsoft YaHei',(6 if height<950 else 8)+extra))
             style.configure('Feature43.TButton',font=('Microsoft YaHei',(7 if small else 9)+extra,'bold'))
@@ -645,12 +647,12 @@ def build(app,root,directory):
             for group in summary_columns:
                 for row in range(3):group.rowconfigure(row,minsize=0)
             def align_then_check():
-                if not summary_panels.winfo_exists() or app.layout46_size!=scale_stamp:return
+                if not summary_panels.winfo_exists() or app.dashboard_font_generation!=generation:return
                 align_cell_rows()
                 root.after(15,lambda:check_scale(extra))
             root.after(15,align_then_check)
         def check_scale(extra):
-            if not summary_panels.winfo_exists() or app.layout46_size!=scale_stamp:return
+            if not summary_panels.winfo_exists() or app.dashboard_font_generation!=generation:return
             fits=top.winfo_reqheight()<=round(height*ratio)
             fits=fits and header_tools.winfo_reqwidth()+header_right.winfo_reqwidth()+4<=width
             fits=fits and bet_controls.winfo_reqwidth()+4<=width
