@@ -622,6 +622,12 @@ def build(app,root,directory):
         goal_entry.configure(width=4 if width<600 else 5)
         goal_panel.grid_configure(row=0,column=5,columnspan=1,sticky='w')
         for index,button in enumerate(app.record_buttons):button.grid_configure(row=0,column=3+index,columnspan=1)
+        def align_cell_rows():
+            if not summary_panels.winfo_exists():return
+            for row in range(3):
+                needed=max(app.summary_cells[row,col].winfo_reqheight() for col in range(3))
+                for group in columns:group.rowconfigure(row,minsize=needed)
+        root.after_idle(align_cell_rows)
         panes.sashpos(0,round(height*.25))
     # Prevent users accidentally dragging the dividing sash. Only the B/P
     # ledger scrolls; the upper values stay put during the whole session.
