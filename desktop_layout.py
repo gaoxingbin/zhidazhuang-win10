@@ -563,6 +563,13 @@ def build(app,root,directory):
     extra=ttk.LabelFrame(body,text='注码区间、有效口数与时薪',padding=3)
     extra.grid(row=1,column=0,columnspan=2,sticky='ew',pady=3)
     app.more_extra=extra
+    # This controls suggestions/next-amount entry, not a casino connection.
+    app.hangji_status=tk.StringVar(value='挂机：正在读取牌路')
+    app.hangji_toggle_text=tk.StringVar(value='关闭挂机注码')
+    ttk.Label(extra,textvariable=app.hangji_status,wraplength=530,justify='left').grid(
+        row=5,column=0,columnspan=3,sticky='w',pady=(5,2))
+    ttk.Button(extra,textvariable=app.hangji_toggle_text,
+               command=app.toggle_hangji).grid(row=6,column=0,columnspan=2,sticky='w')
     # 34 numbered actions above are canonical; editable four tiers remain here.
     ttk.Label(extra,text='注码区间（4档手动输入）：').grid(row=2,column=0,sticky='w')
     tierbox=ttk.Frame(extra);tierbox.grid(row=2,column=1,columnspan=2,sticky='w')
