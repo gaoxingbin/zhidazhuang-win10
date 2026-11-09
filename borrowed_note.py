@@ -32,9 +32,12 @@ def write_note(directory,value):
         json.dump({'borrowed':value},f,ensure_ascii=False);f.flush();os.fsync(f.fileno())
     os.replace(temporary,path)
 
-def attach(app,parent,directory):
+def attach(app,parent,directory,placement='grid'):
     # Use the existing profit row's empty right-hand cells. No new rows.
-    frame=app.ttk.Frame(parent);frame.grid(row=2,column=2,columnspan=2,sticky='w',padx=(2,0));app.borrowed_note_frame=frame
+    frame=app.ttk.Frame(parent)
+    if placement=='pack':frame.pack(side='left')
+    else:frame.grid(row=2,column=2,columnspan=2,sticky='w',padx=(2,0))
+    app.borrowed_note_frame=frame
     app.ttk.Label(frame,text='已借：').pack(side='left')
     try:initial=read_note(directory)
     except Exception as error:

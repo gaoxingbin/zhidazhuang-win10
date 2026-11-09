@@ -296,9 +296,7 @@ def build(app,root,directory):
     ttk.Label(max_row,text='本回合最大可动用注码数：').pack(side='left')
     ttk.Label(max_row,textvariable=app.max_available_text,style='CoreValue.TLabel').pack(side='left')
     from borrowed_note import attach
-    attach(app,count_line,directory)
-    app.borrowed_note_frame.grid_forget()
-    app.borrowed_note_frame.pack(side='left')
+    attach(app,count_line,directory,placement='pack')
     app.borrowed_note_entry.configure(width=4)
     def align_assets(*_):
         lines=app.fund_text.get().splitlines()
