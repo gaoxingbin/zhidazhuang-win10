@@ -65,9 +65,9 @@ e.observe("P",19,1)
 check(e,"dynamic","130")   # second consecutive P unlocks, effective next hand
 
 # No 0.5 or 5% commission on player win. Banker loses the full player stake.
-state,valid=step(zero(),{"a":"P","b":"100","_rules":"20261020","_direction":"P"},11)
+state,valid=step(zero(),{"a":"P","b":100,"_rules":"20261020","_direction":"P"},11)
 assert valid and Decimal(state["D"])==Decimal("100")
-state,valid=step(state,{"a":"B","b":"0.1","_rules":"20261020","_direction":"P"},12)
+state,valid=step(state,{"a":"B","b":0.1,"_rules":"20261020","_direction":"P"},12)
 assert valid and Decimal(state["D"])==Decimal("-0.1")
 
 # Integration: actual controller must override edited stake only once layout is complete.
