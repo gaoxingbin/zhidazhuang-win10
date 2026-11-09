@@ -93,7 +93,7 @@ class ModificationUI:
         a.ttk.Entry(f,textvariable=self.reserve_total,width=20).grid(row=0,column=1,sticky='w')
         a.ttk.Label(f,textvariable=self.reserve_remaining).grid(row=1,column=1,sticky='w')
         a.ttk.Label(f,textvariable=self.reserve_average).grid(row=2,column=1,sticky='w')
-        a.ttk.Label(f,text='只填总资产；可动用注数按剩余资产÷所选动态注额向下取整。\n不计虚拟追加；资金打平或手动结束后转入新资金回合。',wraplength=400).grid(row=3,column=0,columnspan=2,sticky='w',pady=6)
+        a.ttk.Label(f,text='剩余资产＝总资产＋本资金回合真实净盈亏。\n可动用注数＝剩余资产÷真实平均输，向下取整。\n不计虚拟追加；切换动态档位不会改变可动用注数。',wraplength=400).grid(row=3,column=0,columnspan=2,sticky='w',pady=6)
         def save():
             value=self.reserve_total.get()
             def task():a.controller.modification.set_reserve_budget(value);return a.controller.snapshot()
@@ -106,7 +106,8 @@ class ModificationUI:
         from core.count_dynamic import selected_view
         current=self.data['current']
         selected=selected_view(current.get('count_dynamic',[]),current['dynamic'],self.data.get('settings',{}).get('dynamic.choice','count:80:0'),r.get('remaining'))
-        self.app.reserve_text.set((str(selected['capacity']) if selected['capacity'] is not None else '—')+'注')
+        capacity=r.get('capacity')
+        self.app.reserve_text.set((str(capacity) if capacity is not None else '—')+'注')
         if self.reserve_window and self.reserve_window.winfo_exists():
             self.reserve_remaining.set(whole(r.get('remaining')) if r.get('remaining') else '—')
             self.reserve_average.set(whole(r.get('real_average')) if r.get('real_average') else '—')

@@ -1,4 +1,4 @@
-"""81858-51: two numbered, foldable feature hubs. Presentation only.
+"""81858-52: two numbered, foldable feature hubs. Presentation only.
 
 Every action delegates to an existing 41 controller/UI method. This module never
 writes accounting data directly, recalculates a stake, or modifies a round boundary.
@@ -57,8 +57,8 @@ HISTORY = [
  ("历史注码、动态档位与加权平均负",combine(
     SOURCE_HISTORY_42[2][1],
     [("资金回合历史最大加权平均负",None),
-     ("历史最大可动用注数与当时选中的动态注额",None),
-     ("历史峰值注码档位与余额以原记录为准",None)])),
+     ("历史最大可动用注数与当时真实平均输",None),
+     ("历史峰值真实亏损、下风口数与余额",None)])),
  ("历史虚拟追加、预盈与B9",combine(
     SOURCE_HISTORY_42[6][1],SOURCE_HISTORY_42[7][1])),
  ("历史庄闲统计、最高上下风与回归",combine(
@@ -125,7 +125,7 @@ class FeatureHubs43:
         title = "当前回合指标与功能集锦" if side=="current" else "历史回合指标与功能集锦"
         win = a.tk.Toplevel(a.root)
         self.windows[side] = win
-        win.title("只打庄81858-51｜"+title if __import__("edition").DIRECTION=="B" else "只打闲81858-51｜"+title)
+        win.title("只打庄81858-52｜"+title if __import__("edition").DIRECTION=="B" else "只打闲81858-52｜"+title)
         win.geometry("820x690")
         win.minsize(525,420)
         win.transient(a.root)
@@ -331,7 +331,7 @@ class FeatureHubs43:
         a=self.app
         rows=list(a.view["modification"]["current"]["money_rounds"])
         win=a.tk.Toplevel(a.root)
-        win.title("历史资金回合综合明细｜81858-51")
+        win.title("历史资金回合综合明细｜81858-52")
         win.geometry("1120x620")
         frame=ttk.Frame(win,padding=8)
         frame.pack(fill="both",expand=True)
@@ -377,11 +377,11 @@ class FeatureHubs43:
                 f'最大动用资产：{whole(row.get("max_assets"))}',
                 f'最大加权平均负：{whole(row.get("max_average"))}',
                 f'最大可动用注码数：{row.get("max_capacity") if row.get("max_capacity") is not None else "未记录"}',
-                f'峰值动态选择：{info.get("choice","未记录")}',
-                f'峰值注额：{whole(info.get("stake"))}',
+                f'峰值计算依据：{"真实平均输" if info.get("basis")=="real_average" else info.get("choice","未记录")}',
+                f'峰值计算分母：{whole(info.get("stake"))}',
                 f'峰值剩余资产：{whole(info.get("remaining"))}',
                 f'峰值口号：{info.get("count","未记录")}',
-                f'仅已知档位期间：{"是" if row.get("capacity_partial") else "否"}',
+                f'部分时段缺少总资产：{"是" if row.get("capacity_partial") else "否"}',
                 f'真实净盈亏：{whole(row.get("real_profit"))}',
                 f'虚拟目标：{whole(row.get("virtual_goal"))}',
                 f'结束时未追回：{whole(row.get("unrecovered_goal"))}'
@@ -389,6 +389,6 @@ class FeatureHubs43:
             a.messagebox.showinfo("资金回合完整指标","\n".join(lines),parent=win)
         tree.bind("<Double-1>",details)
         ttk.Button(frame,text="查看选中回合完整指标",command=details).pack(anchor="e",pady=6)
-        ttk.Label(frame,text=f"已保存{len(rows)}个历史资金回合；未记录的历史档位保持未知，不按当前档位倒推。",
+        ttk.Label(frame,text=f"已保存{len(rows)}个历史资金回合；可动用注数按真实平均输计算，缺少总资产的时段不推算。",
                   foreground="#5f6774").pack(anchor="w")
 

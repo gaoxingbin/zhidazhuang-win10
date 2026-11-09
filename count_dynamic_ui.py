@@ -72,4 +72,6 @@ class DynamicPanel:
         self.selected=selected
         self.app.dynamic_mode_label.set('注码动态：' if self.mode.get()=='count' else '资金动态：')
         self.app.sides['current']['interval'].set(text);self.owner.dynamic.set(text)
-        self.app.reserve_text.set((str(selected['capacity']) if selected['capacity'] is not None else '—')+'注')
+        capacity=current.get('reserve',{}).get('capacity')
+        self.app.reserve_text.set((str(capacity) if capacity is not None else '—')+'注')
+

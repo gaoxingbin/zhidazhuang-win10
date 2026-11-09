@@ -132,24 +132,22 @@ class Summary:
         self.money_peak=D(0);self.money_active=False;self.money_max_average=0
 
     def observe_capacity(self):
-        """Observe the exact selected dynamic stake, without rewriting any money input.
+        """Observe real-asset capacity using the unrounded real-loss average.
 
-        Old ledgers have no historical selection timeline. Keep those observations
-        unknown, rather than applying today's selected tier to yesterday's hands.
+        Virtual targets and the selected dynamic tier cannot change this metric.
+        Unknown historical budgets remain excluded.
         """
         if self.count<=self.money_start:return
-        if self.dynamic_choice is None or self.reserve_budget is None:
+        if self.reserve_budget is None:
             self.money_capacity_partial=True
             return
-        need=max(D(0),self.manual_target+self.auto_target-self.real_for_average)
-        rows=count_quotes(max(0,-self.diff),need,self.count_boundaries,self.direction)
-        amounts=dynamic_values(self.weighted_average(),self.b9_stake if self.b9_enabled else self.dynamic_stake_limit)
         reserve=available_stakes(self.reserve_budget,self.money_real,self.money_diff)
-        chosen=selected_view(rows,amounts,self.dynamic_choice,reserve['remaining'])
-        capacity=chosen['capacity']
+        capacity=reserve['capacity']
         if capacity is not None and (self.money_max_capacity is None or capacity>self.money_max_capacity):
             self.money_max_capacity=capacity
-            self.money_max_capacity_details={'choice':self.dynamic_choice,'stake':str(chosen['stake']),
+            exact_average=D(reserve['real_loss'])/D(reserve['deficit'])
+            self.money_max_capacity_details={'basis':'real_average','choice':self.dynamic_choice,
+                'stake':str(exact_average),'real_loss':reserve['real_loss'],'deficit':reserve['deficit'],
                 'remaining':reserve['remaining'],'count':self.count}
 
     def weighted_average(self):
@@ -465,3 +463,4 @@ class Rules:
         if not isinstance(start,int) or not isinstance(end,int) or start<1 or end<start:raise ValueError('请输入有效的起止口号')
         vals=[D(raw) for raw, in self.db.execute("SELECT json_extract(state,'$.D') FROM events WHERE valid=1 AND global_count BETWEEN ? AND ?",(start,end))]
         return {'start':start,'end':end,'count':len(vals),'profit':str(sum(vals,D(0))),'average':str(sum(vals,D(0))/len(vals)) if vals else None}
+

@@ -24,12 +24,12 @@ for choice in ['count:90:0','count:40:0','amount:80:0','amount:80:12']:
  peak=None
  for i in range(30):
   s.record('P',-D('15.25'));v=s.view()
-  expected=selected_view(v['count_dynamic'],v['dynamic'],choice,v['reserve']['remaining'])['capacity']
+  expected=v['reserve']['capacity']
   if expected is not None:peak=max(expected,peak if peak is not None else expected)
   assert s.money_max_capacity==peak
  if peak is not None:
   basis=s.money_max_capacity_details
-  assert peak==int(D(basis['remaining'])//D(basis['stake'])) and basis['choice']==choice
+  assert peak==int(D(basis['remaining'])*basis['deficit']//D(basis['real_loss'])) and basis['basis']=='real_average'
  s.close_money('manual');assert s.money_rounds[-1]['max_capacity']==peak
 # SQLite: selector history, reopening, backup restore and history corrections.
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
@@ -72,3 +72,4 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
   if not c.closed:c.close(False)
   c.workspace.audit.close()
 print('LATEST40_FUNDING_STATISTICS_REPLAY_BACKUP_AND_UPGRADE_PASSED')
+
