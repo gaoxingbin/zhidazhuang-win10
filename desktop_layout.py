@@ -601,6 +601,7 @@ def build(app,root,directory):
         expanded=getattr(app,'dashboard_expanded',False)
         if getattr(app,'layout46_size',None)==(width,height,expanded):return
         app.layout46_size=(width,height,expanded)
+        app.dashboard_font_fitting=True
         app.dashboard_layout='nine-cells'
         small=width<700
         for key in ('core_value','preview_value','stats'):
@@ -646,8 +647,8 @@ def build(app,root,directory):
             def align_then_check():
                 if not summary_panels.winfo_exists() or app.layout46_size!=scale_stamp:return
                 align_cell_rows()
-                root.after_idle(lambda:check_scale(extra))
-            root.after_idle(align_then_check)
+                root.after(15,lambda:check_scale(extra))
+            root.after(15,align_then_check)
         def check_scale(extra):
             if not summary_panels.winfo_exists() or app.layout46_size!=scale_stamp:return
             fits=top.winfo_reqheight()<=round(height*ratio)
@@ -662,6 +663,7 @@ def build(app,root,directory):
             fits=fits and all(children_fit(cell,cell) for cell in app.summary_cells.values())
             if not fits and extra>0:apply_scale(extra-1);return
             app.dashboard_font_increase=extra
+            app.dashboard_font_fitting=False
             panes.sashpos(0,round(height*ratio))
         panes.sashpos(0,round(height*ratio))
         apply_scale(3)

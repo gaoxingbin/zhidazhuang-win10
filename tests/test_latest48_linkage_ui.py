@@ -15,6 +15,9 @@ with tempfile.TemporaryDirectory(prefix='81858-48-linkage-') as directory:
             root.update();time.sleep(.02)
             assert time.monotonic()<deadline,'Operation timed out'
         for _ in range(12):root.update();time.sleep(.02)
+        while getattr(app,'dashboard_font_fitting',False):
+            root.update();time.sleep(.02)
+            assert time.monotonic()<deadline,'Font fitting timed out'
     def visible(widget):
         assert widget.winfo_ismapped()
         x=widget.winfo_rootx();y=widget.winfo_rooty()
