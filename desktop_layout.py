@@ -125,18 +125,18 @@ def build(app,root,directory):
     summary_panels.grid(row=2,column=0,sticky='ew')
     app.summary_panels=summary_panels
     app.summary_cells={}
-    columns=[]
+    summary_columns=[]
     for col in range(3):
         summary_panels.columnconfigure(col,weight=1,uniform='summary')
         group=ttk.Frame(summary_panels)
         group.grid(row=0,column=col,sticky='nsew')
         group.columnconfigure(0,weight=1)
-        columns.append(group)
+        summary_columns.append(group)
         for row in range(3):
             cell=ttk.Frame(group,padding=(2,0),relief='solid',borderwidth=1)
             cell.grid(row=row,column=0,sticky='nsew')
             app.summary_cells[row,col]=cell
-    current,preview_panel,assets=columns
+    current,preview_panel,assets=summary_columns
     app.current_panel=current;app.assets_panel=assets;app.preview_panel=preview_panel
     app.sides={side:{key:tk.StringVar(value='—') for key in ('count','bp','rate','diff','profit','average','interval')} for side in ('current','history')}
     app.tiers={side:[tk.StringVar(value=value) for value in ('30','100','200','300')] for side in ('current','history')}
@@ -633,7 +633,7 @@ def build(app,root,directory):
         def align_cell_rows():
             for row in range(3):
                 needed=max(app.summary_cells[row,col].winfo_reqheight() for col in range(3))
-                for group in columns:group.rowconfigure(row,minsize=needed)
+                for group in summary_columns:group.rowconfigure(row,minsize=needed)
         def apply_scale(extra):
             if not summary_panels.winfo_exists() or app.layout46_size!=scale_stamp:return
             for key,size in baseline.items():app.ui_fonts[key].configure(size=size+extra)
@@ -641,7 +641,7 @@ def build(app,root,directory):
             style.configure('Feature43.TButton',font=('Microsoft YaHei',(7 if small else 9)+extra,'bold'))
             style.configure('DashboardZoom.TButton',font=('Microsoft YaHei',7+extra))
             app.borrowed_note_entry.configure(font=('Microsoft YaHei',(6 if height<800 else 7)+extra))
-            for group in columns:
+            for group in summary_columns:
                 for row in range(3):group.rowconfigure(row,minsize=0)
             def align_then_check():
                 if not summary_panels.winfo_exists() or app.layout46_size!=scale_stamp:return
