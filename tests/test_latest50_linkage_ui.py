@@ -55,6 +55,7 @@ with tempfile.TemporaryDirectory(prefix='81858-50-linkage-') as directory:
                 print('FONT_FIT',width,height,target,app.dashboard_font_increase)
                 if width>=640 and height>=1000:assert app.dashboard_font_increase>=2
         # Manual ending uses the existing confirmation; cancel must change nothing.
+        app.record('P');settle()
         saved_count=app.view['state']['S'];saved_funds=app.view['funds']
         app.messagebox.askyesno=lambda *args,**kwargs:False
         app.dashboard_finish_button.invoke();settle()
