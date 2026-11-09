@@ -264,7 +264,12 @@ def build(app,root,directory):
             number.configure(foreground='#164cc3')
         label.pack(side='left')
         number.pack(side='left')
-        if i==2:
+        if i==0:
+            app.asset_source_button=ttk.Button(line,text='计算来源',
+                command=app.show_asset_source,style='RecordTools.TButton')
+            app.asset_source_button.pack(side='left',padx=(3,0))
+            app.action_widgets.append(app.asset_source_button)
+        elif i==2:
             # Retain the manual close button beside this funding-cycle maximum.
             app.finish_money_button=ttk.Button(line,text='结束回合',
                 command=app.manual_finish_money_round,style='RecordTools.TButton')
@@ -288,8 +293,8 @@ def build(app,root,directory):
     ttk.Label(max_row,text='本回合最大可动用注码数：').pack(side='left')
     ttk.Label(max_row,textvariable=app.max_available_text,style='CoreValue.TLabel').pack(side='left')
     from borrowed_note import attach
-    attach(app,asset_wrapper,directory)
-    app.borrowed_note_frame.grid_configure(row=4,column=0,columnspan=4,sticky='w')
+    attach(app,assets,directory)
+    app.borrowed_note_frame.grid_configure(row=0,column=2,columnspan=2,sticky='w')
     def align_assets(*_):
         lines=app.fund_text.get().splitlines()
         for i,(caption,value,_,__) in enumerate(app.asset_rows):

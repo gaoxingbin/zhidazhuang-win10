@@ -10,6 +10,16 @@ def note_path(directory=None):
 
 def read_note(directory=None):
     path=note_path(directory)
+    if not path.exists() and directory is not None:
+        # Continue the same-direction memo without changing an older profile.
+        from edition import PROFILE
+        directory=Path(directory)
+        if directory.name==PROFILE:
+            prefix,_,version=PROFILE.rpartition('-')
+            if version.isdigit():
+                for prior in range(int(version)-1,36,-1):
+                    candidate=note_path(directory.with_name(prefix+'-'+str(prior)))
+                    if candidate.exists():path=candidate;break
     if not path.exists():return ''
     value=json.loads(path.read_text(encoding='utf-8')).get('borrowed','')
     if not isinstance(value,str):raise ValueError('已借记录格式异常，原文件保留')
@@ -49,3 +59,4 @@ def attach(app,parent,directory):
     value.trace_add('write',changed)
     entry.bind('<FocusOut>',save);entry.bind('<Return>',save)
     app.save_borrowed_note=save
+

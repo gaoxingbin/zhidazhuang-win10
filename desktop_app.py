@@ -300,6 +300,17 @@ class Desktop:
         def task():self.controller.set_tiers(current,history);return self.controller.save_preview(value,direction)
         self.submit(task,self.render,'正在保存设置并更新动态计算……')
 
+    def show_asset_source(self):
+        if not hasattr(self,'view'):return
+        view=self.view;s=view['state']
+        self.messagebox.showinfo('本回合账户资产｜计算来源',
+            '初始账户资产：'+whole(view['virtual']['initial'])+
+            '\n全部历史真实盈亏：'+whole(s['L'])+
+            '\n累计存取款净额：'+whole(s['V'])+
+            '\n当前账户资产：'+whole(view['funds'])+
+            '\n\n账户资产＝初始资金＋全部历史真实盈亏＋累计存取款净额。'+
+            '\n本回合盈亏只是历史盈亏的一部分；虚拟追加和“已借”备忘不计入账户资产。',parent=self.root)
+
     def cash(self):
         from tkinter.simpledialog import askstring
         value=askstring('资金存取','存入填正数，取出填负数：',parent=self.root)
@@ -692,3 +703,4 @@ def main():
     Desktop(root,isolated);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())
+
