@@ -179,6 +179,16 @@ class ModificationUI:
         w=max(1,c.winfo_width())
         h=max(1,c.winfo_height())
         x=w/2
+        if h<44:
+            if not hasattr(self,'compact_plaque'):
+                self.compact_plaque=self.reference_plaque.subsample(2,2)
+                self.compact_dragon=self.dragon_icon.subsample(2,2)
+                self.compact_tiger=self.tiger_icon.subsample(2,2)
+            half=self.compact_plaque.width()/2
+            c.create_image(x-half-15,h/2,image=self.compact_dragon,tags='dragon')
+            c.create_image(x+half+15,h/2,image=self.compact_tiger,tags='tiger')
+            c.create_image(x,h/2,image=self.compact_plaque,tags=('plaque','reference-image','centered'))
+            return
         triangle_size=4 if h<44 else 5
         if self.discipline_open:
             c.create_polygon(x,1,x-triangle_size,7,x+triangle_size,7,
@@ -503,3 +513,4 @@ class ModificationUI:
         for i,r in enumerate(rows):
             x=35+i*(width-70)/max(1,len(rows)-1);y=145-float(D(r['max_assets'])/maximum)*110;points.extend((x,y));self.chart.create_text(x,y-12,text=r['max_assets']);self.chart.create_text(x,165,text=str(r['number']))
         if len(points)>2:self.chart.create_line(*points,fill='#b58b28',width=2)
+

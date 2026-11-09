@@ -45,7 +45,7 @@ def build(app,root,directory):
     # Status remains accessible in full on click, but no longer consumes a
     # separate 20px-wide row above the ledger.
     panes=ttk.Panedwindow(root,orient='vertical');panes.pack(fill='both',expand=True);app.panes=panes
-    upper=ttk.Frame(panes);lower=ttk.Frame(panes);panes.add(upper,weight=20);panes.add(lower,weight=80)
+    upper=ttk.Frame(panes);lower=ttk.Frame(panes);panes.add(upper,weight=25);panes.add(lower,weight=75)
     # The upper summary targets 20%; the lower B/P ledger takes the rest.
     # Two hairline dividers form three compact information columns.
     # Unlike the old canvas, the entire upper panel is fixed and never
@@ -124,26 +124,23 @@ def build(app,root,directory):
     summary_panels=ttk.Frame(core)
     summary_panels.grid(row=2,column=0,sticky='ew')
     app.summary_panels=summary_panels
-    for column,weight in ((0,36),(2,35),(4,29)):
-        summary_panels.columnconfigure(column,weight=weight)
-    current=ttk.Frame(summary_panels,padding=(3,1))
-    current.grid(row=0,column=0,sticky='nsew')
-    divider=tk.Frame(summary_panels,bg='#8e969f',width=1)
-    divider.grid(row=0,column=1,sticky='ns',padx=3)
-    preview_panel=ttk.Frame(summary_panels,padding=(3,1))
-    preview_panel.grid(row=0,column=2,sticky='nsew')
-    second_divider=tk.Frame(summary_panels,bg='#8e969f',width=1)
-    second_divider.grid(row=0,column=3,sticky='ns',padx=3)
-    assets=ttk.Frame(summary_panels,padding=(3,1))
-    assets.grid(row=0,column=4,sticky='nsew')
-    app.current_panel=current;app.assets_panel=assets
-    app.preview_panel=preview_panel
-    app.summary_divider=divider;app.summary_divider_right=second_divider
-    current.columnconfigure(0,weight=1)
+    app.summary_cells={}
+    columns=[]
+    for col in range(3):
+        summary_panels.columnconfigure(col,weight=1,uniform='summary')
+        group=ttk.Frame(summary_panels)
+        group.grid(row=0,column=col,sticky='nsew')
+        group.columnconfigure(0,weight=1)
+        columns.append(group)
+        for row in range(3):
+            cell=ttk.Frame(group,padding=(2,0),relief='solid',borderwidth=1)
+            cell.grid(row=row,column=0,sticky='nsew')
+            app.summary_cells[row,col]=cell
+    current,preview_panel,assets=columns
+    app.current_panel=current;app.assets_panel=assets;app.preview_panel=preview_panel
     app.sides={side:{key:tk.StringVar(value='—') for key in ('count','bp','rate','diff','profit','average','interval')} for side in ('current','history')}
     app.tiers={side:[tk.StringVar(value=value) for value in ('30','100','200','300')] for side in ('current','history')}
     app.tier_text={side:tk.StringVar(value='—') for side in ('current','history')}
-    # Right column: three rows, four original B/P statistics.
     app.downwind_peak_text=tk.StringVar(value='本回合最大下风：—')
     app.upwind_peak_text=tk.StringVar(value='本回合最大上风：—')
     app.downwind_hands_text=tk.StringVar(value='本回合已打口数：—')
@@ -161,21 +158,6 @@ def build(app,root,directory):
         else:downwind_window.withdraw()
     downwind_window.protocol('WM_DELETE_WINDOW',downwind_window.withdraw)
     app.downwind_window=downwind_window
-    stat_fields=[(0,0,'有效口数','count'),(1,0,'庄/闲' if not p_view else '赢/输','bp'),
-                 (2,0,'庄闲差' if not p_view else '赢输差','diff'),(2,2,'胜率','rate')]
-    for row,column,label,key in stat_fields:
-        if key=='diff':
-            label_box=ttk.Frame(assets);label_box.grid(row=row,column=column,sticky='w')
-            ttk.Label(label_box,text=label+'：').pack(side='left')
-            ttk.Button(label_box,text='▸',width=1,style='Fold.TButton',
-                       command=toggle_downwind_details).pack(side='left')
-        else:ttk.Label(assets,text=label+'：').grid(row=row,column=column,sticky='w')
-        ttk.Label(assets,textvariable=app.sides['current'][key],
-                  font=app.ui_fonts['stats']).grid(row=row,column=column+1,sticky='w')
-    # Left column: weighted loss, dynamic selection, always-visible virtual addition.
-    compact=ttk.Frame(current)
-    compact.grid(row=0,column=0,sticky='ew')
-    app.core_current=compact
     app.preview_totals={kind:tk.StringVar(value='—') for kind in ('win','loss')}
     app.preview_averages={kind:tk.StringVar(value='—') for kind in ('win','loss')}
     app.history_totals={kind:tk.StringVar(value='—') for kind in ('win','loss')}
@@ -183,38 +165,59 @@ def build(app,root,directory):
     app.win_preview=tk.StringVar(value='假如赢：—');app.loss_preview=tk.StringVar(value='假如输：—')
     app.win_history_preview=tk.StringVar(value='历史盈亏 —');app.loss_history_preview=tk.StringVar(value='历史盈亏 —')
     app.virtual_added_text=tk.StringVar(value='—')
-    labelbox=ttk.Frame(compact);labelbox.grid(row=0,column=0,sticky='w')
-    ttk.Label(labelbox,text='加权平均负：',style='CoreLabel.TLabel').pack(side='left')
-    ttk.Button(labelbox,text='▸',width=1,style='Fold.TButton',
-               command=lambda:app.modification_ui.toggle_average_history()).pack(side='left')
-    ttk.Label(compact,textvariable=app.sides['current']['average'],
-              style='CoreValue.TLabel').grid(row=0,column=1,sticky='w')
-    app.dynamic_mode_label=tk.StringVar(value='注码动态：')
-    ttk.Label(compact,textvariable=app.dynamic_mode_label,
-              style='CoreLabel.TLabel').grid(row=1,column=0,sticky='w')
-    ttk.Label(compact,textvariable=app.sides['current']['interval'],
-              style='CoreValue.TLabel').grid(row=1,column=1,sticky='w')
-    ttk.Label(compact,text='虚拟追加：',style='CoreLabel.TLabel').grid(row=2,column=0,sticky='w')
-    ttk.Label(compact,textvariable=app.virtual_added_text,style='CoreValue.TLabel').grid(row=2,column=1,sticky='w')
-    virtual_actions=ttk.Frame(compact)
-    virtual_actions.grid(row=2,column=2,sticky='w')
+    def heading(cell,text=None,variable=None):
+        line=ttk.Frame(cell);line.pack(anchor='w')
+        ttk.Label(line,text=text or '',textvariable=variable or '',style='PreviewLabel.TLabel').pack(side='left')
+        return line
+    def value(cell,variable):
+        label=ttk.Label(cell,textvariable=variable,style='CoreValue.TLabel');label.pack(anchor='w')
+        return label
+    compact=app.summary_cells[1,0];app.core_current=ttk.Frame(compact)
+    average_head=heading(app.summary_cells[0,0],'加权平均负')
+    ttk.Button(average_head,text='▸',width=1,style='Fold.TButton',command=lambda:app.modification_ui.toggle_average_history()).pack(side='left')
+    value(app.summary_cells[0,0],app.sides['current']['average'])
+    app.dynamic_mode_label=tk.StringVar(value='注码动态')
+    dynamic_head=heading(compact,variable=app.dynamic_mode_label)
+    dynamic_menu=tk.Menu(root,tearoff=False);app.dashboard_dynamic_menu=dynamic_menu
+    def choose_dynamic(mode):
+        panel=app.modification_ui.dynamic_panel
+        panel.mode.set(mode);panel.select()
+        (panel.toggle_count if mode=='count' else panel.toggle_amount)()
+    dynamic_menu.add_command(label='注码动态 · 六档',command=lambda:choose_dynamic('count'))
+    dynamic_menu.add_command(label='资金动态 · 十三档',command=lambda:choose_dynamic('amount'))
+    dynamic_button=ttk.Menubutton(dynamic_head,text='▸',width=1,style='Fold.TButton',menu=dynamic_menu);dynamic_button.pack(side='left')
+    value(compact,app.sides['current']['interval'])
+    virtual_cell=app.summary_cells[2,0]
+    virtual_head=heading(virtual_cell,'虚拟追加')
     app.dashboard_virtual_actions={}
-    for caption,action in [('＋追加',app.quick_add_virtual),('修改',app.edit_virtual_total),('归零',app.zero_virtual_total)]:
-        button=ttk.Button(virtual_actions,text=caption,style='RecordTools.TButton',command=action)
-        button.pack(side='left',padx=1)
-        app.dashboard_virtual_actions[caption]=button
-        app.action_widgets.append(button)
-    # Center column: live P/L and two existing win/loss previews.
-    ttk.Label(preview_panel,text='做盘盈亏：').grid(row=0,column=0,sticky='w')
-    app.profit_indicator=ttk.Label(preview_panel,textvariable=app.sides['current']['profit'],
-                                   font=app.ui_fonts['stats'])
-    app.profit_indicator.grid(row=0,column=1,sticky='w')
-    for row,kind,title in [(1,'win','假如赢：'),(2,'loss','假如输：')]:
-        for column,caption,var in [(0,title,None),(1,None,app.preview_totals[kind]),
-                                   (2,'平均：',None),(3,None,app.preview_averages[kind])]:
-            ttk.Label(preview_panel,text=caption or '',textvariable=var or '',
-                      style='PreviewValue.TLabel' if var is not None else 'PreviewLabel.TLabel').grid(
-                          row=row,column=column,sticky='w',padx=(0,2),pady=1)
+    add=ttk.Button(virtual_head,text='＋',width=2,style='Fold.TButton',command=app.quick_add_virtual);add.pack(side='left')
+    app.dashboard_virtual_actions['＋追加']=add;app.action_widgets.append(add)
+    virtual_menu=tk.Menu(root,tearoff=False);app.dashboard_virtual_menu=virtual_menu
+    for caption,action in [('修改',app.edit_virtual_total),('归零',app.zero_virtual_total)]:virtual_menu.add_command(label=caption,command=action)
+    ttk.Menubutton(virtual_head,text='▸',width=1,style='Fold.TButton',menu=virtual_menu).pack(side='left')
+    value(virtual_cell,app.virtual_added_text)
+    heading(app.summary_cells[0,1],'做盘盈亏')
+    app.profit_indicator=value(app.summary_cells[0,1],app.sides['current']['profit'])
+    app.preview_combined={}
+    for row,kind,title in [(1,'win','假如赢'),(2,'loss','假如输')]:
+        cell=app.summary_cells[row,1];heading(cell,title)
+        combined=tk.StringVar();app.preview_combined[kind]=combined
+        def combine(*_,key=kind):
+            app.preview_combined[key].set(app.preview_totals[key].get()+'  均'+app.preview_averages[key].get())
+        app.preview_totals[kind].trace_add('write',combine);app.preview_averages[kind].trace_add('write',combine)
+        value(cell,combined)
+    count_cell=app.summary_cells[0,2]
+    heading(count_cell,'有效口数')
+    count_line=ttk.Frame(count_cell);count_line.pack(anchor='w')
+    ttk.Label(count_line,textvariable=app.sides['current']['count'],style='CoreValue.TLabel').pack(side='left')
+    heading(app.summary_cells[1,2],'庄/闲' if not p_view else '赢/输')
+    value(app.summary_cells[1,2],app.sides['current']['bp'])
+    difference_head=heading(app.summary_cells[2,2],'庄闲差 / 胜率' if not p_view else '赢输差 / 胜率')
+    ttk.Button(difference_head,text='▸',width=1,style='Fold.TButton',command=toggle_downwind_details).pack(side='left')
+    app.difference_rate=tk.StringVar()
+    def combine_difference(*_):app.difference_rate.set(app.sides['current']['diff'].get()+' / '+app.sides['current']['rate'].get())
+    for key in ('diff','rate'):app.sides['current'][key].trace_add('write',combine_difference)
+    value(app.summary_cells[2,2],app.difference_rate)
     # Reserve information is no longer a main-dashboard cell.
     app.reserve_text=tk.StringVar(value='—注')
     app.fund_text=tk.StringVar(value='账户检查中……')
@@ -293,8 +296,10 @@ def build(app,root,directory):
     ttk.Label(max_row,text='本回合最大可动用注码数：').pack(side='left')
     ttk.Label(max_row,textvariable=app.max_available_text,style='CoreValue.TLabel').pack(side='left')
     from borrowed_note import attach
-    attach(app,assets,directory)
-    app.borrowed_note_frame.grid_configure(row=0,column=2,columnspan=2,sticky='w')
+    attach(app,count_line,directory)
+    app.borrowed_note_frame.grid_forget()
+    app.borrowed_note_frame.pack(side='left')
+    app.borrowed_note_entry.configure(width=4)
     def align_assets(*_):
         lines=app.fund_text.get().splitlines()
         for i,(caption,value,_,__) in enumerate(app.asset_rows):
@@ -594,60 +599,30 @@ def build(app,root,directory):
     for name,width in [('count',83),('result',49),('bet',71),('profit',91),('round',63),('end',88)]:app.tree.column(name,width=width,minwidth=40,stretch=True)
     def fit_top():
         if not panes.winfo_exists() or panes.winfo_height()<200:return
-        # Keep every summary visible in the narrow -37 startup window.
-        narrow=panes.winfo_width()<850
-        layout='narrow' if narrow else 'wide'
-        if getattr(app,'dashboard_layout',None)!=layout:
-            app.dashboard_layout=layout
-            if narrow:
-                style.configure('Feature43.TButton',font=('Microsoft YaHei',8,'bold'),padding=(1,2))
-                app.modification_ui.dynamic_panel.frame.grid_configure(row=3,column=0,columnspan=4)
-                virtual_actions.grid_configure(row=4,column=0,columnspan=4)
-                divider.grid_remove();second_divider.grid_remove()
-                for column in (0,2,4):summary_panels.columnconfigure(column,weight=0)
-                summary_panels.columnconfigure(0,weight=1)
-                current.grid_configure(row=0,column=0,columnspan=5,sticky='ew')
-                preview_panel.grid_configure(row=1,column=0,columnspan=5,sticky='ew')
-                assets.grid_configure(row=2,column=0,columnspan=5,sticky='ew')
-                goal_panel.grid_configure(row=0,column=3,columnspan=3,sticky='e')
-                for index,button in enumerate(app.record_buttons):
-                    button.grid_configure(row=1,column=index*3,columnspan=3)
-                header_tools.place_forget();header_right.place_forget()
-                app.modification_ui.banner.master.grid_configure(row=1)
-                core.grid_configure(row=2)
-                header_tools.grid(row=0,column=0,sticky='w')
-                header_right.grid(row=0,column=0,sticky='e')
-            else:
-                style.configure('Feature43.TButton',font=('Microsoft YaHei',10,'bold'),padding=(5,2))
-                app.modification_ui.dynamic_panel.frame.grid_configure(row=1,column=2,columnspan=2)
-                virtual_actions.grid_configure(row=2,column=2,columnspan=1)
-                for column,weight in ((0,36),(2,35),(4,29)):summary_panels.columnconfigure(column,weight=weight)
-                current.grid_configure(row=0,column=0,columnspan=1,sticky='nsew')
-                preview_panel.grid_configure(row=0,column=2,columnspan=1,sticky='nsew')
-                assets.grid_configure(row=0,column=4,columnspan=1,sticky='nsew')
-                divider.grid();second_divider.grid()
-                goal_panel.grid_configure(row=0,column=5,columnspan=1,sticky='w')
-                for index,button in enumerate(app.record_buttons):
-                    button.grid_configure(row=0,column=3+index,columnspan=1)
-                header_tools.grid_remove();header_right.grid_remove()
-                app.modification_ui.banner.master.grid_configure(row=0)
-                core.grid_configure(row=1)
-                header_tools.place(in_=app.modification_ui.banner,x=2,y=1)
-                header_right.place(in_=app.modification_ui.banner,relx=1,anchor='ne',x=-2,y=1)
-                header_tools.lift();header_right.lift()
-        height=panes.winfo_height()
-        target=round(height*.20)
-        if hasattr(app,'modification_ui'):
-            # Retain the approved dragon / tiger / golden plaque assets and draw code.
-            banner=app.modification_ui.banner
-            if int(banner.cget('height'))!=44:
-                banner.configure(height=44)
-                root.after_idle(fit_top)
-                return
-        # When the eight asset rows are deliberately expanded, give them space.
-        # Otherwise let the B/P history grow to roughly 80% of the window.
-        needed=top.winfo_reqheight()+3
-        panes.sashpos(0,min(height-110,max(target,needed)))
+        height=panes.winfo_height();width=panes.winfo_width()
+        if getattr(app,'layout46_size',None)==(width,height):return
+        app.layout46_size=(width,height)
+        app.dashboard_layout='nine-cells'
+        small=width<700
+        for key in ('core_value','preview_value','stats'):
+            app.ui_fonts[key].configure(size=(7 if height<800 else 8) if small else 10)
+        app.ui_fonts['preview_label'].configure(size=(6 if height<800 else 7) if small else 9)
+        style.configure('Feature43.TButton',font=('Microsoft YaHei',7 if small else 9,'bold'),padding=(1,0))
+        app.modification_ui.dynamic_panel.frame.grid_remove()
+        header_tools.place_forget();header_right.place_forget()
+        app.modification_ui.banner.master.grid_configure(row=1)
+        core.grid_configure(row=2)
+        header_tools.grid(row=0,column=0,sticky='w');header_right.grid(row=0,column=0,sticky='e')
+        banner_height=24 if height<800 else 36
+        if int(app.modification_ui.banner.cget('height'))!=banner_height:
+            app.modification_ui.banner.configure(height=banner_height)
+        if width<600:
+            goal_panel.grid_configure(row=0,column=3,columnspan=3,sticky='e')
+            for index,button in enumerate(app.record_buttons):button.grid_configure(row=1,column=index*3,columnspan=3)
+        else:
+            goal_panel.grid_configure(row=0,column=5,columnspan=1,sticky='w')
+            for index,button in enumerate(app.record_buttons):button.grid_configure(row=0,column=3+index,columnspan=1)
+        panes.sashpos(0,round(height*.25))
     # Prevent users accidentally dragging the dividing sash. Only the B/P
     # ledger scrolls; the upper values stay put during the whole session.
     panes.bind('<B1-Motion>',lambda e:'break')
