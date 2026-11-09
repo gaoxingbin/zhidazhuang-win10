@@ -14,7 +14,7 @@ class ModificationUI:
             if child is not header:child.grid_configure(row=int(child.grid_info()['row'])+1)
         # Preserve the approved red/gold plaque and both animal motifs.
         # Clicking the banner opens the rules; no extra triangle is drawn.
-        from plaque_art import DRAGON_PNG,TIGER_PNG
+        from plaque_art_57 import DRAGON_PNG,TIGER_PNG
         from tkinter import font as tkfont
         self.dragon_icon=tk.PhotoImage(master=app.root,data=DRAGON_PNG)
         self.tiger_icon=tk.PhotoImage(master=app.root,data=TIGER_PNG)
@@ -185,7 +185,7 @@ class ModificationUI:
         available=max(64,w-2*margin-8)
         animal_width=min(62,max(18,int(available*.16)))
         plaque_width=min(260,max(32,int(available-2*(animal_width+5))))
-        plaque_height=max(10,min(40,h-4))
+        plaque_height=max(10,min(30,int(h*.59)))
         def scaled(source,width,height):
             # Tk-only scaling keeps the original PNG art and transparency,
             # with no extra runtime or image-file dependency in the installer.
@@ -198,10 +198,33 @@ class ModificationUI:
             self.banner_dragon=scaled(self.dragon_icon,animal_width,plaque_height)
             self.banner_tiger=scaled(self.tiger_icon,animal_width,plaque_height)
             self.banner_art_key=key
-        art=self.banner_plaque;half=art.width()/2;art_y=h/2-1
+        art=self.banner_plaque;half=art.width()/2;art_y=h-plaque_height/2-2
+        # Golden cloud scrolls on both edges; keep the rest of the 56 layout.
+        for sign in (-1,1):
+            bx=x+sign*(half+animal_width*.50+4)
+            for step in (0,1):
+                cy=h-8-step*5;offset=sign*(13+step*9)
+                c.create_arc(bx+offset-12,cy-5,bx+offset+12,cy+4,
+                             start=25 if sign<0 else 155,extent=290,
+                             style='arc',outline='#d6a038',width=1.4,tags='cloud')
+                c.create_oval(bx+offset-2,cy-1,bx+offset+2,cy+3,
+                              outline='#ffe19b',width=1,tags='cloud')
         c.create_image(x-half-5-self.banner_dragon.width()/2,art_y,image=self.banner_dragon,tags='dragon')
         c.create_image(x+half+5+self.banner_tiger.width()/2,art_y,image=self.banner_tiger,tags='tiger')
         c.create_image(x,art_y,image=art,tags=('plaque','reference-image','centered'))
+        from tkinter import font as tkfont
+        from edition import DIRECTION
+        edition_name='只打庄81858' if DIRECTION=='B' else '只打闲81858'
+        size=max(6,min(11,int(h*.22)))
+        font=tkfont.Font(root=self.app.root,family='Microsoft YaHei',size=size,weight='bold')
+        while size>5 and font.measure(edition_name)>art.width()*.50:
+            size-=1;font.configure(size=size)
+        self.banner_edition_font=font
+        title_bottom=max(9,art_y-plaque_height/2-2)
+        c.create_text(x+1,title_bottom+1,text=edition_name,anchor='s',font=font,
+                      fill='#683006',tags='edition-shadow')
+        c.create_text(x,title_bottom,text=edition_name,anchor='s',font=font,
+                      fill='#ffe08e',tags='edition-title')
     def toggle_discipline(self):
         self.discipline_open=not self.discipline_open
         if self.discipline_open:self.discipline.pack(fill='x');self.discipline_controls.pack(fill='x')
