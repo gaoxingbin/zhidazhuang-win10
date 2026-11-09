@@ -15,6 +15,7 @@ def combine(*detail_groups):
     seen = set()
     for group in detail_groups:
         for title,action in group:
+            title = title.replace("历史集锦第7项","历史集锦第3项")
             key = action if action is not None else title
             if key in seen:
                 continue
