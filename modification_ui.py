@@ -209,9 +209,16 @@ class ModificationUI:
                              style='arc',outline='#d6a038',width=1.4,tags='cloud')
                 c.create_oval(bx+offset-2,cy-1,bx+offset+2,cy+3,
                               outline='#ffe19b',width=1,tags='cloud')
-        c.create_image(x-half-5-self.banner_dragon.width()/2,art_y,image=self.banner_dragon,tags='dragon')
-        c.create_image(x+half+5+self.banner_tiger.width()/2,art_y,image=self.banner_tiger,tags='tiger')
-        c.create_image(x,art_y,image=art,tags=('plaque','reference-image','centered'))
+        # Anchor integer image edges, avoiding independent center rounding
+        # that gave odd-width art different left/right gaps on small windows.
+        plaque_left=round(x-art.width()/2)
+        animal_top=round(art_y-self.banner_dragon.height()/2)
+        c.create_image(plaque_left-5-self.banner_dragon.width(),animal_top,
+                       anchor='nw',image=self.banner_dragon,tags='dragon')
+        c.create_image(plaque_left+art.width()+5,animal_top,
+                       anchor='nw',image=self.banner_tiger,tags='tiger')
+        c.create_image(plaque_left,round(art_y-art.height()/2),anchor='nw',
+                       image=art,tags=('plaque','reference-image','centered'))
         from tkinter import font as tkfont
         from edition import DIRECTION
         edition_name='只打庄81858' if DIRECTION=='B' else '只打闲81858'
