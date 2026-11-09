@@ -12,10 +12,10 @@ def build(app,root,directory):
     from edition import NAME
     root.title(NAME)
     sw=root.winfo_screenwidth();sh=root.winfo_screenheight()
-    # Three usable columns require a wider desktop window than the old docked sidebar.
-    width=max(340,min(sw-16,max(960,round(sw*.94))));height=max(500,sh-55)
-    root.geometry(f'{width}x{height}+{max(0,(sw-width)//2)}+6')
-    root.minsize(min(width,900),min(500,height));root.resizable(True,True)
+    # Restore the approved -37 right-docked, one-third-screen startup geometry.
+    width=max(340,round(sw/3));height=max(500,sh-55)
+    root.geometry(f'{width}x{height}+{max(0,sw-width-8)}+6')
+    root.minsize(min(340,width),min(500,height));root.resizable(True,True)
     # Compact typography at laptop resolution; retain legibility on large screens.
     laptop=sh<=800
     # Keep 1024x768 usable; give all account amounts a truly larger,
@@ -196,6 +196,14 @@ def build(app,root,directory):
               style='CoreValue.TLabel').grid(row=1,column=1,sticky='w')
     ttk.Label(compact,text='虚拟追加：',style='CoreLabel.TLabel').grid(row=2,column=0,sticky='w')
     ttk.Label(compact,textvariable=app.virtual_added_text,style='CoreValue.TLabel').grid(row=2,column=1,sticky='w')
+    virtual_actions=ttk.Frame(compact)
+    virtual_actions.grid(row=2,column=2,sticky='w')
+    app.dashboard_virtual_actions={}
+    for caption,action in [('＋追加',app.quick_add_virtual),('修改',app.edit_virtual_total),('归零',app.zero_virtual_total)]:
+        button=ttk.Button(virtual_actions,text=caption,style='RecordTools.TButton',command=action)
+        button.pack(side='left',padx=1)
+        app.dashboard_virtual_actions[caption]=button
+        app.action_widgets.append(button)
     # Center column: live P/L and two existing win/loss previews.
     ttk.Label(preview_panel,text='做盘盈亏：').grid(row=0,column=0,sticky='w')
     app.profit_indicator=ttk.Label(preview_panel,textvariable=app.sides['current']['profit'],
@@ -581,6 +589,43 @@ def build(app,root,directory):
     for name,width in [('count',83),('result',49),('bet',71),('profit',91),('round',63),('end',88)]:app.tree.column(name,width=width,minwidth=40,stretch=True)
     def fit_top():
         if not panes.winfo_exists() or panes.winfo_height()<200:return
+        # Keep every summary visible in the narrow -37 startup window.
+        narrow=panes.winfo_width()<850
+        layout='narrow' if narrow else 'wide'
+        if getattr(app,'dashboard_layout',None)!=layout:
+            app.dashboard_layout=layout
+            if narrow:
+                style.configure('Feature43.TButton',font=('Microsoft YaHei',8,'bold'),padding=(1,2))
+                divider.grid_remove();second_divider.grid_remove()
+                for column in (0,2,4):summary_panels.columnconfigure(column,weight=0)
+                summary_panels.columnconfigure(0,weight=1)
+                current.grid_configure(row=0,column=0,columnspan=5,sticky='ew')
+                preview_panel.grid_configure(row=1,column=0,columnspan=5,sticky='ew')
+                assets.grid_configure(row=2,column=0,columnspan=5,sticky='ew')
+                goal_panel.grid_configure(row=0,column=3,columnspan=3,sticky='e')
+                for index,button in enumerate(app.record_buttons):
+                    button.grid_configure(row=1,column=index*3,columnspan=3)
+                header_tools.place_forget();header_right.place_forget()
+                app.modification_ui.banner.master.grid_configure(row=1)
+                core.grid_configure(row=2)
+                header_tools.grid(row=0,column=0,sticky='w')
+                header_right.grid(row=0,column=0,sticky='e')
+            else:
+                style.configure('Feature43.TButton',font=('Microsoft YaHei',10,'bold'),padding=(5,2))
+                for column,weight in ((0,36),(2,35),(4,29)):summary_panels.columnconfigure(column,weight=weight)
+                current.grid_configure(row=0,column=0,columnspan=1,sticky='nsew')
+                preview_panel.grid_configure(row=0,column=2,columnspan=1,sticky='nsew')
+                assets.grid_configure(row=0,column=4,columnspan=1,sticky='nsew')
+                divider.grid();second_divider.grid()
+                goal_panel.grid_configure(row=0,column=5,columnspan=1,sticky='w')
+                for index,button in enumerate(app.record_buttons):
+                    button.grid_configure(row=0,column=3+index,columnspan=1)
+                header_tools.grid_remove();header_right.grid_remove()
+                app.modification_ui.banner.master.grid_configure(row=0)
+                core.grid_configure(row=1)
+                header_tools.place(in_=app.modification_ui.banner,x=2,y=1)
+                header_right.place(in_=app.modification_ui.banner,relx=1,anchor='ne',x=-2,y=1)
+                header_tools.lift();header_right.lift()
         height=panes.winfo_height()
         target=round(height*.20)
         if hasattr(app,'modification_ui'):
@@ -633,3 +678,4 @@ def build(app,root,directory):
     bind_more_wheel(body)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
+

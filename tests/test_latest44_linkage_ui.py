@@ -1,0 +1,56 @@
+"""Exercise the docked startup layout and the visible manual-addition path."""
+from pathlib import Path
+from decimal import Decimal
+import sys, tempfile, time
+ROOT=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(ROOT),str(ROOT/'core')]
+import tkinter as tk
+from desktop_app import Desktop
+
+with tempfile.TemporaryDirectory(prefix='81858-44-linkage-') as directory:
+    root=tk.Tk();app=Desktop(root,Path(directory)/'data')
+    def settle():
+        deadline=time.monotonic()+90
+        while app.busy or app.controller is None or not hasattr(app,'view'):
+            root.update();time.sleep(.02)
+            assert time.monotonic()<deadline,'Operation timed out'
+        for _ in range(12):root.update();time.sleep(.02)
+    def visible(widget):
+        assert widget.winfo_ismapped()
+        x=widget.winfo_rootx();y=widget.winfo_rooty()
+        assert x>=root.winfo_rootx() and x+widget.winfo_width()<=root.winfo_rootx()+root.winfo_width()+2
+        assert root.winfo_containing(x+widget.winfo_width()//2,y+widget.winfo_height()//2)==widget
+    try:
+        settle()
+        assert abs(root.winfo_width()-max(340,round(root.winfo_screenwidth()/3)))<=2
+        for width in (340,480,640,1500,480):
+            root.geometry(f'{width}x850+0+0');settle()
+            assert app.dashboard_layout==('narrow' if width<850 else 'wide')
+            for widget in [*app.dashboard_virtual_actions.values(),*app.feature_hubs.buttons.values(),*app.record_buttons]:visible(widget)
+        # Add through the actual grey-area shortcut and its confirmation button.
+        funds=app.view['funds'];state=app.view['state']
+        before=Decimal(str(app.view['virtual']['combined_added']))
+        app.dashboard_virtual_actions['＋追加'].invoke();root.update()
+        app.quick_virtual_amount.set('100')
+        def find_button(parent,text):
+            for child in parent.winfo_children():
+                if child.winfo_class()=='TButton' and child.cget('text')==text:return child
+                found=find_button(child,text)
+                if found:return found
+        find_button(app.quick_virtual_dialog,'确认追加').invoke();settle()
+        assert Decimal(str(app.virtual_added_text.get()))==before+100
+        assert Decimal(str(app.view['virtual']['combined_added']))==before+100
+        assert app.view['funds']==funds and app.view['state']==state
+        # Clear through the same visible shortcut, preserving the automatic part.
+        app.messagebox.askyesno=lambda *args,**kwargs:True
+        app.dashboard_virtual_actions['归零'].invoke();settle()
+        assert Decimal(str(app.view['virtual']['manual_added']))==0
+        assert Decimal(app.virtual_added_text.get())==Decimal(str(app.view['virtual']['auto_added']))
+        assert app.view['funds']==funds and app.view['state']==state
+        print('LATEST44_STARTUP_LAYOUT_AND_GREY_AREA_LINKAGE_PASSED')
+    finally:
+        settle();app.close()
+        deadline=time.monotonic()+60
+        while not getattr(app,'ui_closed',False) and time.monotonic()<deadline:
+            root.update();time.sleep(.02)
+        if app.controller:app.controller.workspace.audit.close()

@@ -1,0 +1,123 @@
+name: 81858 banker -44 independent Windows installer candidate
+on:
+  push:
+    branches: [81858-latest44-window-virtual-linkage-20261109]
+    paths:
+      - desktop_layout.py
+      - desktop_app.py
+      - feature_hubs_43.py
+      - core/complete_transfer.py
+      - tests/test_latest44_profile.py
+      - modification_ui.py
+      - count_dynamic_ui.py
+      - edition.py
+      - core/modification_one.py
+      - statistics_display.py
+      - tests/test_latest44_linkage_ui.py
+      - tests/test_latest44_ui.py
+      - build/installer-44.iss
+      - .github/workflows/81858-pair44.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-pair44-isolated-installer
+  cancel-in-progress: true
+jobs:
+  windows-package:
+    strategy:
+      matrix:
+        direction: [B, P]
+    env:
+      EDITION_DIRECTION: ${{ matrix.direction }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Require authorized private repository
+        shell: pwsh
+        run: |
+          if ('${{ github.repository }}' -ne 'gaoxingbin/zhidazhuang-win10' -or '${{ github.event.repository.private }}' -ne 'true') {
+            throw 'Authorized private repository required for this Windows package'
+          }
+      - name: Checkout banker -44
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Select isolated edition
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python scripts/select-edition44.py
+          exit $LASTEXITCODE
+      - name: Native UI layout, fold, and accounting compatibility tests
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m py_compile desktop_app.py desktop_layout.py feature_hubs_43.py modification_ui.py count_dynamic_ui.py core/modification_one.py core/complete_transfer.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest41_statistics.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest44_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest44_linkage_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest44_profile.py
+          exit $LASTEXITCODE
+      - name: Install pinned Windows packaging dependency
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          exit $LASTEXITCODE
+      - name: Freeze separate -44 desktop executable
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-44' || 'ZhiDaXian81858-P-44' }} --paths core --distpath dist44 --workpath build-work44 --specpath build-spec44 desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist44/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-44' || 'ZhiDaXian81858-P-44' }}/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-44' || 'ZhiDaXian81858-P-44' }}.exe')) { throw 'Expected banker -44 executable not found' }
+      - name: Run packaged EXE native Tk smoke check
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          & 'dist44/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-44' || 'ZhiDaXian81858-P-44' }}/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-44' || 'ZhiDaXian81858-P-44' }}.exe' --ui-smoke-test 'delivery_reports/81858-B-44-exe-smoke.json'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Status = Get-Content 'delivery_reports/81858-B-44-exe-smoke.json' -Encoding utf8 -Raw | ConvertFrom-Json
+          if ($Status.status -ne 'passed') { throw 'Packaged Windows GUI smoke test did not pass' }
+      - name: Compile independent Inno Setup installer
+        shell: pwsh
+        run: |
+          $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $Compiler)) { throw 'Inno Setup 6 compiler missing' }
+          $BuildRoot = (Get-Location).Path
+          & $Compiler "/DBuildRoot=$BuildRoot" 'build/installer-44.iss'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Installer = @(Get-ChildItem installer44 -Filter '*.exe')
+          if ($Installer.Count -ne 1) { throw 'Exactly one -44 installer is required' }
+          Get-FileHash -Algorithm SHA256 -LiteralPath $Installer[0].FullName
+      - name: Release distinct banker -44 prerelease, never replace -37
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $Head = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-latest44-window-virtual-linkage-20261109 --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $Head.Trim() -ne $env:GITHUB_SHA) { throw 'Source branch moved; this build is superseded' }
+          $Tag = '81858-${{ matrix.direction }}-44-grouped-20261109'
+          $Prior = gh release view $Tag --repo gaoxingbin/zhidazhuang-win10 --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) { throw 'Existing release tag must not be overwritten' }
+          $Installer = @(Get-ChildItem installer44 -Filter '*.exe')
+          $Image = 'delivery_reports/81858-44-compact-native.png'
+          if (!(Test-Path -LiteralPath $Image)) { throw 'Native screenshot missing' }
+          $Notes = '以43版为基础，恢复37版启动时屏幕宽度三分之一并靠右显示；窄窗口自动排版。灰色功能区增加虚拟追加、修改及归零入口，沿用原备份和联动重算功能。保留原43版。Windows自动验证及安装包构建通过后发布，用户电脑仍需实机验收。'
+          gh release create $Tag "$($Installer[0].FullName)" "$Image" --repo gaoxingbin/zhidazhuang-win10 --target "$env:GITHUB_SHA" --prerelease --title '${{ matrix.direction == 'B' && '只打庄81858-44' || '只打闲81858-44' }} 窗口与虚拟追加联动修订版' --notes $Notes
+          exit $LASTEXITCODE
+

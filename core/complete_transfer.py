@@ -23,7 +23,7 @@ def legacy_source():
     from edition import DIRECTION
     base = local_data_directory()
     prefix = 'ZhiDaZhuang81858-B' if DIRECTION == 'B' else 'ZhiDaXian81858-P'
-    roots = [base.with_name(prefix + '-42'), base.with_name(prefix + '-41'), base.with_name(prefix + '-40'),
+    roots = [base.with_name(prefix + '-43'), base.with_name(prefix + '-42'), base.with_name(prefix + '-41'), base.with_name(prefix + '-40'),
              base.with_name(prefix + '-39'), base,
              base.with_name('ZhiDaZhuang16-Compact-v0521'),
              base.with_name('ZhiDaZhuang16-Compact-v052'),
@@ -130,3 +130,4 @@ def import_complete(workspace, selection, hook=None):
         outcome = workspace.restore_backup(archive,hook,candidate_validator=verify_candidate)
         report.update(outcome, verification=verification, table_fingerprint=expected)
         return report
+
