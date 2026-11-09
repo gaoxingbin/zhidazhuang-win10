@@ -49,9 +49,9 @@ for name,layout in [('56',previous),('57',desktop_layout)]:
                 for stake in ['75']*87+['312']:c.record('P' if DIRECTION=='B' else 'B',stake)
                 return c.snapshot()
             app.submit(seed,app.render,'测试界面');settle();app.bet.set('400');settle()
-            for width,height in [(540,854),(1540,854)]:
+            for width,height in [(340,713),(540,854),(640,1025),(1540,854)]:
                 root.geometry(f'{width}x{height}+0+0');settle()
-                for expanded in (False,):
+                for expanded in (False,True):
                     if app.dashboard_expanded!=expanded:app.dashboard_zoom_button.invoke();settle()
                     key=(width,height,expanded)
                     digits=tuple(int(app.ui_fonts[k].cget('size')) for k in ('core_value','preview_value','stats'))
