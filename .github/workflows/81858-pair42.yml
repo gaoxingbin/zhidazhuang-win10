@@ -6,6 +6,8 @@ on:
       - desktop_layout.py
       - desktop_app.py
       - feature_hubs_42.py
+      - core/complete_transfer.py
+      - tests/test_latest42_profile.py
       - modification_ui.py
       - count_dynamic_ui.py
       - edition.py
@@ -58,11 +60,13 @@ jobs:
         env:
           PYTHONUTF8: '1'
         run: |
-          python -m py_compile desktop_app.py desktop_layout.py feature_hubs_42.py modification_ui.py count_dynamic_ui.py core/modification_one.py
+          python -m py_compile desktop_app.py desktop_layout.py feature_hubs_42.py modification_ui.py count_dynamic_ui.py core/modification_one.py core/complete_transfer.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_latest41_statistics.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_latest42_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest42_profile.py
           exit $LASTEXITCODE
       - name: Install pinned Windows packaging dependency
         shell: pwsh
@@ -105,12 +109,12 @@ jobs:
         run: |
           $Head = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-latest42-two-hubs-20261109 --jq .object.sha
           if ($LASTEXITCODE -ne 0 -or $Head.Trim() -ne $env:GITHUB_SHA) { throw 'Source branch moved; this build is superseded' }
-          $Tag = '81858-${{ matrix.direction }}-42-desktop-candidate-20261109'
+          $Tag = '81858-${{ matrix.direction }}-42-safe-profile-r2-20261109'
           $Prior = gh release view $Tag --repo gaoxingbin/zhidazhuang-win10 --json tagName 2>$null
           if ($LASTEXITCODE -eq 0) { throw 'Existing release tag must not be overwritten' }
           $Installer = @(Get-ChildItem installer42 -Filter '*.exe')
           $Image = 'delivery_reports/81858-42-compact-native.png'
           if (!(Test-Path -LiteralPath $Image)) { throw 'Native screenshot missing' }
-          $Notes = '以已核对的电脑版41为原版，整理为当前回合与历史回合两大指标功能集锦，各16项一级入口，逐项折叠展开；保留庄闲各自的原结算逻辑、后台存储、34项操作及原25项统计，原版41不覆盖。修复资金回合最大下风/最大上风独立统计与结束历史保存；最大可动用注数按当时选择的动态档位和实际余款计算，保存峰值档位依据；旧账本缺失的历史选择不反推，明确标注统计范围。保留39约75% B/P灰色区布局、所有原功能、原始资金算法及小数精度。独立安装与数据目录，保留39和38。下一次以42为蓝本。Windows自动测试通过，用户Windows10仍需实机验收。'
-          gh release create $Tag "$($Installer[0].FullName)" "$Image" --repo gaoxingbin/zhidazhuang-win10 --target "$env:GITHUB_SHA" --prerelease --title '${{ matrix.direction == 'B' && '只打庄81858-42' || '只打闲81858-42' }} 同步40基准版' --notes $Notes
+          $Notes = '以已核对的电脑版41为原版，整理为当前回合与历史回合两大指标功能集锦，各16项一级入口，逐项折叠展开；保留庄闲各自的原结算逻辑、后台存储、34项操作及原25项统计，原版41不覆盖。修复资金回合最大下风/最大上风独立统计与结束历史保存；最大可动用注数按当时选择的动态档位和实际余款计算，保存峰值档位依据；旧账本缺失的历史选择不反推，明确标注统计范围。保留41 B/P录入、所有原功能、原始资金算法及精度。真实SQLite数据库按42 B/P独立目录保存，并支持安全识别41同方向数据，原版及原数据完全保留。下一次以42为蓝本。Windows自动测试通过，用户Windows10仍需实机验收。'
+          gh release create $Tag "$($Installer[0].FullName)" "$Image" --repo gaoxingbin/zhidazhuang-win10 --target "$env:GITHUB_SHA" --prerelease --title '${{ matrix.direction == 'B' && '只打庄81858-42' || '只打闲81858-42' }} 双集锦安全升级版' --notes $Notes
           exit $LASTEXITCODE
