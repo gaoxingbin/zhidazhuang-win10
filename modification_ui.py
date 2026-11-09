@@ -297,10 +297,6 @@ class ModificationUI:
                     crossed=sum(a for n,a in new_auto.items() if -diff>=n and n not in reached)
                     if side=='history' and current.get('b9',{}).get('enabled'):
                         changed=D(0);crossed=current_added
-                    # Virtual subtotal preview is independent from average-loss basis.
-                    virtual_total=D(r['target'])+changed+crossed
-                    total_real=D(r['real'])+change
-
                     average_need=(D(r.get('manual_target',0))+D(r.get('auto_target',0))
                                   +changed+crossed-D(r.get('real_for_average',r['real']))-change)
                     b=r.get('b9',{});extra=D(0)
@@ -308,8 +304,11 @@ class ModificationUI:
                         from core.b9_plan import addition
                         extra=addition(-diff,D(b['baseline']),average_need,-diff,b['stake'])
                     if side=='current':current_added=crossed+extra
-                    average_need+=extra;virtual_total+=extra
-                    totals[kind].set(whole(total_real-virtual_total))
+                    average_need+=extra
+                    # The projected amount and average share the current weighted
+                    # loss basis, including manual and automatic virtual additions.
+                    # r['real'] - r['target'] is a different accounting subtotal.
+                    totals[kind].set(whole(-average_need))
                     averages[kind].set(str(integer(average_need/D(-diff))) if diff<0 and average_need>0 else '—')
         except (ValueError,ArithmeticError):pass
     def toggle_clock(self):
@@ -514,4 +513,5 @@ class ModificationUI:
         for i,r in enumerate(rows):
             x=35+i*(width-70)/max(1,len(rows)-1);y=145-float(D(r['max_assets'])/maximum)*110;points.extend((x,y));self.chart.create_text(x,y-12,text=r['max_assets']);self.chart.create_text(x,165,text=str(r['number']))
         if len(points)>2:self.chart.create_line(*points,fill='#b58b28',width=2)
+
 
