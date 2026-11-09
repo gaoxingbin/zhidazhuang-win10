@@ -33,11 +33,10 @@ with tempfile.TemporaryDirectory(prefix='81858-context57-') as tmp:
             bbox=tree.bbox(iid)
             assert bbox,('row not visible',iid)
             event=SimpleNamespace(y=bbox[1]+bbox[3]//2,x_root=tree.winfo_rootx()+bbox[0]+20,y_root=tree.winfo_rooty()+bbox[1]+8)
-            app.show_selected_interval(event)
+            menu=app.build_selected_context_menu(event)
             root.update_idletasks()
-            menu=app.last_context_menu
+            assert menu is not None
             labels=[str(menu.entrycget(i,'label')) for i in range(menu.index('end')+1) if menu.type(i)=='command']
-            menu.unpost()
             return menu,labels
         menu,labels=right(rows[0])
         assert '复制区间统计' in labels
