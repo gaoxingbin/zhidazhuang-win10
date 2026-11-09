@@ -13,7 +13,7 @@ on:
       - tests/test_latest41_statistics.py
       - tests/test_latest41_ui.py
       - build/installer-41.iss
-      - .github/workflows/81858-41-private-installer.yml
+      - .github/workflows/81858-pair41.yml
   workflow_dispatch:
 permissions:
   contents: write
@@ -25,8 +25,8 @@ jobs:
     strategy:
       matrix:
         direction: [B, P]
-      env:
-        EDITION_DIRECTION: ${{ matrix.direction }}
+    env:
+      EDITION_DIRECTION: ${{ matrix.direction }}
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
