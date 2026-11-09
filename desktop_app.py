@@ -161,6 +161,7 @@ class Desktop:
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
         self.suppress_live=False;self.live_calculation()
         if hasattr(self,'modification_ui'):self.modification_ui.render(view['modification'])
+        if hasattr(self,'feature_hubs'):self.feature_hubs.refresh()
         for window,load in list(getattr(self,'summary_windows',[])):
             if window.winfo_exists():self.root.after(150,load)
         self.summary_windows=[(w,fn) for w,fn in getattr(self,'summary_windows',[]) if w.winfo_exists()]
