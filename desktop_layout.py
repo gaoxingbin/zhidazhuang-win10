@@ -661,6 +661,8 @@ def build(app,root,directory):
                         if not children_fit(child,cell):return False
                 return True
             fits=fits and all(children_fit(cell,cell) for cell in app.summary_cells.values())
+            fits=fits and all(cell.winfo_rooty()+cell.winfo_height()<=app.tree.winfo_rooty() for cell in app.summary_cells.values())
+            app.dashboard_font_diagnostics=(extra,baseline,top.winfo_reqheight(),round(height*ratio),app.ui_fonts['core_value'].cget('size'))
             if not fits and extra>0:apply_scale(extra-1);return
             app.dashboard_font_increase=extra
             app.dashboard_font_fitting=False

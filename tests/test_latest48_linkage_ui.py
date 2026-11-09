@@ -31,6 +31,7 @@ with tempfile.TemporaryDirectory(prefix='81858-48-linkage-') as directory:
             assert app.dashboard_layout=='nine-cells'
             assert len(app.summary_cells)==9
             assert abs(app.panes.sashpos(0)/app.panes.winfo_height()-.25)<.01
+            print('DEFAULT_FONT',width,height,app.dashboard_font_increase,app.dashboard_font_diagnostics,flush=True)
             for cell in app.summary_cells.values():
                 assert cell.winfo_rooty()+cell.winfo_height()<=app.tree.winfo_rooty(),(width,cell.winfo_y(),cell.winfo_height(),cell.winfo_rooty()+cell.winfo_height()-app.tree.winfo_rooty())
             for widget in [*app.dashboard_virtual_actions.values(),*app.feature_hubs.buttons.values(),*app.record_buttons,app.borrowed_note_entry]:visible(widget)
