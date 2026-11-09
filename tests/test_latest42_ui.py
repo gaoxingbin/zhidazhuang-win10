@@ -94,6 +94,12 @@ with tempfile.TemporaryDirectory(prefix="81858-42-ui-") as rootdir:
         assert "第" in hub.summary_vars["current",0].get()
         assert "资金回合" in hub.summary_vars["history",0].get()
         # Verify both header buttons are actually visible, not obscured by plaque.
+        # Close the demonstration history popup before hit-testing the main
+        # window: a separate top-level window can otherwise cover its buttons.
+        for popup in root.winfo_children():
+            if isinstance(popup,tk.Toplevel) and popup.title()=="历史资金回合综合明细｜81858-42":
+                popup.withdraw()
+        root.update()
         for button in hub.buttons.values():
             cx=button.winfo_rootx()+button.winfo_width()//2
             cy=button.winfo_rooty()+button.winfo_height()//2
