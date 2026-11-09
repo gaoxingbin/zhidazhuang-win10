@@ -23,9 +23,13 @@ with tempfile.TemporaryDirectory(prefix="profile43-test-") as td:
     ):
         folder=Path(td)/name; folder.mkdir()
         db=folder/"records.sqlite"
-        with sqlite3.connect(db) as con:
+        con=sqlite3.connect(db)
+        try:
             con.execute("CREATE TABLE modification_settings(key TEXT, value TEXT)")
             con.execute("INSERT INTO modification_settings VALUES('direction',?)",(direction,))
+            con.commit()
+        finally:
+            con.close()
     chosen=complete_transfer.legacy_source()
     assert chosen == Path(td)/(prefix+'42')/"records.sqlite",(DIRECTION,chosen)
     # With 42 removed, the previous same-direction 41 is still supported.
