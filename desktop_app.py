@@ -443,24 +443,24 @@ class Desktop:
         if not self.messagebox.askyesno(title,text,parent=self.root):return
         self.submit(lambda:self.controller.finish_money_round(),self.render,'正在备份并手动结算当前资金回合……')
 
-    def show_selected_interval(self,event):
+    def build_selected_context_menu(self,event):
         """Right-click selected real B/P hands for stats, safe edit and delete.
 
         Existing history correction controls handle backup, review and
         re-calculation; the context menu never edits ledger values directly.
         """
         from interval_selection import summarize,report
-        if self.busy or not self.controller:return 'break'
+        if self.busy or not self.controller:return None
         known=getattr(self,'row_by_id',{})
         hit=str(self.tree.identify_row(event.y) or '')
         if hit not in known:
             # Synthetic scrolling padding is not an editable hand.
-            return 'break'
+            return None
         selected_ids=[str(i) for i in self.tree.selection() if str(i) in known]
         if hit not in selected_ids:
             self.tree.selection_set((hit,))
             selected_ids=[hit]
-        if not selected_ids:return 'break'
+        if not selected_ids:return None
         data=summarize([known[i] for i in selected_ids])
         content=report(data)
         menu=self.tk.Menu(self.root,tearoff=0)
@@ -475,8 +475,15 @@ class Desktop:
         menu.add_command(label='删除所选记录（'+str(len(selected_ids))+'口）',
                          command=self.delete_selected)
         self.last_context_menu=menu
-        try:menu.tk_popup(event.x_root,event.y_root)
-        finally:menu.grab_release()
+        return menu
+
+    def show_selected_interval(self,event):
+        # Tk's Windows native context menu blocks for a mouse choice.
+        # Keep the menu construction separately testable without popping it.
+        menu=self.build_selected_context_menu(event)
+        if menu is not None:
+            try:menu.tk_popup(event.x_root,event.y_root)
+            finally:menu.grab_release()
         return 'break'
 
     def copy_interval_summary(self,content):
