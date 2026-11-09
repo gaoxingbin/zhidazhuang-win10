@@ -1,0 +1,83 @@
+name: 81858 Only-Player HangJiDa (independent)
+on:
+  push:
+    branches: [81858-player59-hangji-20261109]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-player-hangji
+  cancel-in-progress: true
+jobs:
+  test-and-package:
+    runs-on: windows-2022
+    timeout-minutes: 50
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - name: Checkout independent HangJiDa source
+        uses: actions/checkout@v4
+      - name: Set up Windows Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Verify unchanged player-side edition and isolated profile
+        shell: pwsh
+        run: |
+          python -c "from edition import DIRECTION, NAME, PROFILE; assert DIRECTION=='P' and NAME=='挂机打' and PROFILE=='ZhiDaXian81858-HangJiDa'"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m py_compile desktop_app.py desktop_layout.py core/hangji_player.py core/app_controller.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Three-mode and payout integration regression
+        shell: pwsh
+        run: |
+          python tests/test_hangji_player.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest56_preview.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install Windows packaging dependency
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build independent Windows executable
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaXian81858-HangJiDa --paths core --distpath dist-hangji --workpath build-work-hangji --specpath build-spec-hangji desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist-hangji/ZhiDaXian81858-HangJiDa/ZhiDaXian81858-HangJiDa.exe')) { throw 'Player HangJiDa executable not found' }
+      - name: Native Windows UI and SQLite isolation smoke test
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          & 'dist-hangji/ZhiDaXian81858-HangJiDa/ZhiDaXian81858-HangJiDa.exe' --ui-smoke-test 'delivery_reports/hangji-exe-smoke.json'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Status = Get-Content 'delivery_reports/hangji-exe-smoke.json' -Encoding utf8 -Raw | ConvertFrom-Json
+          if ($Status.status -ne 'passed') { throw 'HangJiDa UI smoke test not passed' }
+      - name: Compile isolated installer
+        shell: pwsh
+        run: |
+          $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $Compiler)) { throw 'Inno Setup 6 compiler missing' }
+          $BuildRoot = (Get-Location).Path
+          & $Compiler "/DBuildRoot=$BuildRoot" 'build/installer-hangji.iss'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'installer-hangji/ZhiDaXian81858-HangJiDa-Setup.exe')) { throw 'Independent installer missing' }
+      - name: Preserve downloadable separate installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZhiDaXian81858-HangJiDa-Setup
+          path: installer-hangji/ZhiDaXian81858-HangJiDa-Setup.exe
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish separate prerelease (never overwrite -59)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $Tag='81858-P-hangji-20261109'
+          gh release view $Tag --repo gaoxingbin/zhidazhuang-win10 --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) { throw 'HangJiDa release tag already exists; refuse to overwrite' }
+          gh release create $Tag 'installer-hangji/ZhiDaXian81858-HangJiDa-Setup.exe' --repo gaoxingbin/zhidazhuang-win10 --target "$env:GITHUB_SHA" --prerelease --title '挂机打（只打闲81858独立版）' --notes '从只打闲81858-59独立复制；闲庄闲单跳、多庄夹单闲第四个锁定0.1、连闲自动切换；闲赢100%不抽水；独立数据库，不覆盖原-59。仅生成/记录下注建议，不连接赌场。'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
