@@ -1,4 +1,4 @@
-"""81858-52: two numbered, foldable feature hubs. Presentation only.
+"""81858-53: two numbered, foldable feature hubs. Presentation only.
 
 Every action delegates to an existing 41 controller/UI method. This module never
 writes accounting data directly, recalculates a stake, or modifies a round boundary.
@@ -125,7 +125,7 @@ class FeatureHubs43:
         title = "当前回合指标与功能集锦" if side=="current" else "历史回合指标与功能集锦"
         win = a.tk.Toplevel(a.root)
         self.windows[side] = win
-        win.title("只打庄81858-52｜"+title if __import__("edition").DIRECTION=="B" else "只打闲81858-52｜"+title)
+        win.title("只打庄81858-53｜"+title if __import__("edition").DIRECTION=="B" else "只打闲81858-53｜"+title)
         win.geometry("820x690")
         win.minsize(525,420)
         win.transient(a.root)
@@ -331,7 +331,7 @@ class FeatureHubs43:
         a=self.app
         rows=list(a.view["modification"]["current"]["money_rounds"])
         win=a.tk.Toplevel(a.root)
-        win.title("历史资金回合综合明细｜81858-52")
+        win.title("历史资金回合综合明细｜81858-53")
         win.geometry("1120x620")
         frame=ttk.Frame(win,padding=8)
         frame.pack(fill="both",expand=True)

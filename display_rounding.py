@@ -15,6 +15,14 @@ def whole(value):
     except (InvalidOperation, ValueError, TypeError):
         return str(value)
 
+def ledger_amount(value):
+    """Preserve the explicit 0.1 stake/profit exception in the hand ledger."""
+    try:
+        number=Decimal(str(value))
+        if abs(number)==Decimal('0.1'):return '-0.1' if number<0 else '0.1'
+    except (InvalidOperation,ValueError,TypeError):pass
+    return whole(value)
+
 
 def whole_text(text):
     """Format numbers in read-only detail reports; retain rate multipliers and fee factors."""
@@ -27,3 +35,4 @@ def whole_text(text):
             return match.group(0)
         return whole(match.group(0))
     return re.sub(r'(?<![\d.])[-+]?\d+\.\d+(?![\d.])',render,str(text))
+

@@ -2,7 +2,7 @@ from statistics_display import capacity_text
 """Desktop development candidate. Native Windows visual acceptance pending."""
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
-from display_rounding import whole
+from display_rounding import whole,ledger_amount
 from pathlib import Path
 import argparse,json,sys,tempfile,time
 sys.path.insert(0,str(Path(__file__).resolve().parent/'core'))
@@ -38,9 +38,15 @@ def desktop_controller(directory):
     controller.desktop_preferences=dict(controller.ledger.store.db.execute("SELECT key,value FROM configuration WHERE key IN ('preview.amount','preview.direction')"))
     return controller
 
-def boot(directory):
+def boot(directory,auto_import=None):
+    first_launch=not (Path(directory)/'active.json').exists()
     workspace=Workspace(directory);workspace.upgrade_to_current()
-    return desktop_controller(workspace.root)
+    controller=desktop_controller(workspace.root)
+    if auto_import is None:auto_import=Path(directory).resolve()==default_edition_directory().resolve()
+    if auto_import:
+        from startup_transfer import automatically_continue
+        controller=automatically_continue(controller,first_launch,desktop_controller)
+    return controller
 
 def replace_history_controller(old,operation):
     error=None
@@ -236,7 +242,12 @@ class Desktop:
     def refresh(self):
         if not self.controller:return
         def task():return self.controller.snapshot(),self.controller.batch_rows()
-        def done(result):self.render(result[0]);self.render_rows(result[1])
+        def done(result):
+            self.render(result[0]);self.render_rows(result[1])
+            info=getattr(self.controller,'startup_import_result',None)
+            if info and not getattr(self,'startup_import_shown',False):
+                self.notice.set('已自动接续旧版账本：'+info['source']+'；有效口数 '+str(info['count']))
+                self.startup_import_shown=True
         self.submit(task,done,'正在读取已保存统计……')
 
     def render_rows(self,data):
@@ -256,7 +267,7 @@ class Desktop:
             values=[row[k] for k in ('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')]
             values[1]=result_symbol(values[1],DIRECTION)
             for index in (2,3,6,7,8):
-                if values[index] is not None and values[index]!='':values[index]=whole(values[index])
+                if values[index] is not None and values[index]!='':values[index]=(ledger_amount if index in (2,3) else whole)(values[index])
             self.tree.insert('', 'end',iid=str(row['id']),values=values,tags=(values[1],))
         if hasattr(self.tree,'update_scroll_padding'):self.tree.update_scroll_padding()
         new_ids=self.tree.get_children()
