@@ -14,7 +14,7 @@ class ModificationUI:
             if child is not header:child.grid_configure(row=int(child.grid_info()['row'])+1)
         # Preserve the approved red/gold plaque and both animal motifs.
         # Clicking the banner opens the rules; no extra triangle is drawn.
-        from plaque_art_58 import DRAGON_PNG,TIGER_PNG
+        from plaque_art_59 import DRAGON_PNG,TIGER_PNG
         from tkinter import font as tkfont
         self.dragon_icon=tk.PhotoImage(master=app.root,data=DRAGON_PNG)
         self.tiger_icon=tk.PhotoImage(master=app.root,data=TIGER_PNG)
