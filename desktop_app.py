@@ -105,7 +105,7 @@ class Desktop:
     def load_preferences(self,controller):
         preferences=getattr(controller,'desktop_preferences',{})
         self.suppress_live=True
-        self.bet.set(preferences.get('preview.amount','15'));self.direction.set(preferences.get('preview.direction','庄'))
+        self.bet.set(preferences.get('preview.amount','15'));self.direction.set('闲')
         self.suppress_live=False
 
     def replaced(self,data):
@@ -170,6 +170,13 @@ class Desktop:
             self.max_available_text.set(capacity_text(maximum,money_stats['money_max_capacity_details'],money_stats['money_capacity_partial']))
         self.effective_count_text.set('有效口数：'+str(s['S'])+' / '+str(view['record_limit']))
         self.batch.set(str(view['input_batch']))
+        hangji=view.get('hangji',{})
+        if hasattr(self,'hangji_note'):
+            self.hangji_note.set('挂机纪律：'+hangji.get('instruction','等候计算'))
+        if hangji.get('enabled') and hangji.get('next_stake') is not None:
+            # Input and actual saved stake are both locked to the pre-hand decision.
+            self.bet.set(str(hangji['next_stake']))
+            self.direction.set('闲')
         disabled=view['backup_blocked'] or s['S']>=view['record_limit']
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
         self.suppress_live=False;self.live_calculation()
