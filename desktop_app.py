@@ -53,7 +53,7 @@ def replace_history_controller(old,operation):
         return None,None,None,(error+'；' if error else '')+'数据库未能重新打开：'+str(problem)
 
 def default_edition_directory():
-    """42 uses an isolated real SQLite profile, separate by edition and version."""
+    """43 uses an isolated real SQLite profile, separate by edition and version."""
     from edition import PROFILE
     from storage_policy import local_data_directory
     return local_data_directory().with_name(PROFILE)
