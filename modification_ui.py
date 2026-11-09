@@ -128,7 +128,7 @@ class ModificationUI:
             except (ValueError,ArithmeticError):plan_text.set('请输入有效起始注金额')
         stake.trace_add('write',show_plan);show_plan()
         a.ttk.Label(w,textvariable=plan_text,wraplength=730,foreground='#164cc3').pack(anchor='w',pady=5)
-        a.ttk.Label(w,text='首次下风20锁定实际平均负；30—100每10个下风口分八档补差。\n100后每10个下风口继续补足130×起始注÷15；达标不补，同一节点不重复。\n启用时前四档追加也按起始注÷15等比缩放，B9起始注优先于预盈输入。\n动态提示上限200×起始注÷15；虚拟追加不改变真实资金。设置从当前口以后生效。',wraplength=730).pack(anchor='w',pady=8)
+        a.ttk.Label(w,text='首次下风20锁定实际平均负；30—100每10个下风口分八档补差。\n100后每10个下风口继续补足130×起始注÷15；达标不补，同一节点不重复。\n启用时前四档追加也按起始注÷15等比缩放，B9起始注优先于预盈输入。\n资金动态按加权平均负×1.3至×2.5计算，不设金额封顶；虚拟追加不改变真实资金。设置从当前口以后生效。',wraplength=730).pack(anchor='w',pady=8)
         def save():
             enabled_value=enabled.get();stake_value=stake.get()
             def task():a.controller.modification.set_b9(enabled_value,stake_value);return a.controller.snapshot()

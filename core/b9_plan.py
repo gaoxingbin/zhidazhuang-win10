@@ -24,11 +24,9 @@ def addition(node,baseline,need,denominator,stake='15'):
     return D(cents)/100
 
 def dynamic(average,stake=None):
+    """Thirteen uncapped average multipliers; stake remains a compatible argument."""
     if average is None:return []
     values=[int((average*D(i)/10).quantize(D(1),rounding=ROUND_HALF_UP)) for i in range(13,26)]
-    if stake is not None:
-        cap=(D(200)*D(str(stake))/D(15)).quantize(D('.01'),rounding=ROUND_HALF_UP)
-        values=[v if D(v)<=cap else (int(cap) if cap==int(cap) else str(cap)) for v in values]
     return values
 
 def nodes(stake):
@@ -39,3 +37,4 @@ def nodes(stake):
         return D(cents)/100
     early=[(n,money(v)) for n,v in ((5,10),(10,20),(15,70))]
     return tuple(early+[(20,money(1100)-sum((v for _,v in early),D(0)))])
+
