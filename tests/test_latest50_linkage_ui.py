@@ -39,6 +39,7 @@ with tempfile.TemporaryDirectory(prefix='81858-50-linkage-') as directory:
                 assert cell.winfo_rooty()+cell.winfo_height()<=app.tree.winfo_rooty(),(width,cell.winfo_y(),cell.winfo_height(),cell.winfo_rooty()+cell.winfo_height()-app.tree.winfo_rooty())
             for widget in [*app.dashboard_virtual_actions.values(),*app.feature_hubs.buttons.values(),*app.record_buttons,app.borrowed_note_entry]:visible(widget)
             visible(app.dashboard_zoom_button)
+            visible(app.dashboard_finish_button)
             for target in (.40,.25):
                 app.dashboard_zoom_button.invoke();settle()
                 assert abs(app.panes.sashpos(0)/app.panes.winfo_height()-target)<.01
@@ -53,6 +54,11 @@ with tempfile.TemporaryDirectory(prefix='81858-50-linkage-') as directory:
                 visible(app.dashboard_zoom_button)
                 print('FONT_FIT',width,height,target,app.dashboard_font_increase)
                 if width>=640 and height>=1000:assert app.dashboard_font_increase>=2
+        # Manual ending uses the existing confirmation; cancel must change nothing.
+        saved_count=app.view['state']['S'];saved_funds=app.view['funds']
+        app.messagebox.askyesno=lambda *args,**kwargs:False
+        app.dashboard_finish_button.invoke();settle()
+        assert app.view['state']['S']==saved_count and app.view['funds']==saved_funds
         app.borrowed_note_value.set('500');app.save_borrowed_note();settle()
         from borrowed_note import read_note
         assert read_note(Path(directory)/'data')=='500'

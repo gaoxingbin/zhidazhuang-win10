@@ -624,6 +624,7 @@ def build(app,root,directory):
         if int(app.modification_ui.banner.cget('height'))!=banner_height:
             app.modification_ui.banner.configure(height=banner_height)
         if hasattr(app,'dashboard_zoom_button'):app.dashboard_zoom_button.place_configure(height=banner_height)
+        if hasattr(app,'dashboard_finish_button'):app.dashboard_finish_button.place_configure(height=banner_height)
         app.ui_fonts['record_button'].configure(size=7 if width<600 else 9)
         app.ui_fonts['core_label'].configure(size=7 if width<600 else 8)
         bet_controls.grid_slaves(row=0,column=1)[0].configure(width=4 if width<600 else 6)
@@ -712,6 +713,10 @@ def build(app,root,directory):
     app.dashboard_zoom_button=ttk.Button(top,text='放大40%',style='DashboardZoom.TButton',command=toggle_dashboard_size)
     app.dashboard_zoom_button.place(in_=app.modification_ui.banner,relx=1,x=-2,y=0,anchor='ne')
     app.dashboard_zoom_button.lift()
+    app.dashboard_finish_button=ttk.Button(top,text='结束回合',style='DashboardZoom.TButton',command=app.manual_finish_money_round)
+    app.dashboard_finish_button.place(in_=app.modification_ui.banner,x=2,y=0,anchor='nw')
+    app.dashboard_finish_button.lift()
+    app.action_widgets.append(app.dashboard_finish_button)
     # Keep the original functions alive as compatibility details, not third top-level buttons.
     # DynamicPanel already occupies left-column row 2 (zero-based row 1).
     bind_more_wheel(body)

@@ -10,7 +10,7 @@ from count_dynamic import selected_view
 from desktop_app import boot
 from edition import DIRECTION
 
-expected=[360,388,416,443,471,509,526,554,582,609,637,665,693]
+expected=[360,388,416,443,471,499,526,554,582,609,637,665,693]
 for stake in (None,'15','30','60','200'):
     assert dynamic(D(277),stake)==expected
     assert dynamic(D(1000000),stake)[-1]==2500000
