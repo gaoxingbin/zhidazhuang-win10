@@ -597,6 +597,7 @@ def build(app,root,directory):
     for name,width in [('count',83),('result',49),('bet',71),('profit',91),('round',63),('end',88)]:app.tree.column(name,width=width,minwidth=40,stretch=True)
     def fit_top():
         if not panes.winfo_exists() or panes.winfo_height()<200:return
+        if getattr(app,'dashboard_font_busy',False):return
         height=panes.winfo_height();width=panes.winfo_width()
         expanded=getattr(app,'dashboard_expanded',False)
         if getattr(app,'layout46_size',None)==(width,height,expanded):return
@@ -627,50 +628,44 @@ def build(app,root,directory):
         goal_entry.configure(width=4 if width<600 else 5)
         goal_panel.grid_configure(row=0,column=5,columnspan=1,sticky='w')
         for index,button in enumerate(app.record_buttons):button.grid_configure(row=0,column=3+index,columnspan=1)
-        scale_stamp=(width,height,expanded)
         font_keys=('core_value','preview_value','stats','preview_label','core_label','record_button','base')
         baseline={key:int(app.ui_fonts[key].cget('size')) for key in font_keys}
-        # Keep the unscaled base font stable across repeated resize/toggle calls.
         baseline['base']=8 if laptop else 9
         ratio=.40 if expanded else .25
-        def align_cell_rows():
-            for row in range(3):
-                needed=max(app.summary_cells[row,col].winfo_reqheight() for col in range(3))
-                for group in summary_columns:group.rowconfigure(row,minsize=needed)
-        def apply_scale(extra):
-            if not summary_panels.winfo_exists() or app.dashboard_font_generation!=generation:return
-            for key,size in baseline.items():app.ui_fonts[key].configure(size=size+extra)
-            style.configure('Fold.TButton',font=('Microsoft YaHei',(6 if height<950 else 8)+extra))
-            style.configure('Feature43.TButton',font=('Microsoft YaHei',(7 if small else 9)+extra,'bold'))
-            style.configure('DashboardZoom.TButton',font=('Microsoft YaHei',7+extra))
-            app.borrowed_note_entry.configure(font=('Microsoft YaHei',(6 if height<800 else 7)+extra))
-            for group in summary_columns:
-                for row in range(3):group.rowconfigure(row,minsize=0)
-            def align_then_check():
-                if not summary_panels.winfo_exists() or app.dashboard_font_generation!=generation:return
-                align_cell_rows()
-                root.after(15,lambda:check_scale(extra))
-            root.after(15,align_then_check)
-        def check_scale(extra):
-            if not summary_panels.winfo_exists() or app.dashboard_font_generation!=generation:return
-            fits=top.winfo_reqheight()<=round(height*ratio)
-            fits=fits and header_tools.winfo_reqwidth()+header_right.winfo_reqwidth()+4<=width
-            fits=fits and bet_controls.winfo_reqwidth()+4<=width
-            def children_fit(parent,cell):
-                for child in parent.winfo_children():
-                    if child.winfo_ismapped():
-                        if child.winfo_rootx()+child.winfo_width()>cell.winfo_rootx()+cell.winfo_width()+1:return False
-                        if not children_fit(child,cell):return False
-                return True
-            fits=fits and all(children_fit(cell,cell) for cell in app.summary_cells.values())
-            fits=fits and all(cell.winfo_rooty()+cell.winfo_height()<=app.tree.winfo_rooty() for cell in app.summary_cells.values())
-            app.dashboard_font_diagnostics=(extra,baseline,top.winfo_reqheight(),round(height*ratio),app.ui_fonts['core_value'].cget('size'))
-            if not fits and extra>0:apply_scale(extra-1);return
+        def children_fit(parent,cell):
+            for child in parent.winfo_children():
+                if child.winfo_ismapped():
+                    if child.winfo_rootx()+child.winfo_width()>cell.winfo_rootx()+cell.winfo_width()+1:return False
+                    if not children_fit(child,cell):return False
+            return True
+        app.dashboard_font_busy=True
+        try:
+            for extra in (3,2,1,0):
+                for key,size in baseline.items():app.ui_fonts[key].configure(size=size+extra)
+                style.configure('Fold.TButton',font=('Microsoft YaHei',(6 if height<950 else 8)+extra))
+                style.configure('Feature43.TButton',font=('Microsoft YaHei',(7 if small else 9)+extra,'bold'))
+                style.configure('DashboardZoom.TButton',font=('Microsoft YaHei',7+extra))
+                app.borrowed_note_entry.configure(font=('Microsoft YaHei',(6 if height<800 else 7)+extra))
+                for group in summary_columns:
+                    for row in range(3):group.rowconfigure(row,minsize=0)
+                root.update_idletasks()
+                for row in range(3):
+                    needed=max(app.summary_cells[row,col].winfo_reqheight() for col in range(3))
+                    for group in summary_columns:group.rowconfigure(row,minsize=needed)
+                panes.sashpos(0,round(panes.winfo_height()*ratio))
+                root.update_idletasks()
+                fits=top.winfo_reqheight()<=round(panes.winfo_height()*ratio)
+                fits=fits and header_tools.winfo_reqwidth()+header_right.winfo_reqwidth()+4<=panes.winfo_width()
+                fits=fits and bet_controls.winfo_reqwidth()+4<=panes.winfo_width()
+                fits=fits and all(children_fit(cell,cell) for cell in app.summary_cells.values())
+                fits=fits and all(cell.winfo_rooty()+cell.winfo_height()<=app.tree.winfo_rooty() for cell in app.summary_cells.values())
+                app.dashboard_font_diagnostics=(extra,baseline,top.winfo_reqheight(),round(panes.winfo_height()*ratio),app.ui_fonts['core_value'].cget('size'))
+                if fits:break
             app.dashboard_font_increase=extra
+        finally:
+            app.dashboard_font_busy=False
             app.dashboard_font_fitting=False
-            panes.sashpos(0,round(height*ratio))
-        panes.sashpos(0,round(height*ratio))
-        apply_scale(3)
+        root.after(30,fit_top)
     # Prevent users accidentally dragging the dividing sash. Only the B/P
     # ledger scrolls; the upper values stay put during the whole session.
     panes.bind('<B1-Motion>',lambda e:'break')
