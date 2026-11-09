@@ -25,6 +25,7 @@ with tempfile.TemporaryDirectory(prefix='81858-context57-') as tmp:
         rows=app.tree.get_children()
         assert len(rows)==3,rows
         before=(app.view['state']['S'],app.view['funds'],app.view['state']['L'])
+        old_goal=app.expected_profit.get()
         assert len(app.row_by_id)==3
         tree=app.tree
         tree.selection_set(rows[:2])
@@ -58,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix='81858-context57-') as tmp:
         assert before==after,(before,after)
         # Small left nudge does not change the amount or form input.
         assert app.expected_profit_panel.winfo_exists()
-        assert str(app.expected_profit.get())==''
+        assert app.expected_profit.get()==old_goal
         # Title sits directly above the original red/gold plaque.
         banner=app.modification_ui.banner
         assert banner.find_withtag('edition-title')
