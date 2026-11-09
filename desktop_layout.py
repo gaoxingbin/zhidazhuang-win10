@@ -127,6 +127,9 @@ def build(app,root,directory):
     goal_entry=ttk.Entry(goal_panel,textvariable=app.expected_profit,width=5,justify='center')
     goal_entry.pack(side='left');app.expected_profit_entry=goal_entry
     goal_panel.grid(row=0,column=2,sticky='e',padx=(1,8))
+    app.hangji_note=tk.StringVar(value='挂机纪律：布局中，原有下注规则不变')
+    ttk.Label(bet_controls,textvariable=app.hangji_note,style='CoreLabel.TLabel',anchor='center').grid(
+        row=1,column=0,columnspan=3,sticky='ew',pady=(1,0))
     summary_panels=ttk.Frame(core)
     summary_panels.grid(row=2,column=0,sticky='ew')
     app.summary_panels=summary_panels
