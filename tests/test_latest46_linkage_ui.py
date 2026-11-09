@@ -23,8 +23,8 @@ with tempfile.TemporaryDirectory(prefix='81858-46-linkage-') as directory:
     try:
         settle()
         assert abs(root.winfo_width()-max(340,round(root.winfo_screenwidth()/3)))<=2
-        for width in (340,480,640,1500,480):
-            root.geometry(f'{width}x850+0+0');settle()
+        for width,height in ((340,713),(480,713),(340,850),(480,850),(640,850),(1500,850),(480,850)):
+            root.geometry(f'{width}x{height}+0+0');settle()
             assert app.dashboard_layout=='nine-cells'
             assert len(app.summary_cells)==9
             assert abs(app.panes.sashpos(0)/app.panes.winfo_height()-.25)<.01

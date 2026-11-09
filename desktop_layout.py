@@ -613,15 +613,15 @@ def build(app,root,directory):
         app.modification_ui.banner.master.grid_configure(row=1)
         core.grid_configure(row=2)
         header_tools.grid(row=0,column=0,sticky='w');header_right.grid(row=0,column=0,sticky='e')
-        banner_height=18 if height<800 else (30 if height<950 else 36)
+        banner_height=18 if height<800 else (26 if height<950 else 36)
         if int(app.modification_ui.banner.cget('height'))!=banner_height:
             app.modification_ui.banner.configure(height=banner_height)
-        if width<600:
-            goal_panel.grid_configure(row=0,column=3,columnspan=3,sticky='e')
-            for index,button in enumerate(app.record_buttons):button.grid_configure(row=1,column=index*3,columnspan=3)
-        else:
-            goal_panel.grid_configure(row=0,column=5,columnspan=1,sticky='w')
-            for index,button in enumerate(app.record_buttons):button.grid_configure(row=0,column=3+index,columnspan=1)
+        app.ui_fonts['record_button'].configure(size=7 if width<600 else 9)
+        app.ui_fonts['core_label'].configure(size=7 if width<600 else 8)
+        bet_controls.grid_slaves(row=0,column=1)[0].configure(width=4 if width<600 else 6)
+        goal_entry.configure(width=4 if width<600 else 5)
+        goal_panel.grid_configure(row=0,column=5,columnspan=1,sticky='w')
+        for index,button in enumerate(app.record_buttons):button.grid_configure(row=0,column=3+index,columnspan=1)
         panes.sashpos(0,round(height*.25))
     # Prevent users accidentally dragging the dividing sash. Only the B/P
     # ledger scrolls; the upper values stay put during the whole session.
