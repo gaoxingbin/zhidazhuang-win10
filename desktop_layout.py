@@ -603,15 +603,17 @@ def build(app,root,directory):
         app.dashboard_layout='nine-cells'
         small=width<700
         for key in ('core_value','preview_value','stats'):
-            app.ui_fonts[key].configure(size=(7 if height<800 else 8) if small else 10)
-        app.ui_fonts['preview_label'].configure(size=(6 if height<800 else 7) if small else 9)
+            app.ui_fonts[key].configure(size=7 if height<950 else 10)
+        app.ui_fonts['preview_label'].configure(size=6 if height<800 else (7 if height<950 else 9))
+        style.configure('Fold.TButton',font=('Microsoft YaHei',6 if height<950 else 8),padding=0)
+        app.borrowed_note_entry.configure(font=('Microsoft YaHei',6 if height<800 else 7))
         style.configure('Feature43.TButton',font=('Microsoft YaHei',7 if small else 9,'bold'),padding=(1,0))
         app.modification_ui.dynamic_panel.frame.grid_remove()
         header_tools.place_forget();header_right.place_forget()
         app.modification_ui.banner.master.grid_configure(row=1)
         core.grid_configure(row=2)
         header_tools.grid(row=0,column=0,sticky='w');header_right.grid(row=0,column=0,sticky='e')
-        banner_height=24 if height<800 else 36
+        banner_height=18 if height<800 else (30 if height<950 else 36)
         if int(app.modification_ui.banner.cget('height'))!=banner_height:
             app.modification_ui.banner.configure(height=banner_height)
         if width<600:

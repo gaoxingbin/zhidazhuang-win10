@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory(prefix='81858-46-linkage-') as directory:
             assert len(app.summary_cells)==9
             assert abs(app.panes.sashpos(0)/app.panes.winfo_height()-.25)<.01
             for cell in app.summary_cells.values():
-                assert cell.winfo_rooty()+cell.winfo_height()<=app.tree.winfo_rooty(),(width,cell.winfo_y(),cell.winfo_height())
+                assert cell.winfo_rooty()+cell.winfo_height()<=app.tree.winfo_rooty(),(width,cell.winfo_y(),cell.winfo_height(),cell.winfo_rooty()+cell.winfo_height()-app.tree.winfo_rooty())
             for widget in [*app.dashboard_virtual_actions.values(),*app.feature_hubs.buttons.values(),*app.record_buttons,app.borrowed_note_entry]:visible(widget)
         app.borrowed_note_value.set('500');app.save_borrowed_note();settle()
         from borrowed_note import read_note
