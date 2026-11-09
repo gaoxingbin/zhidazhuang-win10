@@ -1,0 +1,120 @@
+name: 81858 banker -43 independent Windows installer candidate
+on:
+  push:
+    branches: [81858-latest43-grouped-indicators-20261109]
+    paths:
+      - desktop_layout.py
+      - desktop_app.py
+      - feature_hubs_43.py
+      - core/complete_transfer.py
+      - tests/test_latest43_profile.py
+      - modification_ui.py
+      - count_dynamic_ui.py
+      - edition.py
+      - core/modification_one.py
+      - statistics_display.py
+      - tests/test_latest43_statistics.py
+      - tests/test_latest43_ui.py
+      - build/installer-43.iss
+      - .github/workflows/81858-pair43.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-pair43-isolated-installer
+  cancel-in-progress: true
+jobs:
+  windows-package:
+    strategy:
+      matrix:
+        direction: [B, P]
+    env:
+      EDITION_DIRECTION: ${{ matrix.direction }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Require authorized private repository
+        shell: pwsh
+        run: |
+          if ('${{ github.repository }}' -ne 'gaoxingbin/zhidazhuang-win10' -or '${{ github.event.repository.private }}' -ne 'true') {
+            throw 'Authorized private repository required for this Windows package'
+          }
+      - name: Checkout banker -43
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Select isolated edition
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python scripts/select-edition43.py
+          exit $LASTEXITCODE
+      - name: Native UI layout, fold, and accounting compatibility tests
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m py_compile desktop_app.py desktop_layout.py feature_hubs_43.py modification_ui.py count_dynamic_ui.py core/modification_one.py core/complete_transfer.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest41_statistics.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest43_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest43_profile.py
+          exit $LASTEXITCODE
+      - name: Install pinned Windows packaging dependency
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          exit $LASTEXITCODE
+      - name: Freeze separate -43 desktop executable
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-43' || 'ZhiDaXian81858-P-43' }} --paths core --distpath dist43 --workpath build-work43 --specpath build-spec43 desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist43/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-43' || 'ZhiDaXian81858-P-43' }}/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-43' || 'ZhiDaXian81858-P-43' }}.exe')) { throw 'Expected banker -43 executable not found' }
+      - name: Run packaged EXE native Tk smoke check
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          & 'dist43/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-43' || 'ZhiDaXian81858-P-43' }}/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-43' || 'ZhiDaXian81858-P-43' }}.exe' --ui-smoke-test 'delivery_reports/81858-B-43-exe-smoke.json'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Status = Get-Content 'delivery_reports/81858-B-43-exe-smoke.json' -Encoding utf8 -Raw | ConvertFrom-Json
+          if ($Status.status -ne 'passed') { throw 'Packaged Windows GUI smoke test did not pass' }
+      - name: Compile independent Inno Setup installer
+        shell: pwsh
+        run: |
+          $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $Compiler)) { throw 'Inno Setup 6 compiler missing' }
+          $BuildRoot = (Get-Location).Path
+          & $Compiler "/DBuildRoot=$BuildRoot" 'build/installer-43.iss'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Installer = @(Get-ChildItem installer43 -Filter '*.exe')
+          if ($Installer.Count -ne 1) { throw 'Exactly one -43 installer is required' }
+          Get-FileHash -Algorithm SHA256 -LiteralPath $Installer[0].FullName
+      - name: Release distinct banker -43 prerelease, never replace -37
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $Head = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-latest43-grouped-indicators-20261109 --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $Head.Trim() -ne $env:GITHUB_SHA) { throw 'Source branch moved; this build is superseded' }
+          $Tag = '81858-${{ matrix.direction }}-43-grouped-20261109'
+          $Prior = gh release view $Tag --repo gaoxingbin/zhidazhuang-win10 --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) { throw 'Existing release tag must not be overwritten' }
+          $Installer = @(Get-ChildItem installer43 -Filter '*.exe')
+          $Image = 'delivery_reports/81858-43-compact-native.png'
+          if (!(Test-Path -LiteralPath $Image)) { throw 'Native screenshot missing' }
+          $Notes = '以已发布的电脑版42为原版，整理为当前回合与历史回合两大指标功能集锦，各16项一级入口，逐项折叠展开；保留庄闲各自的原结算逻辑、后台存储、34项操作及原25项统计，原版41不覆盖。修复资金回合最大下风/最大上风独立统计与结束历史保存；最大可动用注数按当时选择的动态档位和实际余款计算，保存峰值档位依据；旧账本缺失的历史选择不反推，明确标注统计范围。保留41 B/P录入、所有原功能、原始资金算法及精度。真实SQLite数据库按43 B/P独立目录保存，并支持安全识别41同方向数据，原版及原数据完全保留。下一次以43为蓝本。Windows自动测试通过，用户Windows10仍需实机验收。'
+          gh release create $Tag "$($Installer[0].FullName)" "$Image" --repo gaoxingbin/zhidazhuang-win10 --target "$env:GITHUB_SHA" --prerelease --title '${{ matrix.direction == 'B' && '只打庄81858-43' || '只打闲81858-43' }} 同类指标归并升级版' --notes $Notes
+          exit $LASTEXITCODE
