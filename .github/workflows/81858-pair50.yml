@@ -1,0 +1,128 @@
+name: 81858 banker -50 independent Windows installer candidate
+on:
+  push:
+    branches: [81858-latest50-bold-uncapped-dashboard-20261109]
+    paths:
+      - desktop_layout.py
+      - desktop_app.py
+      - core/b9_plan.py
+      - tests/test_latest50_uncapped.py
+      - borrowed_note.py
+      - feature_hubs_43.py
+      - core/complete_transfer.py
+      - tests/test_latest50_profile.py
+      - modification_ui.py
+      - count_dynamic_ui.py
+      - edition.py
+      - core/modification_one.py
+      - statistics_display.py
+      - tests/test_latest50_linkage_ui.py
+      - tests/test_latest50_ui.py
+      - build/installer-50.iss
+      - .github/workflows/81858-pair50.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-pair50-isolated-installer
+  cancel-in-progress: true
+jobs:
+  windows-package:
+    strategy:
+      matrix:
+        direction: [B, P]
+    env:
+      EDITION_DIRECTION: ${{ matrix.direction }}
+    runs-on: windows-2022
+    timeout-minutes: 50
+    steps:
+      - name: Require authorized private repository
+        shell: pwsh
+        run: |
+          if ('${{ github.repository }}' -ne 'gaoxingbin/zhidazhuang-win10' -or '${{ github.event.repository.private }}' -ne 'true') {
+            throw 'Authorized private repository required for this Windows package'
+          }
+      - name: Checkout banker -50
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Select isolated edition
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python scripts/select-edition50.py
+          exit $LASTEXITCODE
+      - name: Native UI layout, fold, and accounting compatibility tests
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m py_compile desktop_app.py desktop_layout.py feature_hubs_43.py modification_ui.py count_dynamic_ui.py core/modification_one.py core/complete_transfer.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest50_uncapped.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest41_statistics.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest50_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest50_linkage_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest50_profile.py
+          exit $LASTEXITCODE
+      - name: Install pinned Windows packaging dependency
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          exit $LASTEXITCODE
+      - name: Freeze separate -50 desktop executable
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-50' || 'ZhiDaXian81858-P-50' }} --paths core --distpath dist50 --workpath build-work50 --specpath build-spec50 desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist50/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-50' || 'ZhiDaXian81858-P-50' }}/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-50' || 'ZhiDaXian81858-P-50' }}.exe')) { throw 'Expected banker -50 executable not found' }
+      - name: Run packaged EXE native Tk smoke check
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          & 'dist50/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-50' || 'ZhiDaXian81858-P-50' }}/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-50' || 'ZhiDaXian81858-P-50' }}.exe' --ui-smoke-test 'delivery_reports/81858-B-50-exe-smoke.json'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Status = Get-Content 'delivery_reports/81858-B-50-exe-smoke.json' -Encoding utf8 -Raw | ConvertFrom-Json
+          if ($Status.status -ne 'passed') { throw 'Packaged Windows GUI smoke test did not pass' }
+      - name: Compile independent Inno Setup installer
+        shell: pwsh
+        run: |
+          $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $Compiler)) { throw 'Inno Setup 6 compiler missing' }
+          $BuildRoot = (Get-Location).Path
+          & $Compiler "/DBuildRoot=$BuildRoot" 'build/installer-50.iss'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Installer = @(Get-ChildItem installer50 -Filter '*.exe')
+          if ($Installer.Count -ne 1) { throw 'Exactly one -50 installer is required' }
+          Get-FileHash -Algorithm SHA256 -LiteralPath $Installer[0].FullName
+      - name: Release distinct banker -50 prerelease, never replace -37
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $Head = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-latest50-bold-uncapped-dashboard-20261109 --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $Head.Trim() -ne $env:GITHUB_SHA) { throw 'Source branch moved; this build is superseded' }
+          $Tag = '81858-${{ matrix.direction }}-50-grouped-20261109'
+          $Prior = gh release view $Tag --repo gaoxingbin/zhidazhuang-win10 --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) { throw 'Existing release tag must not be overwritten' }
+          $Installer = @(Get-ChildItem installer50 -Filter '*.exe')
+          $Image = 'delivery_reports/81858-50-compact-native.png'
+          if (!(Test-Path -LiteralPath $Image)) { throw 'Native screenshot missing' }
+          $Notes = '以48版为基础，取消资金动态十三档的200元封顶及按起注比例放大的封顶。1.3至2.5档按加权平均负精确值乘对应倍数计算，显示仍四舍五入为整数；主界面、档位窗口和可动用注数使用同一计算结果。保留B9虚拟追加、注码动态六档、庄闲结算及原记录。灰色区标题与数字统一使用粗体，标题加深为黑色，数字保留原配色。保留48及旧版本。'
+          gh release create $Tag "$($Installer[0].FullName)" "$Image" --repo gaoxingbin/zhidazhuang-win10 --target "$env:GITHUB_SHA" --prerelease --title '${{ matrix.direction == 'B' && '只打庄81858-50' || '只打闲81858-50' }} 资金动态放开与灰色区粗黑字体版' --notes $Notes
+          exit $LASTEXITCODE
+
