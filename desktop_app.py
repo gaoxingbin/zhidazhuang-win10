@@ -52,10 +52,17 @@ def replace_history_controller(old,operation):
     except Exception as problem:
         return None,None,None,(error+'；' if error else '')+'数据库未能重新打开：'+str(problem)
 
+def default_edition_directory():
+    """42 uses an isolated real SQLite profile, separate by edition and version."""
+    from edition import PROFILE
+    from storage_policy import local_data_directory
+    return local_data_directory().with_name(PROFILE)
+
+
 class Desktop:
     def __init__(self,root,directory=None):
         from desktop_layout import build
-        build(self,root,directory)
+        build(self,root,directory if directory is not None else default_edition_directory())
 
     def set_actions(self):
         if getattr(self,'ui_closed',False):return
@@ -614,7 +621,7 @@ def main():
         except Exception as error:result={'status':'failed','error':repr(error)}
         write_report(output,result);return 0 if result['status']=='passed' else 1
     if args.self_check or args.upgrade:
-        workspace=Workspace(args.data_directory)
+        workspace=Workspace(args.data_directory if args.data_directory is not None else default_edition_directory())
         result=workspace.upgrade_to_current() if args.upgrade else check_database(workspace.active_path(),args.full)
         if args.report:
             from desktop_acceptance import write_report
