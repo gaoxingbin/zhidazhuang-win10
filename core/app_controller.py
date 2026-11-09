@@ -32,6 +32,8 @@ class Controller:
         self.controls=Controls(self.ledger)
         from modification_one import Rules
         self.modification=Rules(self)
+        from player_hangji import PlayerHistoryReader
+        self.hangji=PlayerHistoryReader(self.ledger.store.db)
         setting=self.ledger.store.db.execute("SELECT value FROM configuration WHERE key='backup_directory'").fetchone()
         owner=self.ledger.store.db.execute("SELECT value FROM configuration WHERE key='backup_owner'").fetchone()
         directory=Path(setting[0]) if setting and owner and owner[0]==self.workspace.installation_id else self.workspace.root/'backups'
@@ -68,7 +70,7 @@ class Controller:
         strategy=dict(state,I=mod['current']['profit'],L=mod['history']['profit'])
         display=self.controls.view(strategy,preview_amount,direction)
         return {'modification':mod,'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,
-                'virtual':virtual,'strategy_state':strategy,
+                'virtual':virtual,'strategy_state':strategy,'hangji':self.hangji.view(mod['current']),
                 'tiers':{side:self.controls.tiers(side) for side in ('current','history')},
                 'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning}
 
