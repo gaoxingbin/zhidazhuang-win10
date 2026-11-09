@@ -23,7 +23,7 @@ def legacy_source():
     from edition import DIRECTION
     base = local_data_directory()
     prefix = 'ZhiDaZhuang81858-B' if DIRECTION == 'B' else 'ZhiDaXian81858-P'
-    roots = [base.with_name(prefix + '-53'), base.with_name(prefix + '-52'), base.with_name(prefix + '-51'), base.with_name(prefix + '-50'), base.with_name(prefix + '-49'), base.with_name(prefix + '-48'), base.with_name(prefix + '-47'), base.with_name(prefix + '-46'), base.with_name(prefix + '-45'), base.with_name(prefix + '-44'), base.with_name(prefix + '-43'), base.with_name(prefix + '-42'), base.with_name(prefix + '-41'), base.with_name(prefix + '-40'),
+    roots = [base.with_name(prefix + '-54'), base.with_name(prefix + '-53'), base.with_name(prefix + '-52'), base.with_name(prefix + '-51'), base.with_name(prefix + '-50'), base.with_name(prefix + '-49'), base.with_name(prefix + '-48'), base.with_name(prefix + '-47'), base.with_name(prefix + '-46'), base.with_name(prefix + '-45'), base.with_name(prefix + '-44'), base.with_name(prefix + '-43'), base.with_name(prefix + '-42'), base.with_name(prefix + '-41'), base.with_name(prefix + '-40'),
              base.with_name(prefix + '-39'), base,
              base.with_name('ZhiDaZhuang16-Compact-v0521'),
              base.with_name('ZhiDaZhuang16-Compact-v052'),

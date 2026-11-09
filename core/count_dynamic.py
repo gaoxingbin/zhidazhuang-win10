@@ -31,12 +31,14 @@ def quotes(deficit, need, boundaries, direction='B'):
 
 
 def selected_view(rows, amounts, choice='count:80:0', remaining=None):
-    """Display three adjacent tiers including the selected tier; never place a bet."""
+    """Display the selected tier first, followed by up to two later tiers."""
     mode,rate,index=choice.split(':');rate=int(rate);index=int(index)
     values=[r['stake'] for r in rows] if mode=='count' else list(map(str,amounts))
     selected=RATES.index(rate) if mode=='count' else index
-    start=min(max(0,selected-1),max(0,len(values)-3))
+    # Never backfill earlier tiers at the end; missing later tiers stay blank.
+    start=selected
     visible=(values[start:start+3]+[None]*3)[:3]
     stake=values[selected] if selected<len(values) else None
     capacity=None if remaining is None or stake is None or D(stake)<=0 else int(D(str(remaining))//D(stake))
     return {'visible':visible,'stake':stake,'capacity':capacity,'start':start,'selected':selected,'mode':mode}
+
