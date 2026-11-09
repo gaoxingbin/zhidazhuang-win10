@@ -598,13 +598,14 @@ def build(app,root,directory):
     def fit_top():
         if not panes.winfo_exists() or panes.winfo_height()<200:return
         height=panes.winfo_height();width=panes.winfo_width()
-        if getattr(app,'layout46_size',None)==(width,height):return
-        app.layout46_size=(width,height)
+        expanded=getattr(app,'dashboard_expanded',False)
+        if getattr(app,'layout46_size',None)==(width,height,expanded):return
+        app.layout46_size=(width,height,expanded)
         app.dashboard_layout='nine-cells'
         small=width<700
         for key in ('core_value','preview_value','stats'):
-            app.ui_fonts[key].configure(size=7 if height<950 else 10)
-        app.ui_fonts['preview_label'].configure(size=6 if height<800 else (7 if height<950 else 9))
+            app.ui_fonts[key].configure(size=(9 if width<700 else 11) if expanded else (7 if height<950 else 10))
+        app.ui_fonts['preview_label'].configure(size=(8 if width<700 else 9) if expanded else (6 if height<800 else (7 if height<950 else 9)))
         style.configure('Fold.TButton',font=('Microsoft YaHei',6 if height<950 else 8),padding=0)
         app.borrowed_note_entry.configure(font=('Microsoft YaHei',6 if height<800 else 7))
         style.configure('Feature43.TButton',font=('Microsoft YaHei',7 if small else 9,'bold'),padding=(1,0))
@@ -613,9 +614,10 @@ def build(app,root,directory):
         app.modification_ui.banner.master.grid_configure(row=1)
         core.grid_configure(row=2)
         header_tools.grid(row=0,column=0,sticky='w');header_right.grid(row=0,column=0,sticky='e')
-        banner_height=18 if height<800 else (26 if height<950 else 36)
+        banner_height=36 if expanded else (18 if height<800 else (26 if height<950 else 36))
         if int(app.modification_ui.banner.cget('height'))!=banner_height:
             app.modification_ui.banner.configure(height=banner_height)
+        if hasattr(app,'dashboard_zoom_button'):app.dashboard_zoom_button.place_configure(height=banner_height)
         app.ui_fonts['record_button'].configure(size=7 if width<600 else 9)
         app.ui_fonts['core_label'].configure(size=7 if width<600 else 8)
         bet_controls.grid_slaves(row=0,column=1)[0].configure(width=4 if width<600 else 6)
@@ -628,7 +630,7 @@ def build(app,root,directory):
                 needed=max(app.summary_cells[row,col].winfo_reqheight() for col in range(3))
                 for group in columns:group.rowconfigure(row,minsize=needed)
         root.after_idle(align_cell_rows)
-        panes.sashpos(0,round(height*.25))
+        panes.sashpos(0,round(height*(.40 if expanded else .25)))
     # Prevent users accidentally dragging the dividing sash. Only the B/P
     # ledger scrolls; the upper values stay put during the whole session.
     panes.bind('<B1-Motion>',lambda e:'break')
@@ -663,6 +665,16 @@ def build(app,root,directory):
     app.record_tools_bar.pack_forget()
     from feature_hubs_43 import FeatureHubs43
     app.feature_hubs = FeatureHubs43(app, header_tools, header_right)
+    app.dashboard_expanded=False
+    def toggle_dashboard_size():
+        app.dashboard_expanded=not app.dashboard_expanded
+        app.dashboard_zoom_button.configure(text='恢复25%' if app.dashboard_expanded else '放大40%')
+        fit_top()
+    app.toggle_dashboard_size=toggle_dashboard_size
+    style.configure('DashboardZoom.TButton',font=('Microsoft YaHei',7),padding=0)
+    app.dashboard_zoom_button=ttk.Button(top,text='放大40%',style='DashboardZoom.TButton',command=toggle_dashboard_size)
+    app.dashboard_zoom_button.place(in_=app.modification_ui.banner,relx=1,x=-2,y=0,anchor='ne')
+    app.dashboard_zoom_button.lift()
     # Keep the original functions alive as compatibility details, not third top-level buttons.
     # DynamicPanel already occupies left-column row 2 (zero-based row 1).
     bind_more_wheel(body)
