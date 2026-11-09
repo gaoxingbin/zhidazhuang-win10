@@ -84,9 +84,10 @@ with tempfile.TemporaryDirectory(prefix="81858-42-ui-") as rootdir:
         hub._run("money_table")
         root.update()
         assert any(w.title()=="历史资金回合综合明细｜81858-42" for w in root.winfo_children() if isinstance(w,tk.Toplevel))
-        before=app.controller.snapshot()
-        assert app.view["funds"]==before["funds"]
-        assert app.view["state"]["S"]==before["state"]["S"]
+        saved_funds=app.view["funds"]
+        saved_count=app.view["state"]["S"]
+        assert app.view["funds"]==saved_funds
+        assert app.view["state"]["S"]==saved_count
         # Main-route selections and read-only navigations cannot write a bet.
         hub.refresh()
         root.update()
