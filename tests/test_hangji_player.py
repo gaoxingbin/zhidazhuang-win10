@@ -90,5 +90,6 @@ with tempfile.TemporaryDirectory(prefix="player-hangji-test-") as tmp:
     c.record("B","777")
     assert Decimal(str(c.batch_rows()["rows"][-1]["bet"]))==Decimal("0.1")
     c.close(False)
+    c.workspace.audit.close()
 
 print("PLAYER_59_HANGJI_THREE_MODES_LEDGER_PROTECTION_PASSED")
