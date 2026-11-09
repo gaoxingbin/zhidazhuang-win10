@@ -8,7 +8,7 @@ on:
       - '.github/workflows/81858-mobile43-pair-source.yml'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   verify-mobile-source:
     strategy:
@@ -41,8 +41,22 @@ jobs:
           cp docs/mobile43-pair-sync.md sites-patch/docs/
           printf 'NEXT_PUBLIC_81858_DIRECTION=%s\n' "$NEXT_PUBLIC_81858_DIRECTION" > sites-patch/SITES_EDITION.env
           printf 'SOURCE ONLY: original Sites project requires review and explicit publish. No live site modified.\n' > sites-patch/NOT_DEPLOYED.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: 81858-Mobile43-${{ matrix.direction }}-Sites-source-patch
-          path: sites-patch/
-          if-no-files-found: error
+      - name: Create independent B/P source patch ZIP (not a live Sites deployment)
+        run: |
+          cd sites-patch
+          zip -qr "../81858-Mobile43-${NEXT_PUBLIC_81858_DIRECTION}-Sites-source-patch.zip" .
+      - name: Publish immutable GitHub prerelease with the Sites source patch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="81858-${NEXT_PUBLIC_81858_DIRECTION}-Mobile43-Sites-source-20261109"
+          if gh release view "$TAG" --repo gaoxingbin/zhidazhuang-win10 >/dev/null 2>&1; then
+            echo "Existing release will not be overwritten: $TAG"
+            exit 1
+          fi
+          gh release create "$TAG" "81858-Mobile43-${NEXT_PUBLIC_81858_DIRECTION}-Sites-source-patch.zip" \
+            --repo gaoxingbin/zhidazhuang-win10 --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "只打$([[ "$NEXT_PUBLIC_81858_DIRECTION" == B ]] && echo 庄 || echo 闲)81858手机版-43 源码更新包（未部署）" \
+            --notes "此ZIP仅供在原有ChatGPT Sites项目中合并源码。旧站点、旧账本、数据命名空间未改动。GitHub仓库缺少完整Sites工程，不能把源码包当作已发布或可独立运行的网站。"
