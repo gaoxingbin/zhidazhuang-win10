@@ -56,7 +56,7 @@ for name,layout in [('56',previous),('57',desktop_layout)]:
                     key=(width,height,expanded)
                     digits=tuple(int(app.ui_fonts[k].cget('size')) for k in ('core_value','preview_value','stats'))
                     if name=='56':
-                        measurements[key]=(digits,int(app.ui_fonts['preview_label'].cget('size')))
+                        measurements[key]=(digits,int(app.ui_fonts['dashboard_title'].cget('size')))
                         continue
                     old_digits,old_heading=measurements[key]
                     assert digits==old_digits,('Red font changed by visual-only 57 upgrade',key,digits,old_digits)
