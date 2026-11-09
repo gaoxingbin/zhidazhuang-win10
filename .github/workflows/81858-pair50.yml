@@ -122,7 +122,7 @@ jobs:
           $Installer = @(Get-ChildItem installer50 -Filter '*.exe')
           $Image = 'delivery_reports/81858-50-compact-native.png'
           if (!(Test-Path -LiteralPath $Image)) { throw 'Native screenshot missing' }
-          $Notes = '以49版为基础，取消资金动态十三档的200元封顶及按起注比例放大的封顶。1.3至2.5档按加权平均负精确值乘对应倍数计算，显示仍四舍五入为整数；主界面、档位窗口和可动用注数使用同一计算结果。保留B9虚拟追加、注码动态六档、庄闲结算及原记录。灰色区标题与数字统一使用粗体，标题加深为黑色，数字保留原配色。灰色区顶部左侧新增结束回合按钮，沿用确认与备份操作。保留49及旧版本。'
+          $Notes = '以49版为基础，取消资金动态十三档的200元封顶及按起注比例放大的封顶。1.3至2.5档按加权平均负精确值乘对应倍数计算，显示仍四舍五入为整数；主界面、档位窗口和可动用注数使用同一计算结果。保留B9虚拟追加、注码动态六档、庄闲结算及原记录。灰色区标题与数字统一使用粗体，标题加深为黑色，数字保留原配色。灰色区顶部左侧新增普通回合手动结束0/1开关；切为1后下一口按原c=1规则手动提前结算，自动复位0。保留49及旧版本。'
           gh release create $Tag "$($Installer[0].FullName)" "$Image" --repo gaoxingbin/zhidazhuang-win10 --target "$env:GITHUB_SHA" --prerelease --title '${{ matrix.direction == 'B' && '只打庄81858-50' || '只打闲81858-50' }} 资金动态放开与灰色区粗黑字体版' --notes $Notes
           exit $LASTEXITCODE
 

@@ -54,12 +54,17 @@ with tempfile.TemporaryDirectory(prefix='81858-50-linkage-') as directory:
                 visible(app.dashboard_zoom_button)
                 print('FONT_FIT',width,height,target,app.dashboard_font_increase)
                 if width>=640 and height>=1000:assert app.dashboard_font_increase>=2
-        # Manual ending uses the existing confirmation; cancel must change nothing.
+        # The dashboard exposes the original c=1 ordinary-round switch.
         app.record('P');settle()
         saved_count=app.view['state']['S'];saved_funds=app.view['funds']
-        app.messagebox.askyesno=lambda *args,**kwargs:False
         app.dashboard_finish_button.invoke();settle()
+        assert app.manual.get() and app.dashboard_finish_text.get()=='结束：1'
         assert app.view['state']['S']==saved_count and app.view['funds']==saved_funds
+        app.dashboard_finish_button.invoke();settle()
+        assert not app.manual.get() and app.dashboard_finish_text.get()=='结束：0'
+        app.dashboard_finish_button.invoke();app.record('P');settle()
+        assert app.view['state']['Y']=='手动提前结算' and app.view['state']['R']==2
+        assert not app.manual.get() and app.dashboard_finish_text.get()=='结束：0'
         app.borrowed_note_value.set('500');app.save_borrowed_note();settle()
         from borrowed_note import read_note
         assert read_note(Path(directory)/'data')=='500'
