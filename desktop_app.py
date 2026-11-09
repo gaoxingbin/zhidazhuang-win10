@@ -444,26 +444,37 @@ class Desktop:
         self.submit(lambda:self.controller.finish_money_round(),self.render,'正在备份并手动结算当前资金回合……')
 
     def show_selected_interval(self,event):
-        """Right click directly displays statistics for highlighted B/P hands."""
+        """Right-click selected real B/P hands for stats, safe edit and delete.
+
+        Existing history correction controls handle backup, review and
+        re-calculation; the context menu never edits ledger values directly.
+        """
         from interval_selection import summarize,report
         if self.busy or not self.controller:return 'break'
-        selected=[self.row_by_id[str(i)] for i in self.tree.selection()
-                  if str(i) in getattr(self,'row_by_id',{})]
-        # When no blue range exists, right-clicking a real hand selects it.
-        if not selected:
-            hit=self.tree.identify_row(event.y)
-            if hit and hit in getattr(self,'row_by_id',{}):
-                self.tree.selection_set((hit,))
-                selected=[self.row_by_id[hit]]
-        if not selected:
-            self.messagebox.showinfo('B/P区间统计','请先在下方B/P表中拖选起始和结束记录。',parent=self.root)
+        known=getattr(self,'row_by_id',{})
+        hit=str(self.tree.identify_row(event.y) or '')
+        if hit not in known:
+            # Synthetic scrolling padding is not an editable hand.
             return 'break'
-        data=summarize(selected);content=report(data)
+        selected_ids=[str(i) for i in self.tree.selection() if str(i) in known]
+        if hit not in selected_ids:
+            self.tree.selection_set((hit,))
+            selected_ids=[hit]
+        if not selected_ids:return 'break'
+        data=summarize([known[i] for i in selected_ids])
+        content=report(data)
         menu=self.tk.Menu(self.root,tearoff=0)
-        for line in content.splitlines():
-            menu.add_command(label=line,state='disabled')
+        menu.add_command(label='区间统计（选中'+str(len(selected_ids))+'口）',state='disabled')
+        for line in content.splitlines():menu.add_command(label=line,state='disabled')
         menu.add_separator()
         menu.add_command(label='复制区间统计',command=lambda:self.copy_interval_summary(content))
+        menu.add_separator()
+        menu.add_command(label='修改所选记录（单口）',
+                         state='normal' if len(selected_ids)==1 else 'disabled',
+                         command=self.edit_selected)
+        menu.add_command(label='删除所选记录（'+str(len(selected_ids))+'口）',
+                         command=self.delete_selected)
+        self.last_context_menu=menu
         try:menu.tk_popup(event.x_root,event.y_root)
         finally:menu.grab_release()
         return 'break'
