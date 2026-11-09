@@ -15,20 +15,38 @@ def edition_directory():
 
 
 def legacy_source():
-    base = local_data_directory()
-    # This derivative upgrades the compact edition: prefer its own old data.
-    # Other editions can always be chosen explicitly via the file-import entry.
-    roots = [base.with_name('ZhiDaZhuang16-Compact-v0521'), base.with_name('ZhiDaZhuang16-Compact-v052'), base, base.with_name('ZhiDaZhuang16-Import0511')]
-    compact = roots[0]
-    for path in (compact / 'active.json', compact / 'records.sqlite'):
-        if path.is_file():return path
-    candidates = []
-    for root in roots[1:]:
-        for path in (root / 'active.json', root / 'records.sqlite'):
-            if path.is_file():
-                candidates.append(path);break
-    return candidates[0] if len(candidates)==1 else None
+    """Find the newest SAME-DIRECTION old profile, without using another account.
 
+    Older 41 builds could use the shared ZhiDaZhuang16 path. Check direction
+    before selecting it; an unknown/mismatched account requires manual choice.
+    """
+    from edition import DIRECTION
+    base = local_data_directory()
+    prefix = 'ZhiDaZhuang81858-B' if DIRECTION == 'B' else 'ZhiDaXian81858-P'
+    roots = [base.with_name(prefix + '-41'), base.with_name(prefix + '-40'),
+             base.with_name(prefix + '-39'), base,
+             base.with_name('ZhiDaZhuang16-Compact-v0521'),
+             base.with_name('ZhiDaZhuang16-Compact-v052'),
+             base.with_name('ZhiDaZhuang16-Import0511')]
+    for root in roots:
+        for candidate in (root / 'active.json', root / 'records.sqlite'):
+            if not candidate.is_file():
+                continue
+            try:
+                database, _ = resolve_database(candidate)
+                connection = sqlite3.connect(database.resolve().as_uri() + '?mode=ro', uri=True)
+                try:
+                    row = connection.execute(
+                        "SELECT value FROM modification_settings WHERE key='direction'"
+                    ).fetchone()
+                finally:
+                    connection.close()
+                if row and row[0] == DIRECTION:
+                    return candidate
+            except (OSError, ValueError, KeyError, sqlite3.Error, json.JSONDecodeError):
+                # Never guess which edition owns an unreadable legacy account.
+                continue
+    return None
 
 def resolve_database(selection):
     path = Path(selection).resolve()
