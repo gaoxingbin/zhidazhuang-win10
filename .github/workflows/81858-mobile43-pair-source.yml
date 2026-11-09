@@ -1,0 +1,45 @@
+name: 81858 Mobile 43 B/P source verification (Sites deployment separate)
+on:
+  push:
+    branches: [81858-mobile43-pair-sync-20261109]
+    paths:
+      - 'mobile/**'
+      - 'docs/mobile43-pair-sync.md'
+      - '.github/workflows/81858-mobile43-pair-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-mobile-source:
+    strategy:
+      fail-fast: false
+      matrix:
+        direction: [B, P]
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_81858_DIRECTION: ${{ matrix.direction }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify mobile 43 source contracts, direction and group action links
+        run: |
+          node mobile/tests/feature-groups-43.mjs
+          node mobile/tests/display-rounding.mjs
+          node mobile/tests/modification-one.mjs
+      - name: Stage source changes for integration into the ORIGINAL ChatGPT Sites project
+        run: |
+          mkdir -p sites-patch/mobile/app sites-patch/mobile/lib sites-patch/docs
+          cp mobile/app/page.tsx mobile/app/feature-groups43.tsx mobile/app/globals.css sites-patch/mobile/app/
+          cp mobile/lib/edition.mjs mobile/lib/feature-groups-43.mjs sites-patch/mobile/lib/
+          cp docs/mobile43-pair-sync.md sites-patch/docs/
+          printf 'NEXT_PUBLIC_81858_DIRECTION=%s\n' "$NEXT_PUBLIC_81858_DIRECTION" > sites-patch/SITES_EDITION.env
+          printf 'SOURCE ONLY: original Sites project requires review and explicit publish. No live site modified.\n' > sites-patch/NOT_DEPLOYED.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 81858-Mobile43-${{ matrix.direction }}-Sites-source-patch
+          path: sites-patch/
+          if-no-files-found: error
