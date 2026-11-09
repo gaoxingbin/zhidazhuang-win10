@@ -126,7 +126,7 @@ def build(app,root,directory):
     ttk.Label(goal_panel,text='预盈：',style='CoreLabel.TLabel').pack(side='left')
     goal_entry=ttk.Entry(goal_panel,textvariable=app.expected_profit,width=5,justify='center')
     goal_entry.pack(side='left');app.expected_profit_entry=goal_entry
-    goal_panel.grid(row=0,column=2,sticky='e',padx=(1,0))
+    goal_panel.grid(row=0,column=2,sticky='e',padx=(1,8))
     summary_panels=ttk.Frame(core)
     summary_panels.grid(row=2,column=0,sticky='ew')
     app.summary_panels=summary_panels
@@ -488,7 +488,7 @@ def build(app,root,directory):
     app.tree.bind('<ButtonPress-1>',press,add='+')
     app.tree.bind('<B1-Motion>',drag)
     app.tree.bind('<ButtonRelease-1>',drag_end,add='+')
-    # Right click uses the EXISTING highlighted range; no more manual start/end fields.
+    # Right click preserves the selected range and offers statistics plus safe edit/delete.
     app.tree.bind('<Button-3>',app.show_selected_interval,add='+')
     # Display the batch selection count before the user chooses Delete.
     app.selected_rows_text=tk.StringVar(value='已选0口')
@@ -635,7 +635,7 @@ def build(app,root,directory):
         app.bet_caption.configure(text='注：' if width<400 else '下一注：')
         app.bet_input_group.grid_slaves(row=0,column=1)[0].configure(width=3 if width<400 else (4 if width<600 else 6))
         goal_entry.configure(width=4 if width<600 else 5)
-        goal_panel.grid_configure(row=0,column=2,columnspan=1,sticky='e')
+        goal_panel.grid_configure(row=0,column=2,columnspan=1,sticky='e',padx=(1,8 if width>=650 else 5))
         for index,button in enumerate(app.record_buttons):button.grid_configure(row=0,column=index,columnspan=1)
         font_keys=('core_value','preview_value','stats','preview_label','core_label','record_button','base')
         baseline={key:int(app.ui_fonts[key].cget('size')) for key in font_keys}
