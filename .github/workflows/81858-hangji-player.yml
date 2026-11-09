@@ -64,13 +64,8 @@ jobs:
           & $Compiler "/DBuildRoot=$BuildRoot" 'build/installer-hangji.iss'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path 'installer-hangji/ZhiDaXian81858-HangJiDa-Setup.exe')) { throw 'Independent installer missing' }
-      - name: Preserve downloadable separate installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: ZhiDaXian81858-HangJiDa-Setup
-          path: installer-hangji/ZhiDaXian81858-HangJiDa-Setup.exe
-          if-no-files-found: error
-          retention-days: 30
+      # GitHub Actions artifact storage quota is exhausted; publish the independent
+      # tested installer directly as a uniquely tagged prerelease instead.
       - name: Publish separate prerelease (never overwrite -59)
         shell: pwsh
         env:
