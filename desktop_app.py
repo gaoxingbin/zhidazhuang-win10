@@ -646,18 +646,18 @@ def main():
                 elif stage[0]==1:
                     assert app.view['state']['S']==1;app.record_buttons[1].invoke()
                 elif stage[0]==2:
-                    assert app.view['state']['S']==2 and app.view['funds']=='1995.00'
+                    assert app.view['state']['S']==2 and app.view['funds']==('1995.00' if __import__('edition').DIRECTION=='B' else '2000.00')
                     app.tiers['current'][0].set('45');app.tiers['history'][0].set('77');app.manual.set(True);app.record_buttons[0].invoke()
                 elif stage[0]==3:
-                    assert app.view['state']['S']==3 and app.view['state']['R']==2 and app.view['funds']=='2090.00'
+                    assert app.view['state']['S']==3 and app.view['state']['R']==2 and app.view['funds']==('2090.00' if __import__('edition').DIRECTION=='B' else '2100.00')
                     assert len(app.tree.get_children())==3 and app.tiers['current'][0].get()=='45' and app.tiers['history'][0].get()=='77'
                     app.bet.set('1000000');app.preview()
                 elif stage[0]==4:
-                    assert app.view['state']['S']==3 and app.view['funds']=='2090.00'
+                    assert app.view['state']['S']==3 and app.view['funds']==('2090.00' if __import__('edition').DIRECTION=='B' else '2100.00')
                     from unittest.mock import patch
                     with patch('tkinter.simpledialog.askstring',return_value='50'):app.cash()
                 elif stage[0]==5:
-                    assert app.view['funds']=='2140.00'
+                    assert app.view['funds']==('2140.00' if __import__('edition').DIRECTION=='B' else '2150.00')
                     from unittest.mock import patch
                     with patch('tkinter.filedialog.askdirectory',return_value=str(Path(data)/'portable-backups')):app.backup()
                 elif stage[0]==6:
@@ -665,11 +665,11 @@ def main():
                     from unittest.mock import patch
                     with patch('tkinter.simpledialog.askinteger',return_value=1),patch('tkinter.simpledialog.askstring',side_effect=['P','50']),patch('tkinter.messagebox.askyesno',return_value=True):app.correct_history()
                 elif stage[0]==7:
-                    assert app.view['funds']=='1995.00'
+                    assert app.view['funds']==('1995.00' if __import__('edition').DIRECTION=='B' else '2000.00')
                     from unittest.mock import patch
                     with patch('tkinter.filedialog.askopenfilename',return_value=backup_path[0]),patch('tkinter.messagebox.askyesno',return_value=True):app.restore_backup()
                 elif stage[0]==8:
-                    assert app.view['funds']=='2140.00' and len(app.tree.get_children())==3;app.graph()
+                    assert app.view['funds']==('2140.00' if __import__('edition').DIRECTION=='B' else '2150.00') and len(app.tree.get_children())==3;app.graph()
                 else:
                     canvases=[child for window in root.winfo_children() for child in window.winfo_children() if child.winfo_class()=='Canvas']
                     assert canvases and any(canvas.find_all() for canvas in canvases)

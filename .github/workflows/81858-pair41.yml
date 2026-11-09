@@ -1,0 +1,115 @@
+name: 81858 banker -41 independent Windows installer candidate
+on:
+  push:
+    branches: [81858-pair41-from40-20261109]
+    paths:
+      - desktop_layout.py
+      - desktop_app.py
+      - modification_ui.py
+      - count_dynamic_ui.py
+      - edition.py
+      - core/modification_one.py
+      - statistics_display.py
+      - tests/test_latest41_statistics.py
+      - tests/test_latest41_ui.py
+      - build/installer-41.iss
+      - .github/workflows/81858-41-private-installer.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-pair41-isolated-installer
+  cancel-in-progress: true
+jobs:
+  windows-package:
+    strategy:
+      matrix:
+        direction: [B, P]
+      env:
+        EDITION_DIRECTION: ${{ matrix.direction }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Require authorized private repository
+        shell: pwsh
+        run: |
+          if ('${{ github.repository }}' -ne 'gaoxingbin/zhidazhuang-win10' -or '${{ github.event.repository.private }}' -ne 'true') {
+            throw 'Authorized private repository required for this Windows package'
+          }
+      - name: Checkout banker -41
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Select isolated edition
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python scripts/select-edition41.py
+          exit $LASTEXITCODE
+      - name: Native UI layout, fold, and accounting compatibility tests
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m py_compile desktop_app.py desktop_layout.py modification_ui.py count_dynamic_ui.py core/modification_one.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest41_statistics.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest41_ui.py
+          exit $LASTEXITCODE
+      - name: Install pinned Windows packaging dependency
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          exit $LASTEXITCODE
+      - name: Freeze separate -41 desktop executable
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-41' || 'ZhiDaXian81858-P-41' }} --paths core --distpath dist41 --workpath build-work41 --specpath build-spec41 desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist41/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-41' || 'ZhiDaXian81858-P-41' }}/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-41' || 'ZhiDaXian81858-P-41' }}.exe')) { throw 'Expected banker -41 executable not found' }
+      - name: Run packaged EXE native Tk smoke check
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          & 'dist41/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-41' || 'ZhiDaXian81858-P-41' }}/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-41' || 'ZhiDaXian81858-P-41' }}.exe' --ui-smoke-test 'delivery_reports/81858-B-41-exe-smoke.json'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Status = Get-Content 'delivery_reports/81858-B-41-exe-smoke.json' -Encoding utf8 -Raw | ConvertFrom-Json
+          if ($Status.status -ne 'passed') { throw 'Packaged Windows GUI smoke test did not pass' }
+      - name: Compile independent Inno Setup installer
+        shell: pwsh
+        run: |
+          $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $Compiler)) { throw 'Inno Setup 6 compiler missing' }
+          $BuildRoot = (Get-Location).Path
+          & $Compiler "/DBuildRoot=$BuildRoot" 'build/installer-41.iss'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Installer = @(Get-ChildItem installer41 -Filter '*.exe')
+          if ($Installer.Count -ne 1) { throw 'Exactly one -41 installer is required' }
+          Get-FileHash -Algorithm SHA256 -LiteralPath $Installer[0].FullName
+      - name: Release distinct banker -41 prerelease, never replace -37
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $Head = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-pair41-from40-20261109 --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $Head.Trim() -ne $env:GITHUB_SHA) { throw 'Source branch moved; this build is superseded' }
+          $Tag = '81858-${{ matrix.direction }}-41-desktop-candidate-20261109'
+          $Prior = gh release view $Tag --repo gaoxingbin/zhidazhuang-win10 --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) { throw 'Existing release tag must not be overwritten' }
+          $Installer = @(Get-ChildItem installer41 -Filter '*.exe')
+          $Image = 'delivery_reports/81858-41-compact-native.png'
+          if (!(Test-Path -LiteralPath $Image)) { throw 'Native screenshot missing' }
+          $Notes = '以已发布电脑版40为统一功能基准，两方向保留各自结算与独立账本。以已发布电脑版39为蓝本升级41。修复资金回合最大下风/最大上风独立统计与结束历史保存；最大可动用注数按当时选择的动态档位和实际余款计算，保存峰值档位依据；旧账本缺失的历史选择不反推，明确标注统计范围。保留39约75% B/P灰色区布局、所有原功能、原始资金算法及小数精度。独立安装与数据目录，保留39和38。下一次以41为蓝本。Windows自动测试通过，用户Windows10仍需实机验收。'
+          gh release create $Tag "$($Installer[0].FullName)" "$Image" --repo gaoxingbin/zhidazhuang-win10 --target "$env:GITHUB_SHA" --prerelease --title '${{ matrix.direction == 'B' && '只打庄81858-41' || '只打闲81858-41' }} 同步40基准版' --notes $Notes
+          exit $LASTEXITCODE

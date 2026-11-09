@@ -279,10 +279,9 @@ def build(app,root,directory):
     max_row.grid(row=3,column=0,columnspan=4,sticky='w')
     ttk.Label(max_row,text='本回合最大可动用注码数：').pack(side='left')
     ttk.Label(max_row,textvariable=app.max_available_text,style='CoreValue.TLabel').pack(side='left')
-    if not p_view:
-        from borrowed_note import attach
-        attach(app,asset_wrapper,directory)
-        app.borrowed_note_frame.grid_configure(row=4,column=0,columnspan=4,sticky='w')
+    from borrowed_note import attach
+    attach(app,asset_wrapper,directory)
+    app.borrowed_note_frame.grid_configure(row=4,column=0,columnspan=4,sticky='w')
     def align_assets(*_):
         lines=app.fund_text.get().splitlines()
         for i,(caption,value,_,__) in enumerate(app.asset_rows):
