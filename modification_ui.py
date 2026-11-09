@@ -12,9 +12,8 @@ class ModificationUI:
         header=ttk.Frame(top);header.grid(row=0,column=0,sticky='ew')
         for child in list(top.grid_slaves(column=0)):
             if child is not header:child.grid_configure(row=int(child.grid_info()['row'])+1)
-        # The approved ceremonial design is a REAL Tk canvas in the app,
-        # not merely a generated picture. The black arrow, golden heading,
-        # red/gold plaque and the two small animal motifs are all visible.
+        # Preserve the approved red/gold plaque and both animal motifs.
+        # Clicking the banner opens the rules; no extra triangle is drawn.
         from plaque_art import DRAGON_PNG,TIGER_PNG
         from tkinter import font as tkfont
         self.dragon_icon=tk.PhotoImage(master=app.root,data=DRAGON_PNG)
@@ -174,56 +173,40 @@ class ModificationUI:
         self.average_text.configure(state='normal');self.average_text.delete('1.0','end')
         self.average_text.insert('1.0',whole_text('\n'.join(lines)));self.average_text.configure(state='disabled')
     def draw_banner(self,event=None):
-        """Display approved image art directly; no hand-drawn cloud curls."""
-        c=self.banner
-        c.delete('all')
-        w=max(1,c.winfo_width())
-        h=max(1,c.winfo_height())
-        x=w/2
-        if h<44:
-            if not hasattr(self,'compact_plaque'):
-                self.compact_plaque=self.reference_plaque.subsample(2,2)
-                self.compact_dragon=self.dragon_icon.subsample(2,2)
-                self.compact_tiger=self.tiger_icon.subsample(2,2)
-            half=self.compact_plaque.width()/2
-            c.create_image(x-half-15,h/2,image=self.compact_dragon,tags='dragon')
-            c.create_image(x+half+15,h/2,image=self.compact_tiger,tags='tiger')
-            c.create_image(x,h/2,image=self.compact_plaque,tags=('plaque','reference-image','centered'))
-            return
-        triangle_size=4 if h<44 else 5
-        if self.discipline_open:
-            c.create_polygon(x,1,x-triangle_size,7,x+triangle_size,7,
-                             fill='#F4C24C',outline='#A56A16',
-                             tags=('gold-arrow','centered'))
-        else:
-            c.create_polygon(x-triangle_size,1,x+triangle_size,1,x,7,
-                             fill='#F4C24C',outline='#A56A16',
-                             tags=('gold-arrow','centered'))
-        heading=NAME.rsplit('-',1)[0]
-        heading_y=10 if h<45 else 14
-        heading_size=8 if h<45 else 10
-        c.create_text(x,heading_y,text=heading,
-                      font=('Microsoft YaHei',heading_size,'bold'),
-                      fill='#E9AC24',tags=('gold-heading','centered'))
-        # The original approved plaque pixels include the entire seamless
-        # golden border, cloud curls, crimson spotlight and bright 行书.
-        # NO polygon approximation and NO new Tk text overlay on the plaque.
-        art=self.reference_plaque
-        art_half=art.width()/2
-        art_y=min(h-art.height()/2-1,max(22,h*.67))
-        # Draw animals first. The signboard overlays their inner edges to
-        # prevent any animal covering or entering the actual plaque face.
-        if w>=270:
-            dragon_x=max(self.dragon_icon.width()/2,x-art_half-23)
-            tiger_x=min(w-self.tiger_icon.width()/2,x+art_half+23)
-            c.create_image(dragon_x,art_y,image=self.dragon_icon,tags='dragon')
-            c.create_image(tiger_x,art_y,image=self.tiger_icon,tags='tiger')
-        c.create_image(x,art_y,image=art,
-                       tags=('plaque','reference-image','centered'))
+        """Scale approved art inside the center; click the plaque to open the rules."""
+        import math
+        c=self.banner;c.delete('all')
+        w=max(1,c.winfo_width());h=max(1,c.winfo_height());x=w/2
+        if w<20 or h<12:return
+        # Keep finish/zoom controls outside the art. Both sides reserve the
+        # same space so the plaque and its record buttons share a centerline.
+        controls=[getattr(self.app,name,None) for name in ('dashboard_finish_button','dashboard_zoom_button')]
+        margin=max([control.winfo_reqwidth()+6 for control in controls if control is not None]+[40])
+        available=max(64,w-2*margin-8)
+        animal_width=min(62,max(18,int(available*.16)))
+        plaque_width=min(260,max(32,int(available-2*(animal_width+5))))
+        plaque_height=max(10,min(40,h-4))
+        def scaled(source,width,height):
+            # Tk-only scaling keeps the original PNG art and transparency,
+            # with no extra runtime or image-file dependency in the installer.
+            sx=max(1,math.ceil(source.width()*6/max(1,width)))
+            sy=max(1,math.ceil(source.height()*6/max(1,height)))
+            return source.zoom(6,6).subsample(sx,sy)
+        key=(plaque_width,plaque_height,animal_width)
+        if getattr(self,'banner_art_key',None)!=key:
+            self.banner_plaque=scaled(self.reference_plaque,plaque_width,plaque_height)
+            self.banner_dragon=scaled(self.dragon_icon,animal_width,plaque_height)
+            self.banner_tiger=scaled(self.tiger_icon,animal_width,plaque_height)
+            self.banner_art_key=key
+        art=self.banner_plaque;half=art.width()/2;art_y=h/2-1
+        c.create_image(x-half-5-self.banner_dragon.width()/2,art_y,image=self.banner_dragon,tags='dragon')
+        c.create_image(x+half+5+self.banner_tiger.width()/2,art_y,image=self.banner_tiger,tags='tiger')
+        c.create_image(x,art_y,image=art,tags=('plaque','reference-image','centered'))
     def toggle_discipline(self):
         self.discipline_open=not self.discipline_open
         if self.discipline_open:self.discipline.pack(fill='x');self.discipline_controls.pack(fill='x')
         else:self.discipline.pack_forget();self.discipline_controls.pack_forget()
+        self.draw_banner()
     def save_discipline(self):self.save_setting('discipline',self.discipline.get('1.0','end-1c'))
     def save_setting(self,key,value):
         a=self.app

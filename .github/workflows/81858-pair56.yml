@@ -1,0 +1,154 @@
+name: 81858 banker -56 independent Windows installer candidate
+on:
+  push:
+    branches: [81858-latest56-grand-plaque-titles-20261109]
+    paths:
+      - desktop_layout.py
+      - desktop_app.py
+      - core/count_dynamic.py
+      - tests/test_latest56_plaque_layout.py
+      - tests/test_latest56_forward_tiers.py
+      - core/startup_transfer.py
+      - display_rounding.py
+      - tests/test_latest56_startup_transfer.py
+      - core/b9_plan.py
+      - core/available_stakes.py
+      - core/modification_one.py
+      - statistics_display.py
+      - feature_hubs_42.py
+      - tests/test_latest56_real_capacity.py
+      - tests/test_latest56_uncapped.py
+      - borrowed_note.py
+      - feature_hubs_43.py
+      - core/complete_transfer.py
+      - tests/test_latest56_profile.py
+      - tests/test_latest56_preview.py
+      - modification_ui.py
+      - count_dynamic_ui.py
+      - edition.py
+      - core/modification_one.py
+      - statistics_display.py
+      - tests/test_latest56_linkage_ui.py
+      - tests/test_latest56_ui.py
+      - build/installer-56.iss
+      - .github/workflows/81858-pair56.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-pair56-isolated-installer
+  cancel-in-progress: true
+jobs:
+  windows-package:
+    strategy:
+      matrix:
+        direction: [B, P]
+    env:
+      EDITION_DIRECTION: ${{ matrix.direction }}
+    runs-on: windows-2022
+    timeout-minutes: 56
+    steps:
+      - name: Require authorized private repository
+        shell: pwsh
+        run: |
+          if ('${{ github.repository }}' -ne 'gaoxingbin/zhidazhuang-win10' -or '${{ github.event.repository.private }}' -ne 'true') {
+            throw 'Authorized private repository required for this Windows package'
+          }
+      - name: Checkout banker -56
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Set up Python x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Select isolated edition
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python scripts/select-edition56.py
+          exit $LASTEXITCODE
+      - name: Native UI layout, fold, and accounting compatibility tests
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m py_compile desktop_app.py desktop_layout.py feature_hubs_43.py modification_ui.py count_dynamic_ui.py core/modification_one.py core/complete_transfer.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest56_startup_transfer.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest56_forward_tiers.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest56_preview.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest56_real_capacity.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest33_reserve.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest56_uncapped.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest41_statistics.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest56_plaque_layout.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest56_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest56_linkage_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest56_profile.py
+          exit $LASTEXITCODE
+      - name: Install pinned Windows packaging dependency
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          exit $LASTEXITCODE
+      - name: Freeze separate -56 desktop executable
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-56' || 'ZhiDaXian81858-P-56' }} --paths core --distpath dist56 --workpath build-work56 --specpath build-spec56 desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist56/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-56' || 'ZhiDaXian81858-P-56' }}/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-56' || 'ZhiDaXian81858-P-56' }}.exe')) { throw 'Expected banker -56 executable not found' }
+      - name: Run packaged EXE native Tk smoke check
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          & 'dist56/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-56' || 'ZhiDaXian81858-P-56' }}/${{ matrix.direction == 'B' && 'ZhiDaZhuang81858-B-56' || 'ZhiDaXian81858-P-56' }}.exe' --ui-smoke-test 'delivery_reports/81858-B-56-exe-smoke.json'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Status = Get-Content 'delivery_reports/81858-B-56-exe-smoke.json' -Encoding utf8 -Raw | ConvertFrom-Json
+          if ($Status.status -ne 'passed') { throw 'Packaged Windows GUI smoke test did not pass' }
+      - name: Compile independent Inno Setup installer
+        shell: pwsh
+        run: |
+          $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $Compiler)) { throw 'Inno Setup 6 compiler missing' }
+          $BuildRoot = (Get-Location).Path
+          & $Compiler "/DBuildRoot=$BuildRoot" 'build/installer-56.iss'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $Installer = @(Get-ChildItem installer56 -Filter '*.exe')
+          if ($Installer.Count -ne 1) { throw 'Exactly one -56 installer is required' }
+          Get-FileHash -Algorithm SHA256 -LiteralPath $Installer[0].FullName
+      - name: Release distinct banker -56 prerelease, never replace -37
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $Head = gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-latest56-grand-plaque-titles-20261109 --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $Head.Trim() -ne $env:GITHUB_SHA) { throw 'Source branch moved; this build is superseded' }
+          $Tag = '81858-${{ matrix.direction }}-56-grouped-20261109'
+          $Prior = gh release view $Tag --repo gaoxingbin/zhidazhuang-win10 --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) { throw 'Existing release tag must not be overwritten' }
+          $Installer = @(Get-ChildItem installer56 -Filter '*.exe')
+          $Image = 'delivery_reports/81858-56-compact-native.png'
+          if (!(Test-Path -LiteralPath $Image)) { throw 'Native screenshot missing' }
+          $Notes = '以55版为母版，对称加宽加高定盘令、横向延长青龙白虎，整体上移；记录庄B与记录闲P置于牌匾正下方居中，两侧安排下一注与预盈输入。灰色九宫格黑色标题放大两号，窄窗口适配一号，红色数字字号保持旧版。保留点击定盘令展开操盘条文，不增加黑色三角。对多种窗口尺寸验证居中、无覆盖及数字字号不变。保留55版算法、假如赢输修正、0.1显示及旧数据自动接续。独立安装并保留旧版。'
+          gh release create $Tag "$($Installer[0].FullName)" "$Image" "delivery_reports/81858-56-banner-centered.png" "delivery_reports/81858-56-banner-expanded.png" --repo gaoxingbin/zhidazhuang-win10 --target "$env:GITHUB_SHA" --prerelease --title '${{ matrix.direction == 'B' && '只打庄81858-56' || '只打闲81858-56' }} 定盘令放大与标题字号修正版' --notes $Notes
+          exit $LASTEXITCODE
+
+

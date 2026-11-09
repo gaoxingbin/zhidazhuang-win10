@@ -42,6 +42,8 @@ def build(app,root,directory):
     for name,key in [('CoreLabel.TLabel','core_label'),('CoreValue.TLabel','core_value'),('PreviewLabel.TLabel','preview_label'),('PreviewValue.TLabel','preview_value')]:
         style.configure(name,font=app.ui_fonts[key],foreground='#b71932' if name=='CoreValue.TLabel' else '#222222')
     style.configure('PreviewLabel.TLabel',foreground='#111111')
+    app.ui_fonts['dashboard_title']=tkfont.Font(root,family='Microsoft YaHei',size=11,weight='bold')
+    style.configure('DashboardTitle.TLabel',font=app.ui_fonts['dashboard_title'],foreground='#111111')
     style.configure('CoreLabel.TLabel',foreground='#111111')
     app.notice=tk.StringVar(value='正在检查和打开数据库……')
     # Status remains accessible in full on click, but no longer consumes a
@@ -102,27 +104,29 @@ def build(app,root,directory):
 
     app.bet=tk.StringVar(value='15');app.direction=tk.StringVar(value='庄');app.manual=tk.BooleanVar(value=False)
     bet_controls=ttk.Frame(core);bet_controls.grid(row=1,column=0,sticky='ew',pady=(0,1));app.bet_controls=bet_controls
-    ttk.Label(bet_controls,text='下一注：',style='CoreLabel.TLabel').grid(row=0,column=0,sticky='w')
-    entry=ttk.Entry(bet_controls,textvariable=app.bet,width=6,justify='center');entry.grid(row=0,column=1,padx=1);app.edit_widgets.append((entry,'normal'))
-    entry=ttk.Combobox(bet_controls,textvariable=app.direction,values=('庄','闲'),state='readonly',width=2);entry.grid(row=0,column=2,padx=1);app.edit_widgets.append((entry,'readonly'))
+    # Equal-width outer columns keep record buttons exactly below the plaque.
+    app.bet_input_group=ttk.Frame(bet_controls)
+    app.bet_input_group.grid(row=0,column=0,sticky='w')
+    app.record_group=ttk.Frame(bet_controls)
+    app.record_group.grid(row=0,column=1)
+    for col in (0,2):bet_controls.columnconfigure(col,weight=1,uniform='input-sides')
+    bet_controls.columnconfigure(1,weight=0)
+    app.bet_caption=ttk.Label(app.bet_input_group,text='下一注：',style='CoreLabel.TLabel')
+    app.bet_caption.grid(row=0,column=0,sticky='w')
+    entry=ttk.Entry(app.bet_input_group,textvariable=app.bet,width=6,justify='center');entry.grid(row=0,column=1,padx=1);app.edit_widgets.append((entry,'normal'))
+    entry=ttk.Combobox(app.bet_input_group,textvariable=app.direction,values=('庄','闲'),state='readonly',width=2);entry.grid(row=0,column=2,padx=1);app.edit_widgets.append((entry,'readonly'))
     app.record_buttons=[]
     from edition import DIRECTION
     p_view=DIRECTION=='P'
-    for column,text,result,color in [(3,'记录赢 B' if p_view else '记录庄 B','B','#c92336'),(4,'记录输 P' if p_view else '记录闲 P','P','#1558bb')]:
-        button=tk.Button(bet_controls,text=text,fg=color,font=app.ui_fonts['record_button'],padx=2,pady=0,command=lambda r=result:app.record(r))
+    for column,text,result,color in [(0,'记录赢 B' if p_view else '记录庄 B','B','#c92336'),(1,'记录输 P' if p_view else '记录闲 P','P','#1558bb')]:
+        button=tk.Button(app.record_group,text=text,fg=color,font=app.ui_fonts['record_button'],padx=2,pady=0,command=lambda r=result:app.record(r))
         button.grid(row=0,column=column,padx=1,sticky='ew');app.record_buttons.append(button)
-    # "预赢" is an independent, ephemeral on-screen note ONLY.
-    # It is not an input to app.bet, preview, Controller, account calculations
-    # or the database. Do NOT persist it in a sidecar/settings/backup file.
     app.expected_profit=tk.StringVar(value='')
     goal_panel=ttk.Frame(bet_controls);app.expected_profit_panel=goal_panel
     ttk.Label(goal_panel,text='预盈：',style='CoreLabel.TLabel').pack(side='left')
     goal_entry=ttk.Entry(goal_panel,textvariable=app.expected_profit,width=5,justify='center')
     goal_entry.pack(side='left');app.expected_profit_entry=goal_entry
-    # Always on the RIGHT of the "记录闲 P" action, never below it.
-    # On an especially narrow screen the existing top horizontal scroll
-    # lets the user reach this field without changing other controls.
-    goal_panel.grid(row=0,column=5,sticky='w',padx=(1,0))
+    goal_panel.grid(row=0,column=2,sticky='e',padx=(1,0))
     summary_panels=ttk.Frame(core)
     summary_panels.grid(row=2,column=0,sticky='ew')
     app.summary_panels=summary_panels
@@ -169,7 +173,7 @@ def build(app,root,directory):
     app.virtual_added_text=tk.StringVar(value='—')
     def heading(cell,text=None,variable=None):
         line=ttk.Frame(cell);line.pack(anchor='w')
-        ttk.Label(line,text=text or '',textvariable=variable or '',style='PreviewLabel.TLabel').pack(side='left')
+        ttk.Label(line,text=text or '',textvariable=variable or '',style='DashboardTitle.TLabel').pack(side='left')
         return line
     def value(cell,variable):
         label=ttk.Label(cell,textvariable=variable,style='CoreValue.TLabel');label.pack(anchor='w')
@@ -602,8 +606,9 @@ def build(app,root,directory):
         if getattr(app,'dashboard_font_busy',False):return
         height=panes.winfo_height();width=panes.winfo_width()
         expanded=getattr(app,'dashboard_expanded',False)
-        if getattr(app,'layout46_size',None)==(width,height,expanded):return
-        app.layout46_size=(width,height,expanded)
+        discipline=app.modification_ui.discipline_open
+        if getattr(app,'layout46_size',None)==(width,height,expanded,discipline):return
+        app.layout46_size=(width,height,expanded,discipline)
         app.dashboard_font_generation=getattr(app,'dashboard_font_generation',0)+1
         generation=app.dashboard_font_generation
         app.dashboard_font_fitting=True
@@ -620,17 +625,18 @@ def build(app,root,directory):
         app.modification_ui.banner.master.grid_configure(row=1)
         core.grid_configure(row=2)
         header_tools.grid(row=0,column=0,sticky='w');header_right.grid(row=0,column=0,sticky='e')
-        banner_height=36 if expanded else (18 if height<800 else (26 if height<950 else 36))
+        banner_height=52 if expanded else (34 if height<800 else (42 if height<950 else 52))
         if int(app.modification_ui.banner.cget('height'))!=banner_height:
             app.modification_ui.banner.configure(height=banner_height)
-        if hasattr(app,'dashboard_zoom_button'):app.dashboard_zoom_button.place_configure(height=banner_height)
-        if hasattr(app,'dashboard_finish_button'):app.dashboard_finish_button.place_configure(height=banner_height)
+        if hasattr(app,'dashboard_zoom_button'):app.dashboard_zoom_button.place_configure(y=2,height=banner_height-4)
+        if hasattr(app,'dashboard_finish_button'):app.dashboard_finish_button.place_configure(y=2,height=banner_height-4)
         app.ui_fonts['record_button'].configure(size=7 if width<600 else 9)
         app.ui_fonts['core_label'].configure(size=7 if width<600 else 8)
-        bet_controls.grid_slaves(row=0,column=1)[0].configure(width=4 if width<600 else 6)
+        app.bet_caption.configure(text='注：' if width<400 else '下一注：')
+        app.bet_input_group.grid_slaves(row=0,column=1)[0].configure(width=3 if width<400 else (4 if width<600 else 6))
         goal_entry.configure(width=4 if width<600 else 5)
-        goal_panel.grid_configure(row=0,column=5,columnspan=1,sticky='w')
-        for index,button in enumerate(app.record_buttons):button.grid_configure(row=0,column=3+index,columnspan=1)
+        goal_panel.grid_configure(row=0,column=2,columnspan=1,sticky='e')
+        for index,button in enumerate(app.record_buttons):button.grid_configure(row=0,column=index,columnspan=1)
         font_keys=('core_value','preview_value','stats','preview_label','core_label','record_button','base')
         baseline={key:int(app.ui_fonts[key].cget('size')) for key in font_keys}
         baseline['base']=8 if laptop else 9
@@ -645,6 +651,7 @@ def build(app,root,directory):
         try:
             for extra in (3,2,1,0):
                 for key,size in baseline.items():app.ui_fonts[key].configure(size=size+extra)
+                app.ui_fonts['dashboard_title'].configure(size=baseline['preview_label']+extra)
                 style.configure('Fold.TButton',font=('Microsoft YaHei',(6 if height<950 else 8)+extra,'bold'))
                 style.configure('Feature43.TButton',font=('Microsoft YaHei',(7 if small else 9)+extra,'bold'))
                 style.configure('DashboardZoom.TButton',font=('Microsoft YaHei',7+extra,'bold'))
@@ -657,14 +664,37 @@ def build(app,root,directory):
                     for group in summary_columns:group.rowconfigure(row,minsize=needed)
                 panes.sashpos(0,round(panes.winfo_height()*ratio))
                 root.update_idletasks()
-                fits=top.winfo_reqheight()<=round(panes.winfo_height()*ratio)
+                # Evaluate the previous version's space budget first so that
+                # the larger banner/headings cannot enlarge or shrink digits.
+                old_banner_height=36 if expanded else (18 if height<800 else (26 if height<950 else 36))
+                old_caption=app.bet_caption.winfo_reqwidth()+app.ui_fonts['core_label'].measure('下一注：')-app.ui_fonts['core_label'].measure(app.bet_caption.cget('text'))
+                bet_entry=app.bet_input_group.grid_slaves(row=0,column=1)[0]
+                old_entry=bet_entry.winfo_reqwidth()+app.ui_fonts['base'].measure('0')*((4 if width<600 else 6)-int(bet_entry.cget('width')))
+                direction_entry=app.bet_input_group.grid_slaves(row=0,column=2)[0]
+                old_controls_width=old_caption+old_entry+direction_entry.winfo_reqwidth()+sum(b.winfo_reqwidth() for b in app.record_buttons)+goal_panel.winfo_reqwidth()+9
+                fits=top.winfo_reqheight()-(banner_height-old_banner_height)<=round(panes.winfo_height()*ratio)
                 fits=fits and header_tools.winfo_reqwidth()+header_right.winfo_reqwidth()+4<=panes.winfo_width()
-                fits=fits and bet_controls.winfo_reqwidth()+4<=panes.winfo_width()
+                fits=fits and old_controls_width+4<=panes.winfo_width()
                 fits=fits and all(children_fit(cell,cell) for cell in app.summary_cells.values())
-                fits=fits and all(cell.winfo_rooty()+cell.winfo_height()<=app.tree.winfo_rooty() for cell in app.summary_cells.values())
+
                 app.dashboard_font_diagnostics=(extra,baseline,top.winfo_reqheight(),round(panes.winfo_height()*ratio),app.ui_fonts['core_value'].cget('size'))
                 if fits:break
             app.dashboard_font_increase=extra
+            # Enlarge only the black dashboard headings, keeping red-number
+            # fonts at the same fitted sizes used by the previous version.
+            for boost in (2,1):
+                app.ui_fonts['dashboard_title'].configure(size=baseline['preview_label']+extra+boost)
+                root.update_idletasks()
+                if all(children_fit(cell,cell) for cell in app.summary_cells.values()):break
+            app.dashboard_heading_increase=boost
+            for row in range(3):
+                needed=max(app.summary_cells[row,col].winfo_reqheight() for col in range(3))
+                for group in summary_columns:group.rowconfigure(row,minsize=needed)
+            root.update_idletasks()
+            app.dashboard_target_height=max(round(panes.winfo_height()*ratio),top.winfo_reqheight()+2)
+            panes.sashpos(0,app.dashboard_target_height)
+            root.update_idletasks()
+            app.modification_ui.draw_banner()
         finally:
             app.dashboard_font_busy=False
             app.dashboard_font_fitting=False
@@ -710,13 +740,13 @@ def build(app,root,directory):
         fit_top()
     app.toggle_dashboard_size=toggle_dashboard_size
     style.configure('DashboardZoom.TButton',font=('Microsoft YaHei',7,'bold'),padding=0)
-    app.dashboard_zoom_button=ttk.Button(top,text='放大40%',style='DashboardZoom.TButton',command=toggle_dashboard_size)
+    app.dashboard_zoom_button=ttk.Button(top,text='放大40%',width=7,style='DashboardZoom.TButton',command=toggle_dashboard_size)
     app.dashboard_zoom_button.place(in_=app.modification_ui.banner,relx=1,x=-2,y=0,anchor='ne')
     app.dashboard_zoom_button.lift()
     app.dashboard_finish_text=tk.StringVar(value='结束：0')
     def show_manual_state(*_):app.dashboard_finish_text.set('结束：'+('1' if app.manual.get() else '0'))
     app.manual.trace_add('write',show_manual_state)
-    app.dashboard_finish_button=ttk.Button(top,textvariable=app.dashboard_finish_text,style='DashboardZoom.TButton',command=lambda:app.manual.set(not app.manual.get()))
+    app.dashboard_finish_button=ttk.Button(top,textvariable=app.dashboard_finish_text,width=7,style='DashboardZoom.TButton',command=lambda:app.manual.set(not app.manual.get()))
     app.dashboard_finish_button.place(in_=app.modification_ui.banner,x=2,y=0,anchor='nw')
     app.dashboard_finish_button.lift()
     app.action_widgets.append(app.dashboard_finish_button)
@@ -725,4 +755,5 @@ def build(app,root,directory):
     bind_more_wheel(body)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
+
 
