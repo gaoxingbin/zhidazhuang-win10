@@ -596,6 +596,8 @@ def build(app,root,directory):
             app.dashboard_layout=layout
             if narrow:
                 style.configure('Feature43.TButton',font=('Microsoft YaHei',8,'bold'),padding=(1,2))
+                app.modification_ui.dynamic_panel.frame.grid_configure(row=3,column=0,columnspan=4)
+                virtual_actions.grid_configure(row=4,column=0,columnspan=4)
                 divider.grid_remove();second_divider.grid_remove()
                 for column in (0,2,4):summary_panels.columnconfigure(column,weight=0)
                 summary_panels.columnconfigure(0,weight=1)
@@ -612,6 +614,8 @@ def build(app,root,directory):
                 header_right.grid(row=0,column=0,sticky='e')
             else:
                 style.configure('Feature43.TButton',font=('Microsoft YaHei',10,'bold'),padding=(5,2))
+                app.modification_ui.dynamic_panel.frame.grid_configure(row=1,column=2,columnspan=2)
+                virtual_actions.grid_configure(row=2,column=2,columnspan=1)
                 for column,weight in ((0,36),(2,35),(4,29)):summary_panels.columnconfigure(column,weight=weight)
                 current.grid_configure(row=0,column=0,columnspan=1,sticky='nsew')
                 preview_panel.grid_configure(row=0,column=2,columnspan=1,sticky='nsew')

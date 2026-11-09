@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory(prefix='81858-44-linkage-') as directory:
     def visible(widget):
         assert widget.winfo_ismapped()
         x=widget.winfo_rootx();y=widget.winfo_rooty()
-        assert x>=root.winfo_rootx() and x+widget.winfo_width()<=root.winfo_rootx()+root.winfo_width()+2
+        assert x>=root.winfo_rootx() and x+widget.winfo_width()<=root.winfo_rootx()+root.winfo_width()+2,(widget.cget('text'),root.winfo_width(),x-root.winfo_rootx(),widget.winfo_width())
         assert root.winfo_containing(x+widget.winfo_width()//2,y+widget.winfo_height()//2)==widget
     try:
         settle()
