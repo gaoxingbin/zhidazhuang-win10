@@ -9,6 +9,7 @@ from dynamic_controls import Controls
 from health_check import check_database
 from history_export import export_history,export_cash_events,export_rounds
 from ledger_engine import zero,funds
+from hangji_player import PlayerHangji
 from upgrade_core import Workspace,atomic_json
 
 def amount(text,positive=False):
@@ -32,6 +33,7 @@ class Controller:
         self.controls=Controls(self.ledger)
         from modification_one import Rules
         self.modification=Rules(self)
+        self.hangji=PlayerHangji(self.ledger.store.db)
         setting=self.ledger.store.db.execute("SELECT value FROM configuration WHERE key='backup_directory'").fetchone()
         owner=self.ledger.store.db.execute("SELECT value FROM configuration WHERE key='backup_owner'").fetchone()
         directory=Path(setting[0]) if setting and owner and owner[0]==self.workspace.installation_id else self.workspace.root/'backups'
@@ -67,7 +69,8 @@ class Controller:
                      auto_goal=mod['settings']['current.goal'])
         strategy=dict(state,I=mod['current']['profit'],L=mod['history']['profit'])
         display=self.controls.view(strategy,preview_amount,direction)
-        return {'modification':mod,'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,
+        hangji=self.hangji.view(current)
+        return {'modification':mod,'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,'hangji':hangji,
                 'virtual':virtual,'strategy_state':strategy,
                 'tiers':{side:self.controls.tiers(side) for side in ('current','history')},
                 'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning}
@@ -77,6 +80,12 @@ class Controller:
         if result=='T':return self.snapshot()
         if result not in ('B','P',None):raise ValueError('结果只能为B或P')
         self.virtual.session()
+        # 挂机纪律按下注前的已记录结果决定下一注；不得事后更改。
+        # 人工开启新回合时保留原始手动注额。
+        if result in ('B','P') and not manual:
+            recommendation=self.hangji.view(self.modification.projection()['current'])
+            if recommendation['enabled']:
+                bet=recommendation['next_stake']
         stake=max(0,amount(bet if bet is not None and str(bet).strip() else 0)) if result else None
         event={'a':result,'b':stake,'c':1 if manual else 0,'_rules':'20261020','_direction':self.modification.settings()['direction']}
         if cash is not None:event['u']=amount(cash)
