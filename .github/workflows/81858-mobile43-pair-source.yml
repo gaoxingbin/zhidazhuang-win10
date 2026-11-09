@@ -29,7 +29,10 @@ jobs:
         run: |
           node mobile/tests/feature-groups-43.mjs
           node mobile/tests/display-rounding.mjs
-          node mobile/tests/modification-one.mjs
+          # The complete original Sites engine is not stored in this GitHub snapshot.
+          # Its historical end-to-end tests run only after applying this patch in Sites.
+          node --check mobile/lib/feature-groups-43.mjs
+          node --check mobile/lib/edition.mjs
       - name: Stage source changes for integration into the ORIGINAL ChatGPT Sites project
         run: |
           mkdir -p sites-patch/mobile/app sites-patch/mobile/lib sites-patch/docs
