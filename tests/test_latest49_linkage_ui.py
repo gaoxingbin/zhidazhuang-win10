@@ -27,6 +27,7 @@ with tempfile.TemporaryDirectory(prefix='81858-49-linkage-') as directory:
         assert root.winfo_containing(x+widget.winfo_width()//2,y+widget.winfo_height()//2)==widget
     try:
         settle()
+        assert all(app.ui_fonts[key].cget('weight')=='bold' for key in ('base','core_value','preview_value','stats','preview_label','core_label','record_button'))
         assert abs(root.winfo_width()-max(340,round(root.winfo_screenwidth()/3)))<=2
         for width,height in ((340,713),(490,713),(340,850),(490,850),(640,850),(640,1025),(750,1025),(1500,850),(490,850)):
             root.geometry(f'{width}x{height}+0+0');settle()

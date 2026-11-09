@@ -29,7 +29,7 @@ def build(app,root,directory):
            'core_value':9 if laptop else 11,
            'preview_label':8 if laptop else 9,'preview_value':8 if laptop else 10,
            'record_button':9 if laptop else 10}
-    bold={'stats','fund','fund_compact','asset_value','asset_final','head','core_title','core_label','core_value','record_button'}
+    bold={'base','preview_label','preview_value','stats','fund','fund_compact','asset_value','asset_final','head','core_title','core_label','core_value','record_button'}
     app.ui_fonts={key:tkfont.Font(root,family='Microsoft YaHei',size=size,weight='bold' if key in bold else 'normal') for key,size in sizes.items()}
     style=ttk.Style(root);style.theme_use('clam')
     style.layout('Fold.TButton',[('Button.padding',{'sticky':'nswe','children':[('Button.label',{'sticky':'nswe'})]})])
@@ -38,9 +38,11 @@ def build(app,root,directory):
     style.configure('TLabelframe.Label',font=app.ui_fonts['core_title'])
     style.configure('Records.Treeview',font=app.ui_fonts['rows'],rowheight=23)
     style.configure('Treeview.Heading',font=app.ui_fonts['head'])
-    style.configure('RecordTools.TButton',font=('Microsoft YaHei',8),padding=(1,1))
+    style.configure('RecordTools.TButton',font=('Microsoft YaHei',8,'bold'),padding=(1,1))
     for name,key in [('CoreLabel.TLabel','core_label'),('CoreValue.TLabel','core_value'),('PreviewLabel.TLabel','preview_label'),('PreviewValue.TLabel','preview_value')]:
         style.configure(name,font=app.ui_fonts[key],foreground='#b71932' if name=='CoreValue.TLabel' else '#222222')
+    style.configure('PreviewLabel.TLabel',foreground='#111111')
+    style.configure('CoreLabel.TLabel',foreground='#111111')
     app.notice=tk.StringVar(value='正在检查和打开数据库……')
     # Status remains accessible in full on click, but no longer consumes a
     # separate 20px-wide row above the ledger.
@@ -610,8 +612,8 @@ def build(app,root,directory):
         for key in ('core_value','preview_value','stats'):
             app.ui_fonts[key].configure(size=(9 if width<700 else 11) if expanded else (7 if height<950 else 10))
         app.ui_fonts['preview_label'].configure(size=(8 if width<700 else 9) if expanded else (6 if height<800 else (7 if height<950 else 9)))
-        style.configure('Fold.TButton',font=('Microsoft YaHei',6 if height<950 else 8),padding=0)
-        app.borrowed_note_entry.configure(font=('Microsoft YaHei',6 if height<800 else 7))
+        style.configure('Fold.TButton',font=('Microsoft YaHei',6 if height<950 else 8,'bold'),padding=0)
+        app.borrowed_note_entry.configure(font=('Microsoft YaHei',6 if height<800 else 7,'bold'))
         style.configure('Feature43.TButton',font=('Microsoft YaHei',7 if small else 9,'bold'),padding=(1,0))
         app.modification_ui.dynamic_panel.frame.grid_remove()
         header_tools.place_forget();header_right.place_forget()
@@ -642,10 +644,10 @@ def build(app,root,directory):
         try:
             for extra in (3,2,1,0):
                 for key,size in baseline.items():app.ui_fonts[key].configure(size=size+extra)
-                style.configure('Fold.TButton',font=('Microsoft YaHei',(6 if height<950 else 8)+extra))
+                style.configure('Fold.TButton',font=('Microsoft YaHei',(6 if height<950 else 8)+extra,'bold'))
                 style.configure('Feature43.TButton',font=('Microsoft YaHei',(7 if small else 9)+extra,'bold'))
-                style.configure('DashboardZoom.TButton',font=('Microsoft YaHei',7+extra))
-                app.borrowed_note_entry.configure(font=('Microsoft YaHei',(6 if height<800 else 7)+extra))
+                style.configure('DashboardZoom.TButton',font=('Microsoft YaHei',7+extra,'bold'))
+                app.borrowed_note_entry.configure(font=('Microsoft YaHei',(6 if height<800 else 7)+extra,'bold'))
                 for group in summary_columns:
                     for row in range(3):group.rowconfigure(row,minsize=0)
                 root.update_idletasks()
@@ -706,7 +708,7 @@ def build(app,root,directory):
         app.dashboard_zoom_button.configure(text='恢复25%' if app.dashboard_expanded else '放大40%')
         fit_top()
     app.toggle_dashboard_size=toggle_dashboard_size
-    style.configure('DashboardZoom.TButton',font=('Microsoft YaHei',7),padding=0)
+    style.configure('DashboardZoom.TButton',font=('Microsoft YaHei',7,'bold'),padding=0)
     app.dashboard_zoom_button=ttk.Button(top,text='放大40%',style='DashboardZoom.TButton',command=toggle_dashboard_size)
     app.dashboard_zoom_button.place(in_=app.modification_ui.banner,relx=1,x=-2,y=0,anchor='ne')
     app.dashboard_zoom_button.lift()
