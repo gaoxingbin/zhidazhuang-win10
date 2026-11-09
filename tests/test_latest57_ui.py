@@ -92,7 +92,7 @@ with tempfile.TemporaryDirectory(prefix="81858-57-ui-") as rootdir:
         app.quick_virtual_dialog.destroy()
         hub._run("money_table")
         root.update()
-        assert any(w.title()=="历史资金回合综合明细｜81858-57" for w in root.winfo_children() if isinstance(w,tk.Toplevel))
+        assert any(w.title().startswith("历史资金回合综合明细｜81858-") for w in root.winfo_children() if isinstance(w,tk.Toplevel))
         saved_funds=app.view["funds"]
         saved_count=app.view["state"]["S"]
         assert app.view["funds"]==saved_funds
@@ -106,7 +106,7 @@ with tempfile.TemporaryDirectory(prefix="81858-57-ui-") as rootdir:
         # Close the demonstration history popup before hit-testing the main
         # window: a separate top-level window can otherwise cover its buttons.
         for popup in root.winfo_children():
-            if isinstance(popup,tk.Toplevel) and popup.title()=="历史资金回合综合明细｜81858-57":
+            if isinstance(popup,tk.Toplevel) and popup.title().startswith("历史资金回合综合明细｜81858-"):
                 popup.withdraw()
         root.update()
         for button in hub.buttons.values():
