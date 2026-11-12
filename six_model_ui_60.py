@@ -14,7 +14,7 @@ class SixModelUI:
         self.frame = ttk.Frame(core)
         self.frame.grid(row=3, column=0, sticky="ew", pady=(0, 1))
         self.frame.columnconfigure(1, weight=1)
-        ttk.Label(self.frame, text="三注下注",
+        ttk.Label(self.frame, text="三珠路下注",
                   font=("Microsoft YaHei", 9, "bold")).grid(
                       row=0, column=0, sticky="w", padx=(2, 5))
         # Real fixed-size, bordered display. No signal -> blank (not last bet).
@@ -34,7 +34,7 @@ class SixModelUI:
     def settings(self):
         tk, ttk = self.app.tk, self.app.ttk
         w = tk.Toplevel(self.app.root)
-        w.title("三注下注 · 设置三档金额")
+        w.title("三珠路下注 · 设置三档金额")
         w.transient(self.app.root)
         w.resizable(False, False)
         panel = ttk.Frame(w, padding=14)
