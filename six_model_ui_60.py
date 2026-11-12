@@ -87,7 +87,15 @@ class SixModelUI:
             app.direction.set(state["direction"] if state["pattern"] else "庄")
             self.last_applied_bet = target
         elif self.model_filling:
-            if self.before_model_bet is not None and app.bet.get() == self.last_applied_bet:
+            if state and state.get("pause_reason") == "ppp_missed":
+                # A failed last PPP wager must NOT leave its old amount sitting
+                # in the 59-style recording field. Subsequent P outcomes are
+                # history only until a new banker re-arms this model.
+                app.bet.set("0")
+                app.direction.set("庄")
+            elif self.before_model_bet is not None and app.bet.get() == self.last_applied_bet:
+                # The original 59 manual field returns when a 3B streak ends
+                # the temporary model mode (as explicitly specified earlier).
                 app.bet.set(self.before_model_bet[0])
                 app.direction.set(self.before_model_bet[1])
             self.before_model_bet = None
