@@ -41,7 +41,8 @@ class TripleRoadTests(unittest.TestCase):
                 ids=[i for (i,) in c.ledger.store.db.execute(
                     "SELECT id FROM events WHERE valid=1 ORDER BY global_count")]
                 c.close(False)
-                c.workspace.audit.close()
+                # Keep this workspace's audit log open THROUGH the existing
+                # safe history-edit backup/validation workflow.
                 workspace=c.workspace
                 # Flip #3 from B to P; delete latest #7. All later numbers shift
                 # exactly as in the source UI, with no independently cached road.
@@ -49,6 +50,7 @@ class TripleRoadTests(unittest.TestCase):
                                   deletes=[ids[6]],reason="63 三珠路历史同步测试")
                 self.assertFalse(plan["requires_confirmation"])
                 finish_edit(workspace,plan["ticket"],approve=True)
+                workspace.audit.close()
                 c=boot(root,auto_import=False)
                 after=c.snapshot()
                 self.assertEqual(after["state"]["S"],6)
