@@ -5,12 +5,20 @@ class SixModelUI:
     def __init__(self, app, core):
         tk,ttk = app.tk, app.ttk
         self.app=app
-        self.text=tk.StringVar(value="三珠路下注：等待读取原账本")
+        # A stable compact entry in the grey panel, with no stale signal text.
+        # Model inactive/no signal: signal label is completely ungridded.
+        self.text=tk.StringVar(value="")
         self.frame=ttk.Frame(core)
-        self.frame.grid(row=3,column=0,sticky="ew")
-        self.frame.columnconfigure(0,weight=1)
-        ttk.Label(self.frame,textvariable=self.text,font=("Microsoft YaHei",8,"bold")).grid(row=0,column=0,sticky="ew")
-        ttk.Button(self.frame,text="设置三档",command=self.settings,width=9).grid(row=0,column=1)
+        self.frame.grid(row=3,column=0,sticky="ew",pady=(0,1))
+        self.frame.columnconfigure(1,weight=1)
+        ttk.Label(self.frame,text="三珠路下注",font=("Microsoft YaHei",9,"bold")).grid(
+            row=0,column=0,sticky="w",padx=(2,5))
+        self.inline=ttk.Label(self.frame,textvariable=self.text,foreground="#c01732",
+                              font=("Microsoft YaHei",12,"bold"),anchor="center")
+        self.inline.grid(row=0,column=1,sticky="ew")
+        self.inline.grid_remove()
+        ttk.Button(self.frame,text="三档注码",command=self.settings,width=8).grid(
+            row=0,column=2,sticky="e",padx=(5,2))
         self.popup=tk.Toplevel(app.root)
         self.popup.withdraw()
         self.popup.title("三珠路下注 · 六种模型")
@@ -85,31 +93,24 @@ class SixModelUI:
 
     def update(self,state):
         self._sync_original_bet(state)
-        if not state:
-            self.text.set("三珠路下注：等待账本")
+        if state is not None:
+            self.stakes=tuple(state["stakes"])
+        # Absolutely NO visible stale stake when paused, waiting or unmatched.
+        if not state or not state["active"] or not state["pattern"]:
+            self.text.set("")
+            self.inline.grid_remove()
             self.popup.withdraw()
+            self.last_key=None
             return
-        self.stakes=tuple(state["stakes"])
-        if state["paused"]:
-            self.text.set("三珠路下注：连续三庄，暂停；保留第{}档".format(state["tier_index"]+1))
-            self.popup.withdraw()
-            self.last_key=None
-        elif not state["active"]:
-            self.text.set("三珠路下注：等待单庄或双庄后启动")
-            self.popup.withdraw()
-            self.last_key=None
-        elif not state["pattern"]:
-            self.text.set("三珠路下注：等待六种图形；下一档 {}".format(self.stakes[state["tier_index"]]))
-            self.popup.withdraw()
-            self.last_key=None
-        else:
-            pattern,stake=state["pattern"],state["stake"]
-            self.text.set("三珠路下注：{} → 押庄 {}".format(pattern,stake))
-            self.big.set("押庄  {}".format(stake))
-            self.detail.set("已完成图形 {}，下一有效口第{}口，第{}档".format(
-                pattern,state["next_count"],state["tier_index"]+1))
-            key=(state["count"],pattern,stake)
-            if key!=self.last_key:
-                self.popup.deiconify()
-                self.popup.lift()
-            self.last_key=key
+        pattern,stake=state["pattern"],state["stake"]
+        direction=state["direction"]
+        self.text.set("下{}  ${}".format(direction,stake))
+        self.inline.grid()
+        self.big.set("下{}  ${}".format(direction,stake))
+        self.detail.set("固定三珠 {} · 下一有效口第{}口 · 第{}档".format(
+            pattern,state["next_count"],state["tier_index"]+1))
+        key=(state["count"],pattern,direction,stake)
+        if key!=self.last_key:
+            self.popup.deiconify()
+            self.popup.lift()
+        self.last_key=key
