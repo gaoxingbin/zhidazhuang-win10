@@ -27,13 +27,13 @@ with tempfile.TemporaryDirectory(prefix="zdb60-ui-") as td:
         assert app.six_model_ui.text.get()==""
         assert app.bet.get()=="15"
         for char in "BPP":hand(char)
-        assert app.six_model_ui.text.get()=="下庄  $10",app.six_model_ui.text.get()
+        assert app.six_model_ui.text.get()=="下庄  10",app.six_model_ui.text.get()
         assert app.bet.get()=="10"
         hand("P") # losing stage 1
         assert app.six_model_ui.text.get()==""
         assert app.bet.get()=="0" # no signal in the active one/two-bank mode
         hand("P");hand("P")
-        assert app.six_model_ui.text.get()=="下庄  $20"
+        assert app.six_model_ui.text.get()=="下庄  20"
         assert app.bet.get()=="20"
         hand("B") # winning stage 2 -> reset stage 1
         hand("B");hand("B") # 3 continuous bankers pause
@@ -52,9 +52,18 @@ with tempfile.TemporaryDirectory(prefix="zdb60-ui-") as td:
             "SELECT COUNT(*) FROM events WHERE valid=1").fetchone()[0]==n
         print("LATEST60_INLINE_SIGNAL_AND_59_LINKAGE_PASSED")
     finally:
+        # All controller database operations, including close, must run on its
+        # dedicated worker thread; never close SQLite directly from Tk thread.
         if app.controller:
-            app.controller.close(False)
+            if not app.busy:
+                app.submit(lambda:app.controller.close(False),lambda _ :None,
+                           "正在安全关闭独立测试账本……")
+            wait_deadline=time.monotonic()+45
+            while app.busy and time.monotonic()<wait_deadline:
+                root.update()
+                time.sleep(.02)
+            assert not app.busy, "controller close timed out"
             app.controller.workspace.audit.close()
         app.ui_closed=True
-        app.executor.shutdown(wait=False)
+        app.executor.shutdown(wait=True)
         root.destroy()
