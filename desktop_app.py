@@ -676,6 +676,9 @@ def main():
     if args.ui_smoke_test:
         output=Path(args.ui_smoke_test);data=tempfile.mkdtemp(prefix='zdb-native-ui-smoke-')
         app=Desktop(root,data);errors=[];stage=[0];exitcode=[1];deadline=time.monotonic()+300;finished=[False];backup_path=[None];original_destroy=root.destroy
+        # Verify original edition-59 monetary fixtures without v60 auto-fill;
+        # separate Windows v60 smoke test covers the live six-model workflow.
+        app.six_model_ui.disable_autofill_for_legacy_smoke=True
         app.messagebox.showerror=lambda title,message:errors.append(str(message))
         def finish(status,reason=None):
             if finished[0]:return
