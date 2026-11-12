@@ -73,7 +73,8 @@ class Controller:
                 'virtual':virtual,'strategy_state':strategy,
                 'tiers':{side:self.controls.tiers(side) for side in ('current','history')},
                 'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning,
-                'six_model':self.six_model_snapshot()}
+                'six_model':self.six_model_snapshot(),
+                'three_bead_road':self.three_bead_page()}
 
     def record(self,result,bet=None,manual=False,cash=None,request_id=None):
         if self.blocked:raise ValueError('上一批备份未完成，请先点“重试备份”或选择其他备份目录')
@@ -95,6 +96,37 @@ class Controller:
         self.blocked=response['backup']['status']=='failed'
         return self.snapshot()
 
+
+    def three_bead_page(self, first_group=None, page_groups=90):
+        """Read a fixed three-per-column road directly from the same B/P events.
+
+        History corrections, imports and deletes are already handled by the
+        original ledger; there is no second record store or alternate sorting.
+        Only this controller's worker thread may access SQLite.
+        """
+        from three_bead_road_63 import latest_first_group,road_view
+        total=self.ledger.store.status()['count']
+        newest=latest_first_group(total,page_groups)
+        if first_group is None:
+            first_group=newest
+        elif not isinstance(first_group,int) or first_group<0:
+            raise ValueError('三珠路页码必须为非负整数')
+        first_group=min(first_group,newest)
+        start=first_group*3+1
+        end=min(total,(first_group+page_groups)*3)
+        rows=self.ledger.store.db.execute(
+            "SELECT payload FROM events WHERE valid=1 AND global_count BETWEEN ? AND ? "
+            "ORDER BY global_count,id", (start,end)).fetchall() if end>=start else []
+        symbols=[]
+        for (raw,) in rows:
+            result=json.loads(raw).get("a")
+            if result not in ("B","P"):
+                raise ValueError('主账本存在不合法的庄闲有效口，三珠路暂停绘制')
+            symbols.append(result)
+        view=road_view(first_group,symbols,total,page_groups)
+        view['latest_event_id']=self.ledger.store.db.execute(
+            'SELECT MAX(id) FROM events WHERE valid=1').fetchone()[0] or 0
+        return view
 
     def six_model_stakes(self):
         """Read v60 advisory stake settings stored in the EXISTING ledger database."""
