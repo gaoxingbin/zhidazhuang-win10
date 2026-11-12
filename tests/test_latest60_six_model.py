@@ -24,13 +24,20 @@ class SixModelTests(unittest.TestCase):
     def test_idle_preserves_tier_and_loss_three_resets(self):
         m=SixModelTracker()
         for c in "BPP":m.consume(c)
-        m.consume("P")
-        for c in "PPP":m.consume(c) # only one next-group bet
+        m.consume("P") # bet 10 loses; tier 2
+        m.consume("B");m.consume("B") # PBB is not one of six enabled patterns
+        m.consume("B") # third B pauses; previous loss still pending
+        self.assertFalse(m.preview()["active"])
+        for c in "P"*20:m.consume(c)
         self.assertEqual(m.preview()["tier_index"],1)
-        for c in "P"*9:m.consume(c)
+        self.assertEqual(m.preview()["bets"],1)
+        # After another new single B, next fixed BPP triggers the second tier.
+        for c in "BPP":m.consume(c)
+        self.assertEqual((m.preview()["pattern"],m.preview()["stake"]),("BPP","20"))
+        m.consume("P") # 20 loses
         self.assertEqual(m.preview()["tier_index"],2)
-        self.assertEqual(m.preview()["bets"],2)
-        for c in "PPP":m.consume(c)
+        m.consume("P");m.consume("P")
+        m.consume("P") # 40 loses; third actual losing bet resets
         self.assertEqual(m.preview()["bets"],3)
         self.assertEqual(m.preview()["tier_index"],0)
         self.assertEqual(m.preview()["full_losses"],1)
