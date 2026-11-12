@@ -61,15 +61,17 @@ class SixModelUI:
             self.popup.withdraw()
             return
         self.stakes=tuple(state["stakes"])
-        self.popup.withdraw()
         if state["paused"]:
             self.text.set("三珠路下注：连续三庄，暂停；保留第{}档".format(state["tier_index"]+1))
+            self.popup.withdraw()
             self.last_key=None
         elif not state["active"]:
             self.text.set("三珠路下注：等待单庄或双庄后启动")
+            self.popup.withdraw()
             self.last_key=None
         elif not state["pattern"]:
             self.text.set("三珠路下注：等待六种图形；下一档 {}".format(self.stakes[state["tier_index"]]))
+            self.popup.withdraw()
             self.last_key=None
         else:
             pattern,stake=state["pattern"],state["stake"]
