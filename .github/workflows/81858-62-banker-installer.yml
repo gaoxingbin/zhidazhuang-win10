@@ -1,0 +1,111 @@
+name: 81858-B-62 dynamic-average Windows independent installer
+on:
+  push:
+    branches: [81858-latest62-dynamic-switch-20261112]
+    paths:
+      - 'build/installer-62.iss'
+      - 'six_model_61.py'
+      - 'six_model_ui_62.py'
+      - 'desktop_app.py'
+      - 'desktop_layout.py'
+      - 'edition.py'
+      - 'core/app_controller.py'
+      - 'tests/test_latest62_*.py'
+      - '.github/workflows/81858-62-banker-installer.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-B62-independent-release
+  cancel-in-progress: true
+jobs:
+  windows-installer:
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 55
+    steps:
+      - name: Verify owner and private repository
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REPOSITORY -ne 'gaoxingbin/zhidazhuang-win10') { throw 'Wrong repository' }
+          if ($env:GITHUB_REF_NAME -ne '81858-latest62-dynamic-switch-20261112') { throw 'Wrong branch' }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Verify independent 62 identity and immutable 59/60/61 installers
+        shell: pwsh
+        run: |
+          python -c "from edition import DIRECTION,NAME,PROFILE; assert DIRECTION=='B' and NAME=='只打庄81858-62' and PROFILE=='ZhiDaZhuang81858-B-62'; print(NAME,PROFILE)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'build/installer-59.iss') -or !(Test-Path 'build/installer-60.iss') -or !(Test-Path 'build/installer-61.iss') -or !(Test-Path 'build/installer-62.iss')) { throw 'Old 59/60/61 and new 62 installer sources required' }
+      - name: Syntax and actual model unit tests
+        shell: pwsh
+        run: |
+          python -m py_compile six_model_61.py six_model_ui_62.py desktop_app.py desktop_layout.py core/app_controller.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_latest61_ppp_stop.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verified 61-to-62 account continuation and one-ledger tests
+        shell: pwsh
+        run: |
+          python tests/test_latest62_import61.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest60_controller.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Windows GUI real signal and original account tests
+        shell: pwsh
+        run: |
+          python tests/test_latest62_dynamic_switch.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest56_forward_tiers.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest56_real_capacity.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install frozen desktop dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          exit $LASTEXITCODE
+      - name: Build banker 62 as separate executable
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaZhuang81858-B-62 --paths core --distpath dist62 --workpath build-work60 --specpath build-spec60 desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist62/ZhiDaZhuang81858-B-62/ZhiDaZhuang81858-B-62.exe')) { throw 'B-60 executable missing' }
+      - name: Validate packaged executable with original 59 accounting regressions
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          & 'dist62/ZhiDaZhuang81858-B-62/ZhiDaZhuang81858-B-62.exe' --ui-smoke-test 'delivery_reports/81858-B-62-packaged-ui-smoke.json'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $status=Get-Content 'delivery_reports/81858-B-62-packaged-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
+          if ($status.status -ne 'passed') { throw "Packaged Windows UI failed: $($status.reason)" }
+      - name: Compile standalone Inno Setup installer and checksum
+        shell: pwsh
+        run: |
+          $compiler=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) { throw 'Inno Setup 6 not installed' }
+          & $compiler "/DBuildRoot=$((Get-Location).Path)" "build/installer-62.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $f=Get-ChildItem installer62 -Filter '*Setup.exe'
+          if ($f.Count -ne 1) { throw 'Expected precisely one B-62 Setup file' }
+          Get-FileHash -Algorithm SHA256 -Path $f[0].FullName
+      - name: Publish distinct 62 installer in private GitHub Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $head=gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-latest62-dynamic-switch-20261112 --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $head.Trim() -ne $env:GITHUB_SHA) { throw 'Build superseded by newer commit' }
+          $tag='81858-B-62-autoavg-20261112'
+          gh release view $tag --repo gaoxingbin/zhidazhuang-win10 --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) { throw 'Release already exists. Do not overwrite.' }
+          $f=Get-ChildItem installer62 -Filter '*Setup.exe'
+          gh release create $tag "$($f[0].FullName)" --repo gaoxingbin/zhidazhuang-win10 --target $env:GITHUB_SHA --prerelease --title '只打庄81858-62 六种模型电脑版（独立安装）' --notes '只打庄81858-62以61为母版，保持同一真实账本和六种固定三珠图形。当一庄/二庄六模型有效时按用户设置的10、20、40或40、80、150下注；六模型无信号时不下注；出现连续三庄或闲闲闲信号落败导致模型暂停，则马上恢复按当前实时加权平均负下注，禁止沿用旧15或0；重新出现新庄时恢复保留档位的六模型。没有加权平均时保留原起注额。新62独立安装，安全复制61历史与注码，59、60、61源数据和安装包均不改写。'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
