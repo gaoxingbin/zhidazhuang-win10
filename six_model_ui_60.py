@@ -68,6 +68,8 @@ class SixModelUI:
         w.grab_set()
 
     def _sync_original_bet(self, state):
+        if getattr(self, 'disable_autofill_for_legacy_smoke', False):
+            return
         """In one-/two-banker mode, reuse 59's existing bet field for recording.
 
         This preview never writes a new cash event. The original field is auto
