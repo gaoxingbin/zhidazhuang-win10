@@ -32,6 +32,8 @@ class Controller:
         self.controls=Controls(self.ledger)
         from modification_one import Rules
         self.modification=Rules(self)
+        self._six_model_cache=None
+        self._six_model_last_id=None
         setting=self.ledger.store.db.execute("SELECT value FROM configuration WHERE key='backup_directory'").fetchone()
         owner=self.ledger.store.db.execute("SELECT value FROM configuration WHERE key='backup_owner'").fetchone()
         directory=Path(setting[0]) if setting and owner and owner[0]==self.workspace.installation_id else self.workspace.root/'backups'
@@ -70,7 +72,8 @@ class Controller:
         return {'modification':mod,'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,
                 'virtual':virtual,'strategy_state':strategy,
                 'tiers':{side:self.controls.tiers(side) for side in ('current','history')},
-                'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning}
+                'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning,
+                'six_model':self.six_model_snapshot()}
 
     def record(self,result,bet=None,manual=False,cash=None,request_id=None):
         if self.blocked:raise ValueError('上一批备份未完成，请先点“重试备份”或选择其他备份目录')
@@ -90,6 +93,61 @@ class Controller:
                 return self.snapshot()
             raise
         self.blocked=response['backup']['status']=='failed'
+        return self.snapshot()
+
+
+    def six_model_stakes(self):
+        """Read v60 advisory stake settings stored in the EXISTING ledger database."""
+        from six_model_60 import DEFAULT_STAKES,validate_stakes
+        row=self.ledger.store.db.execute(
+            "SELECT value FROM configuration WHERE key='six_model_60.stakes'").fetchone()
+        return validate_stakes(json.loads(row[0])) if row else DEFAULT_STAKES
+
+    def six_model_snapshot(self):
+        """Incremental 59-ledger replay; corrections/imports force rebuilding.
+
+        No other result source and no second cash accounting table are created.
+        This method only runs in the controller's existing storage worker thread.
+        """
+        from six_model_60 import SixModelTracker
+        db=self.ledger.store.db
+        stakes=self.six_model_stakes()
+        count=self.ledger.store.status()['count']
+        newest=db.execute('SELECT MAX(id) FROM events WHERE valid=1').fetchone()[0] or 0
+        cache=self._six_model_cache
+        if (cache is not None and cache.stakes==stakes
+                and count==cache.count and newest==self._six_model_last_id):
+            return cache.preview()
+        if (cache is not None and cache.stakes==stakes and count==cache.count+1
+                and newest>int(self._six_model_last_id or 0)):
+            rows=db.execute(
+                'SELECT id,payload FROM events WHERE valid=1 AND global_count=? ORDER BY id',
+                (count,)).fetchall()
+            if len(rows)==1 and rows[0][0]==newest:
+                result=json.loads(rows[0][1]).get('a')
+                cache.consume(result)
+                self._six_model_last_id=newest
+                return cache.preview()
+        # Historical correction, deletion, import, or changed stakes: full replay.
+        cache=SixModelTracker(stakes)
+        for (raw,) in db.execute(
+                'SELECT payload FROM events WHERE valid=1 AND global_count>0 '
+                'ORDER BY global_count,id'):
+            cache.consume(json.loads(raw).get('a'))
+        self._six_model_cache=cache
+        self._six_model_last_id=newest
+        return cache.preview()
+
+    def set_six_model_stakes(self,values):
+        from six_model_60 import validate_stakes
+        values=validate_stakes(values)
+        if self.blocked:raise ValueError('备份未完成，请先恢复再保存新注码')
+        self.ledger.store._check_main_file()
+        with self.ledger.store.db:
+            self.ledger.store.db.execute(
+                "INSERT OR REPLACE INTO configuration(key,value) VALUES(?,?)",
+                ('six_model_60.stakes',json.dumps(list(values),ensure_ascii=False)))
+        self._six_model_cache=None
         return self.snapshot()
 
     def set_initial(self,value):
