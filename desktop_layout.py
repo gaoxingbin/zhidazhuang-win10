@@ -127,6 +127,8 @@ def build(app,root,directory):
     goal_entry=ttk.Entry(goal_panel,textvariable=app.expected_profit,width=5,justify='center')
     goal_entry.pack(side='left');app.expected_profit_entry=goal_entry
     goal_panel.grid(row=0,column=2,sticky='e',padx=(1,8))
+    from six_model_ui_60 import SixModelUI
+    app.six_model_ui=SixModelUI(app,core)
     summary_panels=ttk.Frame(core)
     summary_panels.grid(row=2,column=0,sticky='ew')
     app.summary_panels=summary_panels
