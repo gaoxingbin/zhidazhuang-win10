@@ -98,7 +98,7 @@ class Controller:
 
     def six_model_stakes(self):
         """Read v60 advisory stake settings stored in the EXISTING ledger database."""
-        from six_model_60 import DEFAULT_STAKES,validate_stakes
+        from six_model_61 import DEFAULT_STAKES,validate_stakes
         row=self.ledger.store.db.execute(
             "SELECT value FROM configuration WHERE key='six_model_60.stakes'").fetchone()
         return validate_stakes(json.loads(row[0])) if row else DEFAULT_STAKES
@@ -109,7 +109,7 @@ class Controller:
         No other result source and no second cash accounting table are created.
         This method only runs in the controller's existing storage worker thread.
         """
-        from six_model_60 import SixModelTracker
+        from six_model_61 import SixModelTracker
         db=self.ledger.store.db
         stakes=self.six_model_stakes()
         count=self.ledger.store.status()['count']
@@ -139,7 +139,7 @@ class Controller:
         return cache.preview()
 
     def set_six_model_stakes(self,values):
-        from six_model_60 import validate_stakes
+        from six_model_61 import validate_stakes
         values=validate_stakes(values)
         if self.blocked:raise ValueError('备份未完成，请先恢复再保存新注码')
         self.ledger.store._check_main_file()
