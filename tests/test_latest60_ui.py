@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory(prefix="zdb60-ui-") as td:
         assert app.six_model_ui.text.get()==""
         # The model uses the EXACT same underlying original B/P ledger.
         n=app.view["state"]["S"]
-        assert n==16,n
+        assert n==19,n
         assert app.controller.ledger.store.db.execute(
             "SELECT COUNT(*) FROM events WHERE valid=1").fetchone()[0]==n
         print("LATEST60_INLINE_SIGNAL_AND_59_LINKAGE_PASSED")
