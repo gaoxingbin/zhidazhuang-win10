@@ -3,7 +3,7 @@
 No duplicate recording system or secondary alert window. The main-screen stake box
 stays visible but EMPTY whenever there is no completed, eligible three-hand signal.
 """
-from six_model_60 import validate_stakes
+from six_model_61 import validate_stakes
 
 
 class SixModelUI:
