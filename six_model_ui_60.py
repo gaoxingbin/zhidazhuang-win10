@@ -103,4 +103,4 @@ class SixModelUI:
             return
         stake, direction = state["stake"], state["direction"]
         self.inline.configure(fg="#bd1935" if direction == "庄" else "#1558bb")
-        self.text.set("下{}  ${}".format(direction, stake))
+        self.text.set("下{}  {}".format(direction, stake))
