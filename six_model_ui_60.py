@@ -27,6 +27,9 @@ class SixModelUI:
         ttk.Button(panel,text="收起",command=self.popup.withdraw).pack(pady=8)
         self.last_key=None
         self.stakes=("10","20","40")
+        self.model_filling=False
+        self.before_model_bet=None
+        self.last_applied_bet=None
 
     def settings(self):
         tk,ttk=self.app.tk,self.app.ttk
@@ -55,7 +58,33 @@ class SixModelUI:
         ttk.Button(panel,text="保存三档注码",command=save).grid(row=4,column=0,columnspan=2,pady=6)
         w.grab_set()
 
+    def _sync_original_bet(self,state):
+        """Reuses the original edition-59 stake entry; no parallel money writes.
+
+        In one/two-banker model mode, non-signal hands are recorded with 0 stake.
+        On a confirmed pattern, only the existing stake field is auto-filled.
+        The previous ordinary stake returns after the model pauses.
+        """
+        app=self.app
+        enabled=bool(state and state["active"])
+        if enabled:
+            if not self.model_filling:
+                self.before_model_bet=(app.bet.get(),app.direction.get())
+                self.model_filling=True
+            target=str(state["stake"]) if state["pattern"] else "0"
+            app.bet.set(target)
+            app.direction.set("庄")
+            self.last_applied_bet=target
+        elif self.model_filling:
+            if self.before_model_bet is not None and app.bet.get()==self.last_applied_bet:
+                app.bet.set(self.before_model_bet[0])
+                app.direction.set(self.before_model_bet[1])
+            self.before_model_bet=None
+            self.last_applied_bet=None
+            self.model_filling=False
+
     def update(self,state):
+        self._sync_original_bet(state)
         if not state:
             self.text.set("三珠路下注：等待账本")
             self.popup.withdraw()
