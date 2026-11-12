@@ -1,0 +1,46 @@
+name: 81858-60 six-model isolated checks
+on:
+  push:
+    branches: [81858-latest60-six-model-20261112]
+    paths:
+      - 'six_model_60.py'
+      - 'six_model_ui_60.py'
+      - 'core/app_controller.py'
+      - 'desktop_layout.py'
+      - 'desktop_app.py'
+      - 'edition.py'
+      - 'tests/test_latest60_six_model.py'
+      - '.github/workflows/81858-60-six-model-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact branch
+        uses: actions/checkout@v4
+      - name: Set Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Syntax check all six-model integration points
+        shell: pwsh
+        run: |
+          python -m py_compile six_model_60.py six_model_ui_60.py desktop_app.py desktop_layout.py core/app_controller.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Model logic tests
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_latest60_six_model.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Existing independent accounting and backup regressions
+        shell: pwsh
+        run: |
+          python tests/test_latest56_startup_transfer.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest56_forward_tiers.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest56_real_capacity.py
+          exit $LASTEXITCODE
