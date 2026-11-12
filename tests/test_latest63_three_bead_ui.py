@@ -57,6 +57,9 @@ with tempfile.TemporaryDirectory(prefix="zdb63-native-road-") as td:
             if plan["requires_confirmation"]:
                 raise AssertionError("Plain no-virtual deletion unexpectedly requires confirmation")
             finish_edit(old.workspace,plan["ticket"],approve=True)
+            # Old audit writer belongs to the old controller; close only
+            # AFTER safe edit and BEFORE opening the new worker/controller.
+            old.workspace.audit.close()
             nxt=desktop_controller(old.workspace.root)
             return nxt,nxt.snapshot(),nxt.batch_rows(),None
         assert app.submit(delete_and_reopen,app.replaced,"正在重排主账本与三珠路……")
