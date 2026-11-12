@@ -1,116 +1,106 @@
-"""Optional v60 six-pattern indicator, sharing the original B/P ledger."""
+"""81858-60: compact in-place six-pattern signal beside the original B/P controls.
+
+No duplicate recording system or secondary alert window. The main-screen stake box
+stays visible but EMPTY whenever there is no completed, eligible three-hand signal.
+"""
 from six_model_60 import validate_stakes
+
 
 class SixModelUI:
     def __init__(self, app, core):
-        tk,ttk = app.tk, app.ttk
-        self.app=app
-        # A stable compact entry in the grey panel, with no stale signal text.
-        # Model inactive/no signal: signal label is completely ungridded.
-        self.text=tk.StringVar(value="")
-        self.frame=ttk.Frame(core)
-        self.frame.grid(row=3,column=0,sticky="ew",pady=(0,1))
-        self.frame.columnconfigure(1,weight=1)
-        ttk.Label(self.frame,text="三珠路下注",font=("Microsoft YaHei",9,"bold")).grid(
-            row=0,column=0,sticky="w",padx=(2,5))
-        self.inline=ttk.Label(self.frame,textvariable=self.text,foreground="#c01732",
-                              font=("Microsoft YaHei",12,"bold"),anchor="center")
-        self.inline.grid(row=0,column=1,sticky="ew")
-        self.inline.grid_remove()
-        ttk.Button(self.frame,text="三档注码",command=self.settings,width=8).grid(
-            row=0,column=2,sticky="e",padx=(5,2))
-        self.popup=tk.Toplevel(app.root)
-        self.popup.withdraw()
-        self.popup.title("三珠路下注 · 六种模型")
-        self.popup.resizable(False,False)
-        self.popup.transient(app.root)
-        self.popup.protocol("WM_DELETE_WINDOW",self.popup.withdraw)
-        panel=ttk.Frame(self.popup,padding=14)
-        panel.pack()
-        ttk.Label(panel,text="六种模型 · 下一注",font=("Microsoft YaHei",12,"bold")).pack()
-        self.big=tk.StringVar()
-        self.detail=tk.StringVar()
-        ttk.Label(panel,textvariable=self.big,foreground="#bf1c36",font=("Microsoft YaHei",23,"bold")).pack(pady=8)
-        ttk.Label(panel,textvariable=self.detail).pack()
-        ttk.Button(panel,text="收起",command=self.popup.withdraw).pack(pady=8)
-        self.last_key=None
-        self.stakes=("10","20","40")
-        self.model_filling=False
-        self.before_model_bet=None
-        self.last_applied_bet=None
+        tk, ttk = app.tk, app.ttk
+        self.app = app
+        self.text = tk.StringVar(value="")
+        self.frame = ttk.Frame(core)
+        self.frame.grid(row=3, column=0, sticky="ew", pady=(0, 1))
+        self.frame.columnconfigure(1, weight=1)
+        ttk.Label(self.frame, text="三注下注",
+                  font=("Microsoft YaHei", 9, "bold")).grid(
+                      row=0, column=0, sticky="w", padx=(2, 5))
+        # Real fixed-size, bordered display. No signal -> blank (not last bet).
+        self.inline = tk.Label(self.frame, textvariable=self.text,
+                               bg="#ffffff", fg="#bd1935",
+                               relief="solid", bd=1, anchor="center",
+                               font=("Microsoft YaHei", 11, "bold"),
+                               padx=7, pady=2)
+        self.inline.grid(row=0, column=1, sticky="ew", padx=2)
+        ttk.Button(self.frame, text="设置注码", command=self.settings,
+                   width=8).grid(row=0, column=2, sticky="e", padx=(5, 2))
+        self.stakes = ("10", "20", "40")
+        self.model_filling = False
+        self.before_model_bet = None
+        self.last_applied_bet = None
 
     def settings(self):
-        tk,ttk=self.app.tk,self.app.ttk
-        w=tk.Toplevel(self.app.root)
-        w.title("三珠路下注：三档注码")
+        tk, ttk = self.app.tk, self.app.ttk
+        w = tk.Toplevel(self.app.root)
+        w.title("三注下注 · 设置三档金额")
         w.transient(self.app.root)
-        w.resizable(False,False)
-        panel=ttk.Frame(w,padding=14)
+        w.resizable(False, False)
+        panel = ttk.Frame(w, padding=14)
         panel.pack()
-        vars=[]
-        for i,amount in enumerate(self.stakes):
-            ttk.Label(panel,text="第{}档".format(i+1)).grid(row=i,column=0,padx=5,pady=4)
-            v=tk.StringVar(value=amount)
-            ttk.Entry(panel,textvariable=v,width=12).grid(row=i,column=1,pady=4)
-            vars.append(v)
-        ttk.Label(panel,text="暂停或空过不会重置注码。").grid(row=3,column=0,columnspan=2,pady=5)
+        inputs = []
+        for i, amount in enumerate(self.stakes):
+            ttk.Label(panel, text="第{}档".format(i+1)).grid(
+                row=i, column=0, padx=5, pady=4)
+            var = tk.StringVar(value=amount)
+            ttk.Entry(panel, textvariable=var, width=12).grid(
+                row=i, column=1, pady=4)
+            inputs.append(var)
+        ttk.Label(panel, text="无信号不下注；空过或连续三庄暂停，档位继续保留。").grid(
+            row=3, column=0, columnspan=2, pady=6)
         def save():
-            try:values=validate_stakes([v.get() for v in vars])
+            try:
+                values = validate_stakes([v.get() for v in inputs])
             except ValueError as exc:
-                self.app.messagebox.showerror("注码无效",str(exc),parent=w)
+                self.app.messagebox.showerror("注码无效", str(exc), parent=w)
                 return
-            if not self.app.controller:return
-            ok=self.app.submit(lambda:self.app.controller.set_six_model_stakes(values),
-                               self.app.render,"正在保存三珠路注码……")
-            if ok:w.destroy()
-        ttk.Button(panel,text="保存三档注码",command=save).grid(row=4,column=0,columnspan=2,pady=6)
+            if not self.app.controller:
+                return
+            accepted = self.app.submit(
+                lambda: self.app.controller.set_six_model_stakes(values),
+                self.app.render,
+                "正在保存三珠路三档注码……")
+            if accepted:
+                w.destroy()
+        ttk.Button(panel, text="保存注码", command=save).grid(
+            row=4, column=0, columnspan=2, pady=7)
         w.grab_set()
 
-    def _sync_original_bet(self,state):
-        """Reuses the original edition-59 stake entry; no parallel money writes.
+    def _sync_original_bet(self, state):
+        """In one-/two-banker mode, reuse 59's existing bet field for recording.
 
-        In one/two-banker model mode, non-signal hands are recorded with 0 stake.
-        On a confirmed pattern, only the existing stake field is auto-filled.
-        The previous ordinary stake returns after the model pauses.
+        This preview never writes a new cash event. The original field is auto
+        populated only when the model is active. Without a signal it is 0.
+        During >=3-bankers pause the original 59 input is restored.
         """
-        app=self.app
-        enabled=bool(state and state["active"])
+        app = self.app
+        enabled = bool(state and state["active"])
         if enabled:
             if not self.model_filling:
-                self.before_model_bet=(app.bet.get(),app.direction.get())
-                self.model_filling=True
-            target=str(state["stake"]) if state["pattern"] else "0"
+                self.before_model_bet = (app.bet.get(), app.direction.get())
+                self.model_filling = True
+            target = str(state["stake"]) if state["pattern"] else "0"
             app.bet.set(target)
-            app.direction.set("庄")
-            self.last_applied_bet=target
+            app.direction.set(state["direction"] if state["pattern"] else "庄")
+            self.last_applied_bet = target
         elif self.model_filling:
-            if self.before_model_bet is not None and app.bet.get()==self.last_applied_bet:
+            if self.before_model_bet is not None and app.bet.get() == self.last_applied_bet:
                 app.bet.set(self.before_model_bet[0])
                 app.direction.set(self.before_model_bet[1])
-            self.before_model_bet=None
-            self.last_applied_bet=None
-            self.model_filling=False
+            self.before_model_bet = None
+            self.last_applied_bet = None
+            self.model_filling = False
 
-    def update(self,state):
+    def update(self, state):
         self._sync_original_bet(state)
         if state is not None:
-            self.stakes=tuple(state["stakes"])
-        # Absolutely NO visible stale stake when paused, waiting or unmatched.
+            self.stakes = tuple(state["stakes"])
+        # When paused, in an incomplete group, or pattern not in the six set,
+        # nothing appears in the inline frame: never leak an old amount.
         if not state or not state["active"] or not state["pattern"]:
             self.text.set("")
-            self.inline.grid_remove()
-            self.popup.withdraw()
-            self.last_key=None
             return
-        pattern,stake=state["pattern"],state["stake"]
-        direction=state["direction"]
-        self.text.set("下{}  ${}".format(direction,stake))
-        self.inline.grid()
-        self.big.set("下{}  ${}".format(direction,stake))
-        self.detail.set("固定三珠 {} · 下一有效口第{}口 · 第{}档".format(
-            pattern,state["next_count"],state["tier_index"]+1))
-        key=(state["count"],pattern,direction,stake)
-        if key!=self.last_key:
-            self.popup.deiconify()
-            self.popup.lift()
-        self.last_key=key
+        stake, direction = state["stake"], state["direction"]
+        self.inline.configure(fg="#bd1935" if direction == "庄" else "#1558bb")
+        self.text.set("下{}  ${}".format(direction, stake))
