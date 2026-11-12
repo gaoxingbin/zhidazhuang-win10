@@ -48,8 +48,8 @@ with tempfile.TemporaryDirectory(prefix="zdb60-ui-") as td:
         # The model uses the EXACT same underlying original B/P ledger.
         n=app.view["state"]["S"]
         assert n==19,n
-        assert app.controller.ledger.store.db.execute(
-            "SELECT COUNT(*) FROM events WHERE valid=1").fetchone()[0]==n
+        # Tk-thread must not read SQLite directly; visible rows use the sole 59 ledger.
+        assert len(app.tree.get_children())==n
         print("LATEST60_INLINE_SIGNAL_AND_59_LINKAGE_PASSED")
     finally:
         # All controller database operations, including close, must run on its
