@@ -10,6 +10,7 @@ on:
       - 'desktop_app.py'
       - 'edition.py'
       - 'tests/test_latest60_six_model.py'
+      - 'tests/test_latest60_controller.py'
       - '.github/workflows/81858-60-six-model-tests.yml'
   workflow_dispatch:
 permissions:
@@ -35,6 +36,11 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_latest60_six_model.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Existing ledger linkage and model settings persistence
+        shell: pwsh
+        run: |
+          python tests/test_latest60_controller.py
+          exit $LASTEXITCODE
       - name: Existing independent accounting and backup regressions
         shell: pwsh
         run: |
