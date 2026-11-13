@@ -41,12 +41,12 @@ def exercise(path, scenario):
         else:
             app.bet.set("150")
             assert hand("B") == "150"
+            assert app.view["modification"]["current"]["average_exact"] is not None
             assert app.bet.get() == "0"
             assert hand("P") == "0"
             assert hand("P") == "0"
             assert hand("P") == "0"
             assert app.view["six_model"]["pause_reason"] == "three_bankers"
-        assert app.view["modification"]["current"]["average_exact"] is not None
         assert app.six_model_ui.text.get() == ""
         assert app.bet.get() == "0"
         before = app.view["funds"]
