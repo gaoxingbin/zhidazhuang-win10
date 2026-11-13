@@ -3,6 +3,7 @@ on:
   push:
     branches: [81858-P-64-centered-title]
     paths:
+      - 'modification_ui.py'
       - 'build/installer-64-player.iss'
       - 'six_model_61.py'
       - 'six_model_ui_63.py'
@@ -78,7 +79,7 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaXian81858-P-64 --paths core --distpath dist64 --workpath build-work60 --specpath build-spec60 desktop_app.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (!(Test-Path 'dist64/ZhiDaXian81858-P-64/ZhiDaXian81858-P-64.exe')) { throw 'B-60 executable missing' }
+          if (!(Test-Path 'dist64/ZhiDaXian81858-P-64/ZhiDaXian81858-P-64.exe')) { throw '64 executable missing' }
       - name: Validate packaged executable with original 59 accounting regressions
         shell: pwsh
         run: |
