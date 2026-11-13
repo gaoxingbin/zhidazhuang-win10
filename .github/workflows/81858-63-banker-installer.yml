@@ -1,7 +1,7 @@
 name: 81858-B-63 live three-bead casino road Windows installer
 on:
   push:
-    branches: [81858-latest63-three-bead-road-20261112]
+    branches: [81858-B-63-zero-stake-20261113]
     paths:
       - 'build/installer-63.iss'
       - 'six_model_61.py'
@@ -18,7 +18,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: 81858-B63-independent-release
+  group: 81858-B63-zero-stake-release
   cancel-in-progress: true
 jobs:
   windows-installer:
@@ -31,7 +31,7 @@ jobs:
         shell: pwsh
         run: |
           if ($env:GITHUB_REPOSITORY -ne 'gaoxingbin/zhidazhuang-win10') { throw 'Wrong repository' }
-          if ($env:GITHUB_REF_NAME -ne '81858-latest63-three-bead-road-20261112') { throw 'Wrong branch' }
+          if ($env:GITHUB_REF_NAME -ne '81858-B-63-zero-stake-20261113') { throw 'Wrong branch' }
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -107,11 +107,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $head=gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-latest63-three-bead-road-20261112 --jq .object.sha
+          $head=gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-B-63-zero-stake-20261113 --jq .object.sha
           if ($LASTEXITCODE -ne 0 -or $head.Trim() -ne $env:GITHUB_SHA) { throw 'Build superseded by newer commit' }
-          $tag='81858-B-63-threeroad-20261112'
+          $tag='81858-B-63-zero-stake-20261113'
           gh release view $tag --repo gaoxingbin/zhidazhuang-win10 --json tagName *> $null
           if ($LASTEXITCODE -eq 0) { throw 'Release already exists. Do not overwrite.' }
           $f=Get-ChildItem installer63 -Filter '*Setup.exe'
-          gh release create $tag "$($f[0].FullName)" --repo gaoxingbin/zhidazhuang-win10 --target $env:GITHUB_SHA --prerelease --title '只打庄81858-63 六种模型电脑版（独立安装）' --notes '以只打庄81858-62为母版，新增三珠路固定3口一列的红庄蓝闲赌场风格珠路，仅显示在设置注码的隐藏窗口；主界面增加、删除、更正和旧版导入的B/P历史均实时重绘，和牌不计，未满3口留空，支持历史分页。63原正常/三珠路下注、加权平均和庄闲资金结算逻辑不改变。独立安装62/61/60/59所有原始数据和旧安装包均不覆盖。'
+          gh release create $tag "$($f[0].FullName)" --repo gaoxingbin/zhidazhuang-win10 --target $env:GITHUB_SHA --prerelease --title '只打庄81858-63 六种模型电脑版（独立安装）' --notes '下一注无三珠路信号时自动填0，有信号时填对应档位。可以手动修改下一注。'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

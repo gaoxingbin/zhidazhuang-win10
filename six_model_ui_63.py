@@ -3,7 +3,6 @@
 No duplicate recording system or secondary alert window. The main-screen stake box
 stays visible but EMPTY whenever there is no completed, eligible three-hand signal.
 """
-from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 from six_model_61 import validate_stakes
 from three_bead_road_ui_63 import ThreeBeadRoad
 
@@ -29,11 +28,6 @@ class SixModelUI:
         ttk.Button(self.frame, text="设置注码", command=self.settings,
                    width=8).grid(row=0, column=2, sticky="e", padx=(5, 2))
         self.stakes = ("10", "20", "40")
-        self.model_filling = False
-        self.before_model_bet = None
-        self.last_applied_bet = None
-        self.normal_default = None
-        self.last_normal_autofill = None
         self.settings_window = None
         self.road = None
 
@@ -94,74 +88,16 @@ class SixModelUI:
         # Deliberately NO grab_set: the main B/P panel must remain clickable
         # while this settings window is open for live three-bead updates.
 
-    @staticmethod
-    def _average_normal_stake(current):
-        """59-compatible current-round weighted loss, rounded for the bet entry.
-
-        This is the live projection BEFORE the next hand, not an old stake
-        captured at the moment the three-pattern model was entered.
-        """
-        raw = current.get("average_exact") if current else None
-        if raw is None or raw in ("", "—"):
-            return None
-        try:
-            value = Decimal(str(raw))
-        except (InvalidOperation, ValueError):
-            return None
-        if not value.is_finite() or value <= 0:
-            return None
-        rounded = value.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-        return str(max(1, int(rounded)))
-
-    def _sync_original_bet(self, state, current=None):
-        """One shared record input. Only the active model replaces normal stakes.
-
-        Paused by 3B or failed PPP, or before a model starts: recompute
-        today's weighted average on EVERY ledger update; never reuse the
-        frozen pre-model 15 or the special 'no-signal' zero amount.
-        """
+    def _sync_original_bet(self, state):
         if getattr(self, "disable_autofill_for_legacy_smoke", False):
             return
-        app = self.app
-        model_active = bool(state and state["active"])
-        average_amount = self._average_normal_stake(current)
-        if not model_active:
-            if average_amount is None:
-                # No weighted-average loss yet: preserve the user's initial
-                # normal stake instead of forcing an arbitrary $150.
-                raw = app.bet.get().strip()
-                if not self.model_filling and raw != self.last_normal_autofill:
-                    try:
-                        if Decimal(raw) > 0:
-                            self.normal_default = raw
-                    except (InvalidOperation, ValueError):
-                        pass
-                if self.normal_default is None:
-                    self.normal_default = self.before_model_bet[0] if self.before_model_bet else "15"
-                target = self.normal_default
-            else:
-                target = average_amount
-            app.bet.set(target)
-            app.direction.set("庄")
-            self.last_normal_autofill = target
-            self.model_filling = False
-            self.before_model_bet = None
-            self.last_applied_bet = None
-            return
-
-        if not self.model_filling:
-            self.before_model_bet = (app.bet.get(), app.direction.get())
-            # Preserve the latest user-set base before the model takes over.
-            if self.normal_default is None:
-                self.normal_default = app.bet.get() or "15"
-        self.model_filling = True
-        target = str(state["stake"]) if state["pattern"] else "0"
-        app.bet.set(target)
-        app.direction.set(state["direction"] if state["pattern"] else "庄")
-        self.last_applied_bet = target
+        from edition import DIRECTION
+        has_signal = bool(state and state["active"] and state["pattern"])
+        self.app.bet.set(str(state["stake"]) if has_signal else "0")
+        self.app.direction.set("闲" if DIRECTION == "P" else "庄")
 
     def update(self, state, current=None, road=None):
-        self._sync_original_bet(state, current)
+        self._sync_original_bet(state)
         if self.road is not None:
             self.road.accept_live(road)
         if state is not None:
