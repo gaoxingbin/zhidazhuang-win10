@@ -33,7 +33,11 @@ class SixModelTracker:
     Stakes carry over idle groups, direction changes, and temporary pauses.
     Only a win or the third actual losing MODEL bet resets the stake tier.
     """
-    def __init__(self, stakes=DEFAULT_STAKES):
+    def __init__(self, stakes=DEFAULT_STAKES, direction="B"):
+        if direction not in ("B", "P"):
+            raise ValueError("下注方向只能是B或P")
+        self.direction = direction
+        self.label = "庄" if direction == "B" else "闲"
         self.stakes = validate_stakes(stakes)
         self.count = 0
         self.history_tail = ""
@@ -57,7 +61,7 @@ class SixModelTracker:
             "banker_run": self.banker_run,
             "count": self.count,
             "pattern": signal if ready else "",
-            "direction": "庄" if ready else "",
+            "direction": self.label if ready else "",
             "stake": self.stakes[self.tier] if ready else "",
             "tier_index": self.tier,
             "stakes": list(self.stakes),
@@ -74,6 +78,9 @@ class SixModelTracker:
             return self.preview()
         if outcome not in ("B", "P"):
             raise ValueError("历史结果只接受B、P或和局T")
+        # Keep the model rules in target/opposite order; the ledger retains actual B/P.
+        if self.direction == "P":
+            outcome = "B" if outcome == "P" else "P"
         pending = self.preview()
         # A losing bet triggered by PPP is the LAST attempt of that player run.
         # After the loss, never emit another PPP until a new B appears.
@@ -81,7 +88,7 @@ class SixModelTracker:
         if pending["pattern"]:
             amount = Decimal(pending["stake"])
             win = outcome == "B"
-            self.model_net += amount * Decimal("0.95") if win else -amount
+            self.model_net += amount * (Decimal("0.95") if self.direction == "B" else Decimal("1")) if win else -amount
             self.bets += 1
             if win:
                 self.wins += 1
@@ -93,7 +100,7 @@ class SixModelTracker:
                 self.tier += 1
             self.last_bet = {
                 "count": self.count + 1, "pattern": pending["pattern"],
-                "stake": pending["stake"], "direction": "庄",
+                "stake": pending["stake"], "direction": self.label,
                 "won": win,
             }
         self.count += 1

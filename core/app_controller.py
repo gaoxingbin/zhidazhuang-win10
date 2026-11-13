@@ -161,7 +161,7 @@ class Controller:
                 self._six_model_last_id=newest
                 return cache.preview()
         # Historical correction, deletion, import, or changed stakes: full replay.
-        cache=SixModelTracker(stakes)
+        cache=SixModelTracker(stakes, self.modification.settings()["direction"])
         for (raw,) in db.execute(
                 'SELECT payload FROM events WHERE valid=1 AND global_count>0 '
                 'ORDER BY global_count,id'):

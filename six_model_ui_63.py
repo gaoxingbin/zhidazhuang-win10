@@ -122,6 +122,8 @@ class SixModelUI:
         """
         if getattr(self, "disable_autofill_for_legacy_smoke", False):
             return
+        from edition import DIRECTION
+        normal_direction = "闲" if DIRECTION == "P" else "庄"
         app = self.app
         model_active = bool(state and state["active"])
         average_amount = self._average_normal_stake(current)
@@ -142,7 +144,7 @@ class SixModelUI:
             else:
                 target = average_amount
             app.bet.set(target)
-            app.direction.set("庄")
+            app.direction.set(normal_direction)
             self.last_normal_autofill = target
             self.model_filling = False
             self.before_model_bet = None
@@ -157,7 +159,7 @@ class SixModelUI:
         self.model_filling = True
         target = str(state["stake"]) if state["pattern"] else "0"
         app.bet.set(target)
-        app.direction.set(state["direction"] if state["pattern"] else "庄")
+        app.direction.set(state["direction"] if state["pattern"] else normal_direction)
         self.last_applied_bet = target
 
     def update(self, state, current=None, road=None):
