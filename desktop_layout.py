@@ -109,7 +109,8 @@ def build(app,root,directory):
     app.bet_input_group.grid(row=0,column=0,sticky='w')
     app.record_group=ttk.Frame(bet_controls)
     app.record_group.grid(row=0,column=1)
-    for col in (0,1):app.record_group.columnconfigure(col,weight=1,uniform='record-buttons')
+    for col in (0,1):
+        app.record_group.columnconfigure(col,weight=1,uniform='record-buttons')
     for col in (0,2):bet_controls.columnconfigure(col,weight=1,uniform='input-sides')
     bet_controls.columnconfigure(1,weight=0)
     app.bet_caption=ttk.Label(app.bet_input_group,text='下一注：',style='CoreLabel.TLabel')
