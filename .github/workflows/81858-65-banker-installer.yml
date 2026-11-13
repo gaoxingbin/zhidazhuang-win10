@@ -14,6 +14,7 @@ on:
       - 'edition.py'
       - 'core/app_controller.py'
       - 'tests/test_latest63_*.py'
+      - 'tests/test_latest64_*.py'
       - '.github/workflows/81858-65-banker-installer.yml'
   workflow_dispatch:
 permissions:
