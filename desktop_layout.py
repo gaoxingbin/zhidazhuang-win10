@@ -109,6 +109,7 @@ def build(app,root,directory):
     app.bet_input_group.grid(row=0,column=0,sticky='w')
     app.record_group=ttk.Frame(bet_controls)
     app.record_group.grid(row=0,column=1)
+    for col in (0,1):app.record_group.columnconfigure(col,weight=1,uniform='record-buttons')
     for col in (0,2):bet_controls.columnconfigure(col,weight=1,uniform='input-sides')
     bet_controls.columnconfigure(1,weight=0)
     app.bet_caption=ttk.Label(app.bet_input_group,text='下一注：',style='CoreLabel.TLabel')
@@ -630,7 +631,7 @@ def build(app,root,directory):
         banner_height=52 if expanded else (34 if height<800 else (42 if height<950 else 52))
         if int(app.modification_ui.banner.cget('height'))!=banner_height:
             app.modification_ui.banner.configure(height=banner_height)
-        if hasattr(app,'dashboard_zoom_button'):app.dashboard_zoom_button.place_configure(y=2,height=banner_height-4)
+        if hasattr(app,'dashboard_zoom_button'):app.dashboard_zoom_button.place_configure(y=0,height=min(24,banner_height-4))
         if hasattr(app,'dashboard_finish_button'):app.dashboard_finish_button.place_configure(y=2,height=banner_height-4)
         app.ui_fonts['record_button'].configure(size=7 if width<600 else 9)
         app.ui_fonts['core_label'].configure(size=7 if width<600 else 8)
