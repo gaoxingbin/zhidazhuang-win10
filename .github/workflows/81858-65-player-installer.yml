@@ -14,6 +14,8 @@ on:
       - 'edition.py'
       - 'core/app_controller.py'
       - 'tests/test_latest63_*.py'
+      - 'tests/test_latest64_*.py'
+      - 'tests/test_player64_*.py'
       - 'tests/test_player63_*.py'
       - '.github/workflows/81858-65-player-installer.yml'
   workflow_dispatch:
