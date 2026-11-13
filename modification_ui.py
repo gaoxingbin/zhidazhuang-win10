@@ -227,10 +227,11 @@ class ModificationUI:
         while size>5 and font.measure(edition_name)>art.width()*.50:
             size-=1;font.configure(size=size)
         self.banner_edition_font=font
-        title_bottom=max(9,art_y-plaque_height/2-2)
-        c.create_text(x+1,title_bottom+1,text=edition_name,anchor='s',font=font,
+        title_x=plaque_left+art.width()/2
+        title_bottom=max(9,art_y-art.height()/2-2)
+        c.create_text(title_x+1,title_bottom+1,text=edition_name,anchor='s',font=font,
                       fill='#683006',tags='edition-shadow')
-        c.create_text(x,title_bottom,text=edition_name,anchor='s',font=font,
+        c.create_text(title_x,title_bottom,text=edition_name,anchor='s',font=font,
                       fill='#ffe08e',tags='edition-title')
     def toggle_discipline(self):
         self.discipline_open=not self.discipline_open
