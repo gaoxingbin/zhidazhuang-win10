@@ -6,6 +6,8 @@ writes accounting data directly, recalculates a stake, or modifies a round bound
 from tkinter import ttk, simpledialog
 from decimal import Decimal
 from display_rounding import whole
+from rebate_panel import build_rebate_panel
+from edition import NAME
 
 from feature_hubs_42 import CURRENT as SOURCE_CURRENT_42, HISTORY as SOURCE_HISTORY_42
 
@@ -41,7 +43,8 @@ CURRENT = [
  ("B/P录入、和局与本口操作",combine(
     [detail for detail in SOURCE_CURRENT_42[1][1] if detail[1]!="save_tiers"])),
  ("口数时间、回合计时与时薪",combine(SOURCE_CURRENT_42[13][1])),
- ("定盘令、界面与运行状态",combine(SOURCE_CURRENT_42[15][1]))
+ ("定盘令、界面与运行状态",combine(SOURCE_CURRENT_42[15][1])),
+ ("返水资金转出", [])
 ]
 
 # History is independently grouped; it must not be confused with the active
@@ -76,7 +79,7 @@ HISTORY = [
  ("历史导入、导出、备份及安全",combine(SOURCE_HISTORY_42[15][1]))
 ]
 
-assert len(CURRENT)==9 and len(HISTORY)==10
+assert len(CURRENT)==10 and len(HISTORY)==10
 def unique_actions(groups):
     actions=[action for _,details in groups for _,action in details if action]
     assert len(actions)==len(set(actions)), "Same operation duplicated in one hub"
@@ -125,7 +128,7 @@ class FeatureHubs43:
         title = "当前回合指标与功能集锦" if side=="current" else "历史回合指标与功能集锦"
         win = a.tk.Toplevel(a.root)
         self.windows[side] = win
-        win.title("只打庄81858-56｜"+title if __import__("edition").DIRECTION=="B" else "只打闲81858-56｜"+title)
+        win.title(NAME + '｜' + title)
         win.geometry("820x690")
         win.minsize(525,420)
         win.transient(a.root)
@@ -160,10 +163,13 @@ class FeatureHubs43:
             heading=ttk.Button(line,text=f"{i+1:02d}. {name} ▸",style="Feature43.TButton")
             heading.pack(side="left",anchor="w")
             var=a.tk.StringVar(value="—")
+            rebate = side == "current" and i == 9
             ttk.Label(line,textvariable=var,foreground="#56616b",font=("Microsoft YaHei",9),
-                      anchor="e").pack(side="right",padx=5)
+                      anchor="e",relief="solid" if rebate else "flat",padding=4 if rebate else 0).pack(side="right",padx=5)
             self.summary_vars[side,i]=var
             detail_frame=ttk.Frame(row,padding=(26,5,5,6))
+            if rebate:
+                self.refresh_rebates = build_rebate_panel(a, win, detail_frame, var)
             for n,(desc,action) in enumerate(details,1):
                 text=f"{n}）{desc}"
                 if action:
@@ -209,6 +215,12 @@ class FeatureHubs43:
     def refresh(self):
         if not hasattr(self.app,"view"):
             return
+        if hasattr(self, "refresh_rebates"):
+            root = self.app.controller.workspace.root if self.app.controller else None
+            if root != getattr(self, "rebate_root", None) or not getattr(self, "rebates_loaded", False):
+                self.refresh_rebates()
+                self.rebate_root = root
+                self.rebates_loaded = True
         view=self.app.view
         mod=view["modification"]
         cur=mod["current"]

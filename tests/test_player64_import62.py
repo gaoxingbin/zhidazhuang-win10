@@ -8,7 +8,7 @@ from startup_transfer import find_previous
 from edition import NAME, PROFILE
 from rebate_log import RebateLog
 
-assert NAME=="只打闲81858-67"
+assert NAME=="只打闲81858-68"
 assert PROFILE=="ZhiDaXian81858-P-64"
 
 def digest(path):
@@ -48,6 +48,11 @@ with tempfile.TemporaryDirectory(prefix="zdb63-transfer-") as td:
             log.add("200.25")
             log.add("150")
             assert RebateLog(new).total() == 35025
+            record_id = log.rows()[0][0]
+            log.update(record_id, '75.50')
+            assert log.total() == 27575
+            log.delete(record_id)
+            assert log.total() == 20025
             assert RebateLog(old).total() == 0
             unchanged = target.snapshot()
             for key in ("funds", "state", "virtual", "six_model"):
