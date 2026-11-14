@@ -116,7 +116,7 @@ class Desktop:
         if data[3]:self.messagebox.showerror('操作未完成，原历史已保留',data[3])
 
     def render(self,view):
-        self.suppress_live=True;self.view=view;s=view['state'];self.six_model_ui.update(view.get('six_model'),view['modification']['current'],view.get('three_bead_road'),view['yellow_water_out']);self.notice.set(view.get('warning') or ('本口已保存，但本批归档/校验未成功；当前记录保留，已停止继续录入。请重试备份：'+view['backup'].get('error','') if view['backup_blocked'] else '记录已自动保存。开发验收版：Windows 10实机验收尚未完成。'))
+        self.suppress_live=True;self.view=view;s=view['state'];self.six_model_ui.update(view.get('six_model'),view['modification']['current'],view.get('three_bead_road'));self.notice.set(view.get('warning') or ('本口已保存，但本批归档/校验未成功；当前记录保留，已停止继续录入。请重试备份：'+view['backup'].get('error','') if view['backup_blocked'] else '记录已自动保存。开发验收版：Windows 10实机验收尚未完成。'))
         from edition import DIRECTION
         for side in ('current','history'):
             current=side=='current';count=s['G'] if current else s['S'];banker=s['H'] if current else s['J']

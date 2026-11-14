@@ -6,8 +6,9 @@ sys.path[:0]=[str(ROOT),str(ROOT/"core")]
 from desktop_app import boot
 from startup_transfer import find_previous
 from edition import NAME, PROFILE
+from rebate_log import RebateLog
 
-assert NAME=="只打庄81858-66"
+assert NAME=="只打庄81858-67"
 assert PROFILE=="ZhiDaZhuang81858-B-64"
 
 def digest(path):
@@ -29,7 +30,6 @@ with tempfile.TemporaryDirectory(prefix="zdb63-transfer-") as td:
         source.record(None,cash="100")
         source.record(None,cash="-150")
         before=source.snapshot()
-        assert before["yellow_water_out"]=="350.25"
         original_db=source.ledger.path
         source.close(False)
         source.workspace.audit.close()
@@ -40,7 +40,6 @@ with tempfile.TemporaryDirectory(prefix="zdb63-transfer-") as td:
         try:
             after=target.snapshot()
             assert after["state"]==before["state"]
-            assert after["yellow_water_out"]=="350.25"
             assert after["virtual"]==before["virtual"]
             assert after["funds"]==before["funds"]
             assert after["six_model"]["count"]==before["six_model"]["count"]==6
@@ -48,6 +47,14 @@ with tempfile.TemporaryDirectory(prefix="zdb63-transfer-") as td:
             assert after["six_model"]["stakes"]==["40","80","150"]
             assert target.ledger.path.resolve()!=original_db.resolve()
             assert digest(original_db)==original_hash
+            log = RebateLog(new)
+            log.add("200.25")
+            log.add("150")
+            assert RebateLog(new).total() == 35025
+            assert RebateLog(old).total() == 0
+            unchanged = target.snapshot()
+            for key in ("funds", "state", "virtual", "six_model"):
+                assert unchanged[key] == after[key], key
             target.record("P","0")
             assert target.snapshot()["state"]["S"]==7
             assert digest(original_db)==original_hash
