@@ -47,6 +47,15 @@ class Controller:
         if self.blocked and count and count%2500==0:return count//2500
         return min(count//2500+1,(self.ledger.store.limit+2499)//2500)
 
+    def yellow_water_withdrawals(self):
+        # Cash movements do not count as B/P hands. Negative cash entries are
+        # the existing yellow-point withdrawals and deposits never offset them.
+        return self.ledger.store.db.execute("""
+            SELECT id, json_extract(payload, '$.u')
+            FROM events WHERE valid=0 AND json_extract(payload, '$.u')<0
+            ORDER BY id DESC
+        """)
+
     def snapshot(self,preview_amount=None,direction='庄'):
         status=self.ledger.store.status();state=status['state'] or zero()
         virtual=self.virtual.view();mod=self.modification.projection()
@@ -74,6 +83,7 @@ class Controller:
                 'tiers':{side:self.controls.tiers(side) for side in ('current','history')},
                 'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning,
                 'six_model':self.six_model_snapshot(),
+                'yellow_water_out':str(sum((-Decimal(str(value)) for _,value in self.yellow_water_withdrawals()),Decimal(0))),
                 'three_bead_road':self.three_bead_page()}
 
     def record(self,result,bet=None,manual=False,cash=None,request_id=None):

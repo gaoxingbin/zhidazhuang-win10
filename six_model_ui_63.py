@@ -14,7 +14,8 @@ class SixModelUI:
         self.text = tk.StringVar(value="")
         self.frame = ttk.Frame(core)
         self.frame.grid(row=3, column=0, sticky="ew", pady=(0, 1))
-        self.frame.columnconfigure(1, weight=1)
+        self.frame.columnconfigure(3, weight=1)
+        self.yellow_water = tk.StringVar(value="黄水转出  $0")
         ttk.Label(self.frame, text="三珠路下注",
                   font=("Microsoft YaHei", 9, "bold")).grid(
                       row=0, column=0, sticky="w", padx=(2, 5))
@@ -23,13 +24,39 @@ class SixModelUI:
                                bg="#ffffff", fg="#bd1935",
                                relief="solid", bd=1, anchor="center",
                                font=("Microsoft YaHei", 11, "bold"),
-                               padx=7, pady=2)
+                               width=8, padx=2, pady=2)
         self.inline.grid(row=0, column=1, sticky="ew", padx=2)
+        ttk.Button(self.frame, textvariable=self.yellow_water,
+                   command=self.show_yellow_water).grid(
+                      row=0, column=2, sticky="w", padx=(5, 2))
         ttk.Button(self.frame, text="设置注码", command=self.settings,
-                   width=8).grid(row=0, column=2, sticky="e", padx=(5, 2))
+                   width=8).grid(row=0, column=4, sticky="e", padx=(5, 2))
         self.stakes = ("10", "20", "40")
         self.settings_window = None
         self.road = None
+
+    def show_yellow_water(self):
+        if not self.app.controller:
+            return
+        self.app.submit(
+            lambda: list(self.app.controller.yellow_water_withdrawals()),
+            self.show_yellow_water_rows,
+            "正在读取黄水转出……")
+
+    def show_yellow_water_rows(self, rows):
+        from decimal import Decimal
+        window = self.app.tk.Toplevel(self.app.root)
+        window.title("累计黄水转出")
+        window.transient(self.app.root)
+        table = self.app.ttk.Treeview(window, columns=("event", "amount"), show="headings")
+        table.heading("event", text="记录序号")
+        table.heading("amount", text="转出金额")
+        scroll = self.app.ttk.Scrollbar(window, orient="vertical", command=table.yview)
+        table.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        table.pack(side="left", fill="both", expand=True)
+        for event_id, value in rows:
+            table.insert("", "end", values=(event_id, f"${-Decimal(str(value)):,.2f}"))
 
     def settings(self):
         tk, ttk = self.app.tk, self.app.ttk
@@ -96,7 +123,10 @@ class SixModelUI:
         self.app.bet.set(str(state["stake"]) if has_signal else "0")
         self.app.direction.set("闲" if DIRECTION == "P" else "庄")
 
-    def update(self, state, current=None, road=None):
+    def update(self, state, current=None, road=None, yellow_water_out="0"):
+        from decimal import Decimal
+        total = format(Decimal(yellow_water_out), ",.2f").rstrip("0").rstrip(".")
+        self.yellow_water.set("黄水转出  $" + total)
         self._sync_original_bet(state)
         if self.road is not None:
             self.road.accept_live(road)

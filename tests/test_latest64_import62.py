@@ -7,7 +7,7 @@ from desktop_app import boot
 from startup_transfer import find_previous
 from edition import NAME, PROFILE
 
-assert NAME=="只打庄81858-65"
+assert NAME=="只打庄81858-66"
 assert PROFILE=="ZhiDaZhuang81858-B-64"
 
 def digest(path):
@@ -25,7 +25,11 @@ with tempfile.TemporaryDirectory(prefix="zdb63-transfer-") as td:
         for result,amount in [("B","15"),("P","20"),("B","40"),
                               ("P","0.1"),("P","12"),("B","10")]:
             source.record(result,amount)
+        source.record(None,cash="-200.25")
+        source.record(None,cash="100")
+        source.record(None,cash="-150")
         before=source.snapshot()
+        assert before["yellow_water_out"]=="350.25"
         original_db=source.ledger.path
         source.close(False)
         source.workspace.audit.close()
@@ -36,6 +40,7 @@ with tempfile.TemporaryDirectory(prefix="zdb63-transfer-") as td:
         try:
             after=target.snapshot()
             assert after["state"]==before["state"]
+            assert after["yellow_water_out"]=="350.25"
             assert after["virtual"]==before["virtual"]
             assert after["funds"]==before["funds"]
             assert after["six_model"]["count"]==before["six_model"]["count"]==6
