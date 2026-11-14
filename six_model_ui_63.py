@@ -15,7 +15,7 @@ class SixModelUI:
         self.frame = ttk.Frame(core)
         self.frame.grid(row=3, column=0, sticky="ew", pady=(0, 1))
         self.frame.columnconfigure(3, weight=1)
-        self.yellow_water = tk.StringVar(value="黄水转出  $0")
+        self.yellow_water = tk.StringVar(value="返水转出  $0")
         ttk.Label(self.frame, text="三珠路下注",
                   font=("Microsoft YaHei", 9, "bold")).grid(
                       row=0, column=0, sticky="w", padx=(2, 5))
@@ -41,12 +41,12 @@ class SixModelUI:
         self.app.submit(
             lambda: list(self.app.controller.yellow_water_withdrawals()),
             self.show_yellow_water_rows,
-            "正在读取黄水转出……")
+            "正在读取返水转出……")
 
     def show_yellow_water_rows(self, rows):
         from decimal import Decimal
         window = self.app.tk.Toplevel(self.app.root)
-        window.title("累计黄水转出")
+        window.title("累计返水转出")
         window.transient(self.app.root)
         table = self.app.ttk.Treeview(window, columns=("event", "amount"), show="headings")
         table.heading("event", text="记录序号")
@@ -126,7 +126,7 @@ class SixModelUI:
     def update(self, state, current=None, road=None, yellow_water_out="0"):
         from decimal import Decimal
         total = format(Decimal(yellow_water_out), ",.2f").rstrip("0").rstrip(".")
-        self.yellow_water.set("黄水转出  $" + total)
+        self.yellow_water.set("返水转出  $" + total)
         self._sync_original_bet(state)
         if self.road is not None:
             self.road.accept_live(road)
