@@ -6,8 +6,9 @@ sys.path[:0]=[str(ROOT),str(ROOT/"core")]
 from desktop_app import boot
 from startup_transfer import find_previous
 from edition import NAME, PROFILE
+from rebate_log import RebateLog
 
-assert NAME=="只打闲81858-65"
+assert NAME=="只打闲81858-67"
 assert PROFILE=="ZhiDaXian81858-P-64"
 
 def digest(path):
@@ -43,6 +44,14 @@ with tempfile.TemporaryDirectory(prefix="zdb63-transfer-") as td:
             assert after["six_model"]["stakes"]==["40","80","150"]
             assert target.ledger.path.resolve()!=original_db.resolve()
             assert digest(original_db)==original_hash
+            log = RebateLog(new)
+            log.add("200.25")
+            log.add("150")
+            assert RebateLog(new).total() == 35025
+            assert RebateLog(old).total() == 0
+            unchanged = target.snapshot()
+            for key in ("funds", "state", "virtual", "six_model"):
+                assert unchanged[key] == after[key], key
             target.record("P","0")
             assert target.snapshot()["state"]["S"]==7
             assert digest(original_db)==original_hash
