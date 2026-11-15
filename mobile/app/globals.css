@@ -78,3 +78,11 @@
 .pnl-organizer-gain{color:#c92336 !important}
 .pnl-organizer-loss{color:#1558bb !important}
 .pnl-organizer-blank{display:inline-block;min-width:80px;min-height:1em}
+
+/* 81858-79 independent manual organizer: no win/loss automatic grouping. */
+.pnl-organizer-entry{display:inline-flex;align-items:center;justify-content:flex-end;gap:2px;min-width:90px;font-weight:700;white-space:nowrap}
+.pnl-organizer-entry.pnl-organizer-gain{color:#c92336 !important}
+.pnl-organizer-entry.pnl-organizer-loss{color:#1558bb !important}
+.pnl-organizer-x{border:0;background:transparent !important;padding:4px 2px;font-weight:700;cursor:pointer;color:inherit}
+.pnl-organizer-grip{touch-action:none;user-select:none;cursor:grab;display:inline-block;padding:4px 3px;border-radius:3px}
+.pnl-organizer-grip:active{cursor:grabbing;background:#e8edf6}
