@@ -23,7 +23,7 @@ def exercise(path, scenario):
         return stake
     try:
         wait()
-        assert root.title() == "只打庄81858-69"
+        assert root.title() == "只打庄81858-70"
         assert app.bet.get() == "0"
         if scenario == "ppp_miss":
             assert hand("B") == "0"

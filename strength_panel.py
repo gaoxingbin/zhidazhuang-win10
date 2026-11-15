@@ -1,5 +1,5 @@
 """Compact indicator in the desktop dashboard."""
-from tkinter import Canvas, StringVar
+from tkinter import Canvas, StringVar, Toplevel
 from tkinter import ttk
 
 
@@ -12,15 +12,15 @@ class StrengthPanel(ttk.Frame):
         ttk.Label(self, textvariable=self.status).grid(row=0, column=0, sticky="w")
         ttk.Button(self, text="说明", width=5, style="Fold.TButton",
                    command=self.toggle_details).grid(row=0, column=1, sticky="e")
-        self.chart = Canvas(self, height=21, width=1, bg="#e9e9e9", highlightthickness=0)
-        self.chart.grid(row=1, column=0, columnspan=2, sticky="ew")
-        self.chart.bind("<Configure>", self.draw)
+        ttk.Button(self, text="趋势图 ↗", command=self.open_chart).grid(
+            row=1, column=0, columnspan=2, sticky="w")
+        self.chart_window = None
+        self.state = None
         ttk.Label(self, textvariable=self.context).grid(row=2, column=0, columnspan=2, sticky="w")
         self.details = ttk.Label(self, justify="left", wraplength=290,
             text="满20有效口，滚动比较最近10口和前10口。某侧至少6口，且比前段多至少2口，即转强。"
                  "新信号从下一有效口跟对应一侧，最多3口。反向信号出现，当口结算后，下一口切换。"
                  "和局跳过。回落按本波10口净差峰值减当前净差。")
-        self.points = ()
 
     def toggle_details(self):
         if self.details.winfo_ismapped():
@@ -28,21 +28,63 @@ class StrengthPanel(ttk.Frame):
         else:
             self.details.grid(row=3, column=0, columnspan=2, sticky="ew")
 
+    def open_chart(self):
+        if self.chart_window is not None and self.chart_window.winfo_exists():
+            self.chart_window.deiconify()
+            self.chart_window.lift()
+            return
+        window = self.chart_window = Toplevel(self)
+        window.title("庄闲强弱趋势图")
+        window.transient(self.winfo_toplevel())
+        window.geometry("650x310")
+        window.minsize(360, 230)
+        self.chart_status = StringVar(window)
+        ttk.Label(window, textvariable=self.chart_status, padding=(12, 6)).pack(anchor="w")
+        self.chart = Canvas(window, bg="#f6f6f6", highlightthickness=0)
+        self.chart.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+        self.chart.bind("<Configure>", self.draw)
+        self.draw()
+
     def draw(self, _event=None):
-        self.chart.delete("all")
-        width = max(4, self.chart.winfo_width())
-        self.chart.create_line(2, 10, width - 2, 10, fill="#858585")
-        coordinates = [(2 + i * (width - 4) / max(1, len(self.points) - 1),
-                        10 - net * 0.8) for i, net in enumerate(self.points)]
-        if len(coordinates) == 1:
-            x, y = coordinates[0]
-            self.chart.create_oval(x-2, y-2, x+2, y+2, fill="#343b51", outline="")
-        elif coordinates:
-            self.chart.create_line(*(value for pair in coordinates for value in pair),
-                                   fill="#343b51", width=2)
+        if self.chart_window is None or not self.chart_window.winfo_exists():
+            return
+        canvas = self.chart
+        canvas.delete("all")
+        state = self.state
+        if state is None or not state["points"]:
+            self.chart_status.set("满10个有效口后绘图")
+            return
+        points = state["points"]
+        width, height = canvas.winfo_width(), canvas.winfo_height()
+        if width < 120 or height < 100:
+            return
+        left, right, mid = 49, width - 25, height / 2
+        x = lambda i: left + i * (right - left) / max(1, len(points) - 1)
+        y = lambda net: mid - net * (mid - 23) / 10
+        canvas.create_line(left, mid, right, mid, fill="#666666", dash=(5, 3))
+        for level, label in ((10, "庄 +10"), (0, "0"), (-10, "闲 −10")):
+            canvas.create_text(left - 6, y(level), anchor="e", text=label, fill="#252525")
+        count = state["count"]
+        canvas.create_text(left, height - 4, anchor="sw", text=f"第{count-len(points)+1}口")
+        if len(points) > 1:
+            canvas.create_text(right, height - 4, anchor="se", text=f"第{count}口")
+        for i, net in enumerate(points):
+            if i:
+                prior = points[i - 1]
+                color = "#b52235" if net + prior > 0 else "#177342" if net + prior < 0 else "#606060"
+                canvas.create_line(x(i - 1), y(prior), x(i), y(net), width=2, fill=color)
+            marker = state["markers"][i]
+            if marker or i == len(points) - 1:
+                color = "#b52235" if net > 0 else "#177342" if net < 0 else "#606060"
+                radius = 4 if marker else 2
+                canvas.create_oval(x(i)-radius, y(net)-radius, x(i)+radius, y(net)+radius,
+                                   outline="", fill=color)
+        marker = state["markers"][-1]
+        label = "庄转强" if marker == 1 else "闲转强" if marker == -1 else ""
+        self.chart_status.set("近10口｜上方庄多，下方闲多｜大圆点为转强" + (f"｜{label}" if label else ""))
 
     def render(self, state):
-        self.points = state["points"]
+        self.state = state
         count, recent = state["count"], state["recent"]
         signal, remaining = state["signal"], state["remaining"]
         side = "庄" if state["side"] == 1 else "闲"
@@ -58,7 +100,7 @@ class StrengthPanel(ttk.Frame):
         wave = state["wave"]
         if wave:
             peak = state["peak"]
-            current = wave * self.points[-1]
+            current = wave * state["points"][-1]
             label = "庄" if wave == 1 else "闲"
             parts.append(f"{label}波 峰{peak}／现{current}／回落{peak-current}")
         self.context.set("｜".join(parts))
