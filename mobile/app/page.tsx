@@ -1,5 +1,6 @@
 'use client';
 import ModificationPanel from './modification-panel';
+import {usePnlOrganizer,alignedPnlRows,PnlOrganizerCell} from './pnl-organizer';
 import {NAME,DIRECTION} from '../lib/edition.mjs';
 import {useEffect,useRef,useState} from 'react';
 import {BookOpen,BarChart3,History,Wallet,ChevronDown,Plus,ArrowDownToLine,ArrowUpFromLine,CloudCheck,CloudUpload,ShieldCheck,Settings2,X,ArrowRight,RotateCcw,Check,LoaderCircle,Smartphone,MoreHorizontal} from 'lucide-react';
@@ -120,6 +121,7 @@ export default function Home(){
  async function prepareLocalRestore(id:string){if(busy)return;setBusy(true);try{const b=await store.getBook(id);if(!b)throw Error('备份账本不存在');importRef.current={localId:b.id,name:b.name+' · 恢复副本'};setName(importRef.current.name);setReplace(false);setAck(false);setModal({kind:'import',title:'恢复本机备份副本'});}catch(e:any){setError(e.message);}finally{setBusy(false);}}
  async function loadCloud(){try{setCloud(await store.cloudList());}catch(e:any){setError(e.message);}}
  async function restoreCloud(id:string){setBusy(true);try{const data=await store.cloudBookInfo(id);setSync('已读取云端备份信息，等待确认恢复');importRef.current=data;setName(data.name+' · 恢复副本');setReplace(false);setAck(false);setModal({kind:'import',title:'恢复云端备份'});}catch(e:any){setError(e.message);}finally{setBusy(false);}}
+ const organizer=usePnlOrganizer(book?.id);
  const isHistory=tab==='history';
  const h=book?.head,s=h?.state,v=virtualView(h||freshHead()),current=interval(h||freshHead(),true),historical=interval(h||freshHead(),false);
  let planTable:any=null,planError='';if(modal?.kind==='twenty-plan'){try{planTable=simulatePlan(value);}catch(e:any){planError=e.message;}}
@@ -128,6 +130,8 @@ export default function Home(){
  const dailyGrouped=filtered.reduce((a:any,r:any)=>{const day=r.day||'日期未知';a[day]=money(cents(a[day]||0)+cents(r.total));return a;},{});
  const selectedTotal=filtered.reduce((n,r)=>n+cents(r.total),0n);const dates=filtered.map(r=>r.day).filter(Boolean).sort();const first=start||dates[0],last=end||dates.at(-1);const days=first&&last?Math.max(0,Math.round((Date.parse(last+'T00:00:00Z')-Date.parse(first+'T00:00:00Z'))/86400000)+1):0;
  const tabs=[{id:'record',name:'记牌',icon:BookOpen},{id:'turnover',name:'流水',icon:BarChart3},{id:'history',name:'历史',icon:History},{id:'books',name:'账本',icon:Wallet}];
+ const currentBPRows=s?rows.filter(r=>r.number>s.S-s.G).slice().reverse():[];
+ const organizedCells=alignedPnlRows(currentBPRows,organizer.removed);
  if(loading)return <main className="loading"><span className="brandmark">B<span>P</span></span><h1>{NAME}</h1><p><LoaderCircle className="spin" size={16}/>正在打开本机账本…</p></main>;
  return <div className={(tab==='record'||isHistory)?"app-shell compact-record":"app-shell"}>
   <aside className="sidebar"><div className="side-brand"><span className="brandmark">B<span>P</span></span><div><strong>{NAME}</strong><small>移动记录 · 流水版</small></div></div><div className="side-label">工作空间</div>{tabs.map(t=><button key={t.id} className={tab===t.id?'nav-item active':'nav-item'} onClick={()=>navigateTab(t.id)}><t.icon size={19}/>{t.name}<ArrowRight size={15}/></button>)}<div className="side-note"><ShieldCheck size={21}/><strong>每本账本，独立保存</strong><p>同一个登录账号的设备自动共用当前账本。</p></div><div className="side-footer">81858 · 记录清楚，随时查阅</div></aside>
@@ -154,7 +158,7 @@ export default function Home(){
     </section>
     {isHistory?<section className="round-record-zone" aria-label="全部历史B/P记录"><div className="round-record-heading"><strong>历史 B/P 记录</strong><span>累计 {s.S.toLocaleString()} 口 · 最新在前</span></div><div className="round-record-scroll"><RecordTable rows={rows} onEdit={r=>{setModal({kind:'edit',title:'修改第'+r.number+'口记录',value:r});setValue(r.bet);setEditResult(r.result);}}/></div><div className="round-pagination"><button disabled={page===0||busy} onClick={()=>refresh(book.id,page-1)}>较新100口</button><span>第{page+1}页</span><button disabled={(page+1)*100>=s.S||busy} onClick={()=>refresh(book.id,page+1)}>更早100口</button></div></section>:<section className="round-record-zone" aria-label="当前回合B/P记录">
      <div className="round-record-heading"><strong>本回合 B/P 记录</strong><span>共 {s.G} 口 · 最新在下</span></div>
-     <div className="round-record-scroll" ref={roundScroll}><table className="round-record-table"><thead><tr><th>本口</th><th>开B/P</th><th>押注金额</th><th>本口输赢</th><th>庄闲差</th><th>修改</th></tr></thead><tbody>{rows.filter(r=>r.number>s.S-s.G).slice().reverse().map(r=><tr key={r.number}><td>{r.number-(s.S-s.G)}</td><td className={r.result==='B'?'bp-red':'bp-blue'}>{r.result}</td><td>{fmt(r.bet)}</td><td className={Number(r.profit)<0?'loss':'gain'}>{fmt(r.profit)}</td><td>{r.diff}</td><td><button aria-label={'修改第'+r.number+'口'} onClick={()=>{setModal({kind:'edit',title:'修改第'+r.number+'口记录',value:r});setValue(r.bet);setEditResult(r.result);}}>···</button></td></tr>)}{Array.from({length:Math.max(3,14-Math.min(s.G,100))},(_,i)=><tr className="blank-record" key={'blank'+i}><td> </td><td> </td><td> </td><td> </td><td> </td><td> </td></tr>)}</tbody></table>{s.G===0&&<p className="round-empty">当前回合还没有记录，点上方 B / P 登记。</p>}</div>
+     <div className="round-record-scroll" ref={roundScroll}><table className="round-record-table"><thead><tr><th>本口</th><th>开B/P</th><th>押注金额</th><th>本口输赢</th><th>盈亏整理</th><th>庄闲差</th><th>修改</th></tr></thead><tbody>{currentBPRows.map((r,i)=><tr key={r.number}><td>{r.number-(s.S-s.G)}</td><td className={r.result==='B'?'bp-red':'bp-blue'}>{r.result}</td><td>{fmt(r.bet)}</td><td className={Number(r.profit)<0?'loss':'gain'}>{fmt(r.profit)}</td><td><PnlOrganizerCell row={organizedCells[i]} dismiss={organizer.dismiss}/></td><td>{r.diff}</td><td><button aria-label={'修改第'+r.number+'口'} onClick={()=>{setModal({kind:'edit',title:'修改第'+r.number+'口记录',value:r});setValue(r.bet);setEditResult(r.result);}}>···</button></td></tr>)}{Array.from({length:Math.max(3,14-Math.min(s.G,100))},(_,i)=><tr className="blank-record" key={'blank'+i}><td> </td><td> </td><td> </td><td> </td><td> </td><td> </td><td> </td></tr>)}</tbody></table>{s.G===0&&<p className="round-empty">当前回合还没有记录，点上方 B / P 登记。</p>}</div>
      {s.G>100&&<div className="round-pagination"><button disabled={(page+1)*100>=s.G||busy} onClick={()=>refresh(book.id,page+1)}>更早100口</button><span>第{page+1}页</span><button disabled={page===0||busy} onClick={()=>refresh(book.id,page-1)}>较新100口</button></div>}
     </section>}
    </div>}
