@@ -155,15 +155,23 @@ class StockKLineWindow:
         anchor = None if start == 0 else self.last_id
 
         def task():
-            return self.app.controller.kline_read(start=start, expected_last_id=anchor)
+            data = self.app.controller.kline_read(start=start, expected_last_id=anchor)
+            # Large historical replays run on the existing worker, not inside
+            # Tk's main event loop. No ledger or accounting method is called.
+            if data["start"] == 0:
+                rebuilt = StockKLine()
+                rebuilt.extend(data.pop("symbols"))
+                data["rebuilt"] = rebuilt
+            return data
 
         def done(data):
             self.loading = False
             if not self.alive():
                 return
-            if data["start"] == 0:
-                self.model = StockKLine()
-            self.model.extend(data["symbols"])
+            if "rebuilt" in data:
+                self.model = data["rebuilt"]
+            else:
+                self.model.extend(data["symbols"])
             self.last_id = data["last_id"]
             if self.model.count != data["total"]:
                 self.status.set("记录数校验不一致，请重新载入（原账本未修改）")
