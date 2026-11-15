@@ -8,7 +8,7 @@ from startup_transfer import find_previous
 from edition import NAME, PROFILE
 from rebate_log import RebateLog
 
-assert NAME=="只打庄81858-68"
+assert NAME=="只打庄81858-69"
 assert PROFILE=="ZhiDaZhuang81858-B-64"
 
 def digest(path):
