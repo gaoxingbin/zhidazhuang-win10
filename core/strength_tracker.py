@@ -12,12 +12,42 @@ class StrengthTracker:
         self.results = bytearray()
         self.openings = array("b")
         self.trend_side = 0
+        self.cycles = {1: self.new_cycle(), -1: self.new_cycle()}
         self.signal = self.wave = self.peak = self.side = self.remaining = 0
+
+    @staticmethod
+    def new_cycle():
+        return dict(right=0, wrong=0, pending=0, shortest=0, longest=0,
+                    first=0, last=0, histogram={})
+
+    def score(self, actual):
+        ended = self.cycles[-actual]
+        if ended["first"]:
+            short = self.count - ended["last"]
+            long = self.count - ended["first"]
+            ended["shortest"] = min(ended["shortest"] or short, short)
+            ended["longest"] = max(ended["longest"], long)
+            ended["first"] = ended["last"] = 0
+        if not self.signal:
+            return
+        cycle = self.cycles[self.signal]
+        if actual != self.signal:
+            cycle["wrong"] += 1
+            cycle["pending"] += 1
+        else:
+            cycle["right"] += 1
+            misses = cycle["pending"]
+            histogram = cycle["histogram"]
+            histogram[misses] = histogram.get(misses, 0) + 1
+            cycle["pending"] = 0
+            cycle["first"] = cycle["first"] or self.count
+            cycle["last"] = self.count
 
     def consume(self, result):
         if result not in ("B", "P"):
             return
         self.count += 1
+        self.score(1 if result == 'B' else -1)
         self.window.append(int(result == "B"))
         window = list(self.window)
         recent = sum(window[-10:])
@@ -48,7 +78,10 @@ class StrengthTracker:
 
     def view(self):
         window = list(self.window)
-        return dict(count=self.count, points=self.points,
+        cycles = {side: dict(data, histogram=dict(data["histogram"]),
+                            live=self.count-data["first"]+1 if data["first"] else 0)
+                  for side, data in self.cycles.items()}
+        return dict(cycles=cycles, count=self.count, points=self.points,
                     markers=self.markers, results=self.results,
                     openings=self.openings, recent=sum(window[-10:]), short=sum(window[-5:]),
                     signal=self.signal, side=self.side, remaining=self.remaining,
