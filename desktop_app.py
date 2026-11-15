@@ -264,11 +264,14 @@ class Desktop:
         self.batch.set(str(data['batch']));self.tree.delete(*old_ids)
         from edition import DIRECTION
         from result_symbols import result_symbol
+        if hasattr(self,'pnl_organizer'):self.pnl_organizer.prepare(data['rows'])
         for row in data['rows']:
             values=[row[k] for k in ('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')]
             values[1]=result_symbol(values[1],DIRECTION)
             for index in (2,3,6,7,8):
                 if values[index] is not None and values[index]!='':values[index]=(ledger_amount if index in (2,3) else whole)(values[index])
+            # UI-only column: insert it AFTER the original 10 ledger values have been formatted.
+            values.insert(4,self.pnl_organizer.formatted_for(row['id']) if hasattr(self,'pnl_organizer') else '')
             self.tree.insert('', 'end',iid=str(row['id']),values=values,tags=(values[1],))
         if hasattr(self.tree,'update_scroll_padding'):self.tree.update_scroll_padding()
         new_ids=self.tree.get_children()
@@ -280,8 +283,7 @@ class Desktop:
             if keep:self.tree.selection_set(keep)
 
         if hasattr(self,'pnl_organizer'):
-            self.pnl_organizer.render(data['rows'],self.tree.record_spacer_count() if hasattr(self.tree,'record_spacer_count') else 0)
-            self.pnl_organizer.sync_scroll(self.tree.yview()[0])
+            self.pnl_organizer.schedule_draw()
 
     def record(self,result):
         if not self.controller:return
