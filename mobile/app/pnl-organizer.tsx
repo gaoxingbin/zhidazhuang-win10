@@ -1,6 +1,6 @@
 'use client';
 /**
- * 盈亏整理 79: strictly a display-only, user-ordered list.
+ * 盈亏整理 80: strictly a display-only, user-ordered list.
  * Never modifies indexedDB, the BP journal, or any account/strategy calculation.
  */
 import {useEffect,useRef,useState} from 'react';
@@ -67,26 +67,44 @@ export function alignedPnlRows(rows:any[],removed:string[],order:string[]):Array
 }
 export function PnlOrganizerCell({row,dismiss,move}:{row:any|null|undefined;dismiss:(id:string)=>void;move:(from:string,to:string)=>void}){
  const start=useRef<{x:number,y:number}|null>(null);
+ const hold=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const [menu,setMenu]=useState(false);
+ function stopHold(){if(hold.current){clearTimeout(hold.current);hold.current=null;}}
  if(!row)return <span className="pnl-organizer-blank"> </span>;
  const id=String(row.number),gain=Number(row.profit)>0,cls=gain?'pnl-organizer-gain':'pnl-organizer-loss';
- return <span data-pnl-target={id} className={'pnl-organizer-entry '+cls}>
-   <button type="button" className={'pnl-organizer-x '+cls} aria-label={'从盈亏整理删除第'+id+'口'} onClick={()=>dismiss(id)}>×</button>
+ return <span data-pnl-target={id} className={'pnl-organizer-entry '+cls}
+  onContextMenu={e=>{e.preventDefault();e.stopPropagation();stopHold();setMenu(true);}}>
    <span draggable tabIndex={0} role="button" className="pnl-organizer-grip"
-    title="按住金额拖上或拖下，只有整理栏会移动"
+    title="拖动可单独排序；鼠标右键或手机长按可删除整理数字"
     aria-label={'拖动整理第'+id+'口金额'}
-    onDragStart={e=>e.dataTransfer.setData('text/x-pnl-id',id)}
+    onDragStart={e=>{stopHold();e.dataTransfer.setData('text/x-pnl-id',id);}}
+    onDragEnd={stopHold}
     onDragOver={e=>e.preventDefault()}
     onDrop={e=>{e.preventDefault();const from=e.dataTransfer.getData('text/x-pnl-id');if(from)move(from,id);}}
-    onPointerDown={e=>{if(e.pointerType==='mouse')return;start.current={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);}}
+    onPointerDown={e=>{
+      if(e.pointerType==='mouse')return;
+      stopHold();start.current={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);
+      hold.current=setTimeout(()=>{hold.current=null;start.current=null;setMenu(true);},600);
+    }}
+    onPointerMove={e=>{
+      if(start.current&&Math.hypot(e.clientX-start.current.x,e.clientY-start.current.y)>9)stopHold();
+    }}
+    onPointerCancel={()=>{stopHold();start.current=null;}}
     onPointerUp={e=>{
-     if(!start.current)return;
-     const distance=Math.hypot(e.clientX-start.current.x,e.clientY-start.current.y);start.current=null;
-     if(distance<9)return;
-     const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pnl-target]');
-     const to=hit?.getAttribute('data-pnl-target');
-     if(to)move(id,to);
+      stopHold();
+      if(!start.current||menu)return;
+      const distance=Math.hypot(e.clientX-start.current.x,e.clientY-start.current.y);
+      start.current=null;
+      if(distance<9)return;
+      const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pnl-target]');
+      const to=hit?.getAttribute('data-pnl-target');
+      if(to)move(id,to);
     }}>
     {gain?'+':''}{whole(row.profit)}
    </span>
+   {menu&&<span className="pnl-organizer-menu" role="menu">
+     <button type="button" role="menuitem" onClick={e=>{e.stopPropagation();dismiss(id);setMenu(false);}}>仅删除此整理数字</button>
+     <button type="button" onClick={e=>{e.stopPropagation();setMenu(false);}}>取消</button>
+   </span>}
   </span>;
 }
