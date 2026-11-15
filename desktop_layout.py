@@ -133,16 +133,22 @@ def build(app,root,directory):
     app.six_model_ui=SixModelUI(app,core)
     summary_panels=ttk.Frame(core)
     summary_panels.grid(row=2,column=0,sticky='ew')
+    app.six_model_ui.frame.grid_remove()
+    analysis_bar = ttk.Frame(core, padding=(2, 1))
+    analysis_bar.grid(row=3, column=0, sticky='ew')
+    for column in range(3):
+        analysis_bar.columnconfigure(column, weight=1, uniform='analysis')
+    ttk.Style(root).configure('Analysis.TButton', font=app.ui_fonts['stats'])
+    app.three_bead_button = ttk.Button(analysis_bar, text='三珠路',
+        command=app.six_model_ui.settings, style='Analysis.TButton')
+    app.three_bead_button.grid(row=0, column=0, sticky='ew', padx=2)
     from strength_panel import StrengthPanel
-    app.strength_panel = StrengthPanel(core)
-    app.strength_panel.grid(row=4, column=0, sticky='ew')
-    # Independent Baccarat stock analysis: a navigation button only.
-    # It reads the historical B/P ledger; it never supplies calculations
-    # to any betting, virtual addition, settlement or funds function.
-    app.kline_button=ttk.Button(app.strength_panel,text='百家乐K线图 ↗',
-        command=app.open_kline,style='Fold.TButton')
-    app.kline_button.grid(row=1,column=2,sticky='e',padx=2)
-    app.action_widgets.append(app.kline_button)
+    app.strength_panel = StrengthPanel(analysis_bar)
+    app.strength_panel.grid(row=0, column=1, sticky='ew', padx=2)
+    app.kline_button = ttk.Button(analysis_bar, text='百家乐K线图',
+        command=app.open_kline, style='Analysis.TButton')
+    app.kline_button.grid(row=0, column=2, sticky='ew', padx=2)
+    app.action_widgets.extend((app.three_bead_button, app.kline_button))
     app.summary_panels=summary_panels
     app.summary_cells={}
     summary_columns=[]

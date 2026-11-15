@@ -9,29 +9,22 @@ class StrengthPanel(ttk.Frame):
         self.columnconfigure(0, weight=1)
         self.status = StringVar(self, "庄闲强弱")
         self.context = StringVar(self)
-        status_row = ttk.Frame(self)
-        status_row.grid(row=0, column=0, sticky="w")
-        self.side_mark = ttk.Label(status_row, font=("Microsoft YaHei", 10, "bold"))
-        self.side_mark.pack(side="left")
-        ttk.Label(status_row, textvariable=self.status).pack(side="left")
-        ttk.Button(self, text="说明", width=5, style="Fold.TButton",
-                   command=self.toggle_details).grid(row=0, column=1, sticky="e")
-        ttk.Button(self, text="庄闲强弱 ▸", command=self.open_chart).grid(
-            row=1, column=0, sticky="w")
+        self.open_button = ttk.Button(self, text="庄闲强弱", command=self.open_chart,
+                                      style="Analysis.TButton")
+        self.open_button.grid(row=0, column=0, sticky="ew")
+        self.side_mark = ttk.Label(self, width=3, anchor="center")
+        self.side_mark.grid(row=0, column=1)
         self.cycles_frame = None
         self.chart_window = None
         self.state = None
-        ttk.Label(self, textvariable=self.context).grid(row=2, column=0, columnspan=2, sticky="w")
-        self.details = ttk.Label(self, justify="left", wraplength=290,
-            text="满20有效口，滚动比较最近10口和前10口。某侧至少6口，且比前段多至少2口，即转强。"
-                 "新信号从下一有效口跟对应一侧，最多3口。反向信号出现，当口结算后，下一口切换。"
-                 "和局跳过。回落按本波10口净差峰值减当前净差。")
 
     def toggle_details(self):
-        if self.details.winfo_ismapped():
-            self.details.grid_remove()
+        if self.details.winfo_manager():
+            self.details.pack_forget()
+            self.details_button.configure(text="▸ 说明")
         else:
-            self.details.grid(row=3, column=0, columnspan=2, sticky="ew")
+            self.details.pack(fill="x", padx=12, before=self.chart)
+            self.details_button.configure(text="▾ 说明")
 
     def toggle_cycles(self):
         frame = self.cycles_frame
@@ -100,7 +93,16 @@ class StrengthPanel(ttk.Frame):
         self.first = None
         self.selected = None
         self.chart_status = StringVar(window)
+        header = ttk.Frame(window)
+        header.pack(fill="x", padx=8)
+        ttk.Label(header, textvariable=self.status).pack(side="left")
+        self.details_button = ttk.Button(header, text="▸ 说明", command=self.toggle_details)
+        self.details_button.pack(side="right")
+        ttk.Label(window, textvariable=self.context, padding=(12, 0)).pack(anchor="w")
         ttk.Label(window, textvariable=self.chart_status, padding=(12, 6)).pack(anchor="w")
+        self.details = ttk.Label(window, justify="left", wraplength=365,
+            text="满20有效口后比较最近10口和前10口。某侧至少6口，且比前段多至少2口，即转强。"
+                 "转强从下一有效口起观察，最多3口。和局跳过。回落按本波10口净差峰值减当前净差。")
         navigation = ttk.Frame(window)
         navigation.pack(side="bottom", fill="x", padx=8, pady=(0, 8))
         ttk.Button(navigation, text="最新", command=self.show_latest).pack(side="right")
@@ -214,7 +216,7 @@ class StrengthPanel(ttk.Frame):
         count, recent = state["count"], state["recent"]
         signal, remaining = state["signal"], state["remaining"]
         active = state["side"] if remaining else signal
-        self.side_mark.configure(text={1: "+庄  ", -1: "−闲  "}.get(active, ""),
+        self.side_mark.configure(text={1: "+庄", -1: "−闲"}.get(active, ""),
                                  foreground="#ca263c" if active == 1 else "#2061b6")
         side = "庄" if state["side"] == 1 else "闲"
         if count < 20:

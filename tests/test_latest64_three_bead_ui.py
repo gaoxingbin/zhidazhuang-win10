@@ -31,8 +31,10 @@ with tempfile.TemporaryDirectory(prefix="zdb63-native-road-") as td:
         assert root.title()=="只打庄81858-75"
         assert app.six_model_ui.road is None
         assert app.six_model_ui.settings_window is None
-        assert app.six_model_ui.frame.winfo_ismapped()
-        assert app.six_model_ui.frame.grid_info()["row"] != app.strength_panel.grid_info()["row"]
+        entries = (app.three_bead_button, app.strength_panel, app.kline_button)
+        assert all(widget.winfo_ismapped() for widget in entries)
+        assert [widget.grid_info()["row"] for widget in entries] == [0, 0, 0]
+        assert app.three_bead_button.cget("style") == app.strength_panel.open_button.cget("style") == app.kline_button.cget("style")
         app.strength_panel.open_chart()
         root.update()
         assert not app.strength_panel.cycles_frame.winfo_ismapped()
@@ -43,7 +45,7 @@ with tempfile.TemporaryDirectory(prefix="zdb63-native-road-") as td:
         root.update()
         assert not app.strength_panel.cycles_frame.winfo_ismapped()
         app.strength_panel.chart_window.destroy()
-        app.six_model_ui.settings()
+        app.three_bead_button.invoke()
         root.update()
         road=app.six_model_ui.road
         assert road is not None and road.frame.winfo_ismapped()

@@ -46,6 +46,8 @@ class SixModelUI:
         w.resizable(True,True)
         panel = ttk.Frame(w, padding=(12,8,12,4))
         panel.pack(fill="x")
+        ttk.Label(panel, textvariable=self.text, foreground="#bd1935").grid(
+            row=2, column=0, columnspan=7, sticky="w", padx=7)
         inputs = []
         for i, amount in enumerate(self.stakes):
             ttk.Label(panel, text="第{}档".format(i+1)).grid(
