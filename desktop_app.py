@@ -282,6 +282,10 @@ class Desktop:
             keep=[iid for iid in new_ids if iid in old_selected]
             if keep:self.tree.selection_set(keep)
 
+        if hasattr(self,'pnl_organizer'):
+            self.pnl_organizer.render(data['rows'],self.tree.record_spacer_count() if hasattr(self.tree,'record_spacer_count') else 0)
+            self.pnl_organizer.sync_scroll(self.tree.yview()[0])
+
     def record(self,result):
         if not self.controller:return
         bet=self.bet.get();manual=self.manual.get();goal=self.expected_profit.get()
