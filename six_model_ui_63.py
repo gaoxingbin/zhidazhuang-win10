@@ -121,6 +121,7 @@ class SixModelUI:
         color = "#bd1935" if direction == "庄" else "#1558bb"
         if self.signal_label is not None:
             caption = "买入·庄" if direction == "庄" else "卖出·闲"
-            self.signal_label.configure(text=caption, foreground=color)
+            tier = state["tier_index"] + 1
+            self.signal_label.configure(text=f"{caption} {tier}档", foreground=color)
         self.inline.configure(fg=color)
         self.text.set("下{}  {}".format(direction, stake))

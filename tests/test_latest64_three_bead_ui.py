@@ -58,10 +58,11 @@ with tempfile.TemporaryDirectory(prefix="zdb63-native-road-") as td:
         for index, outcome in enumerate("BPBPPB", 1):
             result(outcome)
             if index == 3:
-                assert signal_badge.cget("text") == "买入·庄"
+                assert signal_badge.cget("text") == "买入·庄 1档"
                 assert signal_badge.winfo_rgb(str(signal_badge.cget("foreground"))) == signal_badge.winfo_rgb("#bd1935")
             if index == 4:
                 assert signal_badge.cget("text") == "等待信号"
+        assert signal_badge.cget("text") == "买入·庄 2档"
         assert road.page["symbols"]=="BPBPPB",road.page
         assert road.page["total_hands"]==6
         assert columns(road.page)==[(1,("B","P","B")),(2,("P","P","B"))]
