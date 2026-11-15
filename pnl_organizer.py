@@ -6,6 +6,17 @@ from pathlib import Path
 from tkinter import ttk
 from display_rounding import ledger_amount
 
+def ordered_organizer_entries(rows, hidden):
+    """Return wins followed by losses without mutating original ledger rows."""
+    wins, losses = [], []
+    for row in rows:
+        try: amount = Decimal(str(row['profit']))
+        except (ValueError, TypeError, KeyError): continue
+        rid = str(row['id'])
+        if not amount.is_finite() or amount == 0 or rid in hidden: continue
+        (wins if amount > 0 else losses).append((rid, amount))
+    return wins + losses
+
 class PnlOrganizer:
     """Independent view: winning records above losing records, bottom-aligned."""
     def __init__(self, app, parent, profile, style):
@@ -94,15 +105,7 @@ class PnlOrganizer:
         self.ids.clear()
         old = self.tree.get_children()
         if old: self.tree.delete(*old)
-        wins, losses = [], []
-        for row in self.source_rows:
-            try: amount = Decimal(str(row['profit']))
-            except (ValueError, TypeError, KeyError): continue
-            rid = str(row['id'])
-            if not amount.is_finite() or amount == 0 or rid in self.hidden:
-                continue
-            (wins if amount > 0 else losses).append((rid, amount))
-        entries = wins + losses
+        entries = ordered_organizer_entries(self.source_rows, self.hidden)
         # Blank rows ABOVE keep the last retained item level with the
         # bottommost genuine B/P hand; blank rows AFTER mirror scroll padding.
         for index in range(max(0, len(self.source_rows)-len(entries))):
