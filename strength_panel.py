@@ -13,7 +13,10 @@ class StrengthPanel(ttk.Frame):
         ttk.Button(self, text="说明", width=5, style="Fold.TButton",
                    command=self.toggle_details).grid(row=0, column=1, sticky="e")
         ttk.Button(self, text="趋势图 ↗", command=self.open_chart).grid(
-            row=1, column=0, columnspan=2, sticky="w")
+            row=1, column=0, sticky="w")
+        self.cycles_button = ttk.Button(self, text="▸ 周期统计", command=self.toggle_cycles)
+        self.cycles_button.grid(row=1, column=1, sticky="e")
+        self.cycles_window = None
         self.chart_window = None
         self.state = None
         ttk.Label(self, textvariable=self.context).grid(row=2, column=0, columnspan=2, sticky="w")
@@ -27,6 +30,59 @@ class StrengthPanel(ttk.Frame):
             self.details.grid_remove()
         else:
             self.details.grid(row=3, column=0, columnspan=2, sticky="ew")
+
+    def toggle_cycles(self):
+        if self.cycles_window is not None and self.cycles_window.winfo_exists():
+            self.cycles_window.destroy()
+            self.cycles_button.configure(text="▸ 周期统计")
+            return
+        window = self.cycles_window = Toplevel(self)
+        window.title("庄闲强弱周期统计")
+        window.transient(self.winfo_toplevel())
+        window.geometry("520x440")
+        window.minsize(360, 320)
+        window.protocol("WM_DELETE_WINDOW", self.toggle_cycles)
+        self.cycles_button.configure(text="▾ 周期统计")
+        ttk.Label(window, text="下一有效口判对错。连错后判对才结算该档；0次表示直接判对。",
+                  wraplength=330, padding=8).pack(anchor="w")
+        tabs = ttk.Notebook(window)
+        tabs.pack(fill="both", expand=True, padx=8, pady=8)
+        self.cycle_views = {}
+        for side, name in ((1, "庄转强"), (-1, "闲转强")):
+            tab = ttk.Frame(tabs, padding=5)
+            tabs.add(tab, text=name)
+            label = StringVar(tab)
+            ttk.Label(tab, textvariable=label, justify="left").pack(anchor="w")
+            columns = ("错几次后对", "发生次数", "占比", "累计占比")
+            table = ttk.Treeview(tab, columns=columns, show="headings")
+            for key in columns:
+                table.heading(key, text=key)
+                table.column(key, width=84, minwidth=63, anchor="center")
+            scroll = ttk.Scrollbar(tab, orient="vertical", command=table.yview)
+            table.configure(yscrollcommand=scroll.set)
+            scroll.pack(side="right", fill="y")
+            table.pack(side="left", fill="both", expand=True)
+            self.cycle_views[side] = (label, table)
+        self.draw_cycles()
+
+    def draw_cycles(self):
+        if self.cycles_window is None or not self.cycles_window.winfo_exists() or self.state is None:
+            return
+        for side, data in self.state["cycles"].items():
+            right, wrong = data["right"], data["wrong"]
+            label, table = self.cycle_views[side]
+            label.set(f"已判 {right+wrong} 次｜对 {right}｜错 {wrong}｜待转对连错 {data['pending']} 次\n"
+                      f"已结束顺向段：最短 {data['shortest'] or '—'} 口｜最长 {data['longest'] or '—'} 口\n"
+                      f"进行中最长 {data['live']} 口")
+            children = table.get_children()
+            if children:
+                table.delete(*children)
+            running = 0
+            histogram = data["histogram"]
+            for misses in range(max(histogram, default=-1) + 1):
+                count = histogram.get(misses, 0)
+                running += count
+                table.insert("", "end", values=(misses, count, f"{count/right:.2%}", f"{running/right:.2%}"))
 
     def open_chart(self):
         if self.chart_window is not None and self.chart_window.winfo_exists():
@@ -147,6 +203,7 @@ class StrengthPanel(ttk.Frame):
 
     def render(self, state):
         self.state = state
+        self.draw_cycles()
         count, recent = state["count"], state["recent"]
         signal, remaining = state["signal"], state["remaining"]
         side = "庄" if state["side"] == 1 else "闲"
