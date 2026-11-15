@@ -18,7 +18,7 @@ class RegionStatsPanel(ttk.Frame):
                    style="Analysis.TButton", width=0).grid(row=0, column=0, sticky="w")
         ttk.Button(self, textvariable=self.manual_text, command=self.open_manual,
                    style="Analysis.TButton", width=0).grid(row=0, column=1, sticky="w")
-        ttk.Button(self, text="一－二庄区域统计", command=self.open_region,
+        ttk.Button(self, text="1-2庄区域统计", command=self.open_region,
                    style="Analysis.TButton", width=0).grid(row=1, column=0, sticky="w")
         ttk.Button(self, textvariable=self.lead, command=self.open_region,
                    style="Analysis.TButton", width=0).grid(row=1, column=1, sticky="w")
@@ -86,7 +86,7 @@ class RegionStatsPanel(ttk.Frame):
             self.region_window.lift()
             return
         window = self.region_window = Toplevel(self)
-        window.title("一－二庄区域统计")
+        window.title("1-2庄区域统计")
         window.transient(self.winfo_toplevel())
         ttk.Label(window, textvariable=self.details, justify="left", padding=12).pack(anchor="w")
 
