@@ -1,0 +1,550 @@
+"""Independent visual-only stock-style K-line viewer for 81858.
+
+Drawings are stored in their own JSON file. The original ledger is read only.
+No chart signal or drawing ever enters a betting or accounting path.
+"""
+import json
+import math
+from pathlib import Path
+import tkinter as tk
+from tkinter import ttk, simpledialog, messagebox
+
+from stock_kline_engine import StockKLine, MA_HOURS, MA_PERIODS, HANDS_PER_HOUR
+
+RED = "#c92336"
+BLUE = "#1558bb"
+BG = "#111827"
+GRID = "#334155"
+WHITE = "#dde5f0"
+COLORS = ("#ffd166", "#4ecdc4", "#ff9f1c", "#b99af7", "#f77fbe",
+          "#80ed99", "#87cefa", "#e9c46a")
+FIBS = (0, .236, .382, .5, .618, .786, .833, 1, 1.272, 1.618)
+MODES = ("查看/移动", "趋势线", "水平支撑/压力", "垂直时间线", "射线",
+         "箱体矩形", "平行通道", "水平通道", "三角整理", "黄金分割",
+         "波浪1-5", "箭头", "测距", "文字标注", "删除标注")
+POINTS = {"趋势线": 2, "水平支撑/压力": 1, "垂直时间线": 1, "射线": 2,
+          "箱体矩形": 2, "平行通道": 3, "水平通道": 2, "三角整理": 3,
+          "黄金分割": 2, "波浪1-5": 6, "箭头": 2, "测距": 2, "文字标注": 1}
+
+
+class StockKLineWindow:
+    def __init__(self, app):
+        self.app = app
+        self.model = StockKLine()
+        self.last_id = 0
+        self.loading = False
+        self.requested = False
+        self.start = None
+        self.bars = 180
+        self.selected = None
+        self.pending = []
+        self.annotations = []
+        self.moving = None
+        self.pan_start = None
+        self.axis = None
+        self.plot = None
+        self._drawing_file = Path(app.controller.workspace.root) / "stock_kline_annotations.json"
+        self._read_drawings()
+
+        self.window = tk.Toplevel(app.root)
+        self.window.title("百家乐K线图｜独立股票技术分析（只读）")
+        screen_w = self.window.winfo_screenwidth()
+        screen_h = self.window.winfo_screenheight()
+        self.window.geometry(f"{min(1380, screen_w - 30)}x{min(880, screen_h - 75)}+10+10")
+        self.window.minsize(740, 540)
+        self.window.protocol("WM_DELETE_WINDOW", self.close)
+
+        left = ttk.Frame(self.window, padding=5)
+        left.pack(side="left", fill="y")
+        ttk.Label(left, text="百家乐K线图", font=("Microsoft YaHei", 13, "bold")).pack(pady=(5, 8))
+        ttk.Label(left, text="画线/技术工具", font=("Microsoft YaHei", 10, "bold")).pack(anchor="w")
+        self.mode = tk.StringVar(value=MODES[0])
+        mode_menu = ttk.Combobox(left, textvariable=self.mode, values=MODES,
+                                 state="readonly", width=18)
+        mode_menu.pack(pady=5, fill="x")
+        mode_menu.bind("<<ComboboxSelected>>", lambda e: self.pending.clear())
+
+        ttk.Label(left, text="主图指标").pack(anchor="w", pady=(12, 0))
+        self.show_ma = tk.BooleanVar(value=True)
+        self.show_boll = tk.BooleanVar(value=True)
+        for title, var in (("8条小时均线", self.show_ma), ("布林线 BOLL(20,2)", self.show_boll)):
+            ttk.Checkbutton(left, text=title, variable=var, command=self.draw).pack(anchor="w")
+
+        ttk.Label(left, text="下方指标").pack(anchor="w", pady=(10, 0))
+        self.show_macd = tk.BooleanVar(value=True)
+        self.show_kdj = tk.BooleanVar(value=True)
+        self.show_rsi = tk.BooleanVar(value=True)
+        for title, var in (("MACD(12,26,9)", self.show_macd),
+                           ("KDJ(9,3,3)", self.show_kdj), ("RSI(14)", self.show_rsi)):
+            ttk.Checkbutton(left, text=title, variable=var, command=self.draw).pack(anchor="w")
+        ttk.Separator(left).pack(fill="x", pady=10)
+        ttk.Button(left, text="放大 +", command=lambda: self.zoom(.7)).pack(fill="x", pady=2)
+        ttk.Button(left, text="缩小 -", command=lambda: self.zoom(1.4)).pack(fill="x", pady=2)
+        ttk.Button(left, text="回到最新", command=self.latest).pack(fill="x", pady=2)
+        ttk.Button(left, text="撤销上一条线", command=self.undo).pack(fill="x", pady=2)
+        ttk.Button(left, text="清除全部画线", command=self.clear_drawings).pack(fill="x", pady=2)
+        ttk.Button(left, text="刷新庄闲历史", command=lambda: self.refresh(force=True)).pack(fill="x", pady=2)
+        ttk.Label(left, text="滚轮缩放｜中键左右平移\n选“查看/移动”可拖动线条\n右键取消当前画线\n每110有效口 = 1小时\n和牌不产生K线", justify="left",
+                  foreground="#626a75").pack(anchor="w", pady=(14, 0))
+
+        right = ttk.Frame(self.window)
+        right.pack(side="left", fill="both", expand=True)
+        self.status = tk.StringVar(value="正在读取历史庄闲……")
+        ttk.Label(right, textvariable=self.status, padding=(8, 4)).pack(anchor="w")
+        self.detail = tk.StringVar(value="庄红涨1点，闲蓝跌1点；所有指标按股票公式，绝不参与资金计算。")
+        ttk.Label(right, textvariable=self.detail, padding=(8, 2)).pack(anchor="w")
+        self.canvas = tk.Canvas(right, background=BG, highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<Configure>", self.draw)
+        self.canvas.bind("<Button-1>", self.click)
+        self.canvas.bind("<B1-Motion>", self.drag_selected)
+        self.canvas.bind("<ButtonRelease-1>", self.end_drag)
+        self.canvas.bind("<Button-3>", lambda e: self.pending.clear())
+        self.canvas.bind("<MouseWheel>", self.mousewheel)
+        self.canvas.bind("<ButtonPress-2>", self.pan_begin)
+        self.canvas.bind("<B2-Motion>", self.pan_move)
+        self.canvas.bind("<ButtonRelease-2>", self.pan_end)
+        self.scrollbar = ttk.Scrollbar(right, orient="horizontal", command=self.scroll)
+        self.scrollbar.pack(fill="x", side="bottom")
+        self.window.after(60, self.refresh)
+
+    def alive(self):
+        return self.window is not None and self.window.winfo_exists()
+
+    def close(self):
+        self._save_drawings()
+        if self.alive():
+            self.window.destroy()
+
+    def _read_drawings(self):
+        try:
+            saved = json.loads(self._drawing_file.read_text(encoding="utf-8"))
+            if isinstance(saved, list):
+                self.annotations = [a for a in saved
+                                    if a.get("tool") in POINTS and isinstance(a.get("points"), list)]
+        except (OSError, ValueError, TypeError, AttributeError):
+            self.annotations = []
+
+    def _save_drawings(self):
+        try:
+            self._drawing_file.parent.mkdir(parents=True, exist_ok=True)
+            scratch = self._drawing_file.with_suffix(".tmp")
+            scratch.write_text(json.dumps(self.annotations, ensure_ascii=False), encoding="utf-8")
+            scratch.replace(self._drawing_file)
+        except OSError as error:
+            if self.alive():
+                self.status.set("画线保存失败（原庄闲账本未受影响）：" + str(error))
+
+    def on_main_refresh(self, view):
+        if not self.alive():
+            return
+        data = view.get("three_bead_road") or {}
+        expected = int(view["state"]["S"])
+        recent_id = int(data.get("latest_event_id") or 0)
+        if expected != self.model.count or (recent_id and recent_id != self.last_id):
+            self.window.after(10, self.refresh)
+
+    def refresh(self, force=False):
+        if not self.alive() or self.loading:
+            return
+        if self.app.busy:
+            self.window.after(180, lambda: self.refresh(force))
+            return
+        self.loading = True
+        start = 0 if force else self.model.count
+        anchor = None if start == 0 else self.last_id
+
+        def task():
+            return self.app.controller.kline_read(start=start, expected_last_id=anchor)
+
+        def done(data):
+            self.loading = False
+            if not self.alive():
+                return
+            if data["start"] == 0:
+                self.model = StockKLine()
+            self.model.extend(data["symbols"])
+            self.last_id = data["last_id"]
+            if self.model.count != data["total"]:
+                self.status.set("记录数校验不一致，请重新载入（原账本未修改）")
+                return
+            self.draw()
+
+        # Uses the existing controller worker thread; never touches Tk/SQLite
+        # on a background thread other than through app.submit.
+        ok = self.app.submit(task, done, "百家乐K线图正在只读读取庄闲……")
+        if not ok:
+            self.loading = False
+
+    def visible(self):
+        n = self.model.count
+        if not n:
+            return 0, 0
+        span = min(self.bars, n)
+        if self.start is None:
+            return n - span, n
+        start = min(max(0, self.start), n - span)
+        return start, start + span
+
+    def latest(self):
+        self.start = None
+        self.draw()
+
+    def zoom(self, factor):
+        first, last = self.visible()
+        center = (first + last) // 2
+        self.bars = max(20, min(5000, int(self.bars * factor)))
+        if self.start is not None:
+            self.start = max(0, center - self.bars // 2)
+        self.draw()
+
+    def mousewheel(self, event):
+        if event.state & 1:
+            self.shift(-1 if event.delta > 0 else 1)
+        else:
+            self.zoom(.8 if event.delta > 0 else 1.25)
+
+    def shift(self, steps):
+        first, _ = self.visible()
+        self.start = max(0, first + steps * max(1, self.bars // 6))
+        self.draw()
+
+    def scroll(self, action, value, units=None):
+        total = self.model.count
+        if not total:
+            return
+        if action == "moveto":
+            self.start = int(float(value) * total)
+        else:
+            self.shift(int(value) * (self.bars if units == "pages" else max(1, self.bars // 8)))
+            return
+        self.draw()
+
+    def pan_begin(self, event):
+        self.pan_start = (event.x, self.visible()[0])
+
+    def pan_move(self, event):
+        if self.pan_start and self.plot:
+            first, _, width, _ = self.plot
+            pixels_per_candle = width / max(1, self.visible()[1] - self.visible()[0])
+            self.start = max(0, self.pan_start[1] - int((event.x - self.pan_start[0]) / pixels_per_candle))
+            self.draw()
+
+    def pan_end(self, event):
+        self.pan_start = None
+
+    def _x(self, candle_index):
+        first, last, left, width = self.axis["first"], self.axis["last"], self.axis["left"], self.axis["width"]
+        return left + (candle_index - first + .5) * width / max(1, last - first)
+
+    def _y(self, point):
+        axis = self.axis
+        return axis["bottom"] - (point - axis["low"]) / (axis["high"] - axis["low"]) * (axis["bottom"] - axis["top"])
+
+    def _point(self, event):
+        if not self.axis:
+            return None
+        a = self.axis
+        index = a["first"] + int((event.x - a["left"]) / a["width"] * (a["last"] - a["first"]))
+        index = max(0, min(self.model.count - 1, index))
+        value = a["low"] + (a["bottom"] - event.y) / (a["bottom"] - a["top"]) * (a["high"] - a["low"])
+        return [index, round(value, 2)]
+
+    def click(self, event):
+        if not self.axis or not self.model.count or event.y > self.axis["bottom"]:
+            return
+        tool = self.mode.get()
+        xy = self._point(event)
+        if xy is None:
+            return
+        if tool == "删除标注":
+            index = self.nearest(event)
+            if index is not None:
+                self.annotations.pop(index)
+                self._save_drawings()
+                self.draw()
+            return
+        if tool == "查看/移动":
+            self.moving = self.nearest(event)
+            self.drag_origin = xy
+            index = xy[0]
+            self.selected = index
+            op, high, low, close = self.model.candle(index)
+            self.detail.set(f"第{index+1}口｜{'庄' if close>op else '闲'}｜开{op} 高{high} 低{low} 收{close}"
+                            f"｜MACD DIF {self.model.dif[index]:.3f}｜KDJ {self.model.k[index]:.1f}/{self.model.d[index]:.1f}"
+                            f"｜RSI {self.model.rsi[index]:.1f}")
+            self.draw()
+            return
+        if tool not in POINTS:
+            return
+        self.pending.append(xy)
+        if len(self.pending) >= POINTS[tool]:
+            item = {"tool": tool, "points": self.pending[:]}
+            if tool == "文字标注":
+                label = simpledialog.askstring("文字标注", "输入图表上的文字：", parent=self.window)
+                if not label:
+                    self.pending = []
+                    return
+                item["label"] = label[:80]
+            self.annotations.append(item)
+            self.pending = []
+            self._save_drawings()
+        self.draw()
+
+    def nearest(self, event):
+        best, distance = None, 22.0
+        if not self.axis:
+            return None
+        for i, annotation in enumerate(self.annotations):
+            for p in annotation["points"]:
+                dx = self._x(p[0]) - event.x
+                dy = self._y(p[1]) - event.y
+                d = math.hypot(dx, dy)
+                if d < distance:
+                    best, distance = i, d
+        return best
+
+    def drag_selected(self, event):
+        if self.mode.get() != "查看/移动" or self.moving is None or not self.axis:
+            return
+        nxt = self._point(event)
+        dx = nxt[0] - self.drag_origin[0]
+        dy = nxt[1] - self.drag_origin[1]
+        for point in self.annotations[self.moving]["points"]:
+            point[0] = max(0, point[0] + dx)
+            point[1] = round(point[1] + dy, 2)
+        self.drag_origin = nxt
+        self.draw()
+
+    def end_drag(self, event):
+        if self.moving is not None:
+            self._save_drawings()
+        self.moving = None
+
+    def undo(self):
+        if self.pending:
+            self.pending.clear()
+        elif self.annotations:
+            self.annotations.pop()
+            self._save_drawings()
+        self.draw()
+
+    def clear_drawings(self):
+        if self.annotations and messagebox.askyesno("清空画线", "只删除K线画线，不删除庄闲记录。确定吗？",
+                                                    parent=self.window):
+            self.annotations = []
+            self._save_drawings()
+            self.draw()
+
+    def _plot_series(self, series, first, last, color, line_width=1):
+        points = []
+        for i in range(first, last):
+            val = series[i]
+            if math.isfinite(val):
+                points.extend((self._x(i), self._y(val)))
+            else:
+                if len(points) >= 4:
+                    self.canvas.create_line(*points, fill=color, width=line_width, smooth=False)
+                points = []
+        if len(points) >= 4:
+            self.canvas.create_line(*points, fill=color, width=line_width, smooth=False)
+
+    def _subchart(self, name, top, bottom, first, last, traces, limits=None, histogram=None):
+        width = self.canvas.winfo_width()
+        left, right = 64, width - 72
+        valid = [v for values, _ in traces for v in values[first:last] if math.isfinite(v)]
+        if histogram is not None:
+            valid += [v for v in histogram[first:last] if math.isfinite(v)]
+        if limits:
+            valid += list(limits)
+        low, high = min(valid, default=0), max(valid, default=1)
+        span = max(1e-5, high - low)
+        low -= span * .08
+        high += span * .12
+        def y(v):
+            return bottom - (v - low) / (high - low) * (bottom - top)
+        self.canvas.create_rectangle(left, top, right, bottom, outline=GRID)
+        self.canvas.create_text(left + 7, top + 12, text=name, anchor="w", fill=WHITE,
+                                font=("Microsoft YaHei", 9, "bold"))
+        if low <= 0 <= high:
+            self.canvas.create_line(left, y(0), right, y(0), fill=GRID, dash=(3, 3))
+        for level in limits or ():
+            if low <= level <= high:
+                self.canvas.create_line(left, y(level), right, y(level), fill=GRID, dash=(3, 5))
+                self.canvas.create_text(right + 5, y(level), text=str(level), anchor="w", fill="#9ca3af")
+        step = (right-left)/max(1, last-first)
+        if histogram is not None:
+            for i in range(first, last):
+                v = histogram[i]
+                if not math.isfinite(v):
+                    continue
+                x = left + (i-first+.5)*step
+                self.canvas.create_line(x, y(0), x, y(v), fill=RED if v>=0 else BLUE,
+                                        width=max(1, min(5, step*.5)))
+        for values, color in traces:
+            coords = []
+            for i in range(first, last):
+                v = values[i]
+                if math.isfinite(v):
+                    coords.extend((left+(i-first+.5)*step, y(v)))
+                else:
+                    if len(coords)>=4:
+                        self.canvas.create_line(*coords, fill=color, width=1.2)
+                    coords = []
+            if len(coords)>=4:
+                self.canvas.create_line(*coords, fill=color, width=1.2)
+
+    def _draw_annotation(self, entry):
+        pts = entry["points"]
+        tool = entry["tool"]
+        if not pts:
+            return
+        coords = [(self._x(p[0]), self._y(p[1])) for p in pts]
+        c = self.canvas
+        color = "#d6eaff"
+        if tool == "水平支撑/压力":
+            y = coords[0][1]
+            c.create_line(self.axis["left"], y, self.axis["right"], y,
+                          fill="#ffdb70", width=1.5, dash=(5, 3))
+            c.create_text(self.axis["right"]-3, y-3, text=f"{pts[0][1]:g}",
+                          anchor="se", fill="#ffdb70")
+        elif tool == "垂直时间线":
+            x = coords[0][0]
+            c.create_line(x, self.axis["top"], x, self.axis["bottom"],
+                          fill="#d6eaff", dash=(3, 3))
+        elif tool == "黄金分割" and len(pts)>=2:
+            for ratio in FIBS:
+                value = pts[1][1] + (pts[0][1] - pts[1][1]) * ratio
+                y = self._y(value)
+                c.create_line(self.axis["left"], y, self.axis["right"], y,
+                              fill="#d4b483", dash=(5, 3), width=1)
+                c.create_text(self.axis["right"]-4, y-3, anchor="se",
+                              text=f"{ratio:g}  {value:.1f}", fill="#f9df9e")
+        elif tool in ("箱体矩形", "水平通道") and len(coords)>=2:
+            x1,y1 = coords[0]
+            x2,y2 = coords[1]
+            if tool == "水平通道":
+                c.create_line(self.axis["left"], y1, self.axis["right"], y1, fill=color, dash=(4,3))
+                c.create_line(self.axis["left"], y2, self.axis["right"], y2, fill=color, dash=(4,3))
+            else:
+                c.create_rectangle(x1,y1,x2,y2,outline="#e0bb72",width=1.4,dash=(5,3))
+        elif tool == "平行通道" and len(coords)>=3:
+            (x1,y1),(x2,y2),(x3,y3) = coords[:3]
+            c.create_line(x1,y1,x2,y2,fill=color,width=1.5)
+            shift = y3 - (y1+(y2-y1)*(x3-x1)/(x2-x1 if x2!=x1 else 1))
+            c.create_line(x1,y1+shift,x2,y2+shift,fill=color,width=1.5)
+        elif tool == "射线" and len(coords)>=2:
+            (x1,y1),(x2,y2) = coords[:2]
+            if x2 != x1:
+                end = self.axis["right"] if x2>x1 else self.axis["left"]
+                c.create_line(x1,y1,end,y1+(y2-y1)*(end-x1)/(x2-x1),fill=color,width=1.5)
+        elif tool == "文字标注":
+            c.create_text(*coords[0], text=entry.get("label","注释"), anchor="sw",
+                          fill="#ffe3a2", font=("Microsoft YaHei", 10, "bold"))
+        elif tool == "波浪1-5":
+            if len(coords) >= 2:
+                c.create_line(*[component for xy in coords for component in xy],
+                              fill="#e7adff", width=2)
+                for i, xy in enumerate(coords[1:],1):
+                    c.create_text(xy[0]+8, xy[1]-9, text=str(i), fill="#e7adff")
+        elif len(coords) >= 2:
+            c.create_line(*[component for xy in coords for component in xy],
+                          fill="#aaddff", width=1.6)
+            if tool == "测距":
+                delta = pts[-1][1]-pts[0][1]
+                c.create_text(coords[-1][0]+3, coords[-1][1]-9,
+                              text=f"{delta:+.1f}点 / {pts[-1][0]-pts[0][0]:+d}口",
+                              fill="#ffe3a2", anchor="w")
+        for x,y in coords:
+            c.create_oval(x-3,y-3,x+3,y+3, fill="#e8efff", outline="")
+
+    def draw(self, event=None):
+        if not self.alive():
+            return
+        c = self.canvas
+        width, height = c.winfo_width(), c.winfo_height()
+        if width < 200 or height < 240:
+            return
+        c.delete("all")
+        count = self.model.count
+        self.status.set(f"庄闲有效口 {count:,}｜庄 {self.model.results.count(ord('B')):,} "
+                        f"闲 {self.model.results.count(ord('P')):,}｜庄减闲 "
+                        f"{self.model.closes[-1] if count else 0:+d} 点｜110口/小时｜只读看盘")
+        if not count:
+            c.create_text(width/2,height/2,text="暂无有效庄闲记录",fill=WHITE,
+                          font=("Microsoft YaHei", 14))
+            return
+        first, last = self.visible()
+        right = width - 72
+        left = 64
+        top = 25
+        bottom = int(height * .54)
+        values = list(self.model.highs[first:last])+list(self.model.lows[first:last])
+        if self.show_boll.get():
+            for series in (self.model.bb_upper,self.model.bb_lower):
+                values.extend(v for v in series[first:last] if math.isfinite(v))
+        min_val, max_val = min(values), max(values)
+        padding = max(2, (max_val-min_val)*.1)
+        self.axis = dict(first=first,last=last, left=left,right=right,
+                         top=top,bottom=bottom,low=min_val-padding,high=max_val+padding,
+                         width=right-left)
+        self.plot=(left, right, right-left, bottom-top)
+        for j in range(6):
+            y = top + j*(bottom-top)/5
+            price = self.axis["high"]-j*(self.axis["high"]-self.axis["low"])/5
+            c.create_line(left,y,right,y,fill=GRID)
+            c.create_text(right+5,y,text=f"{price:.1f}",anchor="w",fill=WHITE)
+        if self.axis["low"] <= 0 <= self.axis["high"]:
+            c.create_line(left,self._y(0),right,self._y(0),fill="#a2aeb9",dash=(4,4))
+        step=(right-left)/max(1,last-first)
+        body=max(1,min(9,step*.7))
+        for i in range(first,last):
+            op,high,low,close=self.model.candle(i)
+            x=self._x(i)
+            col=RED if close>op else BLUE
+            c.create_line(x,self._y(high),x,self._y(low),fill=col,width=1)
+            if step>=1.5:
+                c.create_rectangle(x-body/2,self._y(max(op,close)),x+body/2,
+                                   self._y(min(op,close)),fill=col,outline=col)
+        if self.show_ma.get():
+            for period, color in zip(MA_PERIODS,COLORS):
+                self._plot_series(self.model.ma[period],first,last,color,1.25)
+        if self.show_boll.get():
+            for values,color in ((self.model.bb_upper,"#8ac9ff"),
+                                 (self.model.bb_mid,"#c3b3ff"),
+                                 (self.model.bb_lower,"#8ac9ff")):
+                self._plot_series(values,first,last,color,1.2)
+        if self.show_ma.get():
+            c.create_text(left+5,top+10,anchor="w",fill="#f2ece1",
+                          text="MA: "+ "  ".join(f"{hours}h" for hours in MA_HOURS),
+                          font=("Microsoft YaHei",8))
+        for entry in self.annotations:
+            self._draw_annotation(entry)
+        if self.pending:
+            for px,py in self.pending:
+                x,y=self._x(px),self._y(py)
+                c.create_oval(x-3,y-3,x+3,y+3,fill="#ffffa8")
+        if self.selected is not None and first<=self.selected<last:
+            x=self._x(self.selected)
+            c.create_line(x,top,x,bottom,fill="#ffffff",dash=(2,4))
+        # Shared candle positions remain synchronized across all indicator panes.
+        areas = []
+        if self.show_macd.get():
+            areas.append(("MACD 12/26/9",[(self.model.dif,"#ffc857"),(self.model.dea,"#65c3fc")],
+                          None,self.model.hist))
+        if self.show_kdj.get():
+            areas.append(("KDJ 9/3/3",[(self.model.k,"#ffd166"),(self.model.d,"#4ecdc4"),
+                                      (self.model.j,"#e7a0ff")],(20,80),None))
+        if self.show_rsi.get():
+            areas.append(("RSI 14",[(self.model.rsi,"#ffcf67")],(30,70),None))
+        gap=5
+        remaining = height-bottom-32
+        section = max(55,(remaining-gap*len(areas))/max(1,len(areas)))
+        for j,(label,traces,limits,hist) in enumerate(areas):
+            y1=bottom+7+j*(section+gap)
+            self._subchart(label,y1,y1+section,first,last,traces,limits,hist)
+        c.create_text(left,height-6,anchor="sw",
+                      text=f"第{first+1:,}口  /  第{last:,}口",fill="#becbd9")
+        c.create_text(right,height-6,anchor="se",
+                      text=f"约 {first/HANDS_PER_HOUR:.1f}–{last/HANDS_PER_HOUR:.1f} 小时",fill="#becbd9")
+        self.scrollbar.set(first/count,last/count)
