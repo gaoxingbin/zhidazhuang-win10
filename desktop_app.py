@@ -175,6 +175,9 @@ class Desktop:
         self.suppress_live=False;self.live_calculation()
         if hasattr(self,'modification_ui'):self.modification_ui.render(view['modification'])
         self.strength_panel.render(view['strength'])
+        stock_chart = getattr(self, "stock_kline_window", None)
+        if stock_chart is not None and stock_chart.alive():
+            stock_chart.on_main_refresh(view)
         if hasattr(self,'feature_hubs'):self.feature_hubs.refresh()
         for window,load in list(getattr(self,'summary_windows',[])):
             if window.winfo_exists():self.root.after(150,load)
@@ -602,6 +605,19 @@ class Desktop:
     def undo_recent(self):
         from desktop_history_ui import undo_recent
         undo_recent(self)
+
+    def open_kline(self):
+        """Open the independent read-only Baccarat stock chart."""
+        if not self.controller or self.busy:
+            return
+        existing = getattr(self, "stock_kline_window", None)
+        if existing is not None and existing.alive():
+            existing.window.deiconify()
+            existing.window.lift()
+            existing.refresh()
+            return
+        from stock_kline_ui import StockKLineWindow
+        self.stock_kline_window = StockKLineWindow(self)
 
     def graph(self):
         if not self.controller:return
