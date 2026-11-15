@@ -1,0 +1,92 @@
+name: 只打闲81858-79 盈亏整理 Windows 独立安装包
+on:
+  push:
+    branches: [81858-P-79-integrated-pnl-columns]
+    paths:
+      - 'desktop_app.py'
+      - 'desktop_layout.py'
+      - 'pnl_organizer.py'
+      - 'edition.py'
+      - 'build/installer-79.iss'
+      - 'tests/test_pnl_organizer_79.py'
+      - '.github/workflows/81858-79-player-installer.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-P-79-integrated-pnl-columns
+  cancel-in-progress: true
+jobs:
+  windows-installer:
+    runs-on: windows-2022
+    timeout-minutes: 55
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Verify private repository and correct version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REPOSITORY -ne 'gaoxingbin/zhidazhuang-win10') { throw 'Wrong repository' }
+          if ($env:GITHUB_REF_NAME -ne '81858-P-79-integrated-pnl-columns') { throw 'Wrong branch' }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Verify side, version and unchanged account profile
+        shell: pwsh
+        run: |
+          python -c "from edition import DIRECTION,NAME,PROFILE; assert DIRECTION=='P' and NAME=='只打闲81858-79' and PROFILE=='ZhiDaXian81858-P-64'; print(NAME,PROFILE)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify syntax and separate display-only accounting tests
+        shell: pwsh
+        run: |
+          python -m py_compile desktop_app.py desktop_layout.py pnl_organizer.py edition.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_pnl_organizer_79.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build Windows executable independently of all prior versions
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaXian81858-P-79 --paths core --distpath dist79 --workpath build-work79 --specpath build-spec79 desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist79/ZhiDaXian81858-P-79/ZhiDaXian81858-P-79.exe')) { throw 'Missing 79 executable' }
+      - name: Test packaged native executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          & 'dist79/ZhiDaXian81858-P-79/ZhiDaXian81858-P-79.exe' --ui-smoke-test 'delivery_reports/81858-P-79-ui-smoke.json'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $status=Get-Content 'delivery_reports/81858-P-79-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
+          if ($status.status -ne 'passed') { throw "UI smoke test failed: $($status.reason)" }
+      - name: Compile isolated installer
+        shell: pwsh
+        run: |
+          $compiler=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) { throw 'Inno Setup unavailable' }
+          & $compiler "/DBuildRoot=$((Get-Location).Path)" "build/installer-79.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $f=Get-ChildItem installer79 -Filter '*Setup.exe'
+          if ($f.Count -ne 1) { throw 'Exactly one 79 installer required' }
+          Get-FileHash -Algorithm SHA256 -Path $f[0].FullName
+      - name: Release only if this commit is still latest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $head=gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-P-79-integrated-pnl-columns --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $head.Trim() -ne $env:GITHUB_SHA) { throw 'Build superseded' }
+          $tag='81858-P-79-integrated-pnl-columns'
+          gh release view $tag --repo gaoxingbin/zhidazhuang-win10 --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) { throw 'Release exists; do not overwrite' }
+          $f=Get-ChildItem installer79 -Filter '*Setup.exe'
+          gh release create $tag "$($f[0].FullName)" --repo gaoxingbin/zhidazhuang-win10 --target $env:GITHUB_SHA --prerelease --title '只打闲81858-79 盈亏整理独立电脑版' --notes '盈亏整理独立显示：按下注时间先后登记、0和正负0.1不显示，红色赢蓝色输，任意金额手动上下拖放，点×仅从整理栏删除；与本口盈亏同行且移除中间灰色滚动条，账户算法不变。'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
