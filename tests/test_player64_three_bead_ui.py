@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory(prefix="zdb63-native-road-") as td:
         return colors.count("#c82335"),colors.count("#1768c9")
     try:
         wait()
-        assert root.title()=="只打闲81858-71"
+        assert root.title()=="只打闲81858-72"
         assert app.six_model_ui.road is None
         assert app.six_model_ui.settings_window is None
         app.six_model_ui.settings()
