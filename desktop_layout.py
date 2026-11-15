@@ -136,6 +136,13 @@ def build(app,root,directory):
     from strength_panel import StrengthPanel
     app.strength_panel = StrengthPanel(core)
     app.strength_panel.grid(row=3, column=0, sticky='ew')
+    # Independent Baccarat stock analysis: a navigation button only.
+    # It reads the historical B/P ledger; it never supplies calculations
+    # to any betting, virtual addition, settlement or funds function.
+    app.kline_button=ttk.Button(app.strength_panel,text='百家乐K线图 ↗',
+        command=app.open_kline,style='Fold.TButton')
+    app.kline_button.grid(row=1,column=2,sticky='e',padx=2)
+    app.action_widgets.append(app.kline_button)
     app.summary_panels=summary_panels
     app.summary_cells={}
     summary_columns=[]
