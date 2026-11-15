@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix="zdb63-native-road-") as td:
         return colors.count("#c82335"),colors.count("#1768c9")
     try:
         wait()
-        assert root.title()=="只打庄81858-76"
+        assert root.title()=="只打庄81858-77"
         assert app.six_model_ui.road is None
         assert app.six_model_ui.settings_window is None
         entries = (app.three_bead_button, app.strength_panel, app.kline_button)
@@ -105,6 +105,18 @@ with tempfile.TemporaryDirectory(prefix="zdb63-native-road-") as td:
         chart.hide_indicators_button.invoke()
         assert not chart.show_boll.get()
         assert app.view["state"]["S"] == 6
+        assert not chart.show_strength.get()
+        # Sample with both crossing types. Keep this synthetic chart data outside the ledger.
+        from stock_kline_engine import StockKLine
+        fixture = StockKLine()
+        fixture.extend("BP" * 5 + "PPPPPPBBBBBBBBBBBBPPPPPPPPPPPP")
+        assert 1 in fixture.strength.markers and -1 in fixture.strength.markers
+        chart.model = fixture
+        chart.show_strength.set(True)
+        chart.draw()
+        assert {chart.canvas.itemcget(item, "text") for item in chart.canvas.find_withtag("strength")} == {"+庄", "−闲"}
+        chart.hide_indicators_button.invoke()
+        assert not chart.canvas.find_withtag("strength")
         chart.close()
 
         # Safe full-ledger deletion: UI and hidden road automatically see five

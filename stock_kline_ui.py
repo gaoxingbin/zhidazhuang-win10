@@ -87,6 +87,7 @@ class StockKLineWindow:
         self.show_macd = tk.BooleanVar(value=False)
         self.show_kdj = tk.BooleanVar(value=False)
         self.show_rsi = tk.BooleanVar(value=False)
+        self.show_strength = tk.BooleanVar(value=False)
         ttk.Label(self.indicator_controls, text="小时均线").pack(anchor="w")
         averages = ttk.Frame(self.indicator_controls)
         averages.pack(fill="x")
@@ -94,7 +95,8 @@ class StockKLineWindow:
             ttk.Checkbutton(averages, text=f"{hours}h", variable=self.show_ma[period],
                             command=self.draw).grid(row=i // 2, column=i % 2, sticky="w")
         for title, var in (("BOLL(20,2)", self.show_boll), ("MACD(12,26,9)", self.show_macd),
-                           ("KDJ(9,3,3)", self.show_kdj), ("RSI(14)", self.show_rsi)):
+                           ("KDJ(9,3,3)", self.show_kdj), ("RSI(14)", self.show_rsi),
+                           ("庄闲强弱", self.show_strength)):
             ttk.Checkbutton(self.indicator_controls, text=title, variable=var,
                             command=self.draw).pack(anchor="w")
         self.hide_indicators_button = ttk.Button(self.indicator_controls, text="关闭全部指标",
@@ -171,7 +173,7 @@ class StockKLineWindow:
 
     def hide_indicators(self):
         for var in (*self.show_ma.values(), self.show_boll, self.show_macd,
-                    self.show_kdj, self.show_rsi):
+                    self.show_kdj, self.show_rsi, self.show_strength):
             var.set(False)
         self.drawing_status.set("均线、布林线及其他技术指标已关闭。")
         self.draw()
@@ -566,6 +568,19 @@ class StockKLineWindow:
         for x,y in coords:
             c.create_oval(x-3,y-3,x+3,y+3, fill="#e8efff", outline="")
 
+    def draw_strength_markers(self, first, last):
+        for index, marker in enumerate(self.model.strength.markers[first:last], first):
+            if marker == 1:
+                y = max(self.axis["top"] + 7, self._y(self.model.highs[index]) - 10)
+                text, color = "+庄", "#ff6474"
+            elif marker == -1:
+                y = min(self.axis["bottom"] - 7, self._y(self.model.lows[index]) + 10)
+                text, color = "−闲", "#66adff"
+            else:
+                continue
+            self.canvas.create_text(self._x(index), y, text=text, fill=color,
+                                    font=("Microsoft YaHei", 9, "bold"), tags=("strength",))
+
     def draw(self, event=None):
         if not self.alive():
             return
@@ -634,6 +649,8 @@ class StockKLineWindow:
             for px,py in self.pending:
                 x,y=self._x(px),self._y(py)
                 c.create_oval(x-3,y-3,x+3,y+3,fill="#ffffa8")
+        if self.show_strength.get():
+            self.draw_strength_markers(first, last)
         if self.selected is not None and first<=self.selected<last:
             x=self._x(self.selected)
             c.create_line(x,top,x,bottom,fill="#ffffff",dash=(2,4))

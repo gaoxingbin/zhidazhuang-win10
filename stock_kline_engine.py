@@ -8,6 +8,8 @@ from array import array
 from collections import deque
 from math import sqrt
 
+from core.strength_tracker import StrengthTracker
+
 MA_HOURS = (1, 3, 5, 20, 30, 60, 144, 200)
 HANDS_PER_HOUR = 110
 MA_PERIODS = tuple(h * HANDS_PER_HOUR for h in MA_HOURS)
@@ -17,6 +19,7 @@ NAN = float("nan")
 class StockKLine:
     def __init__(self):
         self.results = bytearray()
+        self.strength = StrengthTracker()
         self.closes = array("i")
         self.highs = array("i")
         self.lows = array("i")
@@ -53,6 +56,7 @@ class StockKLine:
         previous = self.closes[-1] if self.closes else 0
         close = previous + (1 if symbol == "B" else -1)
         self.results.append(ord(symbol))
+        self.strength.consume(symbol)
         self.closes.append(close)
         self.highs.append(max(previous, close))
         self.lows.append(min(previous, close))
