@@ -1,6 +1,8 @@
 """63 real Windows Tk smoke: hidden 3-row red/blue road updates with B/P, edit, delete."""
 from pathlib import Path
-import tempfile,sys,time
+import json,tempfile,sys,time
+from types import SimpleNamespace
+from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT),str(ROOT/"core")]
 import tkinter as tk
@@ -28,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix="zdb63-native-road-") as td:
         return colors.count("#c82335"),colors.count("#1768c9")
     try:
         wait()
-        assert root.title()=="只打庄81858-75"
+        assert root.title()=="只打庄81858-76"
         assert app.six_model_ui.road is None
         assert app.six_model_ui.settings_window is None
         entries = (app.three_bead_button, app.strength_panel, app.kline_button)
@@ -60,6 +62,41 @@ with tempfile.TemporaryDirectory(prefix="zdb63-native-road-") as td:
         assert road.draw_count>=7
         assert app.view["state"]["S"]==6
         assert app.six_model_ui.text.get()==app.six_model_ui.text.get()
+
+        app.kline_button.invoke()
+        chart = app.stock_kline_window
+        deadline = time.monotonic() + 20
+        while chart.model.count != 6 or not chart.axis:
+            root.update()
+            time.sleep(.02)
+            assert time.monotonic() < deadline, "K-line did not load"
+        chart.drawing_button.invoke()
+        root.update()
+        assert chart.wave_button.winfo_ismapped() and chart.fibonacci_button.winfo_ismapped()
+        def chart_point(index):
+            chart.click(SimpleNamespace(x=chart._x(index), y=chart._y(chart.model.closes[index])))
+        chart.wave_button.invoke()
+        for index in range(6):
+            chart_point(index)
+        assert [a["tool"] for a in chart.annotations] == ["波浪1-5"]
+        chart.fibonacci_button.invoke()
+        chart_point(1)
+        chart_point(3)
+        assert [a["tool"] for a in chart.annotations] == ["波浪1-5", "黄金分割"]
+        chart.undo_button.invoke()
+        assert [a["tool"] for a in chart.annotations] == ["波浪1-5"]
+        assert len(json.loads(chart._drawing_file.read_text(encoding="utf-8"))) == 1
+        with patch("stock_kline_ui.messagebox.askyesno", return_value=True):
+            chart.clear_button.invoke()
+        assert chart.annotations == []
+        assert json.loads(chart._drawing_file.read_text(encoding="utf-8")) == []
+        chart.undo_button.invoke()
+        assert "没有可撤销" in chart.drawing_status.get()
+        chart.show_boll.set(True)
+        chart.hide_indicators_button.invoke()
+        assert not chart.show_boll.get()
+        assert app.view["state"]["S"] == 6
+        chart.close()
 
         # Safe full-ledger deletion: UI and hidden road automatically see five
         # outcomes with last column containing precisely TWO circles.

@@ -66,10 +66,18 @@ class StockKLineWindow:
                                  state="readonly", width=18)
         mode_menu.pack(fill="x", pady=4)
         mode_menu.bind("<<ComboboxSelected>>", self.choose_tool)
+        self.wave_button = ttk.Button(self.drawing_controls, text="波浪线（1–5浪）",
+                                      command=lambda: self.activate_tool("波浪1-5"))
+        self.wave_button.pack(fill="x", pady=2)
+        self.fibonacci_button = ttk.Button(self.drawing_controls, text="黄金分割（百分比）",
+                                           command=lambda: self.activate_tool("黄金分割"))
+        self.fibonacci_button.pack(fill="x", pady=2)
         ttk.Checkbutton(self.drawing_controls, text="显示已画线", variable=self.show_drawings,
                         command=self.toggle_drawings).pack(anchor="w")
-        ttk.Button(self.drawing_controls, text="撤销上一条线", command=self.undo).pack(fill="x", pady=2)
-        ttk.Button(self.drawing_controls, text="清除全部画线", command=self.clear_drawings).pack(fill="x", pady=2)
+        self.undo_button = ttk.Button(self.drawing_controls, text="撤销上一条画线", command=self.undo)
+        self.undo_button.pack(fill="x", pady=2)
+        self.clear_button = ttk.Button(self.drawing_controls, text="清除全部画线", command=self.clear_drawings)
+        self.clear_button.pack(fill="x", pady=2)
 
         self.indicator_controls = ttk.Frame(left)
         self.indicator_button = ttk.Button(left, text="▸ 指标", command=self.toggle_indicators)
@@ -89,6 +97,9 @@ class StockKLineWindow:
                            ("KDJ(9,3,3)", self.show_kdj), ("RSI(14)", self.show_rsi)):
             ttk.Checkbutton(self.indicator_controls, text=title, variable=var,
                             command=self.draw).pack(anchor="w")
+        self.hide_indicators_button = ttk.Button(self.indicator_controls, text="关闭全部指标",
+                                                 command=self.hide_indicators)
+        self.hide_indicators_button.pack(fill="x", pady=2)
         ttk.Separator(left).pack(fill="x", pady=10)
         ttk.Button(left, text="放大 +", command=lambda: self.zoom(.7)).pack(fill="x", pady=2)
         ttk.Button(left, text="缩小 -", command=lambda: self.zoom(1.4)).pack(fill="x", pady=2)
@@ -103,13 +114,15 @@ class StockKLineWindow:
         ttk.Label(right, textvariable=self.status, padding=(8, 4)).pack(anchor="w")
         self.detail = tk.StringVar(value="庄红涨1点，闲蓝跌1点；所有指标按股票公式，绝不参与资金计算。")
         ttk.Label(right, textvariable=self.detail, padding=(8, 2)).pack(anchor="w")
+        self.drawing_status = tk.StringVar()
+        ttk.Label(right, textvariable=self.drawing_status, padding=(8, 2)).pack(anchor="w")
         self.canvas = tk.Canvas(right, background=BG, highlightthickness=0)
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<Configure>", self.draw)
         self.canvas.bind("<Button-1>", self.click)
         self.canvas.bind("<B1-Motion>", self.drag_selected)
         self.canvas.bind("<ButtonRelease-1>", self.end_drag)
-        self.canvas.bind("<Button-3>", lambda e: self.pending.clear())
+        self.canvas.bind("<Button-3>", self.cancel_pending)
         self.canvas.bind("<MouseWheel>", self.mousewheel)
         self.canvas.bind("<ButtonPress-2>", self.pan_begin)
         self.canvas.bind("<B2-Motion>", self.pan_move)
@@ -133,10 +146,34 @@ class StockKLineWindow:
             frame.pack(fill="x", after=button)
             button.configure(text="▾ " + label)
 
+    def activate_tool(self, tool):
+        self.mode.set(tool)
+        self.choose_tool()
+
     def choose_tool(self, _event=None):
         self.pending.clear()
-        if self.mode.get() != MODES[0]:
+        self.moving = None
+        tool = self.mode.get()
+        if tool != MODES[0]:
             self.show_drawings.set(True)
+        hint = {
+            "波浪1-5": "波浪线：依次点击起点和第1至第5浪终点，共6点。",
+            "黄金分割": "黄金分割：先点起点，再点终点，共2点。",
+        }.get(tool, "")
+        self.drawing_status.set(hint)
+        self.draw()
+
+    def cancel_pending(self, _event=None):
+        if self.pending:
+            self.pending.clear()
+            self.drawing_status.set("已取消本次未完成的画线。")
+            self.draw()
+
+    def hide_indicators(self):
+        for var in (*self.show_ma.values(), self.show_boll, self.show_macd,
+                    self.show_kdj, self.show_rsi):
+            var.set(False)
+        self.drawing_status.set("均线、布林线及其他技术指标已关闭。")
         self.draw()
 
     def toggle_drawings(self):
@@ -169,9 +206,11 @@ class StockKLineWindow:
             scratch = self._drawing_file.with_suffix(".tmp")
             scratch.write_text(json.dumps(self.annotations, ensure_ascii=False), encoding="utf-8")
             scratch.replace(self._drawing_file)
+            return True
         except OSError as error:
             if self.alive():
-                self.status.set("画线保存失败（原庄闲账本未受影响）：" + str(error))
+                self.drawing_status.set("画线保存失败：" + str(error))
+            return False
 
     def on_main_refresh(self, view):
         if not self.alive():
@@ -322,6 +361,7 @@ class StockKLineWindow:
         if tool not in POINTS:
             return
         self.pending.append(xy)
+        self.drawing_status.set(f"{tool}：已选 {len(self.pending)}/{POINTS[tool]} 点")
         if len(self.pending) >= POINTS[tool]:
             item = {"tool": tool, "points": self.pending[:]}
             if tool == "文字标注":
@@ -332,7 +372,10 @@ class StockKLineWindow:
                 item["label"] = label[:80]
             self.annotations.append(item)
             self.pending = []
-            self._save_drawings()
+            if self._save_drawings():
+                self.drawing_status.set(f"已画好：{tool}。")
+            else:
+                self.annotations.pop()
         self.draw()
 
     def nearest(self, event):
@@ -366,19 +409,40 @@ class StockKLineWindow:
         self.moving = None
 
     def undo(self):
+        self.moving = None
         if self.pending:
-            self.pending.clear()
+            self.pending.pop()
+            self.drawing_status.set("已撤销本次画线的最后一个选点。")
         elif self.annotations:
-            self.annotations.pop()
-            self._save_drawings()
+            previous = self.annotations.pop()
+            if self._save_drawings():
+                self.drawing_status.set("已撤销上一条手动画线。")
+            else:
+                self.annotations.append(previous)
+        else:
+            self.drawing_status.set("没有可撤销的手动画线。均线和布林线在「指标」里关闭。")
         self.draw()
 
     def clear_drawings(self):
-        if self.annotations and messagebox.askyesno("清空画线", "只删除K线画线，不删除庄闲记录。确定吗？",
-                                                    parent=self.window):
-            self.annotations = []
-            self._save_drawings()
-            self.draw()
+        if not self.annotations:
+            if self.pending:
+                self.cancel_pending()
+            else:
+                self.drawing_status.set("没有手动画线可清除。均线和布林线在「指标」里关闭。")
+            return
+        if not messagebox.askyesno("清除全部画线",
+                                   "确定清除全部手动画线？技术指标和庄闲账本将保留。",
+                                   parent=self.window):
+            return
+        previous = self.annotations
+        self.annotations = []
+        if self._save_drawings():
+            self.pending.clear()
+            self.moving = None
+            self.drawing_status.set("已清除全部手动画线。")
+        else:
+            self.annotations = previous
+        self.draw()
 
     def _plot_series(self, series, first, last, color, line_width=1):
         points = []
