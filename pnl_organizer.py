@@ -1,4 +1,8 @@
-"""81858-79 visual-only manual organizer; never mutates actual BP/accounting records."""
+"""Display-only 盈亏整理 (80): native column, reliable drag/right-click events.
+
+Only the independent organizer JSON is written. The original B/P ledger,
+bets, profits, funds and account engine are never modified by these methods.
+"""
 import json
 import os
 from decimal import Decimal, InvalidOperation
@@ -7,13 +11,12 @@ from pathlib import Path
 MIN_IGNORED = Decimal('0.1')
 RED_WIN = '#c92336'
 BLUE_LOSS = '#1558bb'
+FRAME_GREY = '#858585'
+PANEL_BG = '#f4f4f4'
+
 
 def ordered_organizer_entries(rows, hidden=(), manual_order=()):
-    """Chronological source order by default; optional independent hand-picked order.
-
-    Returns (row-id, signed profit Decimal) tuples. Ignore 0 and all ±0.1
-    amounts without changing the source records or any account engine.
-    """
+    """Default natural hand order; optional user order. Exclude zero and ±0.1."""
     hidden = set(map(str, hidden))
     seen, eligible = set(), []
     for row in rows:
@@ -27,9 +30,9 @@ def ordered_organizer_entries(rows, hidden=(), manual_order=()):
         seen.add(rid)
         eligible.append((rid, amount))
     by_id = dict(eligible)
-    saved = [str(rid) for rid in manual_order]
     kept, used = [], set()
-    for rid in saved:
+    for raw_id in manual_order:
+        rid = str(raw_id)
         if rid in by_id and rid not in used:
             kept.append((rid, by_id[rid]))
             used.add(rid)
@@ -37,37 +40,42 @@ def ordered_organizer_entries(rows, hidden=(), manual_order=()):
 
 
 def moved_organizer_entries(entries, dragged_id, target_id):
-    """Drag one entry independently; never group by gain/loss or mutate inputs."""
+    """Move just one organizer item; all other order and ledger rows stay unchanged."""
     entries = list(entries)
-    ids = [row_id for row_id, _ in entries]
+    ids = [rid for rid, _ in entries]
+    dragged_id, target_id = str(dragged_id), str(target_id)
     if dragged_id not in ids or target_id not in ids or dragged_id == target_id:
         return entries
-    original_from = ids.index(dragged_id)
-    original_target = ids.index(target_id)
-    item = entries.pop(original_from)
+    start, end = ids.index(dragged_id), ids.index(target_id)
+    item = entries.pop(start)
     ids.remove(dragged_id)
-    destination = ids.index(target_id) + (1 if original_from < original_target else 0)
-    entries.insert(destination, item)
+    entries.insert(ids.index(target_id) + (1 if start < end else 0), item)
     return entries
 
 
 class PnlOrganizer:
-    """Overlay colored text INSIDE the native Treeview organizer column."""
+    """One overlay within the Treeview 'organizer' column; interaction ONLY here."""
     def __init__(self, app, profile):
         self.app = app
         self.tree = app.tree
+        # Retain 79 standalone marks/order: upgrading will not silently restore erased items.
         self.path = Path(profile) / 'pnl_organizer_state79.json'
         self.hidden, self.order = self._load()
         self.source_rows = []
         self.entries = []
         self.cells = {}
+        self.hitboxes = []
         self.dragged = None
         self.hover = None
-        self.heading_height = 25
-        self.canvas = app.tk.Canvas(self.tree, bg='#ffffff', highlightthickness=0, bd=0)
+        self.body_top = 25
+        self._draw_scheduled = False
+        self.canvas = app.tk.Canvas(self.tree, bg=PANEL_BG, highlightthickness=0,
+                                    bd=0, relief='flat', cursor='fleur',
+                                    takefocus=0)
         self.canvas.bind('<ButtonPress-1>', self._press)
         self.canvas.bind('<B1-Motion>', self._motion)
         self.canvas.bind('<ButtonRelease-1>', self._release)
+        self.canvas.bind('<Button-3>', self._right_click)
         self.canvas.bind('<MouseWheel>', self._wheel)
         self.canvas.bind('<Button-4>', lambda event:self._linux_wheel(-1))
         self.canvas.bind('<Button-5>', lambda event:self._linux_wheel(1))
@@ -80,7 +88,6 @@ class PnlOrganizer:
                 return set(map(str, saved.get('hidden', []))), list(map(str, saved.get('order', [])))
         except (OSError, ValueError, TypeError):
             pass
-        # Read 78's erased marks without changing that older release's file.
         try:
             old = json.loads((self.path.parent/'pnl_organizer_hidden.json').read_text(encoding='utf-8'))
             if isinstance(old, list):
@@ -91,42 +98,46 @@ class PnlOrganizer:
 
     def _save(self, hidden, order):
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        temp = self.path.with_suffix('.tmp')
+        tmp = self.path.with_suffix('.tmp')
         try:
-            temp.write_text(json.dumps({'hidden':sorted(hidden), 'order':list(order)},
-                                        ensure_ascii=False), encoding='utf-8')
-            os.replace(temp, self.path)
+            tmp.write_text(json.dumps({'hidden': sorted(hidden), 'order': list(order)},
+                                      ensure_ascii=False), encoding='utf-8')
+            os.replace(tmp, self.path)
         finally:
-            if temp.exists():
-                try:temp.unlink()
-                except OSError:pass
+            if tmp.exists():
+                try: tmp.unlink()
+                except OSError: pass
 
     def prepare(self, rows):
         self.source_rows = list(rows)
         self._recalculate()
+        self.schedule_draw()
 
     def _recalculate(self):
         self.entries = ordered_organizer_entries(self.source_rows, self.hidden, self.order)
-        blank = max(0, len(self.source_rows)-len(self.entries))
+        blank = max(0, len(self.source_rows) - len(self.entries))
         self.cells = {}
-        for index, (rid, amount) in enumerate(self.entries):
+        # The organizer stays bottom-aligned to last real B/P hand, not the
+        # synthetic scroll-padding rows. Only visual positions are changed.
+        for index, pair in enumerate(self.entries):
             if index + blank < len(self.source_rows):
-                self.cells[str(self.source_rows[index+blank]['id'])] = (rid, amount)
+                self.cells[str(self.source_rows[index + blank]['id'])] = pair
 
     def formatted_for(self, row_id):
-        entry = self.cells.get(str(row_id))
-        if not entry:
+        pair = self.cells.get(str(row_id))
+        if not pair:
             return ''
-        _rid, value = entry
         from display_rounding import ledger_amount
-        return '×  ' + ('+' if value > 0 else '') + ledger_amount(value)
+        amount = pair[1]
+        return ('+' if amount > 0 else '') + ledger_amount(amount)
 
     def repaint_values(self):
-        # ONLY modify the non-accounting UI column. B/P original values unchanged.
-        if not self.tree.winfo_exists(): return
+        if not self.tree.winfo_exists():
+            return
         for row in self.source_rows:
             iid = str(row['id'])
             if self.tree.exists(iid):
+                # Only the new visual column. Never change any original 10 columns.
                 self.tree.set(iid, 'organizer', self.formatted_for(iid))
         self.schedule_draw()
 
@@ -135,57 +146,92 @@ class PnlOrganizer:
             self._save(hidden, order)
         except OSError as error:
             self.app.messagebox.showerror('盈亏整理未保存',
-                '独立整理数据写入失败，原始B/P账本未修改：' + str(error), parent=self.app.root)
-            return
+                '只整理显示数据的保存失败，B/P 原始记录未修改：' + str(error),
+                parent=self.app.root)
+            return False
         self.hidden, self.order = set(hidden), list(order)
         self._recalculate()
         self.repaint_values()
+        return True
 
     def dismiss(self, rid):
-        self._change(set(self.hidden)|{str(rid)}, self.order)
+        return self._change(set(self.hidden) | {str(rid)}, self.order)
 
     def move(self, dragged, target):
-        entries = moved_organizer_entries(self.entries, str(dragged), str(target))
-        self._change(self.hidden, [rid for rid, amount in entries])
+        if str(dragged) == str(target):
+            return False
+        ordered = moved_organizer_entries(self.entries, dragged, target)
+        if ordered == self.entries:
+            return False
+        return self._change(self.hidden, [rid for rid, amount in ordered])
 
-    def _entry_at(self, event):
-        row = self.tree.identify_row(int(event.y)+self.heading_height)
-        return self.cells.get(str(row))
+    def _at_y(self, y, nearest=False):
+        """Hit-test actual Canvas-drawn row boxes, NOT assumed Treeview heading pixels."""
+        for top, bottom, rid in self.hitboxes:
+            if top <= y < bottom:
+                return rid
+        if nearest and self.hitboxes:
+            return min(self.hitboxes, key=lambda b:abs(y-(b[0]+b[1])/2))[2]
+        return None
 
     def _press(self, event):
-        pair = self._entry_at(event)
-        if not pair: return 'break'
-        rid, _amount = pair
-        # The tiny × area erases this visual marker only.
-        if event.x <= 24:
-            self.dismiss(rid)
-        else:
-            self.dragged = rid
-            self.hover = rid
+        self.dragged = self._at_y(event.y)
+        self.hover = self.dragged
+        if self.dragged is not None:
+            self.canvas.configure(cursor='hand2')
         return 'break'
 
     def _motion(self, event):
-        if self.dragged is not None:
-            item = self._entry_at(event)
-            self.hover = item[0] if item else None
-            self.schedule_draw()
+        if self.dragged is None:
+            return 'break'
+        height = max(1, self.canvas.winfo_height())
+        # Allow moving an item towards off-screen rows with ordinary mouse drag.
+        if event.y < 15:
+            self.tree.yview_scroll(-1, 'units')
+            self.draw()
+        elif event.y > height-15:
+            self.tree.yview_scroll(1, 'units')
+            self.draw()
+        self.hover = self._at_y(event.y, nearest=True)
+        self.schedule_draw()
         return 'break'
 
     def _release(self, event):
-        item = self._entry_at(event)
-        target = item[0] if item else None
         dragged = self.dragged
+        target = self._at_y(event.y, nearest=True) if dragged is not None else None
         self.dragged = None
         self.hover = None
-        if dragged and target and dragged != target:
+        self.canvas.configure(cursor='fleur')
+        if dragged is not None and target is not None and dragged != target:
             self.move(dragged, target)
         else:
             self.schedule_draw()
         return 'break'
 
+    def _right_click(self, event):
+        """No popup outside a drawn organizer amount; BP's own menu is untouched."""
+        rid = self._at_y(event.y)
+        if rid is None:
+            return 'break'
+        from tkinter import Menu
+        amount = dict(self.entries).get(rid)
+        if amount is None:
+            return 'break'
+        from display_rounding import ledger_amount
+        menu = Menu(self.canvas, tearoff=0)
+        menu.add_command(label='仅从盈亏整理删除：' + ledger_amount(amount),
+                         command=lambda selected=rid:self.dismiss(selected))
+        self.last_context_menu = menu
+        try:
+            menu.tk_popup(event.x_root, event.y_root)
+        finally:
+            menu.grab_release()
+        return 'break'
+
     def _wheel(self, event):
-        self.tree.yview_scroll(-1 if event.delta>0 else 1, 'units')
-        self.schedule_draw()
+        if event.delta:
+            self.tree.yview_scroll(-1 if event.delta > 0 else 1, 'units')
+            self.schedule_draw()
         return 'break'
 
     def _linux_wheel(self, step):
@@ -195,46 +241,76 @@ class PnlOrganizer:
 
     def schedule_draw(self):
         try:
-            if self.tree.winfo_exists():
-                self.tree.after_idle(self.draw)
+            if self.tree.winfo_exists() and not self._draw_scheduled:
+                self._draw_scheduled = True
+                self.tree.after_idle(self._scheduled_draw)
         except (RuntimeError, AttributeError):
             pass
 
+    def _scheduled_draw(self):
+        self._draw_scheduled = False
+        try:
+            if self.tree.winfo_exists():
+                self.draw()
+        except self.app.tk.TclError:
+            pass
+
+    def _body_start(self, x):
+        """Find theme/DPI-dependent header height from the native Treeview."""
+        for y in range(min(85, max(0, self.tree.winfo_height()))):
+            if self.tree.identify_region(x, y) in ('cell', 'tree'):
+                return y
+        return 25
+
     def draw(self):
-        if not self.tree.winfo_exists() or not self.source_rows:
+        self.hitboxes = []
+        if not self.tree.winfo_exists():
+            return
+        tree_w, tree_h = self.tree.winfo_width(), self.tree.winfo_height()
+        if tree_w < 5 or tree_h < 30:
             self.canvas.place_forget()
             return
-        visible = self.tree.identify_row(self.heading_height+4)
-        if not visible:
+        # Bbox lookup is anchored to the native displaycolumn, even if other
+        # columns are resized or horizontal scrolling is active.
+        reference = next((self.tree.bbox(iid, 'organizer')
+                          for iid in self.tree.get_children()
+                          if self.tree.bbox(iid, 'organizer')), None)
+        if reference is None:
             self.canvas.place_forget()
             return
-        bbox = self.tree.bbox(visible, 'organizer')
-        if not bbox:
-            self.canvas.place_forget()
-            return
-        left, _y, width, _height = bbox
-        available = self.tree.winfo_width()
-        if left >= available or left+width <= 0:
+        left, _, col_w, _ = reference
+        if left >= tree_w or left + col_w <= 0:
             self.canvas.place_forget()
             return
         x = max(0, left)
-        drawn_width = max(1, min(left+width, available)-x)
-        h = max(1, self.tree.winfo_height()-self.heading_height)
-        self.canvas.place(x=x,y=self.heading_height,width=drawn_width,height=h)
+        width = max(1, min(left + col_w, tree_w) - x)
+        self.body_top = self._body_start(min(tree_w - 1, x + max(1, width // 2)))
+        height = max(1, tree_h - self.body_top)
+        self.canvas.place(x=x, y=self.body_top, width=width, height=height)
         self.canvas.delete('all')
-        self.canvas.configure(bg='#ffffff')
+        self.canvas.configure(bg=PANEL_BG)
+        self.canvas.create_rectangle(0, 0, width-1, height-1,
+                                     fill=PANEL_BG, outline=FRAME_GREY, width=2)
         font = ('Microsoft YaHei', 10, 'bold')
+        from display_rounding import ledger_amount
         for row_id, (rid, amount) in self.cells.items():
-            if not self.tree.exists(row_id):continue
-            b = self.tree.bbox(row_id, 'organizer')
-            if not b:continue
-            y = b[1]-self.heading_height+b[3]/2
-            if y < -15 or y > h+15:continue
-            if rid == self.hover and self.dragged:
-                self.canvas.create_rectangle(0,y-b[3]/2,drawn_width,y+b[3]/2,
-                                              fill='#e6efff',outline='')
-            from display_rounding import ledger_amount
-            txt = ('+' if amount > 0 else '') + ledger_amount(amount)
-            self.canvas.create_text(7,y,anchor='w',text='×',fill=RED_WIN if amount>0 else BLUE_LOSS,font=font)
-            self.canvas.create_text(drawn_width-5,y,anchor='e',text=txt,
-                                    fill=RED_WIN if amount>0 else BLUE_LOSS,font=font)
+            if not self.tree.exists(row_id):
+                continue
+            bbox = self.tree.bbox(row_id, 'organizer')
+            if not bbox:
+                continue
+            top = bbox[1] - self.body_top
+            bottom = top + bbox[3]
+            if bottom <= 0 or top >= height:
+                continue
+            self.hitboxes.append((max(0, top), min(height, bottom), rid))
+            if self.dragged is not None and rid == self.hover:
+                self.canvas.create_rectangle(2, top+1, width-3, bottom-1,
+                                             fill='#dce8fa', outline='')
+            text = ('+' if amount > 0 else '') + ledger_amount(amount)
+            self.canvas.create_text(width-8, (top + bottom)/2, anchor='e',
+                                    text=text, font=font,
+                                    fill=RED_WIN if amount > 0 else BLUE_LOSS)
+        # Long grey lines separate ONLY this organizer column from neighbours.
+        self.canvas.create_line(1, 0, 1, height, fill=FRAME_GREY, width=2)
+        self.canvas.create_line(width-2, 0, width-2, height, fill=FRAME_GREY, width=2)
