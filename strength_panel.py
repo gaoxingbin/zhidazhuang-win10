@@ -39,6 +39,7 @@ class StrengthPanel(ttk.Frame):
         window.geometry("650x310")
         window.minsize(360, 230)
         self.first = None
+        self.selected = None
         self.chart_status = StringVar(window)
         ttk.Label(window, textvariable=self.chart_status, padding=(12, 6)).pack(anchor="w")
         navigation = ttk.Frame(window)
@@ -46,9 +47,12 @@ class StrengthPanel(ttk.Frame):
         ttk.Button(navigation, text="最新", command=self.show_latest).pack(side="right")
         self.scrollbar = ttk.Scrollbar(navigation, orient="horizontal", command=self.scroll)
         self.scrollbar.pack(side="left", fill="x", expand=True)
+        self.selection_text = StringVar(window, "点一根K线查看那一口的庄闲净差")
+        ttk.Label(window, textvariable=self.selection_text, padding=(12, 0, 12, 6)).pack(anchor="w")
         self.chart = Canvas(window, bg="#f6f6f6", highlightthickness=0)
         self.chart.pack(fill="both", expand=True, padx=8, pady=(0, 8))
         self.chart.bind("<Configure>", self.draw)
+        self.chart.bind("<Button-1>", self.select_candle)
         self.draw()
 
     def show_latest(self):
@@ -63,6 +67,15 @@ class StrengthPanel(ttk.Frame):
         self.first = max(0, start) if start < self.latest_first else None
         self.draw()
 
+    def select_candle(self, event):
+        if self.state is None or not self.state["count"] or not hasattr(self, "plot_bounds"):
+            return
+        left, right = self.plot_bounds
+        if left <= event.x < right:
+            self.selected = self.visible_first + int(
+                (event.x - left) * self.visible_count / (right - left))
+            self.draw()
+
     def draw(self, _event=None):
         if self.chart_window is None or not self.chart_window.winfo_exists():
             return
@@ -71,11 +84,13 @@ class StrengthPanel(ttk.Frame):
         state = self.state
         if state is None or not state["points"]:
             self.chart_status.set("录入首口后绘图")
+            self.selection_text.set("点一根K线查看那一口的庄闲净差")
             return
         width, height = canvas.winfo_width(), canvas.winfo_height()
         if width < 120 or height < 100:
             return
         left, right, mid = 36, width - 17, height / 2
+        self.plot_bounds = (left, right)
         count = state["count"]
         self.visible_count = min(count, max(1, int((right - left) / 8)))
         self.latest_first = count - self.visible_count
@@ -103,11 +118,29 @@ class StrengthPanel(ttk.Frame):
             center = x(i)
             left_edge, right_edge = center - body_width / 2, center + body_width / 2
             color = "#ca263c" if result == ord("B") else "#2061b6"
-            canvas.create_rectangle(left_edge, top, right_edge, bottom, fill=color, outline="")
+            if first + i == self.selected:
+                canvas.create_line(center, 9, center, height - 19, fill="#a9a9a9")
+                canvas.create_rectangle(left_edge - 1, top - 1, right_edge + 1, bottom + 1,
+                                        fill=color, outline="#222222")
+            else:
+                canvas.create_rectangle(left_edge, top, right_edge, bottom, fill=color, outline="")
             if marker:
                 tip = top - 5 if marker == 1 else bottom + 5
                 canvas.create_polygon(center, tip-3, center+3, tip, center, tip+3,
                                       center-3, tip, fill=color)
+        if self.selected is not None and self.selected < count:
+            index = self.selected
+            size = min(10, index + 1)
+            net = state["points"][index]
+            prior = state["openings"][index]
+            banker = (size + net) // 2
+            difference = f"{'庄' if net > 0 else '闲'}多{abs(net)}口" if net else "庄闲打平"
+            opening = f"{prior:+d}" if prior else "0"
+            closing = f"{net:+d}" if net else "0"
+            self.selection_text.set(
+                f"第{index+1}口｜近{size}口 {banker}庄{size-banker}闲｜{difference}｜{opening} → {closing}")
+        else:
+            self.selection_text.set("点一根K线查看那一口的庄闲净差")
         marker = marks[-1]
         label = "庄转强" if marker == 1 else "闲转强" if marker == -1 else ""
         self.chart_status.set(f"共{count}口 · 灰线为0 · 菱形为转强" + (f"｜{label}" if label else ""))
