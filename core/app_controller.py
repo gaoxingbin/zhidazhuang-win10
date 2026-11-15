@@ -32,6 +32,8 @@ class Controller:
         self.controls=Controls(self.ledger)
         from modification_one import Rules
         self.modification=Rules(self)
+        self._strength_cache = None
+        self._strength_last_id = 0
         self._six_model_cache=None
         self._six_model_last_id=None
         setting=self.ledger.store.db.execute("SELECT value FROM configuration WHERE key='backup_directory'").fetchone()
@@ -73,6 +75,7 @@ class Controller:
                 'virtual':virtual,'strategy_state':strategy,
                 'tiers':{side:self.controls.tiers(side) for side in ('current','history')},
                 'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning,
+                'strength': self.strength_snapshot(status['count']),
                 'six_model':self.six_model_snapshot(),
                 'three_bead_road':self.three_bead_page()}
 
@@ -134,6 +137,29 @@ class Controller:
         row=self.ledger.store.db.execute(
             "SELECT value FROM configuration WHERE key='six_model_60.stakes'").fetchone()
         return validate_stakes(json.loads(row[0])) if row else DEFAULT_STAKES
+
+    def strength_snapshot(self, count):
+        from strength_tracker import StrengthTracker
+        db = self.ledger.store.db
+        newest = db.execute('SELECT MAX(id) FROM events WHERE valid=1').fetchone()[0] or 0
+        tracker = self._strength_cache
+        if tracker is not None and count == tracker.count and newest == self._strength_last_id:
+            return tracker.view()
+        if tracker is not None and count == tracker.count + 1 and newest > self._strength_last_id:
+            rows = db.execute(
+                'SELECT payload FROM events WHERE valid=1 AND global_count=? AND id=?',
+                (count, newest)).fetchall()
+            if len(rows) == 1:
+                tracker.consume(json.loads(rows[0][0]).get('a'))
+                self._strength_last_id = newest
+                return tracker.view()
+        tracker = StrengthTracker()
+        for (raw,) in db.execute(
+                'SELECT payload FROM events WHERE valid=1 AND global_count>0 ORDER BY global_count,id'):
+            tracker.consume(json.loads(raw).get('a'))
+        self._strength_cache = tracker
+        self._strength_last_id = newest
+        return tracker.view()
 
     def six_model_snapshot(self):
         """Incremental 59-ledger replay; corrections/imports force rebuilding.

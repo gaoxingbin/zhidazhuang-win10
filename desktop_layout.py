@@ -133,6 +133,9 @@ def build(app,root,directory):
     app.six_model_ui=SixModelUI(app,core)
     summary_panels=ttk.Frame(core)
     summary_panels.grid(row=2,column=0,sticky='ew')
+    from strength_panel import StrengthPanel
+    app.strength_panel = StrengthPanel(core)
+    app.strength_panel.grid(row=3, column=0, sticky='ew')
     app.summary_panels=summary_panels
     app.summary_cells={}
     summary_columns=[]

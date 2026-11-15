@@ -1,0 +1,118 @@
+name: 81858-P-70 live three-bead casino road Windows installer
+on:
+  push:
+    branches: [81858-P-70-trend-popup]
+    paths:
+      - 'modification_ui.py'
+      - 'build/installer-70-player.iss'
+      - 'six_model_61.py'
+      - 'six_model_ui_63.py'
+      - 'three_bead_road_63.py'
+      - 'three_bead_road_ui_63.py'
+      - 'desktop_app.py'
+      - 'rebate_log.py'
+      - 'rebate_panel.py'
+      - 'feature_hubs_43.py'
+      - 'desktop_layout.py'
+      - 'edition.py'
+      - 'core/app_controller.py'
+      - 'tests/test_latest63_*.py'
+      - 'tests/test_latest64_*.py'
+      - 'tests/test_player64_*.py'
+      - 'tests/test_player63_*.py'
+      - '.github/workflows/81858-70-player-installer.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-P70-trend-popup
+  cancel-in-progress: true
+jobs:
+  windows-installer:
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 55
+    steps:
+      - name: Verify owner and private repository
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REPOSITORY -ne 'gaoxingbin/zhidazhuang-win10') { throw 'Wrong repository' }
+          if ($env:GITHUB_REF_NAME -ne '81858-P-70-trend-popup') { throw 'Wrong branch' }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Verify independent 70 identity and immutable 59–62 installers
+        shell: pwsh
+        run: |
+          python -c "from edition import DIRECTION,NAME,PROFILE; assert DIRECTION=='P' and NAME=='只打闲81858-70' and PROFILE=='ZhiDaXian81858-P-64'; print(NAME,PROFILE)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'build/installer-59.iss') -or !(Test-Path 'build/installer-60.iss') -or !(Test-Path 'build/installer-61.iss') -or !(Test-Path 'build/installer-62.iss') -or !(Test-Path 'build/installer-70-player.iss')) { throw 'Original 59/60/61/62 installers and new 70 required' }
+      - name: Syntax and actual model unit tests
+        shell: pwsh
+        run: |
+          python -m py_compile modification_ui.py six_model_61.py six_model_ui_63.py three_bead_road_63.py three_bead_road_ui_63.py desktop_app.py desktop_layout.py core/app_controller.py core/strength_tracker.py strength_panel.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_latest61_ppp_stop.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_latest63_three_bead_road.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verified 62-to-63 account continuation and one-ledger tests
+        shell: pwsh
+        run: |
+          python tests/test_player64_import62.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Windows GUI real signal and original account tests
+        shell: pwsh
+        run: |
+          python tests/test_player64_dynamic_switch.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_player64_three_bead_ui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install frozen desktop dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          exit $LASTEXITCODE
+      - name: Build player 70 as separate executable
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaXian81858-P-70 --paths core --distpath dist70 --workpath build-work60 --specpath build-spec60 desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist70/ZhiDaXian81858-P-70/ZhiDaXian81858-P-70.exe')) { throw '70 executable missing' }
+      - name: Validate packaged executable with original 59 accounting regressions
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          & 'dist70/ZhiDaXian81858-P-70/ZhiDaXian81858-P-70.exe' --ui-smoke-test 'delivery_reports/81858-P-70-packaged-ui-smoke.json'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $status=Get-Content 'delivery_reports/81858-P-70-packaged-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
+          if ($status.status -ne 'passed') { throw "Packaged Windows UI failed: $($status.reason)" }
+      - name: Compile standalone Inno Setup installer and checksum
+        shell: pwsh
+        run: |
+          $compiler=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) { throw 'Inno Setup 6 not installed' }
+          & $compiler "/DBuildRoot=$((Get-Location).Path)" "build/installer-70-player.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $f=Get-ChildItem installer70 -Filter '*Setup.exe'
+          if ($f.Count -ne 1) { throw 'Expected precisely one P-64 Setup file' }
+          Get-FileHash -Algorithm SHA256 -Path $f[0].FullName
+      - name: Publish distinct 70 installer in private GitHub Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $head=gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-P-70-trend-popup --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $head.Trim() -ne $env:GITHUB_SHA) { throw 'Build superseded by newer commit' }
+          $tag='81858-P-70-trend-popup'
+          gh release view $tag --repo gaoxingbin/zhidazhuang-win10 --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) { throw 'Release already exists. Do not overwrite.' }
+          $f=Get-ChildItem installer70 -Filter '*Setup.exe'
+          gh release create $tag "$($f[0].FullName)" --repo gaoxingbin/zhidazhuang-win10 --target $env:GITHUB_SHA --prerelease --title '只打闲81858-70 六种模型电脑版（独立安装）' --notes '灰色功能区可打开独立庄闲趋势图，过线同时满足公式才提示转强。'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

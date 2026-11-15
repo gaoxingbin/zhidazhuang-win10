@@ -1,0 +1,51 @@
+"""Read-only rolling Banker/Player strength and three-hand guidance."""
+from collections import deque
+
+
+class StrengthTracker:
+    def __init__(self):
+        self.count = 0
+        self.window = deque(maxlen=20)
+        self.points = deque(maxlen=60)
+        self.markers = deque(maxlen=60)
+        self.trend_side = 0
+        self.signal = self.wave = self.peak = self.side = self.remaining = 0
+
+    def consume(self, result):
+        if result not in ("B", "P"):
+            return
+        self.count += 1
+        self.window.append(int(result == "B"))
+        if self.count < 10:
+            return
+        window = list(self.window)
+        recent = sum(window[-10:])
+        net = recent * 2 - 10
+        self.points.append(net)
+        trend_side = (net > 0) - (net < 0)
+        crossed = bool(trend_side and self.trend_side and trend_side != self.trend_side)
+        if trend_side:
+            self.trend_side = trend_side
+        self.markers.append(0)
+        if self.count < 20:
+            return
+        change = recent - sum(window[:10])
+        signal = 1 if recent >= 6 and change >= 2 else (
+            -1 if recent <= 4 and change <= -2 else 0)
+        self.remaining = max(0, self.remaining - 1)
+        if signal and signal != self.signal:
+            self.wave, self.peak = signal, signal * net
+            if not self.remaining or self.side != signal:
+                self.side, self.remaining = signal, 3
+        if self.wave:
+            self.peak = max(self.peak, self.wave * net)
+        if crossed and signal == trend_side:
+            self.markers[-1] = signal
+        self.signal = signal
+
+    def view(self):
+        window = list(self.window)
+        return dict(count=self.count, points=tuple(self.points),
+                    markers=tuple(self.markers), recent=sum(window[-10:]), short=sum(window[-5:]),
+                    signal=self.signal, side=self.side, remaining=self.remaining,
+                    wave=self.wave, peak=self.peak)
