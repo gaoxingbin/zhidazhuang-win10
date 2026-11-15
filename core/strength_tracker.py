@@ -1,4 +1,5 @@
 """Read-only rolling Banker/Player strength and three-hand guidance."""
+from array import array
 from collections import deque
 
 
@@ -6,8 +7,10 @@ class StrengthTracker:
     def __init__(self):
         self.count = 0
         self.window = deque(maxlen=20)
-        self.points = deque(maxlen=60)
-        self.markers = deque(maxlen=60)
+        self.points = array("b")
+        self.markers = array("b")
+        self.results = bytearray()
+        self.openings = array("b")
         self.trend_side = 0
         self.signal = self.wave = self.peak = self.side = self.remaining = 0
 
@@ -16,15 +19,15 @@ class StrengthTracker:
             return
         self.count += 1
         self.window.append(int(result == "B"))
-        if self.count < 10:
-            return
         window = list(self.window)
         recent = sum(window[-10:])
-        net = recent * 2 - 10
+        net = recent * 2 - min(10, self.count)
+        self.openings.append(self.points[-1] if self.points else 0)
         self.points.append(net)
+        self.results.append(ord(result))
         trend_side = (net > 0) - (net < 0)
         crossed = bool(trend_side and self.trend_side and trend_side != self.trend_side)
-        if trend_side:
+        if trend_side and self.count >= 10:
             self.trend_side = trend_side
         self.markers.append(0)
         if self.count < 20:
@@ -45,7 +48,8 @@ class StrengthTracker:
 
     def view(self):
         window = list(self.window)
-        return dict(count=self.count, points=tuple(self.points),
-                    markers=tuple(self.markers), recent=sum(window[-10:]), short=sum(window[-5:]),
+        return dict(count=self.count, points=self.points,
+                    markers=self.markers, results=self.results,
+                    openings=self.openings, recent=sum(window[-10:]), short=sum(window[-5:]),
                     signal=self.signal, side=self.side, remaining=self.remaining,
                     wave=self.wave, peak=self.peak)

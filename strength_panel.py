@@ -34,15 +34,33 @@ class StrengthPanel(ttk.Frame):
             self.chart_window.lift()
             return
         window = self.chart_window = Toplevel(self)
-        window.title("庄闲强弱趋势图")
+        window.title("庄闲强弱 K 线图")
         window.transient(self.winfo_toplevel())
         window.geometry("650x310")
         window.minsize(360, 230)
+        self.first = None
         self.chart_status = StringVar(window)
         ttk.Label(window, textvariable=self.chart_status, padding=(12, 6)).pack(anchor="w")
+        navigation = ttk.Frame(window)
+        navigation.pack(side="bottom", fill="x", padx=8, pady=(0, 8))
+        ttk.Button(navigation, text="最新", command=self.show_latest).pack(side="right")
+        self.scrollbar = ttk.Scrollbar(navigation, orient="horizontal", command=self.scroll)
+        self.scrollbar.pack(side="left", fill="x", expand=True)
         self.chart = Canvas(window, bg="#f6f6f6", highlightthickness=0)
         self.chart.pack(fill="both", expand=True, padx=8, pady=(0, 8))
         self.chart.bind("<Configure>", self.draw)
+        self.draw()
+
+    def show_latest(self):
+        self.first = None
+        self.draw()
+
+    def scroll(self, action, amount, units=None):
+        if action == "moveto":
+            start = round(float(amount) * self.state["count"])
+        else:
+            start = self.visible_first + int(amount) * (self.visible_count if units == "pages" else 1)
+        self.first = max(0, start) if start < self.latest_first else None
         self.draw()
 
     def draw(self, _event=None):
@@ -52,36 +70,47 @@ class StrengthPanel(ttk.Frame):
         canvas.delete("all")
         state = self.state
         if state is None or not state["points"]:
-            self.chart_status.set("满10个有效口后绘图")
+            self.chart_status.set("录入首口后绘图")
             return
-        points = state["points"]
         width, height = canvas.winfo_width(), canvas.winfo_height()
         if width < 120 or height < 100:
             return
-        left, right, mid = 49, width - 25, height / 2
-        x = lambda i: left + i * (right - left) / max(1, len(points) - 1)
-        y = lambda net: mid - net * (mid - 23) / 10
-        canvas.create_line(left, mid, right, mid, fill="#666666", dash=(5, 3))
-        for level, label in ((10, "庄 +10"), (0, "0"), (-10, "闲 −10")):
-            canvas.create_text(left - 6, y(level), anchor="e", text=label, fill="#252525")
+        left, right, mid = 36, width - 17, height / 2
         count = state["count"]
-        canvas.create_text(left, height - 4, anchor="sw", text=f"第{count-len(points)+1}口")
+        self.visible_count = min(count, max(1, int((right - left) / 8)))
+        self.latest_first = count - self.visible_count
+        first = self.latest_first if self.first is None else min(self.first, self.latest_first)
+        last = first + self.visible_count
+        self.visible_first = first
+        self.scrollbar.set(first / count, last / count)
+        points = state["points"][first:last]
+        marks = state["markers"][first:last]
+        step = (right - left) / len(points)
+        body_width = max(2, min(12, step * 0.62))
+        x = lambda i: left + (i + 0.5) * step
+        y = lambda net: mid - net * (mid - 23) / 10
+        canvas.create_line(left, mid, right, mid, fill="#80868b")
+        for level in (10, 0, -10):
+            canvas.create_text(left - 7, y(level), anchor="e", text=f"{level:g}", fill="#383838")
+        canvas.create_text(left, height - 4, anchor="sw", text=f"第{first+1}口")
         if len(points) > 1:
-            canvas.create_text(right, height - 4, anchor="se", text=f"第{count}口")
-        for i, net in enumerate(points):
-            if i:
-                prior = points[i - 1]
-                color = "#b52235" if net + prior > 0 else "#177342" if net + prior < 0 else "#606060"
-                canvas.create_line(x(i - 1), y(prior), x(i), y(net), width=2, fill=color)
-            marker = state["markers"][i]
-            if marker or i == len(points) - 1:
-                color = "#b52235" if net > 0 else "#177342" if net < 0 else "#606060"
-                radius = 4 if marker else 2
-                canvas.create_oval(x(i)-radius, y(net)-radius, x(i)+radius, y(net)+radius,
-                                   outline="", fill=color)
-        marker = state["markers"][-1]
+            canvas.create_text(right, height - 4, anchor="se", text=f"第{last}口")
+        for i, (opening, closing, result, marker) in enumerate(zip(
+                state["openings"][first:last], points, state["results"][first:last], marks)):
+            top, bottom = sorted((y(opening), y(closing)))
+            if bottom - top < 3:
+                top, bottom = top - 1.5, bottom + 1.5
+            center = x(i)
+            left_edge, right_edge = center - body_width / 2, center + body_width / 2
+            color = "#ca263c" if result == ord("B") else "#2061b6"
+            canvas.create_rectangle(left_edge, top, right_edge, bottom, fill=color, outline="")
+            if marker:
+                tip = top - 5 if marker == 1 else bottom + 5
+                canvas.create_polygon(center, tip-3, center+3, tip, center, tip+3,
+                                      center-3, tip, fill=color)
+        marker = marks[-1]
         label = "庄转强" if marker == 1 else "闲转强" if marker == -1 else ""
-        self.chart_status.set("近10口｜上方庄多，下方闲多｜大圆点为转强" + (f"｜{label}" if label else ""))
+        self.chart_status.set(f"共{count}口 · 灰线为0 · 菱形为转强" + (f"｜{label}" if label else ""))
 
     def render(self, state):
         self.state = state
@@ -100,7 +129,7 @@ class StrengthPanel(ttk.Frame):
         wave = state["wave"]
         if wave:
             peak = state["peak"]
-            current = wave * state["points"][-1]
+            current = wave * state["points"][count - 1]
             label = "庄" if wave == 1 else "闲"
             parts.append(f"{label}波 峰{peak}／现{current}／回落{peak-current}")
         self.context.set("｜".join(parts))
