@@ -86,3 +86,15 @@
 .pnl-organizer-x{border:0;background:transparent !important;padding:4px 2px;font-weight:700;cursor:pointer;color:inherit}
 .pnl-organizer-grip{touch-action:none;user-select:none;cursor:grab;display:inline-block;padding:4px 3px;border-radius:3px}
 .pnl-organizer-grip:active{cursor:grabbing;background:#e8edf6}
+
+/* 81858-80: dedicated continuous grey frame for organizer column only. */
+.round-record-table th:nth-child(5),.round-record-table td:nth-child(5){
+  border-left:2px solid #858585!important;border-right:2px solid #858585!important;
+  background:#f4f4f4!important;position:relative
+}
+.round-record-table th:nth-child(5){border-top:2px solid #858585!important}
+.round-record-table tr:last-child td:nth-child(5){border-bottom:2px solid #858585!important}
+.pnl-organizer-menu{position:absolute;top:90%;right:0;z-index:40;min-width:144px;display:flex;flex-direction:column;
+ background:white;border:1px solid #999;border-radius:4px;padding:4px;box-shadow:0 4px 12px #0003}
+.pnl-organizer-menu button{border:0;background:white;color:#222;text-align:left;padding:7px;white-space:nowrap;cursor:pointer}
+.pnl-organizer-menu button:hover{background:#e8edf8}
