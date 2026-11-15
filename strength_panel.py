@@ -9,14 +9,16 @@ class StrengthPanel(ttk.Frame):
         self.columnconfigure(0, weight=1)
         self.status = StringVar(self, "庄闲强弱")
         self.context = StringVar(self)
-        ttk.Label(self, textvariable=self.status).grid(row=0, column=0, sticky="w")
+        status_row = ttk.Frame(self)
+        status_row.grid(row=0, column=0, sticky="w")
+        self.side_mark = ttk.Label(status_row, font=("Microsoft YaHei", 10, "bold"))
+        self.side_mark.pack(side="left")
+        ttk.Label(status_row, textvariable=self.status).pack(side="left")
         ttk.Button(self, text="说明", width=5, style="Fold.TButton",
                    command=self.toggle_details).grid(row=0, column=1, sticky="e")
-        ttk.Button(self, text="趋势图 ↗", command=self.open_chart).grid(
+        ttk.Button(self, text="庄闲强弱 ▸", command=self.open_chart).grid(
             row=1, column=0, sticky="w")
-        self.cycles_button = ttk.Button(self, text="▸ 周期统计", command=self.toggle_cycles)
-        self.cycles_button.grid(row=1, column=1, sticky="e")
-        self.cycles_window = None
+        self.cycles_frame = None
         self.chart_window = None
         self.state = None
         ttk.Label(self, textvariable=self.context).grid(row=2, column=0, columnspan=2, sticky="w")
@@ -32,21 +34,21 @@ class StrengthPanel(ttk.Frame):
             self.details.grid(row=3, column=0, columnspan=2, sticky="ew")
 
     def toggle_cycles(self):
-        if self.cycles_window is not None and self.cycles_window.winfo_exists():
-            self.cycles_window.destroy()
+        frame = self.cycles_frame
+        if frame.winfo_manager():
+            frame.pack_forget()
             self.cycles_button.configure(text="▸ 周期统计")
-            return
-        window = self.cycles_window = Toplevel(self)
-        window.title("庄闲强弱周期统计")
-        window.transient(self.winfo_toplevel())
-        window.geometry("520x440")
-        window.minsize(360, 320)
-        window.protocol("WM_DELETE_WINDOW", self.toggle_cycles)
-        self.cycles_button.configure(text="▾ 周期统计")
-        ttk.Label(window, text="下一有效口判对错。连错后判对才结算该档；0次表示直接判对。",
-                  wraplength=330, padding=8).pack(anchor="w")
-        tabs = ttk.Notebook(window)
-        tabs.pack(fill="both", expand=True, padx=8, pady=8)
+        else:
+            frame.pack(side="bottom", fill="x", padx=8, pady=(0, 6), before=self.chart)
+            self.cycles_button.configure(text="▾ 周期统计")
+            self.draw_cycles()
+
+    def build_cycles(self, window):
+        frame = self.cycles_frame = ttk.Frame(window)
+        ttk.Label(frame, text="下一有效口判对错。连错后判对才结算该档；0次表示直接判对。",
+                  wraplength=460, padding=4).pack(anchor="w")
+        tabs = ttk.Notebook(frame)
+        tabs.pack(fill="x")
         self.cycle_views = {}
         for side, name in ((1, "庄转强"), (-1, "闲转强")):
             tab = ttk.Frame(tabs, padding=5)
@@ -54,7 +56,7 @@ class StrengthPanel(ttk.Frame):
             label = StringVar(tab)
             ttk.Label(tab, textvariable=label, justify="left").pack(anchor="w")
             columns = ("错几次后对", "发生次数", "占比", "累计占比")
-            table = ttk.Treeview(tab, columns=columns, show="headings")
+            table = ttk.Treeview(tab, columns=columns, show="headings", height=4)
             for key in columns:
                 table.heading(key, text=key)
                 table.column(key, width=84, minwidth=63, anchor="center")
@@ -66,7 +68,8 @@ class StrengthPanel(ttk.Frame):
         self.draw_cycles()
 
     def draw_cycles(self):
-        if self.cycles_window is None or not self.cycles_window.winfo_exists() or self.state is None:
+        if (self.cycles_frame is None or not self.cycles_frame.winfo_exists()
+                or not self.cycles_frame.winfo_manager() or self.state is None):
             return
         for side, data in self.state["cycles"].items():
             right, wrong = data["right"], data["wrong"]
@@ -90,10 +93,10 @@ class StrengthPanel(ttk.Frame):
             self.chart_window.lift()
             return
         window = self.chart_window = Toplevel(self)
-        window.title("庄闲强弱 K 线图")
+        window.title("庄闲强弱")
         window.transient(self.winfo_toplevel())
-        window.geometry("650x310")
-        window.minsize(360, 230)
+        window.geometry("730x540")
+        window.minsize(390, 430)
         self.first = None
         self.selected = None
         self.chart_status = StringVar(window)
@@ -101,6 +104,9 @@ class StrengthPanel(ttk.Frame):
         navigation = ttk.Frame(window)
         navigation.pack(side="bottom", fill="x", padx=8, pady=(0, 8))
         ttk.Button(navigation, text="最新", command=self.show_latest).pack(side="right")
+        self.cycles_button = ttk.Button(navigation, text="▸ 周期统计", command=self.toggle_cycles)
+        self.cycles_button.pack(side="right", padx=4)
+        self.build_cycles(window)
         self.scrollbar = ttk.Scrollbar(navigation, orient="horizontal", command=self.scroll)
         self.scrollbar.pack(side="left", fill="x", expand=True)
         self.selection_text = StringVar(window, "点一根K线查看那一口的庄闲净差")
@@ -181,9 +187,10 @@ class StrengthPanel(ttk.Frame):
             else:
                 canvas.create_rectangle(left_edge, top, right_edge, bottom, fill=color, outline="")
             if marker:
-                tip = top - 5 if marker == 1 else bottom + 5
-                canvas.create_polygon(center, tip-3, center+3, tip, center, tip+3,
-                                      center-3, tip, fill=color)
+                mark_y = max(8, top - 8) if marker == 1 else min(height - 20, bottom + 8)
+                canvas.create_text(center, mark_y, text="+庄" if marker == 1 else "−闲",
+                                   fill="#ca263c" if marker == 1 else "#2061b6",
+                                   font=("Microsoft YaHei", 8, "bold"))
         if self.selected is not None and self.selected < count:
             index = self.selected
             size = min(10, index + 1)
@@ -199,13 +206,16 @@ class StrengthPanel(ttk.Frame):
             self.selection_text.set("点一根K线查看那一口的庄闲净差")
         marker = marks[-1]
         label = "庄转强" if marker == 1 else "闲转强" if marker == -1 else ""
-        self.chart_status.set(f"共{count}口 · 灰线为0 · 菱形为转强" + (f"｜{label}" if label else ""))
+        self.chart_status.set(f"共{count}口 · 灰线为0 · 红色+庄、蓝色−闲为转强" + (f"｜{label}" if label else ""))
 
     def render(self, state):
         self.state = state
         self.draw_cycles()
         count, recent = state["count"], state["recent"]
         signal, remaining = state["signal"], state["remaining"]
+        active = state["side"] if remaining else signal
+        self.side_mark.configure(text={1: "+庄  ", -1: "−闲  "}.get(active, ""),
+                                 foreground="#ca263c" if active == 1 else "#2061b6")
         side = "庄" if state["side"] == 1 else "闲"
         if count < 20:
             self.status.set(f"庄闲强弱｜有效口 {count}/20")

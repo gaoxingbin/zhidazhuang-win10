@@ -28,9 +28,21 @@ with tempfile.TemporaryDirectory(prefix="zdb63-native-road-") as td:
         return colors.count("#c82335"),colors.count("#1768c9")
     try:
         wait()
-        assert root.title()=="只打庄81858-74"
+        assert root.title()=="只打庄81858-75"
         assert app.six_model_ui.road is None
         assert app.six_model_ui.settings_window is None
+        assert app.six_model_ui.frame.winfo_ismapped()
+        assert app.six_model_ui.frame.grid_info()["row"] != app.strength_panel.grid_info()["row"]
+        app.strength_panel.open_chart()
+        root.update()
+        assert not app.strength_panel.cycles_frame.winfo_ismapped()
+        app.strength_panel.cycles_button.invoke()
+        root.update()
+        assert app.strength_panel.cycles_frame.winfo_ismapped()
+        app.strength_panel.cycles_button.invoke()
+        root.update()
+        assert not app.strength_panel.cycles_frame.winfo_ismapped()
+        app.strength_panel.chart_window.destroy()
         app.six_model_ui.settings()
         root.update()
         road=app.six_model_ui.road

@@ -57,32 +57,42 @@ class StockKLineWindow:
         left = ttk.Frame(self.window, padding=5)
         left.pack(side="left", fill="y")
         ttk.Label(left, text="百家乐K线图", font=("Microsoft YaHei", 13, "bold")).pack(pady=(5, 8))
-        ttk.Label(left, text="画线/技术工具", font=("Microsoft YaHei", 10, "bold")).pack(anchor="w")
         self.mode = tk.StringVar(value=MODES[0])
-        mode_menu = ttk.Combobox(left, textvariable=self.mode, values=MODES,
+        self.show_drawings = tk.BooleanVar(value=False)
+        self.drawing_controls = ttk.Frame(left)
+        self.drawing_button = ttk.Button(left, text="▸ 画线工具", command=self.toggle_tools)
+        self.drawing_button.pack(fill="x", pady=2)
+        mode_menu = ttk.Combobox(self.drawing_controls, textvariable=self.mode, values=MODES,
                                  state="readonly", width=18)
-        mode_menu.pack(pady=5, fill="x")
-        mode_menu.bind("<<ComboboxSelected>>", lambda e: self.pending.clear())
+        mode_menu.pack(fill="x", pady=4)
+        mode_menu.bind("<<ComboboxSelected>>", self.choose_tool)
+        ttk.Checkbutton(self.drawing_controls, text="显示已画线", variable=self.show_drawings,
+                        command=self.toggle_drawings).pack(anchor="w")
+        ttk.Button(self.drawing_controls, text="撤销上一条线", command=self.undo).pack(fill="x", pady=2)
+        ttk.Button(self.drawing_controls, text="清除全部画线", command=self.clear_drawings).pack(fill="x", pady=2)
 
-        ttk.Label(left, text="主图指标").pack(anchor="w", pady=(12, 0))
-        self.show_ma = tk.BooleanVar(value=True)
-        self.show_boll = tk.BooleanVar(value=True)
-        for title, var in (("8条小时均线", self.show_ma), ("布林线 BOLL(20,2)", self.show_boll)):
-            ttk.Checkbutton(left, text=title, variable=var, command=self.draw).pack(anchor="w")
-
-        ttk.Label(left, text="下方指标").pack(anchor="w", pady=(10, 0))
-        self.show_macd = tk.BooleanVar(value=True)
-        self.show_kdj = tk.BooleanVar(value=True)
-        self.show_rsi = tk.BooleanVar(value=True)
-        for title, var in (("MACD(12,26,9)", self.show_macd),
+        self.indicator_controls = ttk.Frame(left)
+        self.indicator_button = ttk.Button(left, text="▸ 指标", command=self.toggle_indicators)
+        self.indicator_button.pack(fill="x", pady=2)
+        self.show_ma = {period: tk.BooleanVar(value=False) for period in MA_PERIODS}
+        self.show_boll = tk.BooleanVar(value=False)
+        self.show_macd = tk.BooleanVar(value=False)
+        self.show_kdj = tk.BooleanVar(value=False)
+        self.show_rsi = tk.BooleanVar(value=False)
+        ttk.Label(self.indicator_controls, text="小时均线").pack(anchor="w")
+        averages = ttk.Frame(self.indicator_controls)
+        averages.pack(fill="x")
+        for i, (hours, period) in enumerate(zip(MA_HOURS, MA_PERIODS)):
+            ttk.Checkbutton(averages, text=f"{hours}h", variable=self.show_ma[period],
+                            command=self.draw).grid(row=i // 2, column=i % 2, sticky="w")
+        for title, var in (("BOLL(20,2)", self.show_boll), ("MACD(12,26,9)", self.show_macd),
                            ("KDJ(9,3,3)", self.show_kdj), ("RSI(14)", self.show_rsi)):
-            ttk.Checkbutton(left, text=title, variable=var, command=self.draw).pack(anchor="w")
+            ttk.Checkbutton(self.indicator_controls, text=title, variable=var,
+                            command=self.draw).pack(anchor="w")
         ttk.Separator(left).pack(fill="x", pady=10)
         ttk.Button(left, text="放大 +", command=lambda: self.zoom(.7)).pack(fill="x", pady=2)
         ttk.Button(left, text="缩小 -", command=lambda: self.zoom(1.4)).pack(fill="x", pady=2)
         ttk.Button(left, text="回到最新", command=self.latest).pack(fill="x", pady=2)
-        ttk.Button(left, text="撤销上一条线", command=self.undo).pack(fill="x", pady=2)
-        ttk.Button(left, text="清除全部画线", command=self.clear_drawings).pack(fill="x", pady=2)
         ttk.Button(left, text="刷新庄闲历史", command=lambda: self.refresh(force=True)).pack(fill="x", pady=2)
         ttk.Label(left, text="滚轮缩放｜中键左右平移\n选“查看/移动”可拖动线条\n右键取消当前画线\n每110有效口 = 1小时\n和牌不产生K线", justify="left",
                   foreground="#626a75").pack(anchor="w", pady=(14, 0))
@@ -107,6 +117,34 @@ class StockKLineWindow:
         self.scrollbar = ttk.Scrollbar(right, orient="horizontal", command=self.scroll)
         self.scrollbar.pack(fill="x", side="bottom")
         self.window.after(60, self.refresh)
+
+    def toggle_tools(self):
+        self.toggle_section(self.drawing_controls, self.drawing_button, "画线工具")
+
+    def toggle_indicators(self):
+        self.toggle_section(self.indicator_controls, self.indicator_button, "指标")
+
+    @staticmethod
+    def toggle_section(frame, button, label):
+        if frame.winfo_manager():
+            frame.pack_forget()
+            button.configure(text="▸ " + label)
+        else:
+            frame.pack(fill="x", after=button)
+            button.configure(text="▾ " + label)
+
+    def choose_tool(self, _event=None):
+        self.pending.clear()
+        if self.mode.get() != MODES[0]:
+            self.show_drawings.set(True)
+        self.draw()
+
+    def toggle_drawings(self):
+        self.pending.clear()
+        self.moving = None
+        if not self.show_drawings.get():
+            self.mode.set(MODES[0])
+        self.draw()
 
     def alive(self):
         return self.window is not None and self.window.winfo_exists()
@@ -278,9 +316,7 @@ class StockKLineWindow:
             index = xy[0]
             self.selected = index
             op, high, low, close = self.model.candle(index)
-            self.detail.set(f"第{index+1}口｜{'庄' if close>op else '闲'}｜开{op} 高{high} 低{low} 收{close}"
-                            f"｜MACD DIF {self.model.dif[index]:.3f}｜KDJ {self.model.k[index]:.1f}/{self.model.d[index]:.1f}"
-                            f"｜RSI {self.model.rsi[index]:.1f}")
+            self.detail.set(f"第{index+1}口｜{'庄' if close>op else '闲'}｜开{op} 高{high} 低{low} 收{close}")
             self.draw()
             return
         if tool not in POINTS:
@@ -301,7 +337,7 @@ class StockKLineWindow:
 
     def nearest(self, event):
         best, distance = None, 22.0
-        if not self.axis:
+        if not self.axis or not self.show_drawings.get():
             return None
         for i, annotation in enumerate(self.annotations):
             for p in annotation["points"]:
@@ -486,7 +522,8 @@ class StockKLineWindow:
         right = width - 72
         left = 64
         top = 25
-        bottom = int(height * .54)
+        has_subcharts = self.show_macd.get() or self.show_kdj.get() or self.show_rsi.get()
+        bottom = int(height * .54) if has_subcharts else height - 30
         values = list(self.model.highs[first:last])+list(self.model.lows[first:last])
         if self.show_boll.get():
             for series in (self.model.bb_upper,self.model.bb_lower):
@@ -514,21 +551,22 @@ class StockKLineWindow:
             if step>=1.5:
                 c.create_rectangle(x-body/2,self._y(max(op,close)),x+body/2,
                                    self._y(min(op,close)),fill=col,outline=col)
-        if self.show_ma.get():
-            for period, color in zip(MA_PERIODS,COLORS):
-                self._plot_series(self.model.ma[period],first,last,color,1.25)
+        enabled_ma = [(hours, period, color) for hours, period, color
+                      in zip(MA_HOURS, MA_PERIODS, COLORS) if self.show_ma[period].get()]
+        for _, period, color in enabled_ma:
+            self._plot_series(self.model.ma[period], first, last, color, 1.25)
         if self.show_boll.get():
             for values,color in ((self.model.bb_upper,"#8ac9ff"),
                                  (self.model.bb_mid,"#c3b3ff"),
                                  (self.model.bb_lower,"#8ac9ff")):
                 self._plot_series(values,first,last,color,1.2)
-        if self.show_ma.get():
+        if enabled_ma:
             c.create_text(left+5,top+10,anchor="w",fill="#f2ece1",
-                          text="MA: "+ "  ".join(f"{hours}h" for hours in MA_HOURS),
+                          text="MA: "+ "  ".join(f"{hours}h" for hours, _, _ in enabled_ma),
                           font=("Microsoft YaHei",8))
-        for entry in self.annotations:
-            self._draw_annotation(entry)
-        if self.pending:
+        if self.show_drawings.get():
+            for entry in self.annotations:
+                self._draw_annotation(entry)
             for px,py in self.pending:
                 x,y=self._x(px),self._y(py)
                 c.create_oval(x-3,y-3,x+3,y+3,fill="#ffffa8")

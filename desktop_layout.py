@@ -135,7 +135,7 @@ def build(app,root,directory):
     summary_panels.grid(row=2,column=0,sticky='ew')
     from strength_panel import StrengthPanel
     app.strength_panel = StrengthPanel(core)
-    app.strength_panel.grid(row=3, column=0, sticky='ew')
+    app.strength_panel.grid(row=4, column=0, sticky='ew')
     # Independent Baccarat stock analysis: a navigation button only.
     # It reads the historical B/P ledger; it never supplies calculations
     # to any betting, virtual addition, settlement or funds function.

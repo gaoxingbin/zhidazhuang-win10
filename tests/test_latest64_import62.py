@@ -8,8 +8,8 @@ from startup_transfer import find_previous
 from edition import NAME, PROFILE
 from rebate_log import RebateLog
 
-assert NAME=="只打庄81858-74"
-assert PROFILE=="ZhiDaZhuang81858-B-74"
+assert NAME=="只打庄81858-75"
+assert PROFILE=="ZhiDaZhuang81858-B-75"
 
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -17,7 +17,7 @@ def digest(path):
 with tempfile.TemporaryDirectory(prefix="zdb63-transfer-") as td:
     parent=Path(td)
     old=parent/"ZhiDaZhuang81858-B-62"
-    new=parent/"ZhiDaZhuang81858-B-74"
+    new=parent/"ZhiDaZhuang81858-B-75"
     source=boot(old,auto_import=False)
     try:
         source.set_initial("45000")
