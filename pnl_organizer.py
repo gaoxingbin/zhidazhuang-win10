@@ -42,9 +42,12 @@ def moved_organizer_entries(entries, dragged_id, target_id):
     ids = [row_id for row_id, _ in entries]
     if dragged_id not in ids or target_id not in ids or dragged_id == target_id:
         return entries
-    item = entries.pop(ids.index(dragged_id))
+    original_from = ids.index(dragged_id)
+    original_target = ids.index(target_id)
+    item = entries.pop(original_from)
     ids.remove(dragged_id)
-    entries.insert(ids.index(target_id), item)
+    destination = ids.index(target_id) + (1 if original_from < original_target else 0)
+    entries.insert(destination, item)
     return entries
 
 
