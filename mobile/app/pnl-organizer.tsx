@@ -40,8 +40,11 @@ export function usePnlOrganizer(bookId:string|undefined){
   const entries=orderedEntries(rows,state.removed,state.order);
   const source=entries.find(r=>String(r.number)===from),target=entries.find(r=>String(r.number)===to);
   if(!source||!target)return;
+  const originalFrom=entries.findIndex(r=>String(r.number)===from);
+  const originalTarget=entries.findIndex(r=>String(r.number)===to);
   const rest=entries.filter(r=>String(r.number)!==from);
-  rest.splice(rest.findIndex(r=>String(r.number)===to),0,source);
+  const targetIndex=rest.findIndex(r=>String(r.number)===to);
+  rest.splice(targetIndex+(originalFrom<originalTarget?1:0),0,source);
   save({...state,order:rest.map(r=>String(r.number))});
  }
  return {...state,dismiss,reorder};
