@@ -1,11 +1,13 @@
 """Read-only rolling Banker/Player strength and three-hand guidance."""
 from array import array
 from collections import deque
+from short_banker_region import ShortBankerRegion, rolling_strength
 
 
 class StrengthTracker:
     def __init__(self):
         self.count = 0
+        self.short_banker_region = ShortBankerRegion()
         self.window = deque(maxlen=20)
         self.points = array("b")
         self.markers = array("b")
@@ -47,6 +49,7 @@ class StrengthTracker:
         if result not in ("B", "P"):
             return
         self.count += 1
+        self.short_banker_region.consume(result)
         self.score(1 if result == 'B' else -1)
         self.window.append(int(result == "B"))
         window = list(self.window)
@@ -62,9 +65,7 @@ class StrengthTracker:
         self.markers.append(0)
         if self.count < 20:
             return
-        change = recent - sum(window[:10])
-        signal = 1 if recent >= 6 and change >= 2 else (
-            -1 if recent <= 4 and change <= -2 else 0)
+        signal = rolling_strength(recent, sum(window[:10]))
         self.remaining = max(0, self.remaining - 1)
         if signal and signal != self.signal:
             self.wave, self.peak = signal, signal * net
@@ -81,7 +82,7 @@ class StrengthTracker:
         cycles = {side: dict(data, histogram=dict(data["histogram"]),
                             live=self.count-data["first"]+1 if data["first"] else 0)
                   for side, data in self.cycles.items()}
-        return dict(cycles=cycles, count=self.count, points=self.points,
+        return dict(short_banker_region=self.short_banker_region.view(), cycles=cycles, count=self.count, points=self.points,
                     markers=self.markers, results=self.results,
                     openings=self.openings, recent=sum(window[-10:]), short=sum(window[-5:]),
                     signal=self.signal, side=self.side, remaining=self.remaining,

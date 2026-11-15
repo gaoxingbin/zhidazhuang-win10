@@ -134,6 +134,9 @@ def build(app,root,directory):
     summary_panels=ttk.Frame(core)
     summary_panels.grid(row=2,column=0,sticky='ew')
     app.six_model_ui.frame.grid_remove()
+    from region_stats_panel import RegionStatsPanel
+    app.region_stats_panel = RegionStatsPanel(core, directory)
+    app.region_stats_panel.grid(row=4, column=0, sticky='w', padx=2)
     analysis_bar = ttk.Frame(core, padding=(2, 1))
     analysis_bar.grid(row=3, column=0, sticky='ew')
     for column in range(3):
@@ -781,5 +784,3 @@ def build(app,root,directory):
     bind_more_wheel(body)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
-
-

@@ -175,7 +175,8 @@ class Controller:
         from strength_tracker import StrengthTracker
         db = self.ledger.store.db
         newest = db.execute('SELECT MAX(id) FROM events WHERE valid=1').fetchone()[0] or 0
-        tracker = self._strength_cache
+        revision = db.execute("SELECT value FROM configuration WHERE key='history.revision'").fetchone()
+        tracker = self._strength_cache if revision == getattr(self, '_strength_revision', None) else None
         if tracker is not None and count == tracker.count and newest == self._strength_last_id:
             return tracker.view()
         if tracker is not None and count == tracker.count + 1 and newest > self._strength_last_id:
@@ -191,6 +192,7 @@ class Controller:
                 'SELECT payload FROM events WHERE valid=1 AND global_count>0 ORDER BY global_count,id'):
             tracker.consume(json.loads(raw).get('a'))
         self._strength_cache = tracker
+        self._strength_revision = revision
         self._strength_last_id = newest
         return tracker.view()
 
@@ -420,5 +422,3 @@ def overview_data(s,initial,last=None,last_funds=None):
             'round_capital':str(balance-real),'settled_rounds':last['W'] if last else 0,
             'last_profit':str(last['X']) if last else '0','last_funds':str(last_funds) if last else str(initial),
             'cash_total':s['V'],'lead':'庄领先' if s['K']>0 else '闲领先' if s['K']<0 else '相等','lead_count':abs(s['K'])}
-
-

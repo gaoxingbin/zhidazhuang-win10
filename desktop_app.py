@@ -175,6 +175,7 @@ class Desktop:
         self.suppress_live=False;self.live_calculation()
         if hasattr(self,'modification_ui'):self.modification_ui.render(view['modification'])
         self.strength_panel.render(view['strength'])
+        self.region_stats_panel.render(view['strength']['short_banker_region'])
         stock_chart = getattr(self, "stock_kline_window", None)
         if stock_chart is not None and stock_chart.alive():
             stock_chart.on_main_refresh(view)
@@ -716,11 +717,18 @@ def main():
                 if stage[0]==0:
                     # Edition-specific name is shown in the Windows title bar.
                     assert root.title().startswith(__import__('edition').NAME.rsplit('-',1)[0])
+                    panel=app.region_stats_panel
+                    assert panel.winfo_ismapped() and panel.signal.cget('text')==''
+                    panel.show_manual(panel.manual_counts((4, 2)))
+                    assert panel.manual_text.get()=='赢4口 输2口' and panel.manual_counts()==(4, 2)
                     app.bet.set('100');app.record_buttons[0].invoke()
                 elif stage[0]==1:
                     assert app.view['state']['S']==1;app.record_buttons[1].invoke()
                 elif stage[0]==2:
                     assert app.view['state']['S']==2 and app.view['funds']==('1995.00' if __import__('edition').DIRECTION=='B' else '2000.00')
+                    regional=app.view['strength']['short_banker_region']
+                    assert (regional['banker'],regional['player'])==(1,1)
+                    assert app.region_stats_panel.signal.cget('text')==''
                     app.tiers['current'][0].set('45');app.tiers['history'][0].set('77');app.manual.set(True);app.record_buttons[0].invoke()
                 elif stage[0]==3:
                     assert app.view['state']['S']==3 and app.view['state']['R']==2 and app.view['funds']==('2090.00' if __import__('edition').DIRECTION=='B' else '2100.00')
@@ -758,4 +766,3 @@ def main():
     Desktop(root,isolated);root.mainloop();return 0
 
 if __name__=='__main__':sys.exit(main())
-
