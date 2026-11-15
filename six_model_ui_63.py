@@ -33,8 +33,9 @@ class SixModelUI:
         self.signal_label = None
 
     def attach_signal_label(self, parent):
-        self.signal_label = self.app.ttk.Label(parent, text="等待信号", anchor="center",
-                                               foreground="#586474")
+        self.signal_label = self.app.tk.Label(
+            parent, text="等待信号", anchor="center", background="#ffffff",
+            foreground="#586474", relief="solid", borderwidth=1, padx=4, pady=1)
         self.signal_label.grid(row=0, column=1, padx=(3, 0))
 
     def settings(self):
@@ -122,6 +123,6 @@ class SixModelUI:
         if self.signal_label is not None:
             caption = "买入·庄" if direction == "庄" else "卖出·闲"
             tier = state["tier_index"] + 1
-            self.signal_label.configure(text=f"{caption} {tier}档", foreground=color)
+            self.signal_label.configure(text=f"{caption}｜{tier}档 {stake}", foreground=color)
         self.inline.configure(fg=color)
         self.text.set("下{}  {}".format(direction, stake))
