@@ -402,11 +402,14 @@ def build(app,root,directory):
         preferred={'count':67,'result':49,'bet':75,'profit':95}
         app.tree.heading(key,text=label);app.tree.column(key,width=preferred.get(key,110),minwidth=45,anchor='center' if key in ('result','end') else 'e',stretch=True)
     for result,color in [('B','#c92336'),('P','#1558bb')]:app.tree.tag_configure(result,foreground=color,font=('Microsoft YaHei',14,'bold'))
+    from pnl_organizer import PnlOrganizer
+    app.pnl_organizer=PnlOrganizer(app,table,directory,style)
     app.tree.grid(row=0,column=0,sticky='nsew');table.columnconfigure(0,weight=1);table.rowconfigure(0,weight=1)
+    app.tree.bind('<Configure>',lambda e:app.pnl_organizer.sync_padding(app.tree.record_spacer_count()),add='+')
     # The scrollbar is always visible. Non-ledger blank padding makes it
     # usable even for the first recorded B/P hand. No automatic scrolling.
     sy=ttk.Scrollbar(table,orient='vertical',command=app.tree.yview);sy.grid(row=0,column=1,sticky='ns');app.record_vertical_scrollbar=sy
-    sx=ttk.Scrollbar(table,orient='horizontal',command=app.tree.xview);sx.grid(row=1,column=0,sticky='ew');app.tree.configure(yscrollcommand=sy.set,xscrollcommand=sx.set)
+    sx=ttk.Scrollbar(table,orient='horizontal',command=app.tree.xview);sx.grid(row=1,column=0,sticky='ew');app.tree.configure(yscrollcommand=lambda first,last:(sy.set(first,last),app.pnl_organizer.sync_scroll(first)),xscrollcommand=sx.set)
     app.tree.bind('<Double-1>',lambda e:app.edit_selected());app.tree.bind('<Delete>',lambda e:app.delete_selected());app.tree.bind('<Control-a>',lambda e:app.select_all())
     # Auto-extend the selected B/P interval even when the cursor is held at
     # the bottom/top edge and there are many off-screen rows. This never
