@@ -53,8 +53,15 @@ with tempfile.TemporaryDirectory(prefix="zdb63-native-road-") as td:
         assert road is not None and road.frame.winfo_ismapped()
         assert not root.grab_current(), "Setting window must not block native B/P recording"
         assert road.page["total_hands"]==0
-        for outcome in "BPBPPB":
+        signal_badge = app.six_model_ui.signal_label
+        assert signal_badge.cget("text") == "等待信号"
+        for index, outcome in enumerate("BPBPPB", 1):
             result(outcome)
+            if index == 3:
+                assert signal_badge.cget("text") == "买入·庄"
+                assert signal_badge.cget("foreground") == "#bd1935"
+            if index == 4:
+                assert signal_badge.cget("text") == "等待信号"
         assert road.page["symbols"]=="BPBPPB",road.page
         assert road.page["total_hands"]==6
         assert columns(road.page)==[(1,("B","P","B")),(2,("P","P","B"))]

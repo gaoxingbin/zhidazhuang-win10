@@ -30,6 +30,12 @@ class SixModelUI:
         self.stakes = ("10", "20", "40")
         self.settings_window = None
         self.road = None
+        self.signal_label = None
+
+    def attach_signal_label(self, parent):
+        self.signal_label = self.app.ttk.Label(parent, text="等待信号", anchor="center",
+                                               foreground="#586474")
+        self.signal_label.grid(row=0, column=1, padx=(3, 0))
 
     def settings(self):
         tk, ttk = self.app.tk, self.app.ttk
@@ -108,7 +114,13 @@ class SixModelUI:
         # nothing appears in the inline frame: never leak an old amount.
         if not state or not state["active"] or not state["pattern"]:
             self.text.set("")
+            if self.signal_label is not None:
+                self.signal_label.configure(text="等待信号", foreground="#586474")
             return
         stake, direction = state["stake"], state["direction"]
-        self.inline.configure(fg="#bd1935" if direction == "庄" else "#1558bb")
+        color = "#bd1935" if direction == "庄" else "#1558bb"
+        if self.signal_label is not None:
+            caption = "买入·庄" if direction == "庄" else "卖出·闲"
+            self.signal_label.configure(text=caption, foreground=color)
+        self.inline.configure(fg=color)
         self.text.set("下{}  {}".format(direction, stake))

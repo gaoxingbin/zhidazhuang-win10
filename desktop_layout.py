@@ -139,9 +139,13 @@ def build(app,root,directory):
     for column in range(3):
         analysis_bar.columnconfigure(column, weight=1, uniform='analysis')
     ttk.Style(root).configure('Analysis.TButton', font=app.ui_fonts['stats'])
-    app.three_bead_button = ttk.Button(analysis_bar, text='三珠路',
+    bead_cell = ttk.Frame(analysis_bar)
+    bead_cell.grid(row=0, column=0, sticky='ew', padx=2)
+    bead_cell.columnconfigure(0, weight=1)
+    app.three_bead_button = ttk.Button(bead_cell, text='三珠路',
         command=app.six_model_ui.settings, style='Analysis.TButton')
-    app.three_bead_button.grid(row=0, column=0, sticky='ew', padx=2)
+    app.three_bead_button.grid(row=0, column=0, sticky='ew')
+    app.six_model_ui.attach_signal_label(bead_cell)
     from strength_panel import StrengthPanel
     app.strength_panel = StrengthPanel(analysis_bar)
     app.strength_panel.grid(row=0, column=1, sticky='ew', padx=2)
