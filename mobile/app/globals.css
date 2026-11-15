@@ -70,3 +70,11 @@
 .plan-table{max-height:45vh;overflow:auto}.plan-table th{position:sticky;top:0;background:#edf4fa}.plan-table td,.plan-table th{padding:7px 8px;white-space:nowrap;text-align:right}.plan-table td:first-child,.plan-table th:first-child{text-align:left}
 
 .modification-panel{width:100%;min-width:0}.discipline-heading{display:flex!important;align-items:center;flex-direction:column;width:100%;padding:2px 0 6px;color:#ac8525!important;border:0;background:transparent;gap:2px;text-align:center}.discipline-heading strong{font-size:16px;line-height:1.25}.discipline-heading b{font-size:22px;line-height:1.3;letter-spacing:.16em;padding-left:.16em}.gold-triangle{font-size:12px;line-height:12px}.discipline-copy textarea{width:100%;min-height:112px;color:#68421c;font-size:15px;font-weight:600}.mod-goal,.effective-count{display:flex;align-items:center;gap:5px;margin:4px 0}.modification-panel input{width:86px;max-width:100%;padding:3px;border:1px solid #bbb;border-radius:3px}.clock-panel,.mod-details{padding:8px;background:#eef0f1;overflow:auto}.mod-details details{margin:7px 0}.mod-table{overflow:auto;max-height:300px}.dynamic-amount{white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere}.modification-panel button{cursor:pointer}.mod-details svg{width:100%;min-height:150px}.clock-panel details{padding:4px}
+
+/* 81858-78 display-only 盈亏整理: red = win, blue = loss.
+   This column has no accounting events and never edits the BP table. */
+.round-record-table th:nth-child(5){min-width:96px}
+.pnl-organizer-erase{display:inline-block;border:0;background:transparent;padding:2px 5px;min-width:80px;text-align:right;font-weight:700;font-size:inherit;white-space:nowrap;cursor:pointer}
+.pnl-organizer-gain{color:#c92336 !important}
+.pnl-organizer-loss{color:#1558bb !important}
+.pnl-organizer-blank{display:inline-block;min-width:80px;min-height:1em}
