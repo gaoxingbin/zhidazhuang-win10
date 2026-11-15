@@ -356,8 +356,8 @@ def build(app,root,directory):
         b=ttk.Button(bar,text=label,command=fn,style='RecordTools.TButton');record_tools.append(b);app.action_widgets.append(b)
     bar.bind('<Configure>',lambda e:wrap_buttons(record_tools,e.width))
     table=ttk.Frame(lower);table.pack(fill='both',expand=True,padx=1,pady=1)
-    columns=('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')
-    labels=('全局口数','记号' if p_view else '庄闲','注额','本口盈亏','回合号','回合差','回合真实盈亏','累计真实盈亏','真实总资金','结算类型')
+    columns=('count','result','bet','profit','organizer','round','round_diff','round_profit','history_profit','funds','end')
+    labels=('全局口数','记号' if p_view else '庄闲','注额','本口盈亏','盈亏整理','回合号','回合差','回合真实盈亏','累计真实盈亏','真实总资金','结算类型')
     class ScrollableRecords(ttk.Treeview):
         """Treeview with visual-only trailing scroll space for any record count.
 
@@ -399,17 +399,16 @@ def build(app,root,directory):
         str(i).startswith(app.tree.padding_prefix) for i in app.tree.selection()) else None,add='+')
     for key,label in zip(columns,labels):
         # Preserve all ten columns and horizontal scrolling; front-load narrow-window essentials.
-        preferred={'count':67,'result':49,'bet':75,'profit':95}
+        preferred={'count':67,'result':49,'bet':75,'profit':95,'organizer':96}
         app.tree.heading(key,text=label);app.tree.column(key,width=preferred.get(key,110),minwidth=45,anchor='center' if key in ('result','end') else 'e',stretch=True)
     for result,color in [('B','#c92336'),('P','#1558bb')]:app.tree.tag_configure(result,foreground=color,font=('Microsoft YaHei',14,'bold'))
     from pnl_organizer import PnlOrganizer
-    app.pnl_organizer=PnlOrganizer(app,table,directory,style)
+    app.pnl_organizer=PnlOrganizer(app,directory)
     app.tree.grid(row=0,column=0,sticky='nsew');table.columnconfigure(0,weight=1);table.rowconfigure(0,weight=1)
-    app.tree.bind('<Configure>',lambda e:app.pnl_organizer.sync_padding(app.tree.record_spacer_count()),add='+')
     # The scrollbar is always visible. Non-ledger blank padding makes it
     # usable even for the first recorded B/P hand. No automatic scrolling.
     sy=ttk.Scrollbar(table,orient='vertical',command=app.tree.yview);sy.grid(row=0,column=1,sticky='ns');app.record_vertical_scrollbar=sy
-    sx=ttk.Scrollbar(table,orient='horizontal',command=app.tree.xview);sx.grid(row=1,column=0,sticky='ew');app.tree.configure(yscrollcommand=lambda first,last:(sy.set(first,last),app.pnl_organizer.sync_scroll(first)),xscrollcommand=sx.set)
+    sx=ttk.Scrollbar(table,orient='horizontal',command=app.tree.xview);sx.grid(row=1,column=0,sticky='ew');app.tree.configure(yscrollcommand=lambda first,last:(sy.set(first,last),app.pnl_organizer.schedule_draw()),xscrollcommand=lambda first,last:(sx.set(first,last),app.pnl_organizer.schedule_draw()))
     app.tree.bind('<Double-1>',lambda e:app.edit_selected());app.tree.bind('<Delete>',lambda e:app.delete_selected());app.tree.bind('<Control-a>',lambda e:app.select_all())
     # Auto-extend the selected B/P interval even when the cursor is held at
     # the bottom/top edge and there are many off-screen rows. This never
@@ -609,8 +608,8 @@ def build(app,root,directory):
 
     tools.grid_remove()
     controls.grid_remove()
-    app.tree.configure(displaycolumns=('count','result','bet','profit','round','end'))
-    for name,width in [('count',83),('result',49),('bet',71),('profit',91),('round',63),('end',88)]:app.tree.column(name,width=width,minwidth=40,stretch=True)
+    app.tree.configure(displaycolumns=('count','result','bet','profit','organizer','round','end'))
+    for name,width in [('count',83),('result',49),('bet',71),('profit',91),('organizer',108),('round',63),('end',88)]:app.tree.column(name,width=width,minwidth=40,stretch=True)
     def fit_top():
         if not panes.winfo_exists() or panes.winfo_height()<200:return
         if getattr(app,'dashboard_font_busy',False):return
