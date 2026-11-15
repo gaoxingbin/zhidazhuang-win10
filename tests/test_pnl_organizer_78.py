@@ -28,6 +28,8 @@ class Organizer79Tests(unittest.TestCase):
         result=moved_organizer_entries(original,'3','1')
         self.assertEqual([rid for rid,_ in result],['3','1','2','4'])
         self.assertEqual([rid for rid,_ in original],['1','2','3','4'])
+        moved_to_end=moved_organizer_entries(original,'1','4')
+        self.assertEqual([rid for rid,_ in moved_to_end],['2','3','4','1'])
         displayed=ordered_organizer_entries(self.rows, manual_order=[rid for rid,_ in result])
         self.assertEqual(displayed,result)
 
