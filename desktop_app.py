@@ -108,6 +108,17 @@ class Desktop:
         self.bet.set(preferences.get('preview.amount','15'));self.direction.set(preferences.get('preview.direction','庄'))
         self.suppress_live=False
 
+    def refresh_idle_asset(self):
+        """Refresh only the separately persisted, display-only two-hour copy."""
+        if not hasattr(self,'view') or not hasattr(self,'idle_asset_snapshot'):return
+        try:
+            retained=self.idle_asset_snapshot.observe(self.view['funds'])
+            self.idle_asset_text.set(whole(retained) if retained is not None else '—')
+            self.idle_asset_status.set('未存盘' if self.idle_asset_snapshot.last_error else '')
+        except (ValueError,TypeError,ArithmeticError):
+            # Never block account updates because of an optional status box.
+            self.idle_asset_status.set('读取失败')
+
     def replaced(self,data):
         self.controller=data[0]
         if self.controller:
@@ -155,6 +166,8 @@ class Desktop:
                            '\n手动虚拟增加：'+
                            '\n账户回合实盈亏：'+whole(s['I'])+
                            '\n做盘虚拟盈亏：'+whole(v['combined_profit']))
+        # Observing real funds never writes to the ledger and never changes any calculation.
+        if hasattr(self,'idle_asset_snapshot'):self.refresh_idle_asset()
         # Display-only additions in the two folding views; all original money math stays intact.
         money_stats=view['modification']['current']
         if hasattr(self,'downwind_peak_text'):
