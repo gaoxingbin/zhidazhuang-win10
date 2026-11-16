@@ -35,10 +35,14 @@ class StrengthPanel(ttk.Frame):
         self.cycles_frame = None
         self.chart_window = None
         self.state = None
-        # Amber is exclusively the 85 fusion-model watch flag, never a bet signal.
-        self.fusion_alert = ttk.Label(self, anchor="w", foreground="#B66A00")
-        self.fusion_alert.grid(row=1, column=0, columnspan=3, sticky="ew")
-        self.fusion_alert.grid_remove()
+        # 85 fusion warning flags only: Banker orange, Player yellow.
+        # Two separate labels preserve their distinct indicator colors.
+        self.fusion_banker_alert = ttk.Label(self, anchor="w", foreground="#E8791A")
+        self.fusion_banker_alert.grid(row=1, column=0, columnspan=3, sticky="ew")
+        self.fusion_banker_alert.grid_remove()
+        self.fusion_player_alert = ttk.Label(self, anchor="w", foreground="#C49A00")
+        self.fusion_player_alert.grid(row=2, column=0, columnspan=3, sticky="ew")
+        self.fusion_player_alert.grid_remove()
 
     def toggle_statistics(self):
         """Triangle next to the grey Banker/Player strength indicator."""
@@ -275,9 +279,12 @@ class StrengthPanel(ttk.Frame):
         self.context.set("｜".join(parts))
         # Two independent 85-side losing streaks. Never combine Banker and Player.
         notices = fusion_watch_messages(state)
-        if notices:
-            self.fusion_alert.configure(text="● " + "　".join(notices) + "（仅提醒）")
-            self.fusion_alert.grid()
-        else:
-            self.fusion_alert.grid_remove()
+        for prefix, widget in (("庄强", self.fusion_banker_alert),
+                               ("闲强", self.fusion_player_alert)):
+            matching = next((m for m in notices if m.startswith(prefix)), None)
+            if matching:
+                widget.configure(text="● " + matching + "（仅提醒）")
+                widget.grid()
+            else:
+                widget.grid_remove()
         self.draw()
