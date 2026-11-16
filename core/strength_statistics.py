@@ -12,6 +12,7 @@ class SignalSide:
         self.right = self.wrong = 0
         self.last_success = None
         self.pending_errors = 0
+        self.consecutive_wrong = 0  # Also counts misses before first success.
         self.records = []  # (first_success_hand, next_success_hand, errors_between, effective_gap)
         self.error_hist = Counter()
         self.gap_hist = Counter()
@@ -26,10 +27,12 @@ class SignalSide:
 
     def settled(self, correct, hand):
         if not correct:
+            self.consecutive_wrong += 1
             self.wrong += 1
             if self.last_success is not None:
                 self.pending_errors += 1
             return
+        self.consecutive_wrong = 0
         self.right += 1
         if self.last_success is not None:
             gap = hand - self.last_success
@@ -61,6 +64,7 @@ class SignalSide:
         return dict(right=self.right, wrong=self.wrong,
                     rate=self.right / (self.right + self.wrong) if self.right + self.wrong else None,
                     pending=self.pending_errors,
+                    consecutive_wrong=self.consecutive_wrong,
                     # At the beginning there is no completed success-to-success interval.
                     live=hand - self.last_success if self.last_success is not None else None,
                     last_success=self.last_success,
