@@ -90,22 +90,22 @@ class FibonacciDisplayButton93(unittest.TestCase):
                 for item in canvas.find_withtag("fib90_label")]
 
     def test_default_two_then_all_then_two(self):
-        self.assertEqual(self.labels(), [".5", ".618"])
+        self.assertEqual(self.labels(), ["0.5", "0.618"])
         self.chart.toggle_fibonacci_levels()
         self.assertEqual(self.labels(), [f"{ratio:g}" for ratio in STANDARD_LEVELS])
         self.assertIn("隐藏多余", self.chart.fib_display_button.cget("text"))
         self.chart.toggle_fibonacci_levels()
-        self.assertEqual(self.labels(), [".5", ".618"])
+        self.assertEqual(self.labels(), ["0.5", "0.618"])
         self.assertIn("显示全部", self.chart.fib_display_button.cget("text"))
 
     def test_following_wave_moves_to_next_two_not_previous_two(self):
-        self.assertEqual(self.labels(), [".5", ".618"])
+        self.assertEqual(self.labels(), ["0.5", "0.618"])
         self.chart.model.extend("B"*4)
         self.chart.draw()
-        self.assertEqual(self.labels(), [".786", ".833"])
+        self.assertEqual(self.labels(), ["0.786", "0.833"])
         self.chart._select_hand(82)
         # Observe only through earlier cursor: ratio .15 => .236/.382.
-        self.assertEqual(self.labels(), [".236", ".382"])
+        self.assertEqual(self.labels(), ["0.236", "0.382"])
 
 
 if __name__ == "__main__":
