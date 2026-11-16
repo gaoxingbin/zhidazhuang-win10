@@ -616,7 +616,8 @@ class StockKLineWindow:
             self.annotations.append(item)
             self.pending = []
             if self._save_drawings():
-                self.drawing_status.set(f"已画好：{tool}。")
+                if tool != "波段对比":
+                    self.drawing_status.set(f"已画好：{tool}。")
             else:
                 self.annotations.pop()
         self.draw()
@@ -905,17 +906,29 @@ class StockKLineWindow:
         pts = entry["points"]
         if len(pts) < 2 or self.axis is None:
             return
-        current = fibonacci_local_reference(
-            pts, self.model.closes, selected=self.selected)
-        for ratio in nearest_fib_levels(pts[0][1], pts[1][1], current):
-            value = pts[1][1] + (pts[0][1] - pts[1][1]) * ratio
+        if entry["tool"] == "波段对比":
+            # A->B defines the preceding reference wave. C is a separate
+            # user-chosen next-wave endpoint; global latest never enters.
+            values = levels_for_wave(pts)
+        else:
+            current = fibonacci_local_reference(
+                pts, self.model.closes, selected=self.selected)
+            values = [(r, pts[1][1] + (pts[0][1]-pts[1][1])*r)
+                      for r in nearest_fib_levels(pts[0][1], pts[1][1], current)]
+        for ratio, value in values:
             y = self._y(value)
             # Hide an out-of-range line rather than drawing over CHOP/LSI;
             # if either anchor is on-screen, the axis includes both anchors.
             if not self.axis["top"] <= y <= self.axis["bottom"]:
                 continue
+            # A historical comparison extends from wave B towards C, not
+            # across unrelated earlier bars on the left of the chart.
+            x_from = (max(self.axis["left"], self._x(pts[1][0]))
+                      if entry["tool"] == "波段对比" else self.axis["left"])
+            if x_from >= self.axis["right"]:
+                continue
             self.canvas.create_line(
-                self.axis["left"], y, self.axis["right"], y,
+                x_from, y, self.axis["right"], y,
                 fill="#c89b47", dash=(5, 3), width=2.0,
                 tags=("fib90_level",))
             self.canvas.create_text(
@@ -930,7 +943,7 @@ class StockKLineWindow:
         self.canvas.delete("fib90_level")
         self.canvas.delete("fib90_label")
         for entry in self.annotations:
-            if entry["tool"] == "黄金分割":
+            if entry["tool"] in ("黄金分割", "波段对比"):
                 self._draw_fibonacci_levels(entry)
         self.canvas.tag_raise("kline_crosshair")
 
@@ -952,7 +965,7 @@ class StockKLineWindow:
             x = coords[0][0]
             c.create_line(x, self.axis["top"], x, self.axis["bottom"],
                           fill="#d6eaff", dash=(3, 3))
-        elif tool == "黄金分割" and len(pts)>=2:
+        elif tool in ("黄金分割", "波段对比") and len(pts) >= POINTS[tool]:
             self._draw_fibonacci_levels(entry)
         elif tool in ("箱体矩形", "水平通道") and len(coords)>=2:
             x1,y1 = coords[0]
@@ -1242,7 +1255,7 @@ class StockKLineWindow:
             # current scale while either endpoint of that wave is visible.
             if self.show_drawings.get():
                 for entry in self.annotations:
-                    if (entry["tool"] == "黄金分割" and len(entry["points"]) >= 2
+                    if (entry["tool"] in ("黄金分割", "波段对比") and len(entry["points"]) >= POINTS[entry["tool"]]
                             and any(first <= p[0] < last for p in entry["points"])):
                         values.extend(p[1] for p in entry["points"])
             if self.show_boll.get():
