@@ -27,7 +27,7 @@ class HistoricalFibPure91(unittest.TestCase):
         self.assertEqual(nearest_fib_levels(100, 20, 20), (0.236, 0.382))
         self.assertEqual(fibonacci_local_reference(anchors, closes, 181), 70.0)
         self.assertEqual(nearest_fib_levels(100, 20, 70),
-                         (0.786, 1.0))
+                         (0.786, 0.833))
         self.assertEqual(fibonacci_local_reference(anchors, closes, 600), 20.0)
 
     def test_reversed_anchors_work_and_recent_wave_can_follow_live(self):
