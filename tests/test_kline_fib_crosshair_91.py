@@ -78,8 +78,14 @@ class HistoricalFibTk91(unittest.TestCase):
         chart.draw()
         self.assertEqual(len(chart.canvas.find_withtag("fib90_level")), 2)
         self.assertEqual(len(chart.canvas.find_withtag("fib90_label")), 2)
-        self.assertIn("0  ", chart.canvas.itemcget(
-            chart.canvas.find_withtag("fib90_label")[0], "text"))
+        # v93 uses the actual following-wave high, not a stale zero level.
+        labels = [chart.canvas.itemcget(item, "text").split()[0]
+                  for item in chart.canvas.find_withtag("fib90_label")]
+        ratios = nearest_fib_levels(
+            old_point[1], other_point[1],
+            max(float(other_point[1]),
+                max(chart.model.highs[other_point[0]+1:chart.visible()[1]])))
+        self.assertEqual(labels, [f"{ratio:g}" for ratio in ratios])
         event = SimpleNamespace(x=chart._x(150), y=chart._y(140.0))
         chart.mode.set("查看/移动")
         chart.click(event)
