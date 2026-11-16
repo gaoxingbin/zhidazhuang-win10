@@ -19,8 +19,8 @@ def fusion_watch_messages(state):
 
 
 class StrengthPanel(ttk.Frame):
-    def __init__(self, parent):
-        super().__init__(parent, padding=(3, 0))
+    def __init__(self, parent, chop_parent=None):
+        super().__init__(parent, padding=(1, 0))
         self.columnconfigure(0, weight=1)
         self.status = StringVar(self, "庄闲强弱")
         self.context = StringVar(self)
@@ -38,8 +38,16 @@ class StrengthPanel(ttk.Frame):
         self.stats_toggle_button = ttk.Button(self, text="▸", width=2,
                                                command=self.toggle_statistics)
         self.stats_toggle_button.grid(row=0, column=3, sticky="e", padx=(2, 0))
-        self.chop_mark = ttk.Label(self, text="CHOP(20) —", anchor="center")
-        self.chop_mark.grid(row=1, column=0, columnspan=4, sticky="ew")
+        # Independent middle cell of the first v89 row, sharing calculations.
+        # Standalone StrengthPanel still supports its earlier integrated label.
+        self.chop_mark = ttk.Label(chop_parent if chop_parent is not None else self,
+                                   text="CHOP(20) —", anchor="center",
+                                   font=("Microsoft YaHei", 9, "bold"))
+        if chop_parent is None:
+            self.chop_mark.grid(row=1, column=0, columnspan=4, sticky="ew")
+        else:
+            chop_parent.columnconfigure(0, weight=1)
+            self.chop_mark.grid(row=0, column=0, sticky="nsew")
         self.cycles_frame = None
         self.chart_window = None
         self.state = None
