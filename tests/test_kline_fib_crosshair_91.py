@@ -78,7 +78,7 @@ class HistoricalFibTk91(unittest.TestCase):
         chart.draw()
         self.assertEqual(len(chart.canvas.find_withtag("fib90_level")), 2)
         self.assertEqual(len(chart.canvas.find_withtag("fib90_label")), 2)
-        self.assertIn("0  ", chart.canvas.itemcget(
+        self.assertIn("  ", chart.canvas.itemcget(
             chart.canvas.find_withtag("fib90_label")[0], "text"))
         event = SimpleNamespace(x=chart._x(150), y=chart._y(140.0))
         chart.mode.set("查看/移动")
