@@ -110,26 +110,23 @@ def next_marker(model, last_upper, last_lower, active):
     return marker, last_upper, last_lower, candidate
 
 
-FIB_VISIBLE_LEVELS = (0.382, 0.5, 0.618, 0.786, 0.833, 1.0, 1.272, 1.618)
+from fibonacci_wave_92 import STANDARD_LEVELS, neighboring_levels
+
+FIB_VISIBLE_LEVELS = STANDARD_LEVELS
 
 
 def nearest_fib_levels(first_price, second_price, current_price):
-    """Return at most two neighboring retracement ratios relative to anchors.
+    """Stock-style two-anchor Fibonacci; only the next TWO ratios are visible.
 
-    Existing v89 convention is 0 at the second clicked anchor and 1 at
-    the first, so both high→low and low→high drags retain their meaning.
-    Below 0.382 and above 1.618, show only the nearest limit line.
+    A=100, B=80, current=87.64 (.382) -> .382/.5.
+    A=100, B=80, current=88 (.4) -> .5/.618.
+    Both dragging directions follow precisely the same standard formula.
     """
     span = first_price - second_price
     if abs(span) < 1e-12:
         return ()
     position = (current_price - second_price) / span
-    if position <= FIB_VISIBLE_LEVELS[0]:
-        return (FIB_VISIBLE_LEVELS[0],)
-    for lower, upper in zip(FIB_VISIBLE_LEVELS, FIB_VISIBLE_LEVELS[1:]):
-        if position <= upper:
-            return (lower, upper)
-    return (FIB_VISIBLE_LEVELS[-1],)
+    return neighboring_levels(position, FIB_VISIBLE_LEVELS)
 
 
 def fibonacci_local_reference(points, closes, selected=None):
