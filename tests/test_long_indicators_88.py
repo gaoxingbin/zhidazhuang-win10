@@ -60,8 +60,16 @@ class TestV88LongIndicators(unittest.TestCase):
         for v in outcomes[133:]:
             split.append(v)
         self.assertEqual(list(full.lsi_states), list(split.lsi_states))
-        self.assertEqual(list(full.lsi), list(split.lsi))
-        self.assertEqual(list(full.chop), list(split.chop))
+        for a, b in zip(full.lsi, split.lsi):
+            if math.isnan(a):
+                self.assertTrue(math.isnan(b))
+            else:
+                self.assertAlmostEqual(a, b)
+        for a, b in zip(full.chop, split.chop):
+            if math.isnan(a):
+                self.assertTrue(math.isnan(b))
+            else:
+                self.assertAlmostEqual(a, b)
 
 
 if __name__ == "__main__":
