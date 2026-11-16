@@ -59,9 +59,10 @@ class TestBollDouble6090(unittest.TestCase):
         self.assertEqual(next_marker(fake, last_upper=-1, last_lower=22, active=0)[0], 1)
 
     def test_fibonacci_one_or_two_nearest_only_and_bidirectional(self):
-        tests = ((30, (0.382,)), (40, (0.382, 0.5)),
-                 (51, (0.5, 0.618)), (70, (0.618, 0.786)),
-                 (190, (1.618,)))
+        tests = ((30, (0.382, 0.5)), (38.2, (0.382, 0.5)),
+                 (40, (0.5, 0.618)), (50, (0.5, 0.618)),
+                 (51, (0.618, 0.786)), (70, (0.786, 1.0)),
+                 (190, (1.272, 1.618)))
         for price, expected in tests:
             self.assertEqual(nearest_fib_levels(100, 0, price), expected)
             self.assertEqual(nearest_fib_levels(0, 100, 100-price), expected)
