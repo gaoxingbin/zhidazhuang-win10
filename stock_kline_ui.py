@@ -10,6 +10,7 @@ import tkinter as tk
 from tkinter import ttk, simpledialog, messagebox
 
 from stock_kline_engine import StockKLine, MA_HOURS, MA_PERIODS, HANDS_PER_HOUR
+from baccarat_long_indicators import chop_color, chop_label
 
 RED = "#c92336"
 BLUE = "#1558bb"
@@ -44,6 +45,13 @@ class StockKLineWindow:
         self.axis = None
         self.plot = None
         self._drawing_file = Path(app.controller.workspace.root) / "stock_kline_annotations.json"
+        self._pane_file = Path(app.controller.workspace.root) / "stock_kline_panes_88.json"
+        self.pane_ratios = [0.70, 0.15, 0.15]
+        self.maximized_pane = None
+        self._drag_divider = None
+        self._pane_dividers = ()
+        self._pane_spans = ()
+        self._read_pane_prefs()
         self._read_drawings()
 
         self.window = tk.Toplevel(app.root)
@@ -129,6 +137,10 @@ class StockKLineWindow:
         self.canvas.bind("<ButtonPress-2>", self.pan_begin)
         self.canvas.bind("<B2-Motion>", self.pan_move)
         self.canvas.bind("<ButtonRelease-2>", self.pan_end)
+        self.canvas.bind("<Double-Button-1>", self.toggle_pane_maximize)
+        self.canvas.bind("<Motion>", self.pane_cursor)
+        ttk.Label(left, text="默认主K线70%｜CHOP15%｜LSI15%\n拖动分隔线调高度；双击任一区放大\n再双击恢复，比例自动保存",
+                  foreground="#626a75", justify="left", wraplength=155).pack(anchor="w", pady=(5, 0))
         self.scrollbar = ttk.Scrollbar(right, orient="horizontal", command=self.scroll)
         self.scrollbar.pack(fill="x", side="bottom")
         self.window.after(60, self.refresh)
@@ -338,7 +350,14 @@ class StockKLineWindow:
         return [index, round(value, 2)]
 
     def click(self, event):
-        if not self.axis or not self.model.count or event.y > self.axis["bottom"]:
+        if self._drag_divider is not None:
+            return
+        if self._divider_near(event.y) is not None and self.maximized_pane is None:
+            self._drag_divider = self._divider_near(event.y)
+            self.moving = None
+            return
+        if (not self.axis or not self.model.count or
+                not self.axis["top"] <= event.y <= self.axis["bottom"]):
             return
         tool = self.mode.get()
         xy = self._point(event)
@@ -394,6 +413,9 @@ class StockKLineWindow:
         return best
 
     def drag_selected(self, event):
+        if self._drag_divider is not None:
+            self.drag_pane_divider(event)
+            return
         if self.mode.get() != "查看/移动" or self.moving is None or not self.axis:
             return
         nxt = self._point(event)
@@ -406,6 +428,12 @@ class StockKLineWindow:
         self.draw()
 
     def end_drag(self, event):
+        if self._drag_divider is not None:
+            self._drag_divider = None
+            self._save_pane_prefs()
+            self.canvas.configure(cursor="")
+            self.draw()
+            return
         if self.moving is not None:
             self._save_drawings()
         self.moving = None
@@ -581,6 +609,189 @@ class StockKLineWindow:
             self.canvas.create_text(self._x(index), y, text=text, fill=color,
                                     font=("Microsoft YaHei", 9, "bold"), tags=("strength",))
 
+    # v88 three-pane proportions and zoom state are UI-only preferences.
+    def _read_pane_prefs(self):
+        try:
+            obj = json.loads(self._pane_file.read_text(encoding="utf-8"))
+            r = [float(v) for v in obj["ratios"]]
+            if (len(r) == 3 and all(math.isfinite(v) and v >= 0.08 for v in r)
+                    and abs(sum(r) - 1) < 0.001):
+                self.pane_ratios = r
+        except (OSError, ValueError, TypeError, KeyError):
+            pass
+
+    def _save_pane_prefs(self):
+        try:
+            self._pane_file.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self._pane_file.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"ratios": self.pane_ratios}), encoding="utf-8")
+            tmp.replace(self._pane_file)
+        except OSError:
+            self.drawing_status.set("副图比例保存失败；历史账本不受影响")
+
+    def _layout_panes(self, height):
+        top, bottom = 24, height - 25
+        size = max(1, bottom - top)
+        if self.maximized_pane is not None:
+            self._pane_dividers = ()
+            spans = [None, None, None]
+            spans[self.maximized_pane] = (top, bottom)
+            self._pane_spans = tuple(spans)
+            return
+        top_end = top + size * self.pane_ratios[0]
+        mid_end = top + size * (self.pane_ratios[0] + self.pane_ratios[1])
+        self._pane_dividers = (top_end, mid_end)
+        self._pane_spans = ((top, top_end - 3), (top_end + 3, mid_end - 3),
+                            (mid_end + 3, bottom))
+
+    def _divider_near(self, y):
+        if self.maximized_pane is not None:
+            return None
+        for index, value in enumerate(self._pane_dividers):
+            if abs(y - value) <= 7:
+                return index
+        return None
+
+    def pane_cursor(self, event):
+        desired = ("sb_v_double_arrow" if self._drag_divider is not None
+                   or self._divider_near(event.y) is not None else "")
+        if self.canvas.cget("cursor") != desired:
+            self.canvas.configure(cursor=desired)
+
+    def drag_pane_divider(self, event):
+        if self._drag_divider is None or self.maximized_pane is not None:
+            return
+        top, bottom = 24, self.canvas.winfo_height() - 25
+        t = max(0, min(1, (event.y - top) / max(1, bottom - top)))
+        one, two, three = self.pane_ratios
+        if self._drag_divider == 0:
+            new_one = max(0.12, min(1 - three - 0.08, t))
+            self.pane_ratios = [new_one, 1 - three - new_one, three]
+        else:
+            new_two = max(0.08, min(1 - one - 0.08, t - one))
+            self.pane_ratios = [one, new_two, 1 - one - new_two]
+        self.draw()
+
+    def toggle_pane_maximize(self, event):
+        """Double-click any of the three areas to maximize/restore that area."""
+        self.pending.clear()  # A double-click must never place a drawing point.
+        self.moving = None
+        self._drag_divider = None
+        if self.maximized_pane is not None:
+            self.maximized_pane = None
+        else:
+            for index, span in enumerate(self._pane_spans):
+                if span is not None and span[0] <= event.y <= span[1]:
+                    self.maximized_pane = index
+                    break
+        self.draw()
+        return "break"
+
+    def _series_x(self, index, first, last, left, right):
+        return left + (index - first + .5) * (right - left) / max(1, last - first)
+
+    def _draw_chop_pane(self, first, last, top, bottom, left, right):
+        c = self.canvas
+        if bottom <= top:
+            return
+        y = lambda v: bottom - max(0, min(100, v)) * (bottom - top) / 100
+        # Gentle two-half red/yellow shading within 30..45 is decorative.
+        for lo, hi, fill in ((0, 30, "#381e2a"), (30, 37.5, "#38252b"),
+                             (37.5, 45, "#383020"), (45, 100, "#19312a")):
+            c.create_rectangle(left, y(hi), right, y(lo), fill=fill, outline="")
+        c.create_rectangle(left, top, right, bottom, outline=GRID)
+        for level, color in ((30, "#ef4444"), (45, "#eab308")):
+            c.create_line(left, y(level), right, y(level),
+                          fill=color, width=1.5, dash=(5, 4))
+            c.create_text(right + 6, y(level), text=str(level),
+                          anchor="w", fill=color, font=("Microsoft YaHei", 9, "bold"))
+        values = self.model.long_indicators.chop
+        latest = values[last - 1]
+        label = ("CHOP(20) 待满20口" if not math.isfinite(latest)
+                 else f"CHOP(20) {int(latest+0.5)} · {chop_label(latest)}")
+        c.create_text(left + 7, top + 11, text=label, anchor="w",
+                      fill=chop_color(latest), font=("Microsoft YaHei", 9, "bold"))
+        prev = None
+        for i in range(first, last):
+            val = values[i]
+            if not math.isfinite(val):
+                prev = None
+                continue
+            point = (self._series_x(i, first, last, left, right), float(val))
+            if prev is not None:
+                x0, v0 = prev
+                x1, v1 = point
+                cuts = [0., 1.]
+                if v1 != v0:
+                    for threshold in (30., 45.):
+                        t = (threshold - v0) / (v1 - v0)
+                        if 0 < t < 1:
+                            cuts.append(t)
+                cuts.sort()
+                for a, b in zip(cuts, cuts[1:]):
+                    va, vb = v0 + (v1-v0)*a, v0 + (v1-v0)*b
+                    xa, xb = x0 + (x1-x0)*a, x0 + (x1-x0)*b
+                    color = chop_color((va + vb) / 2)
+                    c.create_line(xa, y(va), xb, y(vb), fill=color, width=2)
+            prev = point
+
+    def _draw_lsi_pane(self, first, last, top, bottom, left, right):
+        c = self.canvas
+        if bottom <= top:
+            return
+        values = self.model.long_indicators.lsi
+        states = self.model.long_indicators.lsi_states
+        valid = [v for v in values[first:last] if math.isfinite(v)]
+        scale = max(8.0, max((abs(v) for v in valid), default=0.0) * 1.25)
+        y = lambda v: (top + bottom) / 2 - v * (bottom-top) / (2*scale)
+        c.create_rectangle(left, top, right, bottom, outline=GRID)
+        c.create_line(left, y(0), right, y(0), fill="#a2aeb9", dash=(4, 4))
+        c.create_text(right + 6, y(0), text="0", anchor="w", fill=WHITE)
+        latest = values[last-1]
+        state = states[last-1]
+        title = ("LSI(120) 待满120口" if not math.isfinite(latest) else
+                 f"LSI(120) {latest:+.1f} · " +
+                 ("庄偏强" if state == 1 else "闲偏强" if state == -1 else "中性"))
+        color = "#ff6474" if state == 1 else "#66adff" if state == -1 else WHITE
+        c.create_text(left+7, top+11, text=title, anchor="w", fill=color,
+                      font=("Microsoft YaHei", 9, "bold"))
+        prev = None
+        for i in range(first, last):
+            val = values[i]
+            if not math.isfinite(val):
+                prev = None
+                continue
+            p = (self._series_x(i, first, last, left, right), y(val))
+            if prev is not None:
+                side = states[i]
+                col = "#ff6474" if side == 1 else "#66adff" if side == -1 else "#94a3b8"
+                c.create_line(prev[0], prev[1], p[0], p[1], fill=col, width=2)
+            prev = p
+
+    def _draw_legacy_panes(self, first, last, top, bottom, left, right):
+        areas = []
+        if self.show_macd.get():
+            areas.append(("MACD 12/26/9", [(self.model.dif, "#ffc857"),
+                                           (self.model.dea, "#65c3fc")], None,
+                          self.model.hist))
+        if self.show_kdj.get():
+            areas.append(("KDJ 9/3/3", [(self.model.k, "#ffd166"),
+                                        (self.model.d, "#4ecdc4"),
+                                        (self.model.j, "#e7a0ff")], (20, 80), None))
+        if self.show_rsi.get():
+            areas.append(("RSI 14", [(self.model.rsi, "#ffcf67")], (30, 70), None))
+        if not areas:
+            self._draw_lsi_pane(first, last, top, bottom, left, right)
+            return
+        # Preserve all older indicators. When enabled, legacy subcharts share
+        # the third pane; the user can enlarge it by dragging its divider.
+        section = (bottom - top) / len(areas)
+        for j, (name, traces, limits, hist) in enumerate(areas):
+            lo = top + j * section
+            hi = top + (j + 1) * section - 2
+            if hi - lo >= 15:
+                self._subchart(name, lo, hi, first, last, traces, limits, hist)
+
     def draw(self, event=None):
         if not self.alive():
             return
@@ -589,89 +800,89 @@ class StockKLineWindow:
         if width < 200 or height < 240:
             return
         c.delete("all")
+        self._layout_panes(height)
         count = self.model.count
         self.status.set(f"庄闲有效口 {count:,}｜庄 {self.model.results.count(ord('B')):,} "
                         f"闲 {self.model.results.count(ord('P')):,}｜庄减闲 "
                         f"{self.model.closes[-1] if count else 0:+d} 点｜110口/小时｜只读看盘")
         if not count:
-            c.create_text(width/2,height/2,text="暂无有效庄闲记录",fill=WHITE,
+            c.create_text(width/2, height/2, text="暂无有效庄闲记录", fill=WHITE,
                           font=("Microsoft YaHei", 14))
             return
         first, last = self.visible()
-        right = width - 72
-        left = 64
-        top = 25
-        has_subcharts = self.show_macd.get() or self.show_kdj.get() or self.show_rsi.get()
-        bottom = int(height * .54) if has_subcharts else height - 30
-        values = list(self.model.highs[first:last])+list(self.model.lows[first:last])
-        if self.show_boll.get():
-            for series in (self.model.bb_upper,self.model.bb_lower):
-                values.extend(v for v in series[first:last] if math.isfinite(v))
-        min_val, max_val = min(values), max(values)
-        padding = max(2, (max_val-min_val)*.1)
-        self.axis = dict(first=first,last=last, left=left,right=right,
-                         top=top,bottom=bottom,low=min_val-padding,high=max_val+padding,
-                         width=right-left)
-        self.plot=(left, right, right-left, bottom-top)
-        for j in range(6):
-            y = top + j*(bottom-top)/5
-            price = self.axis["high"]-j*(self.axis["high"]-self.axis["low"])/5
-            c.create_line(left,y,right,y,fill=GRID)
-            c.create_text(right+5,y,text=f"{price:.1f}",anchor="w",fill=WHITE)
-        if self.axis["low"] <= 0 <= self.axis["high"]:
-            c.create_line(left,self._y(0),right,self._y(0),fill="#a2aeb9",dash=(4,4))
-        step=(right-left)/max(1,last-first)
-        body=max(1,min(9,step*.7))
-        for i in range(first,last):
-            op,high,low,close=self.model.candle(i)
-            x=self._x(i)
-            col=RED if close>op else BLUE
-            c.create_line(x,self._y(high),x,self._y(low),fill=col,width=1)
-            if step>=1.5:
-                c.create_rectangle(x-body/2,self._y(max(op,close)),x+body/2,
-                                   self._y(min(op,close)),fill=col,outline=col)
-        enabled_ma = [(hours, period, color) for hours, period, color
-                      in zip(MA_HOURS, MA_PERIODS, COLORS) if self.show_ma[period].get()]
-        for _, period, color in enabled_ma:
-            self._plot_series(self.model.ma[period], first, last, color, 1.25)
-        if self.show_boll.get():
-            for values,color in ((self.model.bb_upper,"#8ac9ff"),
-                                 (self.model.bb_mid,"#c3b3ff"),
-                                 (self.model.bb_lower,"#8ac9ff")):
-                self._plot_series(values,first,last,color,1.2)
-        if enabled_ma:
-            c.create_text(left+5,top+10,anchor="w",fill="#f2ece1",
-                          text="MA: "+ "  ".join(f"{hours}h" for hours, _, _ in enabled_ma),
-                          font=("Microsoft YaHei",8))
-        if self.show_drawings.get():
-            for entry in self.annotations:
-                self._draw_annotation(entry)
-            for px,py in self.pending:
-                x,y=self._x(px),self._y(py)
-                c.create_oval(x-3,y-3,x+3,y+3,fill="#ffffa8")
-        if self.show_strength.get():
-            self.draw_strength_markers(first, last)
-        if self.selected is not None and first<=self.selected<last:
-            x=self._x(self.selected)
-            c.create_line(x,top,x,bottom,fill="#ffffff",dash=(2,4))
-        # Shared candle positions remain synchronized across all indicator panes.
-        areas = []
-        if self.show_macd.get():
-            areas.append(("MACD 12/26/9",[(self.model.dif,"#ffc857"),(self.model.dea,"#65c3fc")],
-                          None,self.model.hist))
-        if self.show_kdj.get():
-            areas.append(("KDJ 9/3/3",[(self.model.k,"#ffd166"),(self.model.d,"#4ecdc4"),
-                                      (self.model.j,"#e7a0ff")],(20,80),None))
-        if self.show_rsi.get():
-            areas.append(("RSI 14",[(self.model.rsi,"#ffcf67")],(30,70),None))
-        gap=5
-        remaining = height-bottom-32
-        section = max(55,(remaining-gap*len(areas))/max(1,len(areas)))
-        for j,(label,traces,limits,hist) in enumerate(areas):
-            y1=bottom+7+j*(section+gap)
-            self._subchart(label,y1,y1+section,first,last,traces,limits,hist)
-        c.create_text(left,height-6,anchor="sw",
-                      text=f"第{first+1:,}口  /  第{last:,}口",fill="#becbd9")
-        c.create_text(right,height-6,anchor="se",
-                      text=f"约 {first/HANDS_PER_HOUR:.1f}–{last/HANDS_PER_HOUR:.1f} 小时",fill="#becbd9")
-        self.scrollbar.set(first/count,last/count)
+        left, right = 64, width-72
+        self.plot = (left, right, right-left, height-52)
+        main_span = self._pane_spans[0]
+        if main_span is not None:
+            top, bottom = main_span
+            values = list(self.model.highs[first:last]) + list(self.model.lows[first:last])
+            if self.show_boll.get():
+                for series in (self.model.bb_upper, self.model.bb_lower):
+                    values.extend(v for v in series[first:last] if math.isfinite(v))
+            min_val, max_val = min(values), max(values)
+            padding = max(2, (max_val - min_val) * .1)
+            self.axis = dict(first=first, last=last, left=left, right=right,
+                             top=top, bottom=bottom, low=min_val-padding,
+                             high=max_val+padding, width=right-left)
+            for j in range(6):
+                y = top + j * (bottom-top) / 5
+                price = self.axis["high"] - j*(self.axis["high"]-self.axis["low"])/5
+                c.create_line(left, y, right, y, fill=GRID)
+                c.create_text(right+5, y, text=f"{price:.1f}", anchor="w", fill=WHITE)
+            if self.axis["low"] <= 0 <= self.axis["high"]:
+                c.create_line(left, self._y(0), right, self._y(0),
+                              fill="#a2aeb9", dash=(4,4))
+            step = (right-left) / max(1, last-first)
+            body = max(1, min(9, step * .7))
+            for i in range(first, last):
+                op, high, low, close = self.model.candle(i)
+                x = self._x(i)
+                col = RED if close > op else BLUE
+                c.create_line(x, self._y(high), x, self._y(low), fill=col, width=1)
+                if step >= 1.5:
+                    c.create_rectangle(x-body/2, self._y(max(op, close)),
+                                       x+body/2, self._y(min(op, close)),
+                                       fill=col, outline=col)
+            enabled_ma = [(hours, period, color) for hours, period, color
+                          in zip(MA_HOURS, MA_PERIODS, COLORS)
+                          if self.show_ma[period].get()]
+            for _, period, color in enabled_ma:
+                self._plot_series(self.model.ma[period], first, last, color, 1.25)
+            if self.show_boll.get():
+                for series, color in ((self.model.bb_upper, "#8ac9ff"),
+                                      (self.model.bb_mid, "#c3b3ff"),
+                                      (self.model.bb_lower, "#8ac9ff")):
+                    self._plot_series(series, first, last, color, 1.2)
+            if enabled_ma:
+                c.create_text(left+5, top+10, anchor="w", fill="#f2ece1",
+                              text="MA: " + "  ".join(f"{hours}h" for hours, _, _ in enabled_ma),
+                              font=("Microsoft YaHei", 8))
+            if self.show_drawings.get():
+                for entry in self.annotations:
+                    self._draw_annotation(entry)
+                for px, py in self.pending:
+                    x, y = self._x(px), self._y(py)
+                    c.create_oval(x-3, y-3, x+3, y+3, fill="#ffffa8")
+            if self.show_strength.get():
+                self.draw_strength_markers(first, last)
+            if self.selected is not None and first <= self.selected < last:
+                c.create_line(self._x(self.selected), top, self._x(self.selected),
+                              bottom, fill="#ffffff", dash=(2,4))
+        else:
+            self.axis = None
+        mid_span = self._pane_spans[1]
+        if mid_span is not None:
+            self._draw_chop_pane(first, last, *mid_span, left, right)
+        lower_span = self._pane_spans[2]
+        if lower_span is not None:
+            self._draw_legacy_panes(first, last, *lower_span, left, right)
+        for divider in self._pane_dividers:
+            c.create_line(0, divider, width, divider, fill="#6e829b", width=3)
+            c.create_text(width/2, divider, text="⋯", fill="#dbeafe",
+                          font=("Microsoft YaHei", 8, "bold"))
+        c.create_text(left, height-5, anchor="sw",
+                      text=f"第{first+1:,}口  /  第{last:,}口", fill="#becbd9")
+        c.create_text(right, height-5, anchor="se",
+                      text=f"约 {first/HANDS_PER_HOUR:.1f}–{last/HANDS_PER_HOUR:.1f} 小时",
+                      fill="#becbd9")
+        self.scrollbar.set(first/count, last/count)
