@@ -10,18 +10,19 @@ class RegionStatsPanel(ttk.Frame):
         super().__init__(parent)
         self.path = Path(directory) / "free-fight.sqlite3"
         self.manual_text = StringVar(self, "赢0口 输0口")
+        self.compact_manual_text = StringVar(self, "赢0 输0")
         self.lead = StringVar(self, "庄闲持平")
         self.details = StringVar(self)
         self.loaded = False
         self.manual_window = self.region_window = None
-        ttk.Button(self, text="自由搏击", command=self.open_manual,
-                   style="Analysis.TButton", width=0).grid(row=0, column=0, sticky="w")
-        ttk.Button(self, textvariable=self.manual_text, command=self.open_manual,
-                   style="Analysis.TButton", width=0).grid(row=0, column=1, sticky="w")
-        ttk.Button(self, text="1-2庄区域统计", command=self.open_region,
-                   style="Analysis.TButton", width=0).grid(row=1, column=0, sticky="w")
-        ttk.Button(self, textvariable=self.lead, command=self.open_region,
-                   style="Analysis.TButton", width=0).grid(row=1, column=1, sticky="w")
+        # v89: only the region-statistics entry stays in this dashboard cell.
+        # The unrelated '闲多N口' statistic remains available in details
+        # but is deliberately NOT shown as a separate dashboard row.
+        self.region_button = ttk.Button(self, text="1-2庄区域统计",
+                                        command=self.open_region,
+                                        style="Analysis.TButton", width=0)
+        self.region_button.grid(row=0, column=0, sticky="ew")
+        self.columnconfigure(0, weight=1)
 
     def manual_counts(self, counts=None):
         with closing(sqlite3.connect(self.path)) as db, db:
@@ -34,6 +35,7 @@ class RegionStatsPanel(ttk.Frame):
 
     def show_manual(self, counts):
         self.manual_text.set(f"赢{counts[0]}口 输{counts[1]}口")
+        self.compact_manual_text.set(f"赢{counts[0]} 输{counts[1]}")
 
     def open_manual(self):
         if self.manual_window is not None and self.manual_window.winfo_exists():
