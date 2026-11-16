@@ -1,6 +1,7 @@
 """Compact indicator in the desktop dashboard."""
 from tkinter import Canvas, StringVar, Toplevel
 from tkinter import ttk
+from baccarat_long_indicators import chop20_from_symbols, chop_color, chop_label
 
 
 def fusion_watch_messages(state):
@@ -23,26 +24,41 @@ class StrengthPanel(ttk.Frame):
         self.columnconfigure(0, weight=1)
         self.status = StringVar(self, "庄闲强弱")
         self.context = StringVar(self)
-        self.open_button = ttk.Button(self, text="双六成强弱", command=self.open_chart,
+        self.open_button = ttk.Button(self, text="强弱图", command=self.open_chart,
                                       style="Analysis.TButton")
         self.open_button.grid(row=0, column=0, sticky="ew")
-        self.side_mark = ttk.Label(self, width=5, anchor="center")
-        self.side_mark.grid(row=0, column=1)
+        self.mode = StringVar(self, "86版")
+        self.mode_picker = ttk.Combobox(self, textvariable=self.mode, state="readonly",
+                                        values=("86版", "85版"), width=4)
+        self.mode_picker.grid(row=0, column=1, padx=(1, 0))
+        self.mode_picker.bind("<<ComboboxSelected>>", self.change_mode)
+        self.side_mark = ttk.Label(self, width=4, anchor="center")
+        self.side_mark.grid(row=0, column=2)
         self.statistics_popup = None
         self.stats_toggle_button = ttk.Button(self, text="▸", width=2,
                                                command=self.toggle_statistics)
-        self.stats_toggle_button.grid(row=0, column=2, sticky="e", padx=(2, 0))
+        self.stats_toggle_button.grid(row=0, column=3, sticky="e", padx=(2, 0))
+        self.chop_mark = ttk.Label(self, text="CHOP(20) —", anchor="center")
+        self.chop_mark.grid(row=1, column=0, columnspan=4, sticky="ew")
         self.cycles_frame = None
         self.chart_window = None
         self.state = None
         # 85 fusion warning flags only: Banker orange, Player yellow.
         # Two separate labels preserve their distinct indicator colors.
         self.fusion_banker_alert = ttk.Label(self, anchor="w", foreground="#E8791A")
-        self.fusion_banker_alert.grid(row=1, column=0, columnspan=3, sticky="ew")
+        self.fusion_banker_alert.grid(row=2, column=0, columnspan=4, sticky="ew")
         self.fusion_banker_alert.grid_remove()
         self.fusion_player_alert = ttk.Label(self, anchor="w", foreground="#C49A00")
-        self.fusion_player_alert.grid(row=2, column=0, columnspan=3, sticky="ew")
+        self.fusion_player_alert.grid(row=3, column=0, columnspan=4, sticky="ew")
         self.fusion_player_alert.grid_remove()
+
+    def change_mode(self, _event=None):
+        """Switch only the displayed signal; both underlying engines keep running."""
+        if self.state is not None:
+            self.render(self.state)
+        if self.chart_window is not None and self.chart_window.winfo_exists():
+            self.chart_window.title(self.mode.get() + "庄闲强弱（85/86独立统计）")
+            self.draw()
 
     def toggle_statistics(self):
         """Triangle next to the grey Banker/Player strength indicator."""
@@ -127,7 +143,7 @@ class StrengthPanel(ttk.Frame):
             self.chart_window.lift()
             return
         window = self.chart_window = Toplevel(self)
-        window.title("双六成庄闲强弱（85版辅助统计在右上角 ▸）")
+        window.title(self.mode.get() + "庄闲强弱（85/86独立统计）")
         window.transient(self.winfo_toplevel())
         window.geometry("730x540")
         window.minsize(390, 430)
@@ -205,7 +221,8 @@ class StrengthPanel(ttk.Frame):
         self.visible_first = first
         self.scrollbar.set(first / count, last / count)
         points = state["points"][first:last]
-        marks = state["double_markers"][first:last]
+        marks = (state["double_markers"] if self.mode.get() == "86版"
+                 else state["markers"])[first:last]
         step = (right - left) / len(points)
         body_width = max(2, min(12, step * 0.62))
         x = lambda i: left + (i + 0.5) * step
@@ -250,7 +267,7 @@ class StrengthPanel(ttk.Frame):
             self.selection_text.set("点一根K线查看那一口的庄闲净差")
         marker = marks[-1]
         label = "庄强" if marker == 1 else "闲强" if marker == -1 else ""
-        self.chart_status.set(f"共{count}口 · 灰线为0 · 红色庄强、蓝色闲强为首次出现位置" + (f"｜{label}" if label else ""))
+        self.chart_status.set(f"共{count}口 · {self.mode.get()} · 红色庄强、蓝色闲强为首次出现位置" + (f"｜{label}" if label else ""))
 
     def render(self, state):
         self.state = state
@@ -258,16 +275,28 @@ class StrengthPanel(ttk.Frame):
             self.statistics_popup.update_state(state)
         self.draw_cycles()
         count, recent = state["count"], state["recent"]
-        signal = state["double_signal"]
+        mode86 = self.mode.get() == "86版"
+        signal = state["double_signal"] if mode86 else state["fusion_signal"]
         self.side_mark.configure(text={1: "庄强", -1: "闲强"}.get(signal, ""),
                                  foreground="#ca263c" if signal == 1 else "#2061b6")
+        self.open_button.configure(text="强弱图")
+        indicator = "86双六成" if mode86 else "85融合"
         if count < 20:
-            self.status.set(f"双六成强弱｜有效口 {count}/20")
+            self.status.set(f"{indicator}强弱｜有效口 {count}/20")
         else:
             label = {1: "庄强", -1: "闲强"}.get(signal, "")
             total = state["total"]
             summary = f"最近10口 {recent}庄{10-recent}闲｜最近20口 {total}庄{20-total}闲"
-            self.status.set(f"双六成 {label}｜{summary}" if label else f"双六成强弱｜{summary}")
+            self.status.set(f"{indicator} {label}｜{summary}" if label else f"{indicator}强弱｜{summary}")
+        # Dashboard value uses exactly the same formula and colors as the K-line
+        # CHOP subchart; source is existing read-only effective B/P history.
+        chop = chop20_from_symbols(state["results"][-20:])
+        if chop != chop:
+            self.chop_mark.configure(text=f"CHOP(20) {min(count,20)}/20",
+                                     foreground="#94a3b8")
+        else:
+            self.chop_mark.configure(text=f"CHOP(20) {int(chop + 0.5)} · {chop_label(chop)}",
+                                     foreground=chop_color(chop))
         short = state["short"]
         parts = [f"近5口 {short}庄{5-short}闲"] if count >= 5 else ["近5口待满"]
         wave = state["wave"]
