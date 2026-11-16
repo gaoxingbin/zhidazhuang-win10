@@ -21,19 +21,21 @@ def fusion_watch_messages(state):
 class StrengthPanel(ttk.Frame):
     def __init__(self, parent, chop_parent=None):
         super().__init__(parent, padding=(1, 0))
-        self.columnconfigure(0, weight=1)
+        self.columnconfigure(1, weight=1)
+        self.columnconfigure(2, weight=1)
         self.status = StringVar(self, "庄闲强弱")
         self.context = StringVar(self)
         self.open_button = ttk.Button(self, text="强弱图", command=self.open_chart,
                                       style="Analysis.TButton")
-        self.open_button.grid(row=0, column=0, sticky="ew")
+        self.open_button.grid(row=0, column=1, columnspan=2, sticky="ew")
         self.mode = StringVar(self, "86版")
         self.mode_picker = ttk.Combobox(self, textvariable=self.mode, state="readonly",
                                         values=("86版", "85版"), width=4)
-        self.mode_picker.grid(row=0, column=1, padx=(1, 0))
+        self.mode_picker.grid(row=1, column=1, sticky="w", padx=(1, 0))
         self.mode_picker.bind("<<ComboboxSelected>>", self.change_mode)
         self.side_mark = ttk.Label(self, width=4, anchor="center")
-        self.side_mark.grid(row=0, column=2)
+        self.side_mark.grid(row=1, column=2)
+        self.side_mark.grid_remove()  # v92 left/right boxes replace duplicate label
         # v92: compact independent bordered indicators always visible on
         # the grey main dashboard, ONLY for the chosen v85/v86 mode.
         common = dict(anchor="center", width=5, padding=(2, 2),
@@ -46,7 +48,7 @@ class StrengthPanel(ttk.Frame):
         self.statistics_popup = None
         self.stats_toggle_button = ttk.Button(self, text="▸", width=2,
                                                command=self.toggle_statistics)
-        self.stats_toggle_button.grid(row=0, column=3, sticky="e", padx=(2, 0))
+        self.stats_toggle_button.grid(row=1, column=3, sticky="e", padx=(2, 0))
         # Independent middle cell of the first v89 row, sharing calculations.
         # Standalone StrengthPanel still supports its earlier integrated label.
         self.chop_mark = ttk.Label(chop_parent if chop_parent is not None else self,
