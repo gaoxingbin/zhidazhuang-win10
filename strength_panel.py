@@ -56,7 +56,7 @@ class StrengthPanel(ttk.Frame):
         self.fusion_banker_alert = ttk.Label(self, anchor="w", foreground="#E8791A")
         self.fusion_banker_alert.grid(row=2, column=0, columnspan=4, sticky="ew")
         self.fusion_banker_alert.grid_remove()
-        self.fusion_player_alert = ttk.Label(self, anchor="w", foreground="#C49A00")
+        self.fusion_player_alert = ttk.Label(self, anchor="w", foreground="#B47D00")
         self.fusion_player_alert.grid(row=3, column=0, columnspan=4, sticky="ew")
         self.fusion_player_alert.grid_remove()
 
