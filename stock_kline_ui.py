@@ -569,7 +569,7 @@ class StockKLineWindow:
             c.create_oval(x-3,y-3,x+3,y+3, fill="#e8efff", outline="")
 
     def draw_strength_markers(self, first, last):
-        for index, marker in enumerate(self.model.strength.markers[first:last], first):
+        for index, marker in enumerate(self.model.strength.double_markers[first:last], first):
             if marker == 1:
                 y = max(self.axis["top"] + 7, self._y(self.model.highs[index]) - 10)
                 text, color = "庄强", "#ff6474"
