@@ -27,7 +27,10 @@ class ThreePaneTest(unittest.TestCase):
             submit=lambda *a, **kw: False)
         self.chart = StockKLineWindow(self.app)
         self.chart.model.extend(("BBPPBPBPPB" * 24))
-        self.root.update_idletasks()
+        # A native Tk canvas reports 1x1 until its top-level is actually mapped.
+        self.chart.canvas.configure(width=900, height=540)
+        self.root.update()
+        self.chart.window.update()
         self.chart.draw()
 
     def tearDown(self):
