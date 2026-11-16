@@ -9,7 +9,7 @@ class StrengthPanel(ttk.Frame):
         self.columnconfigure(0, weight=1)
         self.status = StringVar(self, "庄闲强弱")
         self.context = StringVar(self)
-        self.open_button = ttk.Button(self, text="庄闲强弱", command=self.open_chart,
+        self.open_button = ttk.Button(self, text="双六成强弱", command=self.open_chart,
                                       style="Analysis.TButton")
         self.open_button.grid(row=0, column=0, sticky="ew")
         self.side_mark = ttk.Label(self, width=5, anchor="center")
@@ -21,6 +21,10 @@ class StrengthPanel(ttk.Frame):
         self.cycles_frame = None
         self.chart_window = None
         self.state = None
+        # Amber is exclusively the 85 fusion-model watch flag, never a bet signal.
+        self.fusion_alert = ttk.Label(self, anchor="w", foreground="#B66A00")
+        self.fusion_alert.grid(row=1, column=0, columnspan=3, sticky="ew")
+        self.fusion_alert.grid_remove()
 
     def toggle_statistics(self):
         """Triangle next to the grey Banker/Player strength indicator."""
@@ -83,7 +87,7 @@ class StrengthPanel(ttk.Frame):
         if (self.cycles_frame is None or not self.cycles_frame.winfo_exists()
                 or not self.cycles_frame.winfo_manager() or self.state is None):
             return
-        for side, data in self.state["cycles"].items():
+        for side, data in self.state["double_cycles"].items():
             right, wrong = data["right"], data["wrong"]
             label, table = self.cycle_views[side]
             label.set(f"已判 {right+wrong} 次｜对 {right}｜错 {wrong}｜待转对连错 {data['pending']} 次\n"
@@ -105,7 +109,7 @@ class StrengthPanel(ttk.Frame):
             self.chart_window.lift()
             return
         window = self.chart_window = Toplevel(self)
-        window.title("庄闲强弱")
+        window.title("双六成庄闲强弱（85版辅助统计在右上角 ▸）")
         window.transient(self.winfo_toplevel())
         window.geometry("730x540")
         window.minsize(390, 430)
@@ -119,9 +123,10 @@ class StrengthPanel(ttk.Frame):
         self.details_button.pack(side="right")
         ttk.Label(window, textvariable=self.context, padding=(12, 0)).pack(anchor="w")
         ttk.Label(window, textvariable=self.chart_status, padding=(12, 6)).pack(anchor="w")
-        self.details = ttk.Label(window, justify="left", wraplength=365,
-            text="融合版：最近10口至少6庄、最近20口至少12庄，且后10口比前10口多至少2庄，才显示庄强；"
-                 "闲强完全对称。庄强保持到最近20口仅9庄时退出，闲强反向。和局不计口。")
+        self.details = ttk.Label(window, justify="left", wraplength=480,
+            text="双六成：最近10口至少6庄、最近20口至少12庄，同时达标显示庄强；"
+                 "闲强对称。条件失效即退出，重新满足才算新信号。"
+                 "85融合版保持原三道条件及延迟退出，只在主界面显示橙色错5次提醒。和牌不计。")
         navigation = ttk.Frame(window)
         navigation.pack(side="bottom", fill="x", padx=8, pady=(0, 8))
         ttk.Button(navigation, text="最新", command=self.show_latest).pack(side="right")
@@ -182,7 +187,7 @@ class StrengthPanel(ttk.Frame):
         self.visible_first = first
         self.scrollbar.set(first / count, last / count)
         points = state["points"][first:last]
-        marks = state["markers"][first:last]
+        marks = state["double_markers"][first:last]
         step = (right - left) / len(points)
         body_width = max(2, min(12, step * 0.62))
         x = lambda i: left + (i + 0.5) * step
@@ -235,16 +240,16 @@ class StrengthPanel(ttk.Frame):
             self.statistics_popup.update_state(state)
         self.draw_cycles()
         count, recent = state["count"], state["recent"]
-        signal = state["signal"]
+        signal = state["double_signal"]
         self.side_mark.configure(text={1: "庄强", -1: "闲强"}.get(signal, ""),
                                  foreground="#ca263c" if signal == 1 else "#2061b6")
         if count < 20:
-            self.status.set(f"庄闲强弱｜有效口 {count}/20")
+            self.status.set(f"双六成强弱｜有效口 {count}/20")
         else:
             label = {1: "庄强", -1: "闲强"}.get(signal, "")
             total = state["total"]
             summary = f"最近10口 {recent}庄{10-recent}闲｜最近20口 {total}庄{20-total}闲"
-            self.status.set(f"{label}｜{summary}" if label else f"庄闲强弱｜{summary}")
+            self.status.set(f"双六成 {label}｜{summary}" if label else f"双六成强弱｜{summary}")
         short = state["short"]
         parts = [f"近5口 {short}庄{5-short}闲"] if count >= 5 else ["近5口待满"]
         wave = state["wave"]
@@ -254,4 +259,17 @@ class StrengthPanel(ttk.Frame):
             label = "庄" if wave == 1 else "闲"
             parts.append(f"{label}波 峰{peak}／现{current}／回落{peak-current}")
         self.context.set("｜".join(parts))
+        # Two independent 85-side losing streaks. Never combine Banker and Player.
+        notices = []
+        entry = state.get("fusion_new_signal", 0)
+        for side, name in ((1, "庄强"), (-1, "闲强")):
+            consecutive = state["cycles"][side]["consecutive_wrong"]
+            if consecutive >= 5:
+                suffix = "｜新信号已出现，下一有效口待验证" if entry == side else "｜等待下次新信号"
+                notices.append(f"85融合版{name}：连错{consecutive}次{suffix}")
+        if notices:
+            self.fusion_alert.configure(text="🟠 " + "　".join(notices) + "（仅提醒，不自动下注）")
+            self.fusion_alert.grid()
+        else:
+            self.fusion_alert.grid_remove()
         self.draw()
