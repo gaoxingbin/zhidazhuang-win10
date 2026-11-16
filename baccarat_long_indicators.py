@@ -59,15 +59,42 @@ class RollingLongIndicators:
     def __init__(self):
         self._short = deque(maxlen=CHOP_PERIOD)
         self._long = deque(maxlen=LSI_PERIOD)
+        self._medium = deque(maxlen=60)
+        self._medium_bankers = 0
+        self.medium_state = 0
         self._bankers = 0
         self.state = 0  # 1=long Banker bias, -1=long Player bias, 0=neutral
         self.chop = array("d")
         self.lsi = array("d")
         self.lsi_states = array("b")
+        self.lsi60 = array("d")
+        self.lsi60_states = array("b")
 
     def append(self, symbol):
         if symbol not in ("B", "P"):
             raise ValueError("LSI/CHOP只接受有效庄闲口")
+        if len(self._medium) == 60 and self._medium[0] == "B":
+            self._medium_bankers -= 1
+        self._medium.append(symbol)
+        if symbol == "B":
+            self._medium_bankers += 1
+        if len(self._medium) < 60:
+            self.lsi60.append(NAN)
+            self.lsi60_states.append(0)
+        else:
+            b60 = self._medium_bankers
+            p60 = 60 - b60
+            self.lsi60.append(100.0 * (b60 - p60) / 60)
+            if self.medium_state == 1 and b60 <= 31:
+                self.medium_state = 0
+            elif self.medium_state == -1 and p60 <= 30:
+                self.medium_state = 0
+            if self.medium_state == 0:
+                if b60 >= 34:
+                    self.medium_state = 1
+                elif p60 >= 33:
+                    self.medium_state = -1
+            self.lsi60_states.append(self.medium_state)
         self._short.append(symbol)
         self.chop.append(chop20_from_symbols(self._short))
         if len(self._long) == LSI_PERIOD and self._long[0] == "B":
