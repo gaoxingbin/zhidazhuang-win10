@@ -266,9 +266,9 @@ class StrengthPanel(ttk.Frame):
             consecutive = state["cycles"][side]["consecutive_wrong"]
             if consecutive >= 5:
                 suffix = "｜新信号已出现，下一有效口待验证" if entry == side else "｜等待下次新信号"
-                notices.append(f"85融合版{name}：连错{consecutive}次{suffix}")
+                notices.append(f"{name}连错{consecutive}次{suffix}")
         if notices:
-            self.fusion_alert.configure(text="🟠 " + "　".join(notices) + "（仅提醒，不自动下注）")
+            self.fusion_alert.configure(text="● " + "　".join(notices) + "（仅提醒）")
             self.fusion_alert.grid()
         else:
             self.fusion_alert.grid_remove()
