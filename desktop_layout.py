@@ -159,16 +159,21 @@ def build(app,root,directory):
     chop_cell.grid(row=0, column=1, sticky='nsew', padx=1)
     app.strength_panel = StrengthPanel(analysis_bar, chop_parent=chop_cell)
     app.strength_panel.grid(row=0, column=0, sticky='nsew', padx=1)
+    # v92: framed '闲强' on the LEFT, large '强弱图' in the CENTER,
+    # framed '庄强' on the RIGHT. Only the 85/86 selected signal is shown.
     app.strength_panel.open_button.configure(
-        text='庄闲强弱', style='StrengthTitle.TButton')
+        text='强弱图', style='StrengthTitle.TButton')
     app.strength_panel.open_button.grid_configure(
-        row=0, column=0, columnspan=4, sticky='ew', padx=1)
-    app.strength_panel.mode_picker.grid_configure(row=1, column=0, sticky='w')
-    app.strength_panel.side_mark.grid_configure(row=1, column=1, sticky='w')
+        row=0, column=1, columnspan=2, sticky='ew', padx=1)
+    app.strength_panel.player_box.grid_configure(
+        row=0, column=0, sticky='ew', padx=(1, 2))
+    app.strength_panel.banker_box.grid_configure(
+        row=0, column=3, sticky='ew', padx=(2, 1))
+    app.strength_panel.mode_picker.grid_configure(row=1, column=1, sticky='w')
+    app.strength_panel.side_mark.grid_remove()
     app.strength_panel.stats_toggle_button.grid_configure(
         row=1, column=3, sticky='e', padx=(1, 0))
-    app.strength_panel.mode_picker.configure(width=3)
-    app.strength_panel.side_mark.configure(width=3)
+    app.strength_panel.mode_picker.configure(width=4)
     app.kline_button = ttk.Button(analysis_bar, text='百家乐K线图',
         command=app.open_kline, style='Analysis.TButton')
     app.kline_button.grid(row=0, column=2, sticky='nsew', padx=1)
