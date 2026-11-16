@@ -489,7 +489,7 @@ class StockKLineWindow:
         if not line or self.selected is None:
             return False
         coords = self.canvas.coords(line[0])
-        return bool(coords and abs(event.x - coords[0]) <= 13 and
+        return bool(self.cursor_visible and coords and abs(event.x - coords[0]) <= 13 and
                     24 <= event.y <= self.canvas.winfo_height() - 25)
 
     def _nearest_fib_anchor(self, event):
@@ -525,6 +525,9 @@ class StockKLineWindow:
         # Existing white line stays draggable even with a drawing tool active.
         if tool != "查看/移动" and self._on_selected_cursor(event):
             self._cursor_drag = True
+            self._cursor_grabbed = True
+            self._cursor_grab_x = float(event.x)
+            self._cursor_moved = False
             self._cursor_pixel = float(event.x)
             self._fib_anchor_drag = None
             self.moving = None
@@ -545,6 +548,9 @@ class StockKLineWindow:
             # Priority: grab existing white cursor first. When moving a
             # Fibonacci endpoint, change ONLY that selected endpoint.
             grab_cursor = self._on_selected_cursor(event)
+            self._cursor_grabbed = grab_cursor
+            self._cursor_grab_x = float(event.x) if grab_cursor else None
+            self._cursor_moved = False
             self._fib_anchor_drag = (
                 None if grab_cursor or not in_main
                 else self._nearest_fib_anchor(event))
@@ -679,6 +685,9 @@ class StockKLineWindow:
 
     def _draw_crosshair_only(self):
         """Fast pointer movement: do not repaint the main chart on each hand."""
+        if not self.cursor_visible:
+            self.canvas.delete("kline_crosshair")
+            return
         if self.selected is None:
             return
         first, last = self.visible()
@@ -764,6 +773,9 @@ class StockKLineWindow:
             self.drag_pane_divider(event)
             return
         if self._cursor_drag:
+            if (self._cursor_grabbed and self._cursor_grab_x is not None
+                    and abs(float(event.x) - self._cursor_grab_x) >= 4):
+                self._cursor_moved = True
             self._move_crosshair(event.x)
             return
         if self._fib_anchor_drag is not None and self.axis:
@@ -786,9 +798,17 @@ class StockKLineWindow:
 
     def end_drag(self, event):
         cursor_was_dragged = self._cursor_drag
+        was_cursor_click = (cursor_was_dragged and self._cursor_grabbed
+                            and not self._cursor_moved)
         self._cursor_drag = False
+        self._cursor_grabbed = False
+        self._cursor_grab_x = None
+        self._cursor_moved = False
         self._cursor_pixel = None
         self._stop_edge_timer()
+        if was_cursor_click:
+            self.toggle_cursor_visibility(False)
+            return
         if cursor_was_dragged:
             self._draw_crosshair_only()  # snap to the completed candle at rest
             self._refresh_fib_levels()
@@ -1109,8 +1129,11 @@ class StockKLineWindow:
         self.draw()
 
     def toggle_pane_maximize(self, event):
-        """Double-click any of the three areas to maximize/restore that area."""
+        """Double click restores a hidden cursor, otherwise maximizes panes."""
         self.pending.clear()  # A double-click must never place a drawing point.
+        if not self.cursor_visible:
+            self.toggle_cursor_visibility(True)
+            return "break"
         self._cursor_drag = False
         self._stop_edge_timer()
         self.moving = None
@@ -1322,7 +1345,7 @@ class StockKLineWindow:
                           font=("Microsoft YaHei", 8, "bold"))
         # Draw LAST so one vertical white line passes through the K-line,
         # CHOP(20) and LSI(120) at precisely the same effective-hand index.
-        if self.selected is not None and first <= self.selected < last:
+        if self.cursor_visible and self.selected is not None and first <= self.selected < last:
             x = left + (self.selected-first+.5) * (right-left) / max(1,last-first)
             if self._cursor_drag and self._cursor_pixel is not None:
                 x = max(left, min(right, self._cursor_pixel))
