@@ -32,15 +32,19 @@ def retracement_measure(points):
 
 
 def neighboring_levels(value, ratios=STANDARD_LEVELS):
-    """Return at most two standard levels around the *measured next wave*."""
-    if not isfinite(value):
+    """Display the next TWO standard Fibonacci levels, no formula changes.
+
+    At exactly .382 -> (.382, .5).
+    Above .382, e.g. .4 -> (.5, .618).
+    At exactly .5 -> (.5, .618).
+    This is a DISPLAY FILTER: no implication future price reaches a level.
+    """
+    from bisect import bisect_left
+    if not isfinite(value) or len(ratios) < 2:
         return ()
-    if value <= ratios[0]:
-        return (ratios[0],)
-    for lo, hi in zip(ratios, ratios[1:]):
-        if value <= hi:
-            return (lo, hi)
-    return (ratios[-1],)
+    index = bisect_left(ratios, round(float(value), 9))
+    index = min(index, len(ratios) - 2)
+    return tuple(ratios[index:index + 2])
 
 
 def levels_for_wave(points):
