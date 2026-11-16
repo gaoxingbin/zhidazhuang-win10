@@ -81,6 +81,10 @@ class StockKLineWindow:
         ttk.Label(left, text="百家乐K线图", font=("Microsoft YaHei", 13, "bold")).pack(pady=(5, 8))
         self.mode = tk.StringVar(value=MODES[0])
         self.show_drawings = tk.BooleanVar(value=False)
+        self.lsi_period = tk.IntVar(value=120)
+        self._lsi_menu = tk.Menu(self.window, tearoff=False)
+        for period in (60, 120):
+            self._lsi_menu.add_radiobutton(label=f"LSI ({period}口)", variable=self.lsi_period, value=period, command=self.draw)
         self.show_all_fib = tk.BooleanVar(value=False)  # default: only current/next two lines
         self.drawing_controls = ttk.Frame(left)
         self.drawing_button = ttk.Button(left, text="▸ 画线工具", command=self.toggle_tools)
@@ -526,6 +530,13 @@ class StockKLineWindow:
         return closest
 
     def click(self, event):
+        triangle = self.canvas.find_withtag("lsi_period_triangle")
+        if triangle:
+            x1, y1, x2, y2 = self.canvas.bbox(triangle[0])
+            if x1-10 <= event.x <= x2+10 and y1-8 <= event.y <= y2+8:
+                self._lsi_menu.tk_popup(event.x_root, event.y_root)
+                self._lsi_menu.grab_release()
+                return
         self.canvas.focus_set()
         self._stop_edge_timer()
         if self._drag_divider is not None:
@@ -649,13 +660,14 @@ class StockKLineWindow:
         """Historical per-candle descriptions and colors; no future look-ahead."""
         indicator = self.model.long_indicators
         chop = indicator.chop[index]
-        lsi = indicator.lsi[index]
-        state = indicator.lsi_states[index]
+        period = self.lsi_period.get()
+        lsi = (indicator.lsi60 if period == 60 else indicator.lsi)[index]
+        state = (indicator.lsi60_states if period == 60 else indicator.lsi_states)[index]
         chop_text = ("CHOP(20) 尚未满20口" if not math.isfinite(chop)
                      else f"CHOP(20) {int(chop + .5)} · {chop_label(chop)}")
         lsi_state = "庄偏强" if state == 1 else "闲偏强" if state == -1 else "中性"
         lsi_text = ("LSI(120) 尚未满120口" if not math.isfinite(lsi)
-                    else f"LSI(120) {lsi:+.1f} · {lsi_state}")
+                    else f"LSI({period}) {lsi:+.1f} · {lsi_state}")
         lsi_color = "#ff6474" if state == 1 else "#2478da" if state == -1 else WHITE
         return (chop_text, chop_color(chop), lsi_text, lsi_color)
 
@@ -1230,8 +1242,9 @@ class StockKLineWindow:
         c = self.canvas
         if bottom <= top:
             return
-        values = self.model.long_indicators.lsi
-        states = self.model.long_indicators.lsi_states
+        period = self.lsi_period.get()
+        values = (self.model.long_indicators.lsi60 if period == 60 else self.model.long_indicators.lsi)
+        states = (self.model.long_indicators.lsi60_states if period == 60 else self.model.long_indicators.lsi_states)
         valid = [v for v in values[first:last] if math.isfinite(v)]
         scale = max(8.0, max((abs(v) for v in valid), default=0.0) * 1.25)
         y = lambda v: (top + bottom) / 2 - v * (bottom-top) / (2*scale)
@@ -1243,6 +1256,8 @@ class StockKLineWindow:
         c.create_text(left+7, top+11, text=title, anchor="w", fill=color,
                       font=("Microsoft YaHei", 9, "bold"),
                       tags=("selected_lsi_title",))
+        c.create_text(right-12, top+11, text="▾", anchor="center", fill="#ffd166",
+                      font=("Microsoft YaHei", 13, "bold"), tags=("lsi_period_triangle",))
         prev = None
         for i in range(first, last):
             val = values[i]
