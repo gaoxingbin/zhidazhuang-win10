@@ -146,16 +146,27 @@ def build(app,root,directory):
     app.analysis_bar = analysis_bar
     for column in range(3):
         analysis_bar.columnconfigure(column, weight=1, uniform='analysis')
-    for line in (0, 1):
-        analysis_bar.rowconfigure(line, minsize=24)
+    analysis_bar.rowconfigure(0, minsize=46)  # v90: legible two-line strength cell
+    analysis_bar.rowconfigure(1, minsize=24)
     ttk.Style(root).configure('Analysis.TButton',
                               font=app.ui_fonts['stats'], padding=(1, 0))
+    # v90: larger strong four-character caption, with controls on its own row.
+    # No information in neighboring CHOP or K-line cells is removed.
+    style.configure('StrengthTitle.TButton', font=('Microsoft YaHei', 13, 'bold'),
+                    padding=(2, 3))
     from strength_panel import StrengthPanel
     chop_cell = ttk.Frame(analysis_bar, padding=0)
     chop_cell.grid(row=0, column=1, sticky='nsew', padx=1)
     app.strength_panel = StrengthPanel(analysis_bar, chop_parent=chop_cell)
     app.strength_panel.grid(row=0, column=0, sticky='nsew', padx=1)
-    app.strength_panel.open_button.configure(text='强弱')
+    app.strength_panel.open_button.configure(
+        text='庄闲强弱', style='StrengthTitle.TButton')
+    app.strength_panel.open_button.grid_configure(
+        row=0, column=0, columnspan=4, sticky='ew', padx=1)
+    app.strength_panel.mode_picker.grid_configure(row=1, column=0, sticky='w')
+    app.strength_panel.side_mark.grid_configure(row=1, column=1, sticky='w')
+    app.strength_panel.stats_toggle_button.grid_configure(
+        row=1, column=3, sticky='e', padx=(1, 0))
     app.strength_panel.mode_picker.configure(width=3)
     app.strength_panel.side_mark.configure(width=3)
     app.kline_button = ttk.Button(analysis_bar, text='百家乐K线图',
