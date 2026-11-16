@@ -11,6 +11,7 @@ from tkinter import ttk, simpledialog, messagebox
 
 from stock_kline_engine import StockKLine, MA_HOURS, MA_PERIODS, HANDS_PER_HOUR
 from baccarat_long_indicators import chop_color, chop_label
+from boll_double60_90 import nearest_fib_levels
 
 RED = "#c92336"
 BLUE = "#1558bb"
@@ -99,7 +100,7 @@ class StockKLineWindow:
         self.show_macd = tk.BooleanVar(value=False)
         self.show_kdj = tk.BooleanVar(value=False)
         self.show_rsi = tk.BooleanVar(value=False)
-        self.show_strength = tk.BooleanVar(value=True)
+        self.show_strength = tk.BooleanVar(value=False)  # v90: keep legacy text off by default; arrows are separate
         ttk.Label(self.indicator_controls, text="小时均线").pack(anchor="w")
         averages = ttk.Frame(self.indicator_controls)
         averages.pack(fill="x")
@@ -111,6 +112,20 @@ class StockKLineWindow:
                            ("庄闲强弱", self.show_strength)):
             ttk.Checkbutton(self.indicator_controls, text=title, variable=var,
                             command=self.draw).pack(anchor="w")
+        # Hidden on startup: detailed direction guidance never overlays the candles.
+        self.boll_help_expanded = False
+        self.boll_help_button = ttk.Button(self.indicator_controls, text="▸ 布林线使用说明",
+                                           command=self.toggle_boll_help)
+        self.boll_help_button.pack(fill="x", pady=(4, 0))
+        self.boll_help_frame = ttk.Frame(self.indicator_controls, padding=(5, 3))
+        ttk.Label(self.boll_help_frame,
+                  text=("红色↑：双六成庄强＋K线沿上轨，或下轨反弹两口并转为庄强。"
+                        "\n蓝色↓：双六成闲强＋K线沿下轨，或上轨回落两口并转为闲强。"
+                        "\n沿轨：最近5口至少3口接近对应轨道；反转追溯最多20口。"
+                        "\n中轨反复震荡、指标方向相反时不出箭头。"
+                        "\n只有当根K线结束才确认，只作观察，不自动下注；"
+                        "百家乐历史走势不保证下一口结果。"),
+                  justify="left", wraplength=165, font=("Microsoft YaHei", 9)).pack(fill="x")
         self.hide_indicators_button = ttk.Button(self.indicator_controls, text="关闭全部指标",
                                                  command=self.hide_indicators)
         self.hide_indicators_button.pack(fill="x", pady=2)
@@ -154,6 +169,15 @@ class StockKLineWindow:
         self.scrollbar = ttk.Scrollbar(right, orient="horizontal", command=self.scroll)
         self.scrollbar.pack(fill="x", side="bottom")
         self.window.after(60, self.refresh)
+
+    def toggle_boll_help(self):
+        self.boll_help_expanded = not self.boll_help_expanded
+        if self.boll_help_expanded:
+            self.boll_help_frame.pack(fill="x", pady=(0, 4))
+            self.boll_help_button.configure(text="▾ 布林线使用说明")
+        else:
+            self.boll_help_frame.pack_forget()
+            self.boll_help_button.configure(text="▸ 布林线使用说明")
 
     def toggle_tools(self):
         self.toggle_section(self.drawing_controls, self.drawing_button, "画线工具")
@@ -495,7 +519,7 @@ class StockKLineWindow:
         lsi_state = "庄偏强" if state == 1 else "闲偏强" if state == -1 else "中性"
         lsi_text = ("LSI(120) 尚未满120口" if not math.isfinite(lsi)
                     else f"LSI(120) {lsi:+.1f} · {lsi_state}")
-        lsi_color = "#ff6474" if state == 1 else "#66adff" if state == -1 else WHITE
+        lsi_color = "#ff6474" if state == 1 else "#2478da" if state == -1 else WHITE
         return (chop_text, chop_color(chop), lsi_text, lsi_color)
 
     def _show_selected_detail(self, index):
@@ -753,13 +777,18 @@ class StockKLineWindow:
             c.create_line(x, self.axis["top"], x, self.axis["bottom"],
                           fill="#d6eaff", dash=(3, 3))
         elif tool == "黄金分割" and len(pts)>=2:
-            for ratio in FIBS:
+            # v90: keep both user anchors; only bracket the LATEST completed close.
+            # The older levels remain calculable but are not drawn.
+            current = self.model.closes[-1] if self.model.count else pts[1][1]
+            for ratio in nearest_fib_levels(pts[0][1], pts[1][1], current):
                 value = pts[1][1] + (pts[0][1] - pts[1][1]) * ratio
                 y = self._y(value)
                 c.create_line(self.axis["left"], y, self.axis["right"], y,
-                              fill="#d4b483", dash=(5, 3), width=1)
+                              fill="#b68c46", dash=(5, 3), width=1.5,
+                              tags=("fib90_level",))
                 c.create_text(self.axis["right"]-4, y-3, anchor="se",
-                              text=f"{ratio:g}  {value:.1f}", fill="#f9df9e")
+                              text=f"{ratio:g}  {value:.1f}", fill="#d5ac62",
+                              tags=("fib90_label",))
         elif tool in ("箱体矩形", "水平通道") and len(coords)>=2:
             x1,y1 = coords[0]
             x2,y2 = coords[1]
@@ -797,6 +826,29 @@ class StockKLineWindow:
                               fill="#ffe3a2", anchor="w")
         for x,y in coords:
             c.create_oval(x-3,y-3,x+3,y+3, fill="#e8efff", outline="")
+
+    def draw_confluence_arrows(self, first, last):
+        """BOLL is ON: draw only fixed red↑ / blue↓ markers without text."""
+        for i in range(first, last):
+            side = self.model.confluence_markers[i]
+            if not side:
+                continue
+            x = self._x(i)
+            if side == 1:
+                # A red upward arrow sits below the Banker signal candle.
+                low = self._y(self.model.lows[i])
+                end = min(self.axis["bottom"] - 5, low + 8)
+                start = min(self.axis["bottom"] - 1, end + 13)
+                color, tag = RED, "confluence_banker"
+            else:
+                # A blue downward arrow sits above the Player signal candle.
+                high = self._y(self.model.highs[i])
+                end = max(self.axis["top"] + 5, high - 8)
+                start = max(self.axis["top"] + 1, end - 13)
+                color, tag = BLUE, "confluence_player"
+            self.canvas.create_line(x, start, x, end, fill=color, width=2.5,
+                                    arrow="last", arrowshape=(8, 10, 4),
+                                    tags=("boll_confluence_arrow", tag))
 
     def draw_strength_markers(self, first, last):
         for index, marker in enumerate(self.model.strength.double_markers[first:last], first):
@@ -904,7 +956,7 @@ class StockKLineWindow:
                              (37.5, 45, "#383020"), (45, 100, "#19312a")):
             c.create_rectangle(left, y(hi), right, y(lo), fill=fill, outline="")
         c.create_rectangle(left, top, right, bottom, outline=GRID)
-        for level, color in ((30, "#ef4444"), (45, "#eab308")):
+        for level, color in ((30, "#ef4444"), (45, "#c88b00")):
             c.create_line(left, y(level), right, y(level),
                           fill=color, width=1.5, dash=(5, 4))
             c.create_text(right + 6, y(level), text=str(level),
@@ -965,7 +1017,7 @@ class StockKLineWindow:
             p = (self._series_x(i, first, last, left, right), y(val))
             if prev is not None:
                 side = states[i]
-                col = "#ff6474" if side == 1 else "#66adff" if side == -1 else "#94a3b8"
+                col = "#ff6474" if side == 1 else "#2478da" if side == -1 else "#94a3b8"
                 c.create_line(prev[0], prev[1], p[0], p[1], fill=col, width=2)
             prev = p
 
@@ -1054,6 +1106,7 @@ class StockKLineWindow:
                                       (self.model.bb_mid, "#c3b3ff"),
                                       (self.model.bb_lower, "#8ac9ff")):
                     self._plot_series(series, first, last, color, 1.2)
+                self.draw_confluence_arrows(first, last)
             if enabled_ma:
                 c.create_text(left+5, top+10, anchor="w", fill="#f2ece1",
                               text="MA: " + "  ".join(f"{hours}h" for hours, _, _ in enabled_ma),
