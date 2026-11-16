@@ -1,7 +1,7 @@
 name: 只打庄81858-85 融合版庄闲强弱 Windows 独立安装包
 on:
   push:
-    branches: [81858-B-85-fusion-strength]
+    branches: [81858-B-85-strength-statistics]
     paths:
       - 'region_stats_panel.py'
       - 'core/short_banker_region.py'
@@ -24,7 +24,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: 81858-B-85-fusion-strength
+  group: 81858-B-85-strength-statistics
   cancel-in-progress: true
 jobs:
   windows-installer:
@@ -37,7 +37,7 @@ jobs:
         shell: pwsh
         run: |
           if ($env:GITHUB_REPOSITORY -ne 'gaoxingbin/zhidazhuang-win10') { throw 'Wrong repository' }
-          if ($env:GITHUB_REF_NAME -ne '81858-B-85-fusion-strength') { throw 'Wrong branch' }
+          if ($env:GITHUB_REF_NAME -ne '81858-B-85-strength-statistics') { throw 'Wrong branch' }
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -98,9 +98,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $head=gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-B-85-fusion-strength --jq .object.sha
+          $head=gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-B-85-strength-statistics --jq .object.sha
           if ($LASTEXITCODE -ne 0 -or $head.Trim() -ne $env:GITHUB_SHA) { throw 'Build superseded' }
-          $tag='81858-B-85-fusion-strength'
+          $tag='81858-B-85-strength-statistics'
           gh release view $tag --repo gaoxingbin/zhidazhuang-win10 --json tagName *> $null
           if ($LASTEXITCODE -eq 0) { throw 'Release exists; do not overwrite' }
           $f=Get-ChildItem installer85 -Filter '*Setup.exe'
