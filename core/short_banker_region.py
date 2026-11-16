@@ -11,6 +11,15 @@ def rolling_strength(recent, previous):
         return -1
     return 0
 
+def double_sixty_strength(recent, previous):
+    """Two 60% gates: last 10 and last 20, mirrored for Player; no trend gate."""
+    total = recent + previous
+    if recent >= 6 and total >= 12:
+        return 1
+    if recent <= 4 and total <= 8:
+        return -1
+    return 0
+
 
 def fusion_strength(recent, previous):
     """Symmetric three-gate entry, using only the last 20 valid outcomes."""
