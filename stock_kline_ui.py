@@ -406,10 +406,12 @@ class StockKLineWindow:
         self._right_pan_start = None
 
     def key_left(self, event=None):
+        self._cursor_pixel = None
         self._key_step(-1, event)
         return "break"
 
     def key_right(self, event=None):
+        self._cursor_pixel = None
         self._key_step(1, event)
         return "break"
 
@@ -423,11 +425,13 @@ class StockKLineWindow:
         self._select_hand(initial + direction*step)
 
     def key_home(self, event=None):
+        self._cursor_pixel = None
         if self.model.count:
             self._select_hand(0)
         return "break"
 
     def key_end(self, event=None):
+        self._cursor_pixel = None
         if self.model.count:
             self._select_hand(self.model.count-1)
         return "break"
@@ -448,6 +452,31 @@ class StockKLineWindow:
         index = max(0, min(self.model.count - 1, index))
         value = a["low"] + (a["bottom"] - event.y) / (a["bottom"] - a["top"]) * (a["high"] - a["low"])
         return [index, round(value, 2)]
+
+    def _on_selected_cursor(self, event):
+        """Grab the white indicator line anywhere through all three panes."""
+        line = self.canvas.find_withtag("kline_crosshair")
+        if not line or self.selected is None:
+            return False
+        coords = self.canvas.coords(line[0])
+        return bool(coords and abs(event.x - coords[0]) <= 13 and
+                    24 <= event.y <= self.canvas.winfo_height() - 25)
+
+    def _nearest_fib_anchor(self, event):
+        if not self.axis or not self.show_drawings.get():
+            return None
+        closest, distance = None, 13.0
+        for index, entry in enumerate(self.annotations):
+            if entry.get("tool") != "黄金分割":
+                continue
+            for endpoint, point in enumerate(entry["points"][:2]):
+                if not self.axis["first"] <= point[0] < self.axis["last"]:
+                    continue
+                d = math.hypot(self._x(point[0]) - event.x,
+                               self._y(point[1]) - event.y)
+                if d < distance:
+                    closest, distance = (index, endpoint), d
+        return closest
 
     def click(self, event):
         self.canvas.focus_set()
@@ -475,16 +504,40 @@ class StockKLineWindow:
                 (event.x - left) * (last-first) / max(1, right-left))))
             in_main = (self.axis is not None and
                        self.axis["top"] <= event.y <= self.axis["bottom"])
-            self.moving = self.nearest(event) if in_main else None
-            self._cursor_drag = self.moving is None
+            # Priority: grab existing white cursor first. When moving a
+            # Fibonacci endpoint, change ONLY that selected endpoint.
+            grab_cursor = self._on_selected_cursor(event)
+            self._fib_anchor_drag = (
+                None if grab_cursor or not in_main
+                else self._nearest_fib_anchor(event))
+            self.moving = (
+                None if grab_cursor or self._fib_anchor_drag is not None
+                else self.nearest(event) if in_main else None)
+            self._cursor_drag = grab_cursor or (
+                self.moving is None and self._fib_anchor_drag is None)
             self.drag_origin = self._point(event) if in_main else None
-            self._select_hand(index)
+            if self._cursor_drag:
+                self._cursor_pixel = float(event.x)
+                self._select_hand(index)
+                self._draw_crosshair_only()
+            else:
+                self._cursor_pixel = None
             return
         if (not self.axis or not self.axis["top"] <= event.y <= self.axis["bottom"]):
             return
         xy = self._point(event)
         if xy is None:
             return
+        if tool == "黄金分割":
+            # Magnetic capture of the tip of the selected historical candle,
+            # allowing precise highs/lows without needing 1-pixel mouse clicks.
+            candle_index = xy[0]
+            high_y = self._y(self.model.highs[candle_index])
+            low_y = self._y(self.model.lows[candle_index])
+            if abs(event.y - high_y) <= 10:
+                xy[1] = float(self.model.highs[candle_index])
+            elif abs(event.y - low_y) <= 10:
+                xy[1] = float(self.model.lows[candle_index])
         if tool == "删除标注":
             index = self.nearest(event)
             if index is not None:
@@ -565,8 +618,7 @@ class StockKLineWindow:
         self._show_selected_detail(index)
         # Re-evaluate the manually selected historical wave, without a costly
         # full redraw of the hundreds of main-chart K-line candles.
-        if not self._cursor_drag or self._cursor_pixel is None:
-            self._refresh_fib_levels()
+        self._refresh_fib_levels()
 
     def _draw_crosshair_only(self):
         """Fast pointer movement: do not repaint the main chart on each hand."""
@@ -648,6 +700,13 @@ class StockKLineWindow:
         if self._cursor_drag:
             self._move_crosshair(event.x)
             return
+        if self._fib_anchor_drag is not None and self.axis:
+            point = self._point(event)
+            if point is not None:
+                i, endpoint = self._fib_anchor_drag
+                self.annotations[i]["points"][endpoint] = point
+                self.draw()
+            return
         if self.mode.get() != "查看/移动" or self.moving is None or not self.axis:
             return
         nxt = self._point(event)
@@ -660,8 +719,18 @@ class StockKLineWindow:
         self.draw()
 
     def end_drag(self, event):
+        cursor_was_dragged = self._cursor_drag
         self._cursor_drag = False
+        self._cursor_pixel = None
         self._stop_edge_timer()
+        if cursor_was_dragged:
+            self._draw_crosshair_only()  # snap to the completed candle at rest
+            self._refresh_fib_levels()
+        if self._fib_anchor_drag is not None:
+            self._fib_anchor_drag = None
+            self._save_drawings()
+            self.moving = None
+            return
         if self._drag_divider is not None:
             self._drag_divider = None
             self._save_pane_prefs()
