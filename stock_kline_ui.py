@@ -38,6 +38,7 @@ class StockKLineWindow:
         self.start = None
         self.bars = 180
         self.selected = None
+        self._cursor_drag = False
         self.pending = []
         self.annotations = []
         self.moving = None
@@ -360,6 +361,25 @@ class StockKLineWindow:
                 not self.axis["top"] <= event.y <= self.axis["bottom"]):
             return
         tool = self.mode.get()
+        # Native stock-style crosshair: select ANY candle from any of the
+        # three vertically aligned panes, then drag smoothly without redrawing
+        # hundreds of bars on every pointer-motion event.
+        if tool == "查看/移动":
+            first, last = self.visible()
+            left, right = 64, self.canvas.winfo_width() - 72
+            if not first < last or not left <= event.x <= right:
+                return
+            index = min(last - 1, max(first, first + int(
+                (event.x - left) * (last-first) / max(1, right-left))))
+            in_main = (self.axis is not None and
+                       self.axis["top"] <= event.y <= self.axis["bottom"])
+            self.moving = self.nearest(event) if in_main else None
+            self._cursor_drag = self.moving is None
+            self.drag_origin = self._point(event) if in_main else None
+            self.selected = index
+            self._show_selected_detail(index)
+            self.draw()
+            return
         xy = self._point(event)
         if xy is None:
             return
@@ -370,16 +390,7 @@ class StockKLineWindow:
                 self._save_drawings()
                 self.draw()
             return
-        if tool == "查看/移动":
-            self.moving = self.nearest(event)
-            self.drag_origin = xy
-            index = xy[0]
-            self.selected = index
-            op, high, low, close = self.model.candle(index)
-            self.detail.set(f"第{index+1}口｜{'庄' if close>op else '闲'}｜开{op} 高{high} 低{low} 收{close}")
-            self.draw()
-            return
-        if tool not in POINTS:
+         if tool not in POINTS:
             return
         self.pending.append(xy)
         self.drawing_status.set(f"{tool}：已选 {len(self.pending)}/{POINTS[tool]} 点")
@@ -399,6 +410,39 @@ class StockKLineWindow:
                 self.annotations.pop()
         self.draw()
 
+    def _show_selected_detail(self, index):
+        op, high, low, close = self.model.candle(index)
+        indicator = self.model.long_indicators
+        chop = indicator.chop[index]
+        lsi = indicator.lsi[index]
+        chop_text = "—" if not math.isfinite(chop) else str(int(chop + .5))
+        lsi_text = "—" if not math.isfinite(lsi) else f"{lsi:+.1f}"
+        self.detail.set(
+            f"第{index+1}口｜{'庄' if close > op else '闲'}｜"
+            f"开{op} 高{high} 低{low} 收{close}｜CHOP {chop_text}｜LSI {lsi_text}"
+        )
+
+    def _move_crosshair(self, x):
+        """Update ONLY the crosshair canvas item for fluid mouse dragging."""
+        if not self.model.count:
+            return
+        first, last = self.visible()
+        left, right = 64, self.canvas.winfo_width() - 72
+        if last <= first:
+            return
+        index = min(last-1, max(first, first + int(
+            (x-left) * (last-first) / max(1, right-left))))
+        if index == self.selected:
+            return
+        self.selected = index
+        px = left + (index-first+.5) * (right-left) / (last-first)
+        line = self.canvas.find_withtag("kline_crosshair")
+        if line:
+            self.canvas.coords(line[0], px, 24,
+                               px, self.canvas.winfo_height()-25)
+            self.canvas.tag_raise("kline_crosshair")
+        self._show_selected_detail(index)
+
     def nearest(self, event):
         best, distance = None, 22.0
         if not self.axis or not self.show_drawings.get():
@@ -416,6 +460,9 @@ class StockKLineWindow:
         if self._drag_divider is not None:
             self.drag_pane_divider(event)
             return
+        if self._cursor_drag:
+            self._move_crosshair(event.x)
+            return
         if self.mode.get() != "查看/移动" or self.moving is None or not self.axis:
             return
         nxt = self._point(event)
@@ -428,6 +475,7 @@ class StockKLineWindow:
         self.draw()
 
     def end_drag(self, event):
+        self._cursor_drag = False
         if self._drag_divider is not None:
             self._drag_divider = None
             self._save_pane_prefs()
@@ -865,9 +913,6 @@ class StockKLineWindow:
                     c.create_oval(x-3, y-3, x+3, y+3, fill="#ffffa8")
             if self.show_strength.get():
                 self.draw_strength_markers(first, last)
-            if self.selected is not None and first <= self.selected < last:
-                c.create_line(self._x(self.selected), top, self._x(self.selected),
-                              bottom, fill="#ffffff", dash=(2,4))
         else:
             self.axis = None
         mid_span = self._pane_spans[1]
@@ -880,6 +925,12 @@ class StockKLineWindow:
             c.create_line(0, divider, width, divider, fill="#6e829b", width=3)
             c.create_text(width/2, divider, text="⋯", fill="#dbeafe",
                           font=("Microsoft YaHei", 8, "bold"))
+        # Draw LAST so one vertical white line passes through the K-line,
+        # CHOP(20) and LSI(120) at precisely the same effective-hand index.
+        if self.selected is not None and first <= self.selected < last:
+            x = left + (self.selected-first+.5) * (right-left) / max(1,last-first)
+            c.create_line(x, 24, x, height-25, fill="#ffffff", dash=(2, 4),
+                          width=1.5, tags=("kline_crosshair",))
         c.create_text(left, height-5, anchor="sw",
                       text=f"第{first+1:,}口  /  第{last:,}口", fill="#becbd9")
         c.create_text(right, height-5, anchor="se",
