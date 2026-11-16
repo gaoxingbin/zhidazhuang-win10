@@ -10,6 +10,8 @@ def build(app,root,directory):
     app.executor=ThreadPoolExecutor(max_workers=1);app.controller=None;app.busy=False;app.suppress_live=False
     app.action_widgets=[];app.edit_widgets=[];app.history_pending=False
     from edition import NAME
+    from idle_asset_snapshot import IdleAssetSnapshot
+    app.idle_asset_snapshot=IdleAssetSnapshot(directory)
     root.title(NAME)
     sw=root.winfo_screenwidth();sh=root.winfo_screenheight()
     # Restore the approved -37 right-docked, one-third-screen startup geometry.
@@ -254,6 +256,8 @@ def build(app,root,directory):
     # Reserve information is no longer a main-dashboard cell.
     app.reserve_text=tk.StringVar(value='—注')
     app.fund_text=tk.StringVar(value='账户检查中……')
+    app.idle_asset_text=tk.StringVar(value='—')
+    app.idle_asset_status=tk.StringVar(value='')
     # Keep the original eight right-side asset lines and their height.
     # Display automatic/manual values together in one line. The freed
     # manual line hosts a one-click manual virtual addition popup.
@@ -305,6 +309,16 @@ def build(app,root,directory):
                 command=app.show_asset_source,style='RecordTools.TButton')
             app.asset_source_button.pack(side='left',padx=(3,0))
             app.action_widgets.append(app.asset_source_button)
+            # 87: a small bordered copy beside the original current account
+            # assets. This value is not a balance entry or a control input.
+            saved_box=ttk.Frame(line,borderwidth=1,relief='solid',padding=(3,1))
+            saved_box.pack(side='left',padx=(6,0))
+            ttk.Label(saved_box,text='2小时留存',font=app.ui_fonts['asset_caption']).pack(side='left')
+            ttk.Label(saved_box,textvariable=app.idle_asset_text,font=app.ui_fonts['asset_value'],
+                      foreground='#235a38').pack(side='left',padx=(3,0))
+            ttk.Label(saved_box,textvariable=app.idle_asset_status,
+                      foreground='#a23e1d').pack(side='left',padx=(2,0))
+            app.idle_asset_box=saved_box
         elif i==2:
             # Retain the manual close button beside this funding-cycle maximum.
             app.finish_money_button=ttk.Button(line,text='结束回合',
@@ -782,5 +796,12 @@ def build(app,root,directory):
     # Keep the original functions alive as compatibility details, not third top-level buttons.
     # DynamicPanel already occupies left-column row 2 (zero-based row 1).
     bind_more_wheel(body)
+    # A lightweight UI clock also captures after two idle hours even if no
+    # button is pressed; it is independent of account writes/backup timing.
+    def poll_idle_asset():
+        if getattr(app,'ui_closed',False) or not root.winfo_exists():return
+        if hasattr(app,'view'):app.refresh_idle_asset()
+        root.after(5000,poll_idle_asset)
+    root.after(5000,poll_idle_asset)
     from desktop_app import boot
     app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
