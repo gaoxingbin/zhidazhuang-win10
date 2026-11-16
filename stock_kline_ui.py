@@ -492,6 +492,14 @@ class StockKLineWindow:
         # Crosshair selection is valid over all three synchronized panes.
         # Drawing tools remain limited to the main OHLC pane.
         tool = self.mode.get()
+        # Existing white line stays draggable even with a drawing tool active.
+        if tool != "查看/移动" and self._on_selected_cursor(event):
+            self._cursor_drag = True
+            self._cursor_pixel = float(event.x)
+            self._fib_anchor_drag = None
+            self.moving = None
+            self._move_crosshair(event.x)
+            return
         # Native stock-style crosshair: select ANY candle from any of the
         # three vertically aligned panes, then drag smoothly without redrawing
         # hundreds of bars on every pointer-motion event.
@@ -629,6 +637,8 @@ class StockKLineWindow:
             return
         left, right = 64, self.canvas.winfo_width() - 72
         px = left + (self.selected-first+.5) * (right-left)/max(1, last-first)
+        if self._cursor_drag and self._cursor_pixel is not None:
+            px = max(left, min(right, self._cursor_pixel))
         line = self.canvas.find_withtag("kline_crosshair")
         if line:
             self.canvas.coords(line[0], px, 24, px, self.canvas.winfo_height()-25)
@@ -647,16 +657,23 @@ class StockKLineWindow:
         if last <= first:
             return
         if x < left:
+            self._cursor_pixel = float(left)
             self._edge_direction = -1
             self._select_hand((self.selected if self.selected is not None else first)-1)
             self._start_edge_timer()
         elif x >= right:
+            self._cursor_pixel = float(right)
             self._edge_direction = 1
             self._select_hand((self.selected if self.selected is not None else last-1)+1)
             self._start_edge_timer()
         else:
             self._stop_edge_timer()
+            self._cursor_pixel = float(x)
             self._select_hand(first + int((x-left)*(last-first)/max(1,right-left)))
+        if self._cursor_drag:
+            # Move the white line with every pixel of mouse movement. The
+            # historical CHOP and LSI values remain tied to a real hand.
+            self._draw_crosshair_only()
 
     def _start_edge_timer(self):
         if self._edge_timer is None and self._cursor_drag:
@@ -1007,8 +1024,12 @@ class StockKLineWindow:
         return None
 
     def pane_cursor(self, event):
-        desired = ("sb_v_double_arrow" if self._drag_divider is not None
-                   or self._divider_near(event.y) is not None else "")
+        if self._drag_divider is not None or self._divider_near(event.y) is not None:
+            desired = "sb_v_double_arrow"
+        elif self._on_selected_cursor(event):
+            desired = "sb_h_double_arrow"
+        else:
+            desired = ""
         if self.canvas.cget("cursor") != desired:
             self.canvas.configure(cursor=desired)
 
@@ -1242,6 +1263,8 @@ class StockKLineWindow:
         # CHOP(20) and LSI(120) at precisely the same effective-hand index.
         if self.selected is not None and first <= self.selected < last:
             x = left + (self.selected-first+.5) * (right-left) / max(1,last-first)
+            if self._cursor_drag and self._cursor_pixel is not None:
+                x = max(left, min(right, self._cursor_pixel))
             c.create_line(x, 24, x, height-25, fill="#ffffff", dash=(2, 4),
                           width=1.5, tags=("kline_crosshair",))
         c.create_text(left, height-5, anchor="sw",
