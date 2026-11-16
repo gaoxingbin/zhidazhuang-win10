@@ -115,7 +115,7 @@ jobs:
         run: |
           $head=gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-B-88-chop-lsi-three-pane --jq .object.sha
           if ($LASTEXITCODE -ne 0 -or $head.Trim() -ne $env:GITHUB_SHA) { throw 'Build superseded' }
-          $tag='81858-B-88-chop-lsi-three-pane'
+          $tag='81858-B-88-chop-lsi-three-pane-verified'
           gh release view $tag --repo gaoxingbin/zhidazhuang-win10 --json tagName *> $null
           if ($LASTEXITCODE -eq 0) { throw 'Release exists; do not overwrite' }
           $f=Get-ChildItem installer88 -Filter '*Setup.exe'
