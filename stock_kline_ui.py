@@ -11,10 +11,12 @@ from tkinter import ttk, simpledialog, messagebox
 
 from stock_kline_engine import StockKLine, MA_HOURS, MA_PERIODS, HANDS_PER_HOUR
 from baccarat_long_indicators import chop_color, chop_label
-from boll_double60_90 import nearest_fib_levels
+from boll_double60_90 import nearest_fib_levels, fibonacci_local_reference
 
 RED = "#c92336"
 BLUE = "#1558bb"
+CONFLUENCE_PURPLE = "#a855f7"  # vivid dark purple on a navy background
+CONFLUENCE_GREEN = "#16b96b"   # vivid dark green on a navy background
 BG = "#111827"
 GRID = "#334155"
 WHITE = "#dde5f0"
@@ -40,6 +42,8 @@ class StockKLineWindow:
         self.bars = 180
         self.selected = None
         self._cursor_drag = False
+        self._cursor_pixel = None  # move at pixel resolution, select discrete hands
+        self._fib_anchor_drag = None  # (annotation_index, endpoint_index)
         self._right_pan_start = None
         self._edge_direction = 0
         self._edge_timer = None
@@ -119,8 +123,8 @@ class StockKLineWindow:
         self.boll_help_button.pack(fill="x", pady=(4, 0))
         self.boll_help_frame = ttk.Frame(self.indicator_controls, padding=(5, 3))
         ttk.Label(self.boll_help_frame,
-                  text=("红色↑：双六成庄强＋K线沿上轨，或下轨反弹两口并转为庄强。"
-                        "\n蓝色↓：双六成闲强＋K线沿下轨，或上轨回落两口并转为闲强。"
+                  text=("深紫色↑：双六成庄强＋K线沿上轨，或下轨反弹两口并转为庄强。"
+                        "\n深绿色↓：双六成闲强＋K线沿下轨，或上轨回落两口并转为闲强。"
                         "\n沿轨：最近5口至少3口接近对应轨道；反转追溯最多20口。"
                         "\n中轨反复震荡、指标方向相反时不出箭头。"
                         "\n只有当根K线结束才确认，只作观察，不自动下注；"
@@ -206,7 +210,7 @@ class StockKLineWindow:
             self.show_drawings.set(True)
         hint = {
             "波浪1-5": "波浪线：依次点击起点和第1至第5浪终点，共6点。",
-            "黄金分割": "黄金分割：先点起点，再点终点，共2点。",
+            "黄金分割": "黄金分割：任选历史波段的高点与低点，点两次；切回查看/移动可单独拖动任意端点。",
         }.get(tool, "")
         self.drawing_status.set(hint)
         self.draw()
@@ -839,15 +843,15 @@ class StockKLineWindow:
                 low = self._y(self.model.lows[i])
                 end = min(self.axis["bottom"] - 5, low + 8)
                 start = min(self.axis["bottom"] - 1, end + 13)
-                color, tag = RED, "confluence_banker"
+                color, tag = CONFLUENCE_PURPLE, "confluence_banker"
             else:
                 # A blue downward arrow sits above the Player signal candle.
                 high = self._y(self.model.highs[i])
                 end = max(self.axis["top"] + 5, high - 8)
                 start = max(self.axis["top"] + 1, end - 13)
-                color, tag = BLUE, "confluence_player"
-            self.canvas.create_line(x, start, x, end, fill=color, width=2.5,
-                                    arrow="last", arrowshape=(8, 10, 4),
+                color, tag = CONFLUENCE_GREEN, "confluence_player"
+            self.canvas.create_line(x, start, x, end, fill=color, width=3.0,
+                                    arrow="last", arrowshape=(11, 13, 5),
                                     tags=("boll_confluence_arrow", tag))
 
     def draw_strength_markers(self, first, last):
