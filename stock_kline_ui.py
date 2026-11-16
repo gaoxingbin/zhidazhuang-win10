@@ -484,17 +484,35 @@ class StockKLineWindow:
                 self.annotations.pop()
         self.draw()
 
-    def _show_selected_detail(self, index):
-        op, high, low, close = self.model.candle(index)
+    def _indicator_texts(self, index):
+        """Historical per-candle descriptions and colors; no future look-ahead."""
         indicator = self.model.long_indicators
         chop = indicator.chop[index]
         lsi = indicator.lsi[index]
-        chop_text = "—" if not math.isfinite(chop) else str(int(chop + .5))
-        lsi_text = "—" if not math.isfinite(lsi) else f"{lsi:+.1f}"
+        state = indicator.lsi_states[index]
+        chop_text = ("CHOP(20) 尚未满20口" if not math.isfinite(chop)
+                     else f"CHOP(20) {int(chop + .5)} · {chop_label(chop)}")
+        lsi_state = "庄偏强" if state == 1 else "闲偏强" if state == -1 else "中性"
+        lsi_text = ("LSI(120) 尚未满120口" if not math.isfinite(lsi)
+                    else f"LSI(120) {lsi:+.1f} · {lsi_state}")
+        lsi_color = "#ff6474" if state == 1 else "#66adff" if state == -1 else WHITE
+        return (chop_text, chop_color(chop), lsi_text, lsi_color)
+
+    def _show_selected_detail(self, index):
+        op, high, low, close = self.model.candle(index)
+        chop_text, chop_col, lsi_text, lsi_col = self._indicator_texts(index)
         self.detail.set(
             f"第{index+1}口｜{'庄' if close > op else '闲'}｜"
-            f"开{op} 高{high} 低{low} 收{close}｜CHOP {chop_text}｜LSI {lsi_text}"
+            f"开{op} 高{high} 低{low} 收{close}｜{chop_text}｜{lsi_text}"
         )
+        # Update both chart titles immediately even on fast cursor-only drags.
+        canvas = self.canvas
+        chop_items = canvas.find_withtag("selected_chop_title")
+        if chop_items:
+            canvas.itemconfigure(chop_items[0], text=chop_text, fill=chop_col)
+        lsi_items = canvas.find_withtag("selected_lsi_title")
+        if lsi_items:
+            canvas.itemconfigure(lsi_items[0], text=lsi_text, fill=lsi_col)
 
     def _select_hand(self, index):
         """Select a global hand and auto-scroll when crossing either view edge."""
@@ -892,11 +910,11 @@ class StockKLineWindow:
             c.create_text(right + 6, y(level), text=str(level),
                           anchor="w", fill=color, font=("Microsoft YaHei", 9, "bold"))
         values = self.model.long_indicators.chop
-        latest = values[last - 1]
-        label = ("CHOP(20) 待满20口" if not math.isfinite(latest)
-                 else f"CHOP(20) {int(latest+0.5)} · {chop_label(latest)}")
+        focus = self.selected if self.selected is not None and first <= self.selected < last else last-1
+        label, color, _, _ = self._indicator_texts(focus)
         c.create_text(left + 7, top + 11, text=label, anchor="w",
-                      fill=chop_color(latest), font=("Microsoft YaHei", 9, "bold"))
+                      fill=color, font=("Microsoft YaHei", 9, "bold"),
+                      tags=("selected_chop_title",))
         prev = None
         for i in range(first, last):
             val = values[i]
@@ -933,14 +951,11 @@ class StockKLineWindow:
         c.create_rectangle(left, top, right, bottom, outline=GRID)
         c.create_line(left, y(0), right, y(0), fill="#a2aeb9", dash=(4, 4))
         c.create_text(right + 6, y(0), text="0", anchor="w", fill=WHITE)
-        latest = values[last-1]
-        state = states[last-1]
-        title = ("LSI(120) 待满120口" if not math.isfinite(latest) else
-                 f"LSI(120) {latest:+.1f} · " +
-                 ("庄偏强" if state == 1 else "闲偏强" if state == -1 else "中性"))
-        color = "#ff6474" if state == 1 else "#66adff" if state == -1 else WHITE
+        focus = self.selected if self.selected is not None and first <= self.selected < last else last-1
+        _, _, title, color = self._indicator_texts(focus)
         c.create_text(left+7, top+11, text=title, anchor="w", fill=color,
-                      font=("Microsoft YaHei", 9, "bold"))
+                      font=("Microsoft YaHei", 9, "bold"),
+                      tags=("selected_lsi_title",))
         prev = None
         for i in range(first, last):
             val = values[i]
