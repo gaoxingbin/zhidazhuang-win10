@@ -12,6 +12,7 @@ on:
       - 'stock_kline_engine.py'
       - 'baccarat_long_indicators.py'
       - 'tests/test_long_indicators_88.py'
+      - 'tests/test_kline_ui_88.py'
       - 'strength_panel.py'
       - 'tests/test_fusion_strength_83.py'
       - 'tests/test_strength_statistics_85.py'
@@ -60,9 +61,11 @@ jobs:
       - name: Verify syntax and separate display-only accounting tests
         shell: pwsh
         run: |
-          python -m py_compile baccarat_long_indicators.py stock_kline_engine.py tests/test_long_indicators_88.py idle_asset_snapshot.py desktop_app.py desktop_layout.py pnl_organizer.py edition.py stock_kline_ui.py strength_panel.py region_stats_panel.py core/strength_tracker.py core/strength_statistics.py strength_statistics_ui.py core/short_banker_region.py
+          python -m py_compile baccarat_long_indicators.py stock_kline_engine.py tests/test_long_indicators_88.py tests/test_kline_ui_88.py idle_asset_snapshot.py desktop_app.py desktop_layout.py pnl_organizer.py edition.py stock_kline_ui.py strength_panel.py region_stats_panel.py core/strength_tracker.py core/strength_statistics.py strength_statistics_ui.py core/short_banker_region.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_long_indicators_88.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_kline_ui_88.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_short_banker_region.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
