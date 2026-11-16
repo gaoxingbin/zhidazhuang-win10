@@ -55,7 +55,7 @@ class StrengthPanel(ttk.Frame):
                                    text="CHOP(20) —", anchor="center",
                                    font=("Microsoft YaHei", 9, "bold"))
         if chop_parent is None:
-            self.chop_mark.grid(row=1, column=0, columnspan=4, sticky="ew")
+            self.chop_mark.grid(row=4, column=0, columnspan=4, sticky="ew")  # below v92 mode controls
         else:
             chop_parent.columnconfigure(0, weight=1)
             self.chop_mark.grid(row=0, column=0, sticky="nsew")
