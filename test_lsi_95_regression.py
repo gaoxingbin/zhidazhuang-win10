@@ -29,21 +29,21 @@ class TestLSI95(unittest.TestCase):
         self.assertEqual(m.lsi_states[-1], 1)
 
     def test_60_banker_entry_exit(self):
-        m = self.feed("P" * 26 + "B" * 34)
+        m = self.feed("B" * 34 + "P" * 26)
         self.assertEqual(m.lsi60_states[-1], 1)
         for _ in range(3):
             m.append("P")
         self.assertEqual(m.lsi60_states[-1], 0)  # 31 B remains
 
     def test_60_player_entry_exit(self):
-        m = self.feed("B" * 27 + "P" * 33)
+        m = self.feed("P" * 33 + "B" * 27)
         self.assertEqual(m.lsi60_states[-1], -1)
         for _ in range(3):
             m.append("B")
         self.assertEqual(m.lsi60_states[-1], 0)  # 30 P remains
 
     def test_120_unchanged_thresholds(self):
-        m = self.feed("P" * 53 + "B" * 67)
+        m = self.feed("B" * 67 + "P" * 53)
         self.assertEqual(m.lsi_states[-1], 1)
         for _ in range(5):
             m.append("P")
