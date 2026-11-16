@@ -497,9 +497,9 @@ class StockKLineWindow:
             return None
         closest, distance = None, 13.0
         for index, entry in enumerate(self.annotations):
-            if entry.get("tool") != "黄金分割":
+            if entry.get("tool") not in ("黄金分割", "波段对比"):
                 continue
-            for endpoint, point in enumerate(entry["points"][:2]):
+            for endpoint, point in enumerate(entry["points"][:3]):
                 if not self.axis["first"] <= point[0] < self.axis["last"]:
                     continue
                 d = math.hypot(self._x(point[0]) - event.x,
@@ -566,7 +566,7 @@ class StockKLineWindow:
         xy = self._point(event)
         if xy is None:
             return
-        if tool == "黄金分割":
+        if tool in ("黄金分割", "波段对比"):
             # Magnetic capture of the tip of the selected historical candle,
             # allowing precise highs/lows without needing 1-pixel mouse clicks.
             candle_index = xy[0]
@@ -586,6 +586,12 @@ class StockKLineWindow:
         if tool not in POINTS:
             return
         self.pending.append(xy)
+        if tool == "波段对比" and len(self.pending) > 1:
+            if self.pending[-1][0] <= self.pending[-2][0]:
+                self.pending.pop()
+                self.drawing_status.set("波段对比：按时间从左到右选择 A、B、C 三个点。")
+                self.draw()
+                return
         self.drawing_status.set(f"{tool}：已选 {len(self.pending)}/{POINTS[tool]} 点")
         if len(self.pending) >= POINTS[tool]:
             item = {"tool": tool, "points": self.pending[:]}
@@ -595,6 +601,18 @@ class StockKLineWindow:
                     self.pending = []
                     return
                 item["label"] = label[:80]
+            if tool == "波段对比":
+                try:
+                    result = retracement_measure(item["points"])
+                except ValueError as exc:
+                    self.pending = []
+                    self.drawing_status.set(str(exc))
+                    self.draw()
+                    return
+                self.drawing_status.set(
+                    f"前波{result['previous_direction']}{result['previous_points']:g}点｜"
+                    f"后波{result['following_direction']}{result['following_points']:g}点｜"
+                    f"黄金分割比例 {result['ratio']:.1%}")
             self.annotations.append(item)
             self.pending = []
             if self._save_drawings():
