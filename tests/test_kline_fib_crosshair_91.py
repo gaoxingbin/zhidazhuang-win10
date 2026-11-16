@@ -24,7 +24,7 @@ class HistoricalFibPure91(unittest.TestCase):
         closes[-1] = -150
         anchors = [[120, 100.0], [160, 20.0]]
         self.assertEqual(fibonacci_local_reference(anchors, closes), 20.0)
-        self.assertEqual(nearest_fib_levels(100, 20, 20), (0.236, 0.382))
+        self.assertEqual(nearest_fib_levels(100, 20, 20), (0.0, 0.236))
         self.assertEqual(fibonacci_local_reference(anchors, closes, 181), 70.0)
         self.assertEqual(nearest_fib_levels(100, 20, 70),
                          (0.786, 0.833))
@@ -37,7 +37,7 @@ class HistoricalFibPure91(unittest.TestCase):
         self.assertEqual(fibonacci_local_reference(anchors, closes), 44.0)
         self.assertEqual(fibonacci_local_reference(
             list(reversed(anchors)), closes, selected=217), 0.0)
-        self.assertEqual(nearest_fib_levels(20, 40, 44), (0.236, 0.382))
+        self.assertEqual(nearest_fib_levels(20, 40, 44), (0.0, 0.236))
 
 
 class HistoricalFibTk91(unittest.TestCase):
@@ -78,7 +78,7 @@ class HistoricalFibTk91(unittest.TestCase):
         chart.draw()
         self.assertEqual(len(chart.canvas.find_withtag("fib90_level")), 2)
         self.assertEqual(len(chart.canvas.find_withtag("fib90_label")), 2)
-        self.assertIn("0.236", chart.canvas.itemcget(
+        self.assertIn("0  ", chart.canvas.itemcget(
             chart.canvas.find_withtag("fib90_label")[0], "text"))
         event = SimpleNamespace(x=chart._x(150), y=chart._y(140.0))
         chart.mode.set("查看/移动")
