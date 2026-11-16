@@ -1,0 +1,126 @@
+name: 只打庄81858-89 六格对齐与三层光标自由导航 独立安装包
+on:
+  push:
+    branches: [81858-B-89-aligned-six-cells-crosshair]
+    paths:
+      - 'region_stats_panel.py'
+      - 'core/short_banker_region.py'
+      - 'core/strength_tracker.py'
+      - 'core/strength_statistics.py'
+      - 'strength_statistics_ui.py'
+      - 'stock_kline_ui.py'
+      - 'stock_kline_engine.py'
+      - 'baccarat_long_indicators.py'
+      - 'tests/test_long_indicators_88.py'
+      - 'tests/test_kline_ui_88.py'
+      - 'tests/test_kline_navigation_89.py'
+      - 'strength_panel.py'
+      - 'tests/test_fusion_strength_83.py'
+      - 'tests/test_strength_statistics_85.py'
+      - 'tests/test_double_sixty_86.py'
+      - 'tests/test_short_banker_region.py'
+      - 'idle_asset_snapshot.py'
+      - 'tests/test_idle_asset_snapshot_87.py'
+      - 'desktop_app.py'
+      - 'desktop_layout.py'
+      - 'pnl_organizer.py'
+      - 'edition.py'
+      - 'build/installer-89.iss'
+      - 'tests/test_pnl_organizer_80.py'
+      - '.github/workflows/81858-89-banker-installer.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-B-89-aligned-six-cells-crosshair
+  cancel-in-progress: true
+jobs:
+  windows-installer:
+    runs-on: windows-2022
+    timeout-minutes: 55
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Verify private repository and correct version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REPOSITORY -ne 'gaoxingbin/zhidazhuang-win10') { throw 'Wrong repository' }
+          if ($env:GITHUB_REF_NAME -ne '81858-B-89-aligned-six-cells-crosshair') { throw 'Wrong branch' }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Verify side, version and unchanged account profile
+        shell: pwsh
+        run: |
+          python -c "from edition import DIRECTION,NAME,PROFILE; assert DIRECTION=='B' and NAME=='只打庄81858-89' and PROFILE=='ZhiDaZhuang81858-B-77'; print(NAME,PROFILE)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify syntax and separate display-only accounting tests
+        shell: pwsh
+        run: |
+          python -m py_compile baccarat_long_indicators.py stock_kline_engine.py tests/test_long_indicators_88.py tests/test_kline_ui_88.py tests/test_kline_navigation_89.py idle_asset_snapshot.py desktop_app.py desktop_layout.py pnl_organizer.py edition.py stock_kline_ui.py strength_panel.py region_stats_panel.py core/strength_tracker.py core/strength_statistics.py strength_statistics_ui.py core/short_banker_region.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_long_indicators_88.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_kline_ui_88.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_kline_navigation_89.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_short_banker_region.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_fusion_strength_83.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_strength_statistics_85.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_double_sixty_86.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_idle_asset_snapshot_87.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_pnl_organizer_80.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build Windows executable independently of all prior versions
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaZhuang81858-B-89 --paths core --distpath dist89 --workpath build-work89 --specpath build-spec89 desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist89/ZhiDaZhuang81858-B-89/ZhiDaZhuang81858-B-89.exe')) { throw 'Missing 89 executable' }
+      - name: Test packaged native executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          & 'dist89/ZhiDaZhuang81858-B-89/ZhiDaZhuang81858-B-89.exe' --ui-smoke-test 'delivery_reports/81858-B-89-ui-smoke.json'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $status=Get-Content 'delivery_reports/81858-B-89-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
+          if ($status.status -ne 'passed') { throw "UI smoke test failed: $($status.reason)" }
+      - name: Compile isolated installer
+        shell: pwsh
+        run: |
+          $compiler=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) { throw 'Inno Setup unavailable' }
+          & $compiler "/DBuildRoot=$((Get-Location).Path)" "build/installer-89.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $f=Get-ChildItem installer89 -Filter '*Setup.exe'
+          if ($f.Count -ne 1) { throw 'Exactly one 89 installer required' }
+          Get-FileHash -Algorithm SHA256 -Path $f[0].FullName
+      - name: Release only if this commit is still latest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $head=gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-B-89-aligned-six-cells-crosshair --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $head.Trim() -ne $env:GITHUB_SHA) { throw 'Build superseded' }
+          $tag='81858-B-89-aligned-six-cells-crosshair'
+          gh release view $tag --repo gaoxingbin/zhidazhuang-win10 --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) { throw 'Release exists; do not overwrite' }
+          $f=Get-ChildItem installer89 -Filter '*Setup.exe'
+          gh release create $tag "$($f[0].FullName)" --repo gaoxingbin/zhidazhuang-win10 --target $env:GITHUB_SHA --prerelease --title '只打庄81858-89 六格对齐及CHOP/LSI三层同步光标电脑版' --notes '以88版为基线独立升级89，不覆盖88及旧版本。灰色功能区六项功能两排三列精确对齐：上排庄闲强弱/CHOP/百家乐K线图；下排三珠路/自由搏击及赢输/1-2庄区域统计。取消独立闲多数字行，为全局口数与下注记录区腾出更多高度。三层白色光标贯通主K线、CHOP和LSI，随鼠标或←→方向键逐口移动、跨边界自动滚屏，历史CHOP与LSI颜色及说明按所选口同步变动。支持鼠标右键拖动画面、滚轮缩放及快捷键Home/End。账户资金、下注与结算算法不改，保留87资产留存、88所有指标。'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
