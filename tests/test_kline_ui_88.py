@@ -1,10 +1,14 @@
 """Native Tk integration smoke test for v88 3-pane K-line (Windows runner)."""
 import math
 import tempfile
+import sys
 import tkinter as tk
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+
+# The v86 tracker keeps legacy imports from the repository's core directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'core'))
 
 from stock_kline_ui import StockKLineWindow
 from strength_panel import StrengthPanel
