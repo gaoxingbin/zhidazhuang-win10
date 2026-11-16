@@ -563,6 +563,10 @@ class StockKLineWindow:
             self.selected = index
             self._draw_crosshair_only()
         self._show_selected_detail(index)
+        # Re-evaluate the manually selected historical wave, without a costly
+        # full redraw of the hundreds of main-chart K-line candles.
+        if not self._cursor_drag or self._cursor_pixel is None:
+            self._refresh_fib_levels()
 
     def _draw_crosshair_only(self):
         """Fast pointer movement: do not repaint the main chart on each hand."""
@@ -762,6 +766,40 @@ class StockKLineWindow:
             if len(coords)>=4:
                 self.canvas.create_line(*coords, fill=color, width=1.2)
 
+    def _draw_fibonacci_levels(self, entry):
+        """Use the chosen historical high/low, never distant global data."""
+        pts = entry["points"]
+        if len(pts) < 2 or self.axis is None:
+            return
+        current = fibonacci_local_reference(
+            pts, self.model.closes, selected=self.selected)
+        for ratio in nearest_fib_levels(pts[0][1], pts[1][1], current):
+            value = pts[1][1] + (pts[0][1] - pts[1][1]) * ratio
+            y = self._y(value)
+            # Hide an out-of-range line rather than drawing over CHOP/LSI;
+            # if either anchor is on-screen, the axis includes both anchors.
+            if not self.axis["top"] <= y <= self.axis["bottom"]:
+                continue
+            self.canvas.create_line(
+                self.axis["left"], y, self.axis["right"], y,
+                fill="#c89b47", dash=(5, 3), width=2.0,
+                tags=("fib90_level",))
+            self.canvas.create_text(
+                self.axis["right"] - 4, y - 4, anchor="se",
+                text=f"{ratio:g}  {value:.1f}", fill="#f0cd79",
+                font=("Microsoft YaHei", 9, "bold"), tags=("fib90_label",))
+
+    def _refresh_fib_levels(self):
+        """Refresh only the two local lines while dragging the white cursor."""
+        if self.axis is None or not self.show_drawings.get():
+            return
+        self.canvas.delete("fib90_level")
+        self.canvas.delete("fib90_label")
+        for entry in self.annotations:
+            if entry["tool"] == "黄金分割":
+                self._draw_fibonacci_levels(entry)
+        self.canvas.tag_raise("kline_crosshair")
+
     def _draw_annotation(self, entry):
         pts = entry["points"]
         tool = entry["tool"]
@@ -781,18 +819,7 @@ class StockKLineWindow:
             c.create_line(x, self.axis["top"], x, self.axis["bottom"],
                           fill="#d6eaff", dash=(3, 3))
         elif tool == "黄金分割" and len(pts)>=2:
-            # v90: keep both user anchors; only bracket the LATEST completed close.
-            # The older levels remain calculable but are not drawn.
-            current = self.model.closes[-1] if self.model.count else pts[1][1]
-            for ratio in nearest_fib_levels(pts[0][1], pts[1][1], current):
-                value = pts[1][1] + (pts[0][1] - pts[1][1]) * ratio
-                y = self._y(value)
-                c.create_line(self.axis["left"], y, self.axis["right"], y,
-                              fill="#b68c46", dash=(5, 3), width=1.5,
-                              tags=("fib90_level",))
-                c.create_text(self.axis["right"]-4, y-3, anchor="se",
-                              text=f"{ratio:g}  {value:.1f}", fill="#d5ac62",
-                              tags=("fib90_label",))
+            self._draw_fibonacci_levels(entry)
         elif tool in ("箱体矩形", "水平通道") and len(coords)>=2:
             x1,y1 = coords[0]
             x2,y2 = coords[1]
@@ -1073,6 +1100,13 @@ class StockKLineWindow:
         if main_span is not None:
             top, bottom = main_span
             values = list(self.model.highs[first:last]) + list(self.model.lows[first:last])
+            # Fib levels from a user-selected *middle* wave must be in the
+            # current scale while either endpoint of that wave is visible.
+            if self.show_drawings.get():
+                for entry in self.annotations:
+                    if (entry["tool"] == "黄金分割" and len(entry["points"]) >= 2
+                            and any(first <= p[0] < last for p in entry["points"])):
+                        values.extend(p[1] for p in entry["points"])
             if self.show_boll.get():
                 for series in (self.model.bb_upper, self.model.bb_lower):
                     values.extend(v for v in series[first:last] if math.isfinite(v))
