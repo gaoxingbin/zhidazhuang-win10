@@ -449,8 +449,11 @@ class StockKLineWindow:
             return None
         a = self.axis
         index = a["first"] + int((event.x - a["left"]) / a["width"] * (a["last"] - a["first"]))
-        index = max(0, min(self.model.count - 1, index))
+        # Clicks near the right chart edge must not jump into a hidden future
+        # candle when the user is examining an older middle portion.
+        index = max(a["first"], min(a["last"] - 1, index))
         value = a["low"] + (a["bottom"] - event.y) / (a["bottom"] - a["top"]) * (a["high"] - a["low"])
+        value = max(a["low"], min(a["high"], value))
         return [index, round(value, 2)]
 
     def _on_selected_cursor(self, event):
