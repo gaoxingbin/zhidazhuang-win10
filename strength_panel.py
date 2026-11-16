@@ -14,9 +14,28 @@ class StrengthPanel(ttk.Frame):
         self.open_button.grid(row=0, column=0, sticky="ew")
         self.side_mark = ttk.Label(self, width=5, anchor="center")
         self.side_mark.grid(row=0, column=1)
+        self.statistics_popup = None
+        self.stats_toggle_button = ttk.Button(self, text="▸", width=2,
+                                               command=self.toggle_statistics)
+        self.stats_toggle_button.grid(row=0, column=2, sticky="e", padx=(2, 0))
         self.cycles_frame = None
         self.chart_window = None
         self.state = None
+
+    def toggle_statistics(self):
+        """Triangle next to the grey Banker/Player strength indicator."""
+        if self.statistics_popup is not None and self.statistics_popup.winfo_exists():
+            self.statistics_popup.close()
+            return
+        from strength_statistics_ui import StrengthStatisticsWindow
+        self.statistics_popup = StrengthStatisticsWindow(self, self._statistics_closed)
+        self.stats_toggle_button.configure(text="▾")
+        if self.state is not None:
+            self.statistics_popup.update_state(self.state)
+
+    def _statistics_closed(self):
+        self.stats_toggle_button.configure(text="▸")
+        self.statistics_popup = None
 
     def toggle_details(self):
         if self.details.winfo_manager():
@@ -212,6 +231,8 @@ class StrengthPanel(ttk.Frame):
 
     def render(self, state):
         self.state = state
+        if self.statistics_popup is not None and self.statistics_popup.winfo_exists():
+            self.statistics_popup.update_state(state)
         self.draw_cycles()
         count, recent = state["count"], state["recent"]
         signal = state["signal"]
