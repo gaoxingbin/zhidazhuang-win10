@@ -10,6 +10,7 @@ from math import sqrt
 
 from core.strength_tracker import StrengthTracker
 from baccarat_long_indicators import RollingLongIndicators
+from boll_double60_signals_90 import BollDoubleSixtySignals
 from boll_double60_90 import next_marker
 
 MA_HOURS = (1, 3, 5, 20, 30, 60, 144, 200)
@@ -23,6 +24,7 @@ class StockKLine:
         self.results = bytearray()
         self.strength = StrengthTracker()
         self.long_indicators = RollingLongIndicators()
+        self.boll_signals = BollDoubleSixtySignals()  # read-only arrow history
         self.closes = array("i")
         self.highs = array("i")
         self.lows = array("i")
@@ -136,6 +138,8 @@ class StockKLine:
             self.rsi.append(100.0 if self._avg_gain else 50.0)
         else:
             self.rsi.append(100 - 100 / (1 + self._avg_gain / self._avg_loss))
+        # Current hand is fully closed; emit a mark for NEXT-hand observation.
+        self.boll_signals.append(self)
         # Calculate only after this completed K-line and both source indicators.
         # A marker cannot move when future B/P outcomes are appended.
         marker, self._last_upper_walk, self._last_lower_walk, self._active_confluence = next_marker(
