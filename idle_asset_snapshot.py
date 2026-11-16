@@ -120,4 +120,7 @@ class IdleAssetSnapshot:
             self.snapshot_at = timestamp
             self.captured_current = True
             self._store()
+        if self.last_error:
+            # Retry an earlier optional-file write failure on the next poll.
+            self._store()
         return self.snapshot_balance
