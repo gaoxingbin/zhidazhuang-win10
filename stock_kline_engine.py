@@ -10,6 +10,7 @@ from math import sqrt
 
 from core.strength_tracker import StrengthTracker
 from baccarat_long_indicators import RollingLongIndicators
+from boll_double60_90 import next_marker
 
 MA_HOURS = (1, 3, 5, 20, 30, 60, 144, 200)
 HANDS_PER_HOUR = 110
@@ -36,6 +37,10 @@ class StockKLine:
         self.d = array("f")
         self.j = array("f")
         self.rsi = array("f")
+        self.confluence_markers = array("b")  # v90 arrows, no account mutation
+        self._last_upper_walk = -1
+        self._last_lower_walk = -1
+        self._active_confluence = 0
         self._ma_windows = {p: deque(maxlen=p) for p in MA_PERIODS}
         self._ma_sums = {p: 0.0 for p in MA_PERIODS}
         self._boll = deque(maxlen=20)
@@ -131,6 +136,11 @@ class StockKLine:
             self.rsi.append(100.0 if self._avg_gain else 50.0)
         else:
             self.rsi.append(100 - 100 / (1 + self._avg_gain / self._avg_loss))
+        # Calculate only after this completed K-line and both source indicators.
+        # A marker cannot move when future B/P outcomes are appended.
+        marker, self._last_upper_walk, self._last_lower_walk, self._active_confluence = next_marker(
+            self, self._last_upper_walk, self._last_lower_walk, self._active_confluence)
+        self.confluence_markers.append(marker)
 
     def extend(self, symbols):
         for symbol in symbols:
