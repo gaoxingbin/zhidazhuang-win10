@@ -94,6 +94,10 @@ class StockKLineWindow:
         self.fibonacci_button = ttk.Button(self.drawing_controls, text="黄金分割（百分比）",
                                            command=lambda: self.activate_tool("黄金分割"))
         self.fibonacci_button.pack(fill="x", pady=2)
+        self.wave_compare_button = ttk.Button(
+            self.drawing_controls, text="波段对比（三点）",
+            command=lambda: self.activate_tool("波段对比"))
+        self.wave_compare_button.pack(fill="x", pady=2)
         ttk.Checkbutton(self.drawing_controls, text="显示已画线", variable=self.show_drawings,
                         command=self.toggle_drawings).pack(anchor="w")
         self.undo_button = ttk.Button(self.drawing_controls, text="撤销上一条画线", command=self.undo)
@@ -142,6 +146,9 @@ class StockKLineWindow:
         ttk.Button(left, text="放大 +", command=lambda: self.zoom(.7)).pack(fill="x", pady=2)
         ttk.Button(left, text="缩小 -", command=lambda: self.zoom(1.4)).pack(fill="x", pady=2)
         ttk.Button(left, text="回到最新", command=self.latest).pack(fill="x", pady=2)
+        self.cursor_button = ttk.Button(
+            left, text="隐藏白色竖线", command=self.toggle_cursor_visibility)
+        self.cursor_button.pack(fill="x", pady=2)
         ttk.Button(left, text="刷新庄闲历史", command=lambda: self.refresh(force=True)).pack(fill="x", pady=2)
         ttk.Label(left, text="滚轮缩放｜中键左右平移\n选“查看/移动”可拖动线条\n右键取消当前画线\n每110有效口 = 1小时\n和牌不产生K线", justify="left",
                   foreground="#626a75").pack(anchor="w", pady=(14, 0))
@@ -173,11 +180,25 @@ class StockKLineWindow:
         self.canvas.bind("<ButtonRelease-2>", self.pan_end)
         self.canvas.bind("<Double-Button-1>", self.toggle_pane_maximize)
         self.canvas.bind("<Motion>", self.pane_cursor)
-        ttk.Label(left, text="← →逐口选择｜滚轮缩放\n鼠标拖白线跨窗连续滚动｜右键拖动平移\nHome/End跳首尾｜双击放大/还原",
+        ttk.Label(left, text="← →逐口选择｜滚轮缩放\n鼠标拖白线跨窗连续滚动｜轻点白线隐藏\n隐藏后双击K线恢复｜右键拖动平移\nHome/End跳首尾｜双击放大/还原",
                   foreground="#626a75", justify="left", wraplength=155).pack(anchor="w", pady=(5, 0))
         self.scrollbar = ttk.Scrollbar(right, orient="horizontal", command=self.scroll)
         self.scrollbar.pack(fill="x", side="bottom")
         self.window.after(60, self.refresh)
+
+    def toggle_cursor_visibility(self, visible=None):
+        """Hide/show the cursor without changing its saved selection."""
+        self.cursor_visible = (not self.cursor_visible if visible is None
+                               else bool(visible))
+        self._cursor_drag = False
+        self._cursor_grabbed = False
+        self._cursor_pixel = None
+        self._stop_edge_timer()
+        self.cursor_button.configure(
+            text="隐藏白色竖线" if self.cursor_visible else "显示白色竖线")
+        if self.cursor_visible and self.selected is None and self.model.count:
+            self.selected = self.visible()[1] - 1
+        self.draw()
 
     def toggle_boll_help(self):
         self.boll_help_expanded = not self.boll_help_expanded
@@ -215,7 +236,8 @@ class StockKLineWindow:
             self.show_drawings.set(True)
         hint = {
             "波浪1-5": "波浪线：依次点击起点和第1至第5浪终点，共6点。",
-            "黄金分割": "黄金分割：任选历史波段的高点与低点，点两次；切回查看/移动可单独拖动任意端点。",
+            "黄金分割": "普通黄金分割：点击同一波的高点和低点两次。",
+            "波段对比": "前一波 A起点→B终点→后一波 C终点，依次点击三次；对比两波的黄金分割比例。",
         }.get(tool, "")
         self.drawing_status.set(hint)
         self.draw()
