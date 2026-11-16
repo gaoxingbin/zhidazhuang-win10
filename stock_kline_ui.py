@@ -39,6 +39,9 @@ class StockKLineWindow:
         self.bars = 180
         self.selected = None
         self._cursor_drag = False
+        self._right_pan_start = None
+        self._edge_direction = 0
+        self._edge_timer = None
         self.pending = []
         self.annotations = []
         self.moving = None
@@ -127,20 +130,26 @@ class StockKLineWindow:
         ttk.Label(right, textvariable=self.detail, padding=(8, 2)).pack(anchor="w")
         self.drawing_status = tk.StringVar()
         ttk.Label(right, textvariable=self.drawing_status, padding=(8, 2)).pack(anchor="w")
-        self.canvas = tk.Canvas(right, background=BG, highlightthickness=0)
+        self.canvas = tk.Canvas(right, background=BG, highlightthickness=0, takefocus=1)
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<Configure>", self.draw)
         self.canvas.bind("<Button-1>", self.click)
         self.canvas.bind("<B1-Motion>", self.drag_selected)
         self.canvas.bind("<ButtonRelease-1>", self.end_drag)
-        self.canvas.bind("<Button-3>", self.cancel_pending)
+        self.canvas.bind("<ButtonPress-3>", self.right_click_or_cancel)
+        self.canvas.bind("<B3-Motion>", self.right_drag_pan)
+        self.canvas.bind("<ButtonRelease-3>", self.right_pan_end)
+        self.window.bind("<Left>", self.key_left)
+        self.window.bind("<Right>", self.key_right)
+        self.window.bind("<Home>", self.key_home)
+        self.window.bind("<End>", self.key_end)
         self.canvas.bind("<MouseWheel>", self.mousewheel)
         self.canvas.bind("<ButtonPress-2>", self.pan_begin)
         self.canvas.bind("<B2-Motion>", self.pan_move)
         self.canvas.bind("<ButtonRelease-2>", self.pan_end)
         self.canvas.bind("<Double-Button-1>", self.toggle_pane_maximize)
         self.canvas.bind("<Motion>", self.pane_cursor)
-        ttk.Label(left, text="默认主K线70%｜CHOP15%｜LSI15%\n拖动分隔线调高度；双击任一区放大\n再双击恢复，比例自动保存",
+        ttk.Label(left, text="← →逐口选择｜滚轮缩放\n鼠标拖白线跨窗连续滚动｜右键拖动平移\nHome/End跳首尾｜双击放大/还原",
                   foreground="#626a75", justify="left", wraplength=155).pack(anchor="w", pady=(5, 0))
         self.scrollbar = ttk.Scrollbar(right, orient="horizontal", command=self.scroll)
         self.scrollbar.pack(fill="x", side="bottom")
@@ -202,6 +211,7 @@ class StockKLineWindow:
         return self.window is not None and self.window.winfo_exists()
 
     def close(self):
+        self._stop_edge_timer()
         self._save_drawings()
         if self.alive():
             self.window.destroy()
@@ -292,10 +302,15 @@ class StockKLineWindow:
 
     def zoom(self, factor):
         first, last = self.visible()
-        center = (first + last) // 2
-        self.bars = max(20, min(5000, int(self.bars * factor)))
-        if self.start is not None:
-            self.start = max(0, center - self.bars // 2)
+        old_span = max(1, last - first)
+        focus = self.selected if self.selected is not None and first <= self.selected < last else (first+last)//2
+        anchor = (focus-first)/old_span
+        old_bars = self.bars
+        self.bars = max(8, min(5000, int(round(self.bars * factor))))
+        if self.bars == old_bars:
+            return
+        span = min(self.bars, self.model.count)
+        self.start = max(0, min(max(0, self.model.count-span), int(focus-anchor*span)))
         self.draw()
 
     def mousewheel(self, event):
@@ -321,17 +336,73 @@ class StockKLineWindow:
         self.draw()
 
     def pan_begin(self, event):
+        self.canvas.focus_set()
         self.pan_start = (event.x, self.visible()[0])
 
     def pan_move(self, event):
-        if self.pan_start and self.plot:
-            first, _, width, _ = self.plot
-            pixels_per_candle = width / max(1, self.visible()[1] - self.visible()[0])
-            self.start = max(0, self.pan_start[1] - int((event.x - self.pan_start[0]) / pixels_per_candle))
-            self.draw()
+        if self.pan_start and self.plot and self.model.count:
+            _, _, width, _ = self.plot
+            span = max(1, self.visible()[1] - self.visible()[0])
+            pixels_per_candle = width / span
+            new_start = self.pan_start[1] - int(round((event.x - self.pan_start[0]) / max(.01, pixels_per_candle)))
+            self._pan_to(new_start)
 
     def pan_end(self, event):
         self.pan_start = None
+
+    def _pan_to(self, index):
+        span = min(self.bars, self.model.count)
+        start = max(0, min(max(0, self.model.count-span), int(index)))
+        if start != self.visible()[0]:
+            self.start = start
+            self.draw()
+        return start
+
+    def right_click_or_cancel(self, event):
+        self.canvas.focus_set()
+        if self.mode.get() != "查看/移动" or self.pending:
+            self.cancel_pending(event)
+            self._right_pan_start = None
+            return
+        self._right_pan_start = (event.x, self.visible()[0])
+
+    def right_drag_pan(self, event):
+        if self._right_pan_start is None:
+            return
+        span = max(1, self.visible()[1] - self.visible()[0])
+        width = max(1, self.canvas.winfo_width()-136)
+        delta = round((event.x-self._right_pan_start[0]) * span / width)
+        self._pan_to(self._right_pan_start[1] - delta)
+
+    def right_pan_end(self, event):
+        self._right_pan_start = None
+
+    def key_left(self, event=None):
+        self._key_step(-1, event)
+        return "break"
+
+    def key_right(self, event=None):
+        self._key_step(1, event)
+        return "break"
+
+    def _key_step(self, direction, event=None):
+        if not self.model.count:
+            return
+        step = 10 if event is not None and (event.state & 1) else 1
+        initial = self.selected
+        if initial is None:
+            initial = self.visible()[1] if direction < 0 else self.visible()[0]-1
+        self._select_hand(initial + direction*step)
+
+    def key_home(self, event=None):
+        if self.model.count:
+            self._select_hand(0)
+        return "break"
+
+    def key_end(self, event=None):
+        if self.model.count:
+            self._select_hand(self.model.count-1)
+        return "break"
 
     def _x(self, candle_index):
         first, last, left, width = self.axis["first"], self.axis["last"], self.axis["left"], self.axis["width"]
@@ -351,15 +422,18 @@ class StockKLineWindow:
         return [index, round(value, 2)]
 
     def click(self, event):
+        self.canvas.focus_set()
+        self._stop_edge_timer()
         if self._drag_divider is not None:
             return
         if self._divider_near(event.y) is not None and self.maximized_pane is None:
             self._drag_divider = self._divider_near(event.y)
             self.moving = None
             return
-        if (not self.axis or not self.model.count or
-                not self.axis["top"] <= event.y <= self.axis["bottom"]):
+        if not self.model.count:
             return
+        # Crosshair selection is valid over all three synchronized panes.
+        # Drawing tools remain limited to the main OHLC pane.
         tool = self.mode.get()
         # Native stock-style crosshair: select ANY candle from any of the
         # three vertically aligned panes, then drag smoothly without redrawing
@@ -376,9 +450,9 @@ class StockKLineWindow:
             self.moving = self.nearest(event) if in_main else None
             self._cursor_drag = self.moving is None
             self.drag_origin = self._point(event) if in_main else None
-            self.selected = index
-            self._show_selected_detail(index)
-            self.draw()
+            self._select_hand(index)
+            return
+        if (not self.axis or not self.axis["top"] <= event.y <= self.axis["bottom"]):
             return
         xy = self._point(event)
         if xy is None:
@@ -390,7 +464,7 @@ class StockKLineWindow:
                 self._save_drawings()
                 self.draw()
             return
-         if tool not in POINTS:
+        if tool not in POINTS:
             return
         self.pending.append(xy)
         self.drawing_status.set(f"{tool}：已选 {len(self.pending)}/{POINTS[tool]} 点")
@@ -422,26 +496,87 @@ class StockKLineWindow:
             f"开{op} 高{high} 低{low} 收{close}｜CHOP {chop_text}｜LSI {lsi_text}"
         )
 
+    def _select_hand(self, index):
+        """Select a global hand and auto-scroll when crossing either view edge."""
+        if not self.model.count:
+            return
+        index = max(0, min(self.model.count-1, int(index)))
+        first, last = self.visible()
+        span = max(1, last-first)
+        # Keep at least two candles of visual margin, but permit true ends.
+        pad = min(3, max(0, (span-1)//4))
+        if index < first:
+            self.start = max(0, index-pad)
+            self.selected = index
+            self.draw()
+        elif index >= last:
+            self.start = min(max(0, self.model.count-span), index-span+1+pad)
+            self.selected = index
+            self.draw()
+        elif index != self.selected:
+            self.selected = index
+            self._draw_crosshair_only()
+        self._show_selected_detail(index)
+
+    def _draw_crosshair_only(self):
+        """Fast pointer movement: do not repaint the main chart on each hand."""
+        if self.selected is None:
+            return
+        first, last = self.visible()
+        if not first <= self.selected < last:
+            return
+        left, right = 64, self.canvas.winfo_width() - 72
+        px = left + (self.selected-first+.5) * (right-left)/max(1, last-first)
+        line = self.canvas.find_withtag("kline_crosshair")
+        if line:
+            self.canvas.coords(line[0], px, 24, px, self.canvas.winfo_height()-25)
+        else:
+            self.canvas.create_line(px, 24, px, self.canvas.winfo_height()-25,
+                                    fill="#ffffff", dash=(2,4), width=1.5,
+                                    tags=("kline_crosshair",))
+        self.canvas.tag_raise("kline_crosshair")
+
     def _move_crosshair(self, x):
-        """Update ONLY the crosshair canvas item for fluid mouse dragging."""
+        """Mouse drag across all three pane regions, including outside edges."""
         if not self.model.count:
             return
         first, last = self.visible()
-        left, right = 64, self.canvas.winfo_width() - 72
+        left, right = 64, self.canvas.winfo_width()-72
         if last <= first:
             return
-        index = min(last-1, max(first, first + int(
-            (x-left) * (last-first) / max(1, right-left))))
-        if index == self.selected:
+        if x < left:
+            self._edge_direction = -1
+            self._select_hand((self.selected if self.selected is not None else first)-1)
+            self._start_edge_timer()
+        elif x >= right:
+            self._edge_direction = 1
+            self._select_hand((self.selected if self.selected is not None else last-1)+1)
+            self._start_edge_timer()
+        else:
+            self._stop_edge_timer()
+            self._select_hand(first + int((x-left)*(last-first)/max(1,right-left)))
+
+    def _start_edge_timer(self):
+        if self._edge_timer is None and self._cursor_drag:
+            self._edge_timer = self.window.after(70, self._edge_tick)
+
+    def _edge_tick(self):
+        self._edge_timer = None
+        if not self._cursor_drag or not self._edge_direction or not self.alive():
             return
-        self.selected = index
-        px = left + (index-first+.5) * (right-left) / (last-first)
-        line = self.canvas.find_withtag("kline_crosshair")
-        if line:
-            self.canvas.coords(line[0], px, 24,
-                               px, self.canvas.winfo_height()-25)
-            self.canvas.tag_raise("kline_crosshair")
-        self._show_selected_detail(index)
+        previous = self.selected
+        self._select_hand((previous if previous is not None else 0)+self._edge_direction)
+        if self.selected != previous:
+            self._start_edge_timer()
+
+    def _stop_edge_timer(self):
+        self._edge_direction = 0
+        if self._edge_timer is not None:
+            try:
+                self.window.after_cancel(self._edge_timer)
+            except tk.TclError:
+                pass
+            self._edge_timer = None
 
     def nearest(self, event):
         best, distance = None, 22.0
@@ -476,6 +611,7 @@ class StockKLineWindow:
 
     def end_drag(self, event):
         self._cursor_drag = False
+        self._stop_edge_timer()
         if self._drag_divider is not None:
             self._drag_divider = None
             self._save_pane_prefs()
@@ -723,6 +859,8 @@ class StockKLineWindow:
     def toggle_pane_maximize(self, event):
         """Double-click any of the three areas to maximize/restore that area."""
         self.pending.clear()  # A double-click must never place a drawing point.
+        self._cursor_drag = False
+        self._stop_edge_timer()
         self.moving = None
         self._drag_divider = None
         if self.maximized_pane is not None:
