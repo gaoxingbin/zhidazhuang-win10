@@ -12,10 +12,11 @@ from tkinter import ttk, simpledialog, messagebox
 from stock_kline_engine import StockKLine, MA_HOURS, MA_PERIODS, HANDS_PER_HOUR
 from baccarat_long_indicators import chop_color, chop_label
 from boll_double60_90 import nearest_fib_levels, fibonacci_local_reference
+from fibonacci_wave_92 import levels_for_wave, retracement_measure
 
 RED = "#c92336"
 BLUE = "#1558bb"
-CONFLUENCE_PURPLE = "#a855f7"  # vivid dark purple on a navy background
+CONFLUENCE_PURPLE = "#b3233c"  # deep red Banker arrow; red K-line unchanged
 CONFLUENCE_GREEN = "#16b96b"   # vivid dark green on a navy background
 BG = "#111827"
 GRID = "#334155"
@@ -24,11 +25,11 @@ COLORS = ("#ffd166", "#4ecdc4", "#ff9f1c", "#b99af7", "#f77fbe",
           "#80ed99", "#87cefa", "#e9c46a")
 FIBS = (0, .236, .382, .5, .618, .786, .833, 1, 1.272, 1.618)
 MODES = ("查看/移动", "趋势线", "水平支撑/压力", "垂直时间线", "射线",
-         "箱体矩形", "平行通道", "水平通道", "三角整理", "黄金分割",
+         "箱体矩形", "平行通道", "水平通道", "三角整理", "黄金分割", "波段对比",
          "波浪1-5", "箭头", "测距", "文字标注", "删除标注")
 POINTS = {"趋势线": 2, "水平支撑/压力": 1, "垂直时间线": 1, "射线": 2,
           "箱体矩形": 2, "平行通道": 3, "水平通道": 2, "三角整理": 3,
-          "黄金分割": 2, "波浪1-5": 6, "箭头": 2, "测距": 2, "文字标注": 1}
+          "黄金分割": 2, "波段对比": 3, "波浪1-5": 6, "箭头": 2, "测距": 2, "文字标注": 1}
 
 
 class StockKLineWindow:
@@ -43,6 +44,10 @@ class StockKLineWindow:
         self.selected = None
         self._cursor_drag = False
         self._cursor_pixel = None  # move at pixel resolution, select discrete hands
+        self.cursor_visible = True
+        self._cursor_grabbed = False
+        self._cursor_grab_x = None
+        self._cursor_moved = False
         self._fib_anchor_drag = None  # (annotation_index, endpoint_index)
         self._right_pan_start = None
         self._edge_direction = 0
@@ -123,7 +128,7 @@ class StockKLineWindow:
         self.boll_help_button.pack(fill="x", pady=(4, 0))
         self.boll_help_frame = ttk.Frame(self.indicator_controls, padding=(5, 3))
         ttk.Label(self.boll_help_frame,
-                  text=("深紫色↑：双六成庄强＋K线沿上轨，或下轨反弹两口并转为庄强。"
+                  text=("深红色↑：双六成庄强＋K线沿上轨，或下轨反弹两口并转为庄强。"
                         "\n深绿色↓：双六成闲强＋K线沿下轨，或上轨回落两口并转为闲强。"
                         "\n沿轨：最近5口至少3口接近对应轨道；反转追溯最多20口。"
                         "\n中轨反复震荡、指标方向相反时不出箭头。"
