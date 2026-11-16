@@ -47,9 +47,38 @@ def neighboring_levels(value, ratios=STANDARD_LEVELS):
     return tuple(ratios[index:index + 2])
 
 
-def levels_for_wave(points):
-    """Horizontal prices for standard retracement of a prior wave A->B."""
+def visible_wave_reference(points, highs, lows, visible, selected=None):
+    """Measure the wave AFTER the two user-chosen anchors, never a global close.
+
+    For a preceding downward A->B wave, use the highest subsequent candle high
+    through the selected white cursor (or the visible right edge); for a preceding
+    upward wave, use the lowest subsequent candle low. Earlier Fibonacci levels
+    crossed in that observation interval must not reappear in two-line mode.
+    A cursor left of B is not a valid post-wave endpoint.
+    """
+    if len(points) < 2:
+        raise ValueError("黄金分割需要两个高低点")
+    first_price, second_price = float(points[0][1]), float(points[1][1])
+    if first_price == second_price:
+        return second_price
+    first, last = map(int, visible)  # [first, last) candle indices
+    count = min(len(highs), len(lows))
+    start = max(0, int(points[1][0]) + 1)
+    end = min(count, last)
+    if selected is not None and first <= int(selected) < last and int(selected) >= start:
+        end = min(end, int(selected) + 1)
+    if start >= end:
+        return second_price
+    if first_price > second_price:
+        # Rebound of a preceding fall: count candle wicks, not just closes.
+        return max(second_price, max(float(v) for v in highs[start:end]))
+    # Pullback of a preceding rise: count candle wicks, not just closes.
+    return min(second_price, min(float(v) for v in lows[start:end]))
+
+
+def levels_for_wave(points, show_all=False):
+    """Horizontal prices for the standard A->B retracement, with a display filter."""
     m = retracement_measure(points)
     a, b = float(points[0][1]), float(points[1][1])
-    ratios = neighboring_levels(m["ratio"])
+    ratios = STANDARD_LEVELS if show_all else neighboring_levels(m["ratio"])
     return [(r, b + (a-b)*r) for r in ratios]
