@@ -24,10 +24,10 @@ class HistoricalFibPure91(unittest.TestCase):
         closes[-1] = -150
         anchors = [[120, 100.0], [160, 20.0]]
         self.assertEqual(fibonacci_local_reference(anchors, closes), 20.0)
-        self.assertEqual(nearest_fib_levels(100, 20, 20), (0.382,))
+        self.assertEqual(nearest_fib_levels(100, 20, 20), (0.236, 0.382))
         self.assertEqual(fibonacci_local_reference(anchors, closes, 181), 70.0)
         self.assertEqual(nearest_fib_levels(100, 20, 70),
-                         (0.618, 0.786))
+                         (0.786, 1.0))
         self.assertEqual(fibonacci_local_reference(anchors, closes, 600), 20.0)
 
     def test_reversed_anchors_work_and_recent_wave_can_follow_live(self):
@@ -37,7 +37,7 @@ class HistoricalFibPure91(unittest.TestCase):
         self.assertEqual(fibonacci_local_reference(anchors, closes), 44.0)
         self.assertEqual(fibonacci_local_reference(
             list(reversed(anchors)), closes, selected=217), 0.0)
-        self.assertEqual(nearest_fib_levels(20, 40, 44), (0.382,))
+        self.assertEqual(nearest_fib_levels(20, 40, 44), (0.236, 0.382))
 
 
 class HistoricalFibTk91(unittest.TestCase):
@@ -76,9 +76,9 @@ class HistoricalFibTk91(unittest.TestCase):
         chart.annotations = [{"tool": "黄金分割",
                               "points": [old_point[:], other_point[:]]}]
         chart.draw()
-        self.assertEqual(len(chart.canvas.find_withtag("fib90_level")), 1)
-        self.assertEqual(len(chart.canvas.find_withtag("fib90_label")), 1)
-        self.assertIn("0.382", chart.canvas.itemcget(
+        self.assertEqual(len(chart.canvas.find_withtag("fib90_level")), 2)
+        self.assertEqual(len(chart.canvas.find_withtag("fib90_label")), 2)
+        self.assertIn("0.236", chart.canvas.itemcget(
             chart.canvas.find_withtag("fib90_label")[0], "text"))
         event = SimpleNamespace(x=chart._x(150), y=chart._y(140.0))
         chart.mode.set("查看/移动")
