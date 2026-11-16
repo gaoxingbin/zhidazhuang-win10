@@ -34,6 +34,15 @@ class StrengthPanel(ttk.Frame):
         self.mode_picker.bind("<<ComboboxSelected>>", self.change_mode)
         self.side_mark = ttk.Label(self, width=4, anchor="center")
         self.side_mark.grid(row=0, column=2)
+        # v92: compact independent bordered indicators always visible on
+        # the grey main dashboard, ONLY for the chosen v85/v86 mode.
+        common = dict(anchor="center", width=5, padding=(2, 2),
+                      font=("Microsoft YaHei", 10, "bold"),
+                      borderwidth=1, relief="solid")
+        self.player_box = ttk.Label(self, text="", **common)
+        self.banker_box = ttk.Label(self, text="", **common)
+        self.player_box.grid(row=0, column=0, sticky="ew", padx=(1, 2))
+        self.banker_box.grid(row=0, column=3, sticky="ew", padx=(2, 1))
         self.statistics_popup = None
         self.stats_toggle_button = ttk.Button(self, text="▸", width=2,
                                                command=self.toggle_statistics)
@@ -287,6 +296,10 @@ class StrengthPanel(ttk.Frame):
         signal = state["double_signal"] if mode86 else state["fusion_signal"]
         self.side_mark.configure(text={1: "庄强", -1: "闲强"}.get(signal, ""),
                                  foreground="#ca263c" if signal == 1 else "#2061b6")
+        self.player_box.configure(text="闲强" if signal == -1 else "",
+                                  foreground="#1558bb")
+        self.banker_box.configure(text="庄强" if signal == 1 else "",
+                                  foreground="#b3233c")
         self.open_button.configure(text="强弱图")
         indicator = "86双六成" if mode86 else "85融合"
         if count < 20:
