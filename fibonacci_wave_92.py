@@ -6,7 +6,7 @@ Only chart annotations use this module; no wagers or ledger data are written.
 """
 from math import isfinite
 
-STANDARD_LEVELS = (0.236, 0.382, 0.5, 0.618, 0.786, 1., 1.272, 1.618)
+STANDARD_LEVELS = (0., 0.236, 0.382, 0.5, 0.618, 0.786, 0.833, 1., 1.272, 1.618)  # preserve all original 91 levels
 
 
 def retracement_measure(points):
