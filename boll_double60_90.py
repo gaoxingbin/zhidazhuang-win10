@@ -130,3 +130,29 @@ def nearest_fib_levels(first_price, second_price, current_price):
         if position <= upper:
             return (lower, upper)
     return (FIB_VISIBLE_LEVELS[-1],)
+
+
+def fibonacci_local_reference(points, closes, selected=None):
+    """Pick a reference from the manually chosen historical wave, not global latest.
+
+    Two (hand_index, price) anchors define a standalone Fibonacci drawing.
+    White-crosshair movement within or just after that wave can inspect its
+    local retracement. A recently drawn wave also follows new completed hands.
+    An older wave defaults to its second manual anchor so its levels stay
+    visible even when the whole table has thousands of later B/P records.
+    """
+    if len(points) < 2:
+        raise ValueError("黄金分割需要两个手动锚点")
+    first_index, first_price = points[0]
+    second_index, second_price = points[1]
+    left, right = sorted((int(first_index), int(second_index)))
+    radius = min(250, max(30, 3 * max(1, right - left)))
+    if selected is not None and left <= selected <= right + radius:
+        if 0 <= selected < len(closes):
+            return float(closes[selected])
+    # Keep following a very recent wave without tying *historical* anchors
+    # to a faraway current hand. The chart's own hand must already exist.
+    latest = len(closes) - 1
+    if selected is None and right <= latest <= right + min(20, max(5, (right-left)//2)):
+        return float(closes[latest])
+    return float(second_price)
