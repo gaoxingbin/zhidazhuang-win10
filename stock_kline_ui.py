@@ -87,7 +87,7 @@ class StockKLineWindow:
         self.show_macd = tk.BooleanVar(value=False)
         self.show_kdj = tk.BooleanVar(value=False)
         self.show_rsi = tk.BooleanVar(value=False)
-        self.show_strength = tk.BooleanVar(value=False)
+        self.show_strength = tk.BooleanVar(value=True)
         ttk.Label(self.indicator_controls, text="小时均线").pack(anchor="w")
         averages = ttk.Frame(self.indicator_controls)
         averages.pack(fill="x")
@@ -572,10 +572,10 @@ class StockKLineWindow:
         for index, marker in enumerate(self.model.strength.markers[first:last], first):
             if marker == 1:
                 y = max(self.axis["top"] + 7, self._y(self.model.highs[index]) - 10)
-                text, color = "+庄", "#ff6474"
+                text, color = "庄强", "#ff6474"
             elif marker == -1:
                 y = min(self.axis["bottom"] - 7, self._y(self.model.lows[index]) + 10)
-                text, color = "−闲", "#66adff"
+                text, color = "闲强", "#66adff"
             else:
                 continue
             self.canvas.create_text(self._x(index), y, text=text, fill=color,

@@ -12,7 +12,7 @@ class StrengthPanel(ttk.Frame):
         self.open_button = ttk.Button(self, text="庄闲强弱", command=self.open_chart,
                                       style="Analysis.TButton")
         self.open_button.grid(row=0, column=0, sticky="ew")
-        self.side_mark = ttk.Label(self, width=3, anchor="center")
+        self.side_mark = ttk.Label(self, width=5, anchor="center")
         self.side_mark.grid(row=0, column=1)
         self.cycles_frame = None
         self.chart_window = None
@@ -101,8 +101,8 @@ class StrengthPanel(ttk.Frame):
         ttk.Label(window, textvariable=self.context, padding=(12, 0)).pack(anchor="w")
         ttk.Label(window, textvariable=self.chart_status, padding=(12, 6)).pack(anchor="w")
         self.details = ttk.Label(window, justify="left", wraplength=365,
-            text="满20有效口后比较最近10口和前10口。某侧至少6口，且比前段多至少2口，即转强。"
-                 "转强从下一有效口起观察，最多3口。和局跳过。回落按本波10口净差峰值减当前净差。")
+            text="融合版：最近10口至少6庄、最近20口至少12庄，且后10口比前10口多至少2庄，才显示庄强；"
+                 "闲强完全对称。庄强保持到最近20口仅9庄时退出，闲强反向。和局不计口。")
         navigation = ttk.Frame(window)
         navigation.pack(side="bottom", fill="x", padx=8, pady=(0, 8))
         ttk.Button(navigation, text="最新", command=self.show_latest).pack(side="right")
@@ -190,7 +190,7 @@ class StrengthPanel(ttk.Frame):
                 canvas.create_rectangle(left_edge, top, right_edge, bottom, fill=color, outline="")
             if marker:
                 mark_y = max(8, top - 8) if marker == 1 else min(height - 20, bottom + 8)
-                canvas.create_text(center, mark_y, text="+庄" if marker == 1 else "−闲",
+                canvas.create_text(center, mark_y, text="庄强" if marker == 1 else "闲强",
                                    fill="#ca263c" if marker == 1 else "#2061b6",
                                    font=("Microsoft YaHei", 8, "bold"))
         if self.selected is not None and self.selected < count:
@@ -207,25 +207,23 @@ class StrengthPanel(ttk.Frame):
         else:
             self.selection_text.set("点一根K线查看那一口的庄闲净差")
         marker = marks[-1]
-        label = "庄转强" if marker == 1 else "闲转强" if marker == -1 else ""
-        self.chart_status.set(f"共{count}口 · 灰线为0 · 红色+庄、蓝色−闲为转强" + (f"｜{label}" if label else ""))
+        label = "庄强" if marker == 1 else "闲强" if marker == -1 else ""
+        self.chart_status.set(f"共{count}口 · 灰线为0 · 红色庄强、蓝色闲强为首次出现位置" + (f"｜{label}" if label else ""))
 
     def render(self, state):
         self.state = state
         self.draw_cycles()
         count, recent = state["count"], state["recent"]
-        signal, remaining = state["signal"], state["remaining"]
-        active = state["side"] if remaining else signal
-        self.side_mark.configure(text={1: "+庄", -1: "−闲"}.get(active, ""),
-                                 foreground="#ca263c" if active == 1 else "#2061b6")
-        side = "庄" if state["side"] == 1 else "闲"
+        signal = state["signal"]
+        self.side_mark.configure(text={1: "庄强", -1: "闲强"}.get(signal, ""),
+                                 foreground="#ca263c" if signal == 1 else "#2061b6")
         if count < 20:
             self.status.set(f"庄闲强弱｜有效口 {count}/20")
         else:
-            label = {1: "庄转强", -1: "闲转强"}.get(signal)
-            label = label or ("庄占优" if recent > 5 else "闲占优" if recent < 5 else "均衡")
-            action = f"下口跟{side} · 余{remaining}口" if remaining else "等待新信号"
-            self.status.set(f"{label}｜10口 {recent}庄{10-recent}闲｜{action}")
+            label = {1: "庄强", -1: "闲强"}.get(signal, "")
+            total = state["total"]
+            summary = f"最近10口 {recent}庄{10-recent}闲｜最近20口 {total}庄{20-total}闲"
+            self.status.set(f"{label}｜{summary}" if label else f"庄闲强弱｜{summary}")
         short = state["short"]
         parts = [f"近5口 {short}庄{5-short}闲"] if count >= 5 else ["近5口待满"]
         wave = state["wave"]

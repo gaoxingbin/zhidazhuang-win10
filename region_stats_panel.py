@@ -22,8 +22,6 @@ class RegionStatsPanel(ttk.Frame):
                    style="Analysis.TButton", width=0).grid(row=1, column=0, sticky="w")
         ttk.Button(self, textvariable=self.lead, command=self.open_region,
                    style="Analysis.TButton", width=0).grid(row=1, column=1, sticky="w")
-        self.signal = ttk.Label(self, width=4, anchor="center")
-        self.signal.grid(row=1, column=2, sticky="w")
 
     def manual_counts(self, counts=None):
         with closing(sqlite3.connect(self.path)) as db, db:
@@ -102,9 +100,6 @@ class RegionStatsPanel(ttk.Frame):
         difference = banker - player
         self.lead.set(f"{'庄' if difference > 0 else '闲'}多{abs(difference)}口"
                       if difference else "庄闲持平")
-        signal = state["signal"]
-        self.signal.configure(text={1: "庄强", -1: "闲强"}.get(signal, ""),
-                              foreground="#ca263c" if signal == 1 else "#2061b6")
         ratio = f"闲占 {player / (banker + player):.1%}" if banker + player else "闲占 —"
         previous, recent = state["previous"], state["recent"]
         comparison = (f"前10口 {previous}庄{10-previous}闲｜最近10口 {recent}庄{10-recent}闲"

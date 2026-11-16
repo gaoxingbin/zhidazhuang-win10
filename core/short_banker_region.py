@@ -12,6 +12,16 @@ def rolling_strength(recent, previous):
     return 0
 
 
+def fusion_strength(recent, previous):
+    """Symmetric three-gate entry, using only the last 20 valid outcomes."""
+    total = recent + previous
+    if recent >= 6 and total >= 12 and recent - previous >= 2:
+        return 1
+    if recent <= 4 and total <= 8 and previous - recent >= 2:
+        return -1
+    return 0
+
+
 class ShortBankerRegion:
     def __init__(self):
         self.banker = self.player = 0
