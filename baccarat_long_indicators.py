@@ -61,8 +61,8 @@ class RollingLongIndicators:
         self._long = deque(maxlen=LSI_PERIOD)
         self._bankers = 0
         self.state = 0  # 1=long Banker bias, -1=long Player bias, 0=neutral
-        self.chop = array("f")
-        self.lsi = array("f")
+        self.chop = array("d")
+        self.lsi = array("d")
         self.lsi_states = array("b")
 
     def append(self, symbol):
