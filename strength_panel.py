@@ -3,6 +3,20 @@ from tkinter import Canvas, StringVar, Toplevel
 from tkinter import ttk
 
 
+def fusion_watch_messages(state):
+    """Return orange-only warnings on the 86 dashboard, sourced ONLY from 85."""
+    messages = []
+    new_signal = state.get("fusion_new_signal", 0)
+    for side, name in ((1, "庄强"), (-1, "闲强")):
+        misses = state["cycles"][side]["consecutive_wrong"]
+        if misses < 5:
+            continue
+        suffix = ("｜新信号已出现，下一有效口待验证"
+                  if new_signal == side else "｜等待下次新信号")
+        messages.append(f"{name}连错{misses}次{suffix}")
+    return messages
+
+
 class StrengthPanel(ttk.Frame):
     def __init__(self, parent):
         super().__init__(parent, padding=(3, 0))
@@ -260,13 +274,7 @@ class StrengthPanel(ttk.Frame):
             parts.append(f"{label}波 峰{peak}／现{current}／回落{peak-current}")
         self.context.set("｜".join(parts))
         # Two independent 85-side losing streaks. Never combine Banker and Player.
-        notices = []
-        entry = state.get("fusion_new_signal", 0)
-        for side, name in ((1, "庄强"), (-1, "闲强")):
-            consecutive = state["cycles"][side]["consecutive_wrong"]
-            if consecutive >= 5:
-                suffix = "｜新信号已出现，下一有效口待验证" if entry == side else "｜等待下次新信号"
-                notices.append(f"{name}连错{consecutive}次{suffix}")
+        notices = fusion_watch_messages(state)
         if notices:
             self.fusion_alert.configure(text="● " + "　".join(notices) + "（仅提醒）")
             self.fusion_alert.grid()
