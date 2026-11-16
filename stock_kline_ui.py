@@ -12,7 +12,7 @@ from tkinter import ttk, simpledialog, messagebox
 from stock_kline_engine import StockKLine, MA_HOURS, MA_PERIODS, HANDS_PER_HOUR
 from baccarat_long_indicators import chop_color, chop_label
 from boll_double60_90 import nearest_fib_levels, fibonacci_local_reference
-from fibonacci_wave_92 import levels_for_wave, retracement_measure
+from fibonacci_wave_92 import levels_for_wave, retracement_measure, visible_wave_reference
 
 RED = "#c92336"
 BLUE = "#1558bb"
@@ -81,6 +81,7 @@ class StockKLineWindow:
         ttk.Label(left, text="百家乐K线图", font=("Microsoft YaHei", 13, "bold")).pack(pady=(5, 8))
         self.mode = tk.StringVar(value=MODES[0])
         self.show_drawings = tk.BooleanVar(value=False)
+        self.show_all_fib = tk.BooleanVar(value=False)  # default: only current/next two lines
         self.drawing_controls = ttk.Frame(left)
         self.drawing_button = ttk.Button(left, text="▸ 画线工具", command=self.toggle_tools)
         self.drawing_button.pack(fill="x", pady=2)
@@ -94,6 +95,10 @@ class StockKLineWindow:
         self.fibonacci_button = ttk.Button(self.drawing_controls, text="黄金分割（百分比）",
                                            command=lambda: self.activate_tool("黄金分割"))
         self.fibonacci_button.pack(fill="x", pady=2)
+        self.fib_display_button = ttk.Button(
+            self.drawing_controls, text="显示全部黄金分割线",
+            command=self.toggle_fibonacci_levels)
+        self.fib_display_button.pack(fill="x", pady=2)
         self.wave_compare_button = ttk.Button(
             self.drawing_controls, text="波段对比（三点）",
             command=lambda: self.activate_tool("波段对比"))
@@ -260,6 +265,18 @@ class StockKLineWindow:
         self.moving = None
         if not self.show_drawings.get():
             self.mode.set(MODES[0])
+        self.draw()
+
+    def toggle_fibonacci_levels(self):
+        """One click shows all standard levels; one more returns to two."""
+        self.show_all_fib.set(not self.show_all_fib.get())
+        self.fib_display_button.configure(
+            text=("隐藏多余线（只留两根）" if self.show_all_fib.get()
+                  else "显示全部黄金分割线"))
+        self.show_drawings.set(True)
+        self.drawing_status.set(
+            "黄金分割：显示全部标准比例线。" if self.show_all_fib.get()
+            else "黄金分割：只显示当前档与下一档两根线。")
         self.draw()
 
     def alive(self):
@@ -921,28 +938,29 @@ class StockKLineWindow:
             if len(coords)>=4:
                 self.canvas.create_line(*coords, fill=color, width=1.2)
 
-    def _draw_fibonacci_levels(self, entry):
-        """Use the chosen historical high/low, never distant global data."""
+    def _fibonacci_values(self, entry):
+        """Keep the stock Fibonacci math; filter only the displayed levels."""
         pts = entry["points"]
-        if len(pts) < 2 or self.axis is None:
-            return
         if entry["tool"] == "波段对比":
-            # A->B defines the preceding reference wave. C is a separate
-            # user-chosen next-wave endpoint; global latest never enters.
-            values = levels_for_wave(pts)
-        else:
-            current = fibonacci_local_reference(
-                pts, self.model.closes, selected=self.selected)
-            values = [(r, pts[1][1] + (pts[0][1]-pts[1][1])*r)
-                      for r in nearest_fib_levels(pts[0][1], pts[1][1], current)]
-        for ratio, value in values:
+            # An explicit third click C always wins over automatically inferred highs.
+            return levels_for_wave(pts, show_all=self.show_all_fib.get())
+        current = visible_wave_reference(
+            pts, self.model.highs, self.model.lows,
+            self.visible(), selected=self.selected)
+        ratios = (FIBS if self.show_all_fib.get()
+                  else nearest_fib_levels(pts[0][1], pts[1][1], current))
+        return [(ratio, pts[1][1] + (pts[0][1] - pts[1][1]) * ratio)
+                for ratio in ratios]
+
+    def _draw_fibonacci_levels(self, entry):
+        """Draw either two relevant levels or all standard levels on demand."""
+        pts = entry["points"]
+        if len(pts) < POINTS[entry["tool"]] or self.axis is None:
+            return
+        for ratio, value in self._fibonacci_values(entry):
             y = self._y(value)
-            # Hide an out-of-range line rather than drawing over CHOP/LSI;
-            # if either anchor is on-screen, the axis includes both anchors.
             if not self.axis["top"] <= y <= self.axis["bottom"]:
                 continue
-            # A historical comparison extends from wave B towards C, not
-            # across unrelated earlier bars on the left of the chart.
             x_from = (max(self.axis["left"], self._x(pts[1][0]))
                       if entry["tool"] == "波段对比" else self.axis["left"])
             if x_from >= self.axis["right"]:
@@ -960,6 +978,18 @@ class StockKLineWindow:
         """Refresh only the two local lines while dragging the white cursor."""
         if self.axis is None or not self.show_drawings.get():
             return
+        # A cursor moving across the next threshold can put the next line
+        # outside the old plot scale. Expand only at that threshold, not at
+        # every mouse pixel: the white crosshair otherwise stays smooth.
+        first, last = self.visible()
+        for entry in self.annotations:
+            if (entry["tool"] in ("黄金分割", "波段对比")
+                    and len(entry["points"]) >= POINTS[entry["tool"]]
+                    and any(first <= p[0] < last for p in entry["points"])):
+                if any(not self.axis["low"] <= value <= self.axis["high"]
+                       for _, value in self._fibonacci_values(entry)):
+                    self.draw()
+                    return
         self.canvas.delete("fib90_level")
         self.canvas.delete("fib90_label")
         for entry in self.annotations:
@@ -1281,6 +1311,9 @@ class StockKLineWindow:
                     if (entry["tool"] in ("黄金分割", "波段对比") and len(entry["points"]) >= POINTS[entry["tool"]]
                             and any(first <= p[0] < last for p in entry["points"])):
                         values.extend(p[1] for p in entry["points"])
+                        # Ensure next two ratio lines fit even when neither
+                        # is yet reached by the current rebound candles.
+                        values.extend(price for _, price in self._fibonacci_values(entry))
             if self.show_boll.get():
                 for series in (self.model.bb_upper, self.model.bb_lower):
                     values.extend(v for v in series[first:last] if math.isfinite(v))
