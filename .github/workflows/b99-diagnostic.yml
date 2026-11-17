@@ -1,0 +1,21 @@
+name: B99 diagnostic Python checks
+on:
+  push:
+    branches: [81858-B-99-wave-explanation-controls]
+    paths:
+      - '.github/workflows/b99-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile new wave description module
+        run: |
+          python -m py_compile wave_explanations_99.py stock_kline_ui.py wave_channel_ui_97.py
+          python -m unittest -v test_auto_wave_fib_96
