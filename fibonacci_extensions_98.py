@@ -58,3 +58,20 @@ def nearest_two(position, *, forward_only=False, negative_wave=False):
     else:
         left = min(max(idx - 1, 0), len(levels) - 2)
     return tuple(levels[left:left + 2])
+
+
+def nearest_three(position):
+    """102 display-only filter: one lower, current bracket, one upper.
+
+    Keep the unchanged full Fibonacci ratio set; hide all but at most three
+    adjacent levels near the observed position. Exactly on a level, that
+    level is the middle line (0.382 -> 0.236/0.382/0.5).
+    """
+    if not isfinite(position):
+        return ()
+    levels = ratio_levels(position)
+    if position >= levels[-1]:
+        levels = ratio_levels(position + 2)
+    index = bisect_left(levels, round(float(position), 9))
+    middle = min(max(index, 1), len(levels) - 2)
+    return tuple(levels[middle - 1:middle + 2])
