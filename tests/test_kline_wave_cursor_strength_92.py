@@ -25,7 +25,7 @@ class StandardFibonacciPure92(unittest.TestCase):
         cases = [(0.1, (.236, .382)), (.382, (.382, .5)),
                  (.4, (.5, .618)), (.5, (.5, .618)),
                  (.51, (.618, .786)), (.618, (.618, .786)),
-                 (.75, (.786, .833)), (1.9, (1.272, 1.618))]
+                 (.75, (.786, .833)), (1.9, (2.0, 2.236))  # B98: no 1.618 ceiling]
         for progress, expected in cases:
             self.assertEqual(neighboring_levels(progress), expected)
             self.assertEqual(nearest_fib_levels(100, 80, 80+20*progress), expected)
