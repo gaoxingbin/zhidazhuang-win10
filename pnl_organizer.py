@@ -1,4 +1,4 @@
-"""Display-only 盈亏整理 (80): native column, reliable drag/right-click events.
+"""Display-only 盈亏整理 (104): native column, reliable drag/right-click events.
 
 Only the independent organizer JSON is written. The original B/P ledger,
 bets, profits, funds and account engine are never modified by these methods.
@@ -15,17 +15,18 @@ FRAME_GREY = '#858585'
 PANEL_BG = '#f4f4f4'
 
 
-def ordered_organizer_entries(rows, hidden=(), manual_order=()):
-    """Default natural hand order; optional user order. Exclude zero and ±0.1."""
+def ordered_organizer_entries(rows, hidden=(), manual_order=(), overrides=None):
+    """Natural display order. Manual organizer overrides never touch ledger rows."""
     hidden = set(map(str, hidden))
+    overrides = overrides or {}
     seen, eligible = set(), []
     for row in rows:
         try:
-            amount = Decimal(str(row['profit']))
             rid = str(row['id'])
+            amount = Decimal(str(overrides.get(rid, row['profit'])))
         except (ValueError, TypeError, KeyError, InvalidOperation):
             continue
-        if not amount.is_finite() or abs(amount) <= MIN_IGNORED or rid in hidden or rid in seen:
+        if not amount.is_finite() or (abs(amount) <= MIN_IGNORED and rid not in overrides) or rid in hidden or rid in seen:
             continue
         seen.add(rid)
         eligible.append((rid, amount))
@@ -61,6 +62,30 @@ def sort_organizer_entries(entries, mode='normal'):
             sorted(wins, key=lambda item: item[1], reverse=True))
 
 
+def sort_selected_organizer_entries(entries, selected_ids, mode='win_top'):
+    """Sort only the selected display slots; all unselected slots are unchanged."""
+    current = list(entries)
+    selected = set(map(str, selected_ids))
+    slots = [i for i, (rid, _) in enumerate(current) if str(rid) in selected]
+    if len(slots) < 2:
+        return current
+    picked = sort_organizer_entries([current[i] for i in slots], mode)
+    for index, item in zip(slots, picked):
+        current[index] = item
+    return current
+
+
+def parse_organizer_amount(raw):
+    """Input is a signed finite decimal (not a ledger transaction)."""
+    try:
+        amount = Decimal(str(raw).strip().replace(',', ''))
+    except (InvalidOperation, TypeError, ValueError):
+        raise ValueError('请输入有效的数字，例如 +90 或 -50')
+    if not amount.is_finite():
+        raise ValueError('只能输入有限的数字')
+    return amount
+
+
 def moved_organizer_entries(entries, dragged_id, target_id):
     """Move just one organizer item; all other order and ledger rows stay unchanged."""
     entries = list(entries)
@@ -82,7 +107,7 @@ class PnlOrganizer:
         self.tree = app.tree
         # Retain 79 standalone marks/order: upgrading will not silently restore erased items.
         self.path = Path(profile) / 'pnl_organizer_state79.json'
-        self.hidden, self.order = self._load()
+        self.hidden, self.order, self.overrides = self._load()
         self.source_rows = []
         self.entries = []
         self.display_entries = []
@@ -91,6 +116,12 @@ class PnlOrganizer:
         self.hitboxes = []
         self.dragged = None
         self.hover = None
+        self.selected_ids = []
+        self._drag_action = None
+        self._right_anchor = None
+        self._right_moved = False
+        self.editor = None
+        self.editor_rid = None
         self.body_top = 25
         self._draw_scheduled = False
         self.canvas = app.tk.Canvas(self.tree, bg=PANEL_BG, highlightthickness=0,
@@ -99,7 +130,9 @@ class PnlOrganizer:
         self.canvas.bind('<ButtonPress-1>', self._press)
         self.canvas.bind('<B1-Motion>', self._motion)
         self.canvas.bind('<ButtonRelease-1>', self._release)
-        self.canvas.bind('<Button-3>', self._right_click)
+        self.canvas.bind('<ButtonPress-3>', self._right_press)
+        self.canvas.bind('<B3-Motion>', self._right_motion)
+        self.canvas.bind('<ButtonRelease-3>', self._right_click)
         self.canvas.bind('<MouseWheel>', self._wheel)
         self.canvas.bind('<Button-4>', lambda event:self._linux_wheel(-1))
         self.canvas.bind('<Button-5>', lambda event:self._linux_wheel(1))
@@ -109,22 +142,32 @@ class PnlOrganizer:
         try:
             saved = json.loads(self.path.read_text(encoding='utf-8'))
             if isinstance(saved, dict):
-                return set(map(str, saved.get('hidden', []))), list(map(str, saved.get('order', [])))
+                overrides = {}
+                for key, raw in saved.get('overrides', {}).items():
+                    try:
+                        amount = parse_organizer_amount(raw)
+                        overrides[str(key)] = str(amount)
+                    except ValueError:
+                        continue
+                return set(map(str, saved.get('hidden', []))), list(map(str, saved.get('order', []))), overrides
         except (OSError, ValueError, TypeError):
             pass
         try:
             old = json.loads((self.path.parent/'pnl_organizer_hidden.json').read_text(encoding='utf-8'))
             if isinstance(old, list):
-                return set(map(str, old)), []
+                return set(map(str, old)), [], {}
         except (OSError, ValueError, TypeError):
             pass
-        return set(), []
+        return set(), [], {}
 
-    def _save(self, hidden, order):
+    def _save(self, hidden, order, overrides=None):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix('.tmp')
+        if overrides is None:
+            overrides = getattr(self, 'overrides', {})
         try:
-            tmp.write_text(json.dumps({'hidden': sorted(hidden), 'order': list(order)},
+            tmp.write_text(json.dumps({'hidden': sorted(hidden), 'order': list(order),
+                                       'overrides': dict(overrides)},
                                       ensure_ascii=False), encoding='utf-8')
             os.replace(tmp, self.path)
         finally:
@@ -138,7 +181,8 @@ class PnlOrganizer:
         self.schedule_draw()
 
     def _recalculate(self):
-        self.entries = ordered_organizer_entries(self.source_rows, self.hidden, self.order)
+        self.entries = ordered_organizer_entries(self.source_rows, self.hidden, self.order,
+                                                 getattr(self, 'overrides', {}))
         self.display_entries = sort_organizer_entries(self.entries, self.sort_mode)
         blank = max(0, len(self.source_rows) - len(self.display_entries))
         self.cells = {}
@@ -166,21 +210,53 @@ class PnlOrganizer:
                 self.tree.set(iid, 'organizer', self.formatted_for(iid))
         self.schedule_draw()
 
-    def _change(self, hidden, order):
+    def _change(self, hidden, order, overrides=None):
+        if overrides is None:
+            overrides = getattr(self, 'overrides', {})
         try:
-            self._save(hidden, order)
+            self._save(hidden, order, overrides)
         except OSError as error:
             self.app.messagebox.showerror('盈亏整理未保存',
                 '只整理显示数据的保存失败，B/P 原始记录未修改：' + str(error),
                 parent=self.app.root)
             return False
-        self.hidden, self.order = set(hidden), list(order)
+        self.hidden, self.order, self.overrides = set(hidden), list(order), dict(overrides)
         self._recalculate()
         self.repaint_values()
         return True
 
     def dismiss(self, rid):
         return self._change(set(self.hidden) | {str(rid)}, self.order)
+
+    def edit_amount(self, rid, raw_amount):
+        """Only the organizer JSON changes; all source_rows stay byte-for-byte."""
+        rid = str(rid)
+        if rid not in dict(self.entries):
+            return False
+        amount = parse_organizer_amount(raw_amount)
+        overrides = dict(getattr(self, 'overrides', {}))
+        original = next((row['profit'] for row in self.source_rows
+                         if str(row['id']) == rid), None)
+        if original is not None and amount == Decimal(str(original)):
+            overrides.pop(rid, None)
+        else:
+            overrides[rid] = str(amount)
+        return self._change(self.hidden, self.order, overrides)
+
+    def sort_selected(self, selected_ids, mode='win_top'):
+        """Persist a local olive-sort as display order; leave every other slot alone."""
+        if mode not in ('win_top', 'loss_top'):
+            raise ValueError('unknown local sort mode')
+        changed = sort_selected_organizer_entries(self.display_entries, selected_ids, mode)
+        if changed == self.display_entries:
+            return False
+        old_mode = self.sort_mode
+        self.sort_mode = 'normal'
+        if self._change(self.hidden, [rid for rid, _ in changed]):
+            self._update_sort_heading()
+            return True
+        self.sort_mode = old_mode
+        return False
 
     def cycle_sort(self):
         """Cycle display: original -> red top -> blue top -> original."""
@@ -222,39 +298,247 @@ class PnlOrganizer:
             return min(self.hitboxes, key=lambda b:abs(y-(b[0]+b[1])/2))[2]
         return None
 
+    def _select_range(self, anchor, target):
+        ids = [rid for rid, _ in self.display_entries]
+        if anchor not in ids or target not in ids:
+            return
+        a, b = ids.index(anchor), ids.index(target)
+        self.selected_ids = ids[min(a, b):max(a, b) + 1]
+        self.schedule_draw()
+
+    def _scroll_drag(self, y):
+        height = max(1, self.canvas.winfo_height())
+        if y < 15:
+            self.tree.yview_scroll(-1, 'units')
+            self.draw()
+        elif y > height - 15:
+            self.tree.yview_scroll(1, 'units')
+            self.draw()
+
     def _press(self, event):
         self.dragged = self._at_y(event.y)
         self.hover = self.dragged
+        # Plain drag selects a local range. Ctrl+drag keeps manual reorder.
+        self._drag_action = 'move' if getattr(event, 'state', 0) & 0x0004 else 'select'
         if self.dragged is not None:
+            self.selected_ids = [self.dragged]
             self.canvas.configure(cursor='hand2')
+            self.schedule_draw()
         return 'break'
 
     def _motion(self, event):
         if self.dragged is None:
             return 'break'
-        height = max(1, self.canvas.winfo_height())
-        # Allow moving an item towards off-screen rows with ordinary mouse drag.
-        if event.y < 15:
-            self.tree.yview_scroll(-1, 'units')
-            self.draw()
-        elif event.y > height-15:
-            self.tree.yview_scroll(1, 'units')
-            self.draw()
+        self._scroll_drag(event.y)
         self.hover = self._at_y(event.y, nearest=True)
-        self.schedule_draw()
+        if self._drag_action == 'select' and self.hover is not None:
+            self._select_range(self.dragged, self.hover)
+        else:
+            self.schedule_draw()
         return 'break'
 
     def _release(self, event):
         dragged = self.dragged
         target = self._at_y(event.y, nearest=True) if dragged is not None else None
+        action = self._drag_action
         self.dragged = None
         self.hover = None
+        self._drag_action = None
         self.canvas.configure(cursor='fleur')
-        if dragged is not None and target is not None and dragged != target:
+        if action == 'move' and dragged is not None and target is not None and dragged != target:
             self.move(dragged, target)
+        elif action == 'select' and dragged is not None and target is not None:
+            self._select_range(dragged, target)
         else:
             self.schedule_draw()
         return 'break'
+
+    def _right_press(self, event):
+        rid = self._at_y(event.y)
+        self._right_anchor = rid
+        self._right_moved = False
+        return 'break'
+
+    def _right_motion(self, event):
+        if self._right_anchor is None:
+            return 'break'
+        self._right_moved = True
+        self._scroll_drag(event.y)
+        rid = self._at_y(event.y, nearest=True)
+        if rid is not None:
+            self._select_range(self._right_anchor, rid)
+        return 'break'
+
+    def _cancel_inline_editor(self, event=None):
+        editor = getattr(self, 'editor', None)
+        self.editor = None
+        self.editor_rid = None
+        if editor is not None:
+            editor.destroy()
+        return 'break'
+
+    def _commit_inline_editor(self, event=None):
+        if self.editor is None:
+            return 'break'
+        try:
+            value = parse_organizer_amount(self.editor.get())
+        except ValueError as error:
+            self.app.messagebox.showerror('盈亏整理金额无效', str(error), parent=self.app.root)
+            self.editor.focus_set()
+            return 'break'
+        rid = self.editor_rid
+        if self.edit_amount(rid, value):
+            self._cancel_inline_editor()
+        return 'break'
+
+    def _edit_inline(self, rid):
+        rid = str(rid)
+        amount = dict(self.entries).get(rid)
+        if amount is None:
+            return
+        self._cancel_inline_editor()
+        box = next(((t, b) for t, b, key in self.hitboxes if key == rid), None)
+        if box is None:
+            return
+        self.editor_rid = rid
+        self.editor = self.app.tk.Entry(self.canvas, justify='right',
+                                        font=('Microsoft YaHei', 10, 'bold'))
+        self.editor.insert(0, str(amount))
+        self.editor.bind('<Return>', self._commit_inline_editor)
+        self.editor.bind('<Escape>', self._cancel_inline_editor)
+        self.editor.place(x=5, y=max(0, box[0] + 1),
+                          width=max(30, self.canvas.winfo_width()-12),
+                          height=max(19, box[1]-box[0]-2))
+        self.editor.focus_set()
+        self.editor.select_range(0, 'end')
+
+    def _position_editor(self):
+        if getattr(self, 'editor', None) is None:
+            return
+        box = next(((t, b) for t, b, rid in self.hitboxes
+                    if rid == self.editor_rid), None)
+        if box is None:
+            self._cancel_inline_editor()
+            return
+        self.editor.place_configure(y=max(0, box[0] + 1),
+                                    width=max(30, self.canvas.winfo_width()-12),
+                                    height=max(19, box[1]-box[0]-2))
+
+    def _right_click(self, event):
+        """Context menu is limited to organizer; never affects native BP rows."""
+        if getattr(self, '_right_moved', False):
+            self._right_moved = False
+            self._right_anchor = None
+            return 'break'
+        rid = self._at_y(event.y)
+        self._right_anchor = None
+        if rid is None:
+            return 'break'
+        from tkinter import Menu
+        amount = dict(self.entries).get(rid)
+        if amount is None:
+            return 'break'
+        if rid not in getattr(self, 'selected_ids', []):
+            self.selected_ids = [rid]
+            self.schedule_draw()
+        selected = [key for key in self.selected_ids if key in dict(self.entries)]
+        from display_rounding import ledger_amount
+        menu = Menu(self.canvas, tearoff=0)
+        if len(selected) > 1:
+            menu.add_command(label='单独整理（红赢在上）',
+                             command=lambda ids=tuple(selected):self.sort_selected(ids,'win_top'))
+            menu.add_command(label='单独整理（蓝输在上）',
+                             command=lambda ids=tuple(selected):self.sort_selected(ids,'loss_top'))
+        else:
+            menu.add_command(label='修改数字（就在本栏编辑）',
+                             command=lambda key=rid:self._edit_inline(key))
+            menu.add_command(label='仅从盈亏整理删除：' + ledger_amount(amount),
+                             command=lambda key=rid:self.dismiss(key))
+        self.last_context_menu = menu
+        try:
+            menu.tk_popup(event.x_root, event.y_root)
+        finally:
+            menu.grab_release()
+        return 'break'
+
+ dragged is not None and target is not None and dragged != target:
+            self.move(dragged, target)
+        elif action == 'select' and dragged is not None and target is not None:
+            self._select_range(dragged, target)
+        else:
+            self.schedule_draw()
+        return 'break'
+
+    def _right_press(self, event):
+        rid = self._at_y(event.y)
+        self._right_anchor = rid
+        self._right_moved = False
+        return 'break'
+
+    def _right_motion(self, event):
+        if self._right_anchor is None:
+            return 'break'
+        self._right_moved = True
+        self._scroll_drag(event.y)
+        rid = self._at_y(event.y, nearest=True)
+        if rid is not None:
+            self._select_range(self._right_anchor, rid)
+        return 'break'
+
+    def _cancel_inline_editor(self, event=None):
+        editor = getattr(self, 'editor', None)
+        self.editor = None
+        self.editor_rid = None
+        if editor is not None:
+            editor.destroy()
+        return 'break'
+
+    def _commit_inline_editor(self, event=None):
+        if self.editor is None:
+            return 'break'
+        try:
+            value = parse_organizer_amount(self.editor.get())
+        except ValueError as error:
+            self.app.messagebox.showerror('盈亏整理金额无效', str(error), parent=self.app.root)
+            self.editor.focus_set()
+            return 'break'
+        rid = self.editor_rid
+        if self.edit_amount(rid, value):
+            self._cancel_inline_editor()
+        return 'break'
+
+    def _edit_inline(self, rid):
+        rid = str(rid)
+        amount = dict(self.entries).get(rid)
+        if amount is None:
+            return
+        self._cancel_inline_editor()
+        box = next(((t, b) for t, b, key in self.hitboxes if key == rid), None)
+        if box is None:
+            return
+        self.editor_rid = rid
+        self.editor = self.app.tk.Entry(self.canvas, justify='right',
+                                        font=('Microsoft YaHei', 10, 'bold'))
+        self.editor.insert(0, str(amount))
+        self.editor.bind('<Return>', self._commit_inline_editor)
+        self.editor.bind('<Escape>', self._cancel_inline_editor)
+        self.editor.place(x=5, y=max(0, box[0] + 1),
+                          width=max(30, self.canvas.winfo_width()-12),
+                          height=max(19, box[1]-box[0]-2))
+        self.editor.focus_set()
+        self.editor.select_range(0, 'end')
+
+    def _position_editor(self):
+        if getattr(self, 'editor', None) is None:
+            return
+        box = next(((t, b) for t, b, rid in self.hitboxes
+                    if rid == self.editor_rid), None)
+        if box is None:
+            self._cancel_inline_editor()
+            return
+        self.editor.place_configure(y=max(0, box[0] + 1),
+                                    width=max(30, self.canvas.winfo_width()-12),
+                                    height=max(19, box[1]-box[0]-2))
 
     def _right_click(self, event):
         """No popup outside a drawn organizer amount; BP's own menu is untouched."""
@@ -352,9 +636,12 @@ class PnlOrganizer:
             if bottom <= 0 or top >= height:
                 continue
             self.hitboxes.append((max(0, top), min(height, bottom), rid))
-            if self.dragged is not None and rid == self.hover:
+            if rid in getattr(self, 'selected_ids', []):
                 self.canvas.create_rectangle(2, top+1, width-3, bottom-1,
                                              fill='#dce8fa', outline='')
+            elif self.dragged is not None and rid == self.hover:
+                self.canvas.create_rectangle(2, top+1, width-3, bottom-1,
+                                             fill='#e8eef8', outline='')
             text = ('+' if amount > 0 else '') + ledger_amount(amount)
             self.canvas.create_text(width-8, (top + bottom)/2, anchor='e',
                                     text=text, font=font,
@@ -362,3 +649,4 @@ class PnlOrganizer:
         # Long grey lines separate ONLY this organizer column from neighbours.
         self.canvas.create_line(1, 0, 1, height, fill=FRAME_GREY, width=2)
         self.canvas.create_line(width-2, 0, width-2, height, fill=FRAME_GREY, width=2)
+        self._position_editor()
