@@ -114,5 +114,5 @@ def nearby_levels(segment, current, show_all=False, ratios=None):
             left = min(max(idx - 1, 0), len(ordered) - 2)
             selected = ordered[left:left + 2]
     else:
-        selected = ratio_levels(position) if show_all else nearest_two(position)
+        selected = ratio_levels(position) if show_all else nearest_two(position, negative_wave=(span < 0))
     return [(r, end.price + span*r) for r in selected]
