@@ -1,6 +1,9 @@
 """102: visual-only 3-line Fibonacci mode, full ratio mathematics preserved."""
 import unittest
+import sys
+from pathlib import Path
 from types import SimpleNamespace
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'core'))
 from fibonacci_extensions_98 import BASE_RATIOS, ratio_levels, nearest_three, nearest_two
 from fibonacci_wave_92 import levels_for_wave
 from auto_wave_fib_96 import nearby_levels
