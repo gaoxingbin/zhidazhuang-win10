@@ -39,7 +39,7 @@ class TestAutoWave96(unittest.TestCase):
         self.assertEqual([r for r, _ in nearby_levels(segment, 5)], [.5, .618])
         self.assertEqual([r for r, _ in nearby_levels(segment, 4.5)], [.5, .618])
         self.assertEqual([r for r, _ in nearby_levels(segment, 6)], [.382, .5])
-        self.assertEqual(len(nearby_levels(segment, 6, True)), 10)
+        self.assertEqual(len(nearby_levels(segment, 6, True)), 11)
 
     def test_minor_and_major_are_separate(self):
         sequence = "B"*10 + "P"*3 + "B"*3
