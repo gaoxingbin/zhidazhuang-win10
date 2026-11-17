@@ -14,6 +14,7 @@ from baccarat_long_indicators import chop_color, chop_label
 from boll_double60_90 import nearest_fib_levels, fibonacci_local_reference
 from fibonacci_wave_92 import levels_for_wave, retracement_measure, visible_wave_reference
 from auto_wave_fib_96 import nearby_levels
+from fibonacci_extensions_98 import BASE_RATIOS, ratio_levels
 from wave_channel_ui_97 import WaveChannelOverlay97
 
 RED = "#c92336"
@@ -25,7 +26,7 @@ GRID = "#334155"
 WHITE = "#dde5f0"
 COLORS = ("#ffd166", "#4ecdc4", "#ff9f1c", "#b99af7", "#f77fbe",
           "#80ed99", "#87cefa", "#e9c46a")
-FIBS = (0, .236, .382, .5, .618, .786, .833, 1, 1.272, 1.618)
+FIBS = BASE_RATIOS
 MODES = ("查看/移动", "趋势线", "水平支撑/压力", "垂直时间线", "射线",
          "箱体矩形", "平行通道", "水平通道", "三角整理", "黄金分割", "波段对比",
          "波浪1-5", "箭头", "测距", "文字标注", "删除标注")
@@ -1021,7 +1022,9 @@ class StockKLineWindow(WaveChannelOverlay97):
         current = visible_wave_reference(
             pts, self.model.highs, self.model.lows,
             self.visible(), selected=self.selected)
-        ratios = (FIBS if self.show_all_fib.get()
+        span = pts[0][1] - pts[1][1]
+        ratio = (current - pts[1][1]) / span if span else 0.0
+        ratios = (ratio_levels(ratio) if self.show_all_fib.get()
                   else nearest_fib_levels(pts[0][1], pts[1][1], current))
         return [(ratio, pts[1][1] + (pts[0][1] - pts[1][1]) * ratio)
                 for ratio in ratios]
