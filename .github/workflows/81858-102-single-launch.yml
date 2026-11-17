@@ -1,0 +1,21 @@
+name: 81858-102 single-run release launcher
+on:
+  workflow_run:
+    workflows:
+      - B99 diagnostic Python checks
+    types: [completed]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  launch:
+    if: github.event.workflow_run.id == 44010882251 && github.event.workflow_run.run_attempt == 2
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Start 102 release run on dedicated branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run 81858-102-banker-installer.yml --repo gaoxingbin/zhidazhuang-win10 --ref 81858-B-102-daily-close-log
