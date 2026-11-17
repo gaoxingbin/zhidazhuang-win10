@@ -48,7 +48,11 @@ def nearest_two(position, *, forward_only=False, negative_wave=False):
     # Make sure there are two future thresholds even for exact top crossings.
     if position >= levels[-1]:
         levels = ratio_levels(position + 2)
-    # For a falling preceding wave the exact threshold belongs to the\n    # threshold/next pair, matching the pre-v98 price-sorted behavior.\n    idx = (bisect_right(levels, round(float(position), 9))\n           if negative_wave and not forward_only\n           else bisect_left(levels, round(float(position), 9)))
+    # For a falling preceding wave the exact threshold belongs to the
+    # threshold/next pair, matching the pre-v98 price-sorted behavior.
+    idx = (bisect_right(levels, round(float(position), 9))
+           if negative_wave and not forward_only
+           else bisect_left(levels, round(float(position), 9)))
     if forward_only:
         left = min(max(idx, 0), len(levels) - 2)
     else:
