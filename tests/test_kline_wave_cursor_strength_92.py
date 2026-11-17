@@ -93,6 +93,20 @@ class StockKlineUi92(unittest.TestCase):
         self.assertEqual(titles2, titles)
         self.assertEqual(ch.annotations[0]["points"][-1], [175, 96.])
 
+    def test_linked_horizontal_crosshair_tracks_y_and_hides(self):
+        ch = self.chart
+        ch.draw()
+        first, last = ch.visible()
+        ch._select_hand((first + last) // 2)
+        x = ch.canvas.coords("kline_crosshair")[0]
+        y = (ch.axis["top"] + ch.axis["bottom"]) / 2
+        ch._move_crosshair(x, y)
+        line, _, label = ch.canvas.find_withtag("kline_crosshair_level")
+        self.assertAlmostEqual(ch.canvas.coords(line)[1], y)
+        self.assertEqual(ch.canvas.itemcget(label, "text"), f"{ch._cursor_level:.1f}")
+        ch.toggle_cursor_visibility(False)
+        self.assertFalse(ch.canvas.find_withtag("kline_crosshair_level"))
+
     def test_click_white_cursor_hides_and_double_click_restores(self):
         ch = self.chart
         ch._select_hand(155)

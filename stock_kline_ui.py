@@ -51,6 +51,8 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.cursor_visible = True
         self._cursor_grabbed = False
         self._cursor_grab_x = None
+        self._cursor_grab_y = None
+        self._cursor_level = None
         self._cursor_moved = False
         self._fib_anchor_drag = None  # (annotation_index, endpoint_index)
         self._right_pan_start = None
@@ -181,7 +183,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         ttk.Button(left, text="缩小 -", command=lambda: self.zoom(1.4)).pack(fill="x", pady=2)
         ttk.Button(left, text="回到最新", command=self.latest).pack(fill="x", pady=2)
         self.cursor_button = ttk.Button(
-            left, text="隐藏白色竖线", command=self.toggle_cursor_visibility)
+            left, text="隐藏十字光标", command=self.toggle_cursor_visibility)
         self.cursor_button.pack(fill="x", pady=2)
         ttk.Button(left, text="刷新庄闲历史", command=lambda: self.refresh(force=True)).pack(fill="x", pady=2)
         ttk.Label(left, text="滚轮缩放｜中键左右平移\n选“查看/移动”可拖动线条\n右键取消当前画线\n每110有效口 = 1小时\n和牌不产生K线", justify="left",
@@ -234,7 +236,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         self._cursor_pixel = None
         self._stop_edge_timer()
         self.cursor_button.configure(
-            text="隐藏白色竖线" if self.cursor_visible else "显示白色竖线")
+            text="隐藏十字光标" if self.cursor_visible else "显示十字光标")
         if self.cursor_visible and self.selected is None and self.model.count:
             self.selected = self.visible()[1] - 1
         self.draw()
@@ -538,6 +540,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         return "break"
 
     def _key_step(self, direction, event=None):
+        self._cursor_level = None
         if not self.model.count:
             return
         step = 10 if event is not None and (event.state & 1) else 1
@@ -547,12 +550,14 @@ class StockKLineWindow(WaveChannelOverlay97):
         self._select_hand(initial + direction*step)
 
     def key_home(self, event=None):
+        self._cursor_level = None
         self._cursor_pixel = None
         if self.model.count:
             self._select_hand(0)
         return "break"
 
     def key_end(self, event=None):
+        self._cursor_level = None
         self._cursor_pixel = None
         if self.model.count:
             self._select_hand(self.model.count-1)
@@ -622,11 +627,12 @@ class StockKLineWindow(WaveChannelOverlay97):
             self._cursor_drag = True
             self._cursor_grabbed = True
             self._cursor_grab_x = float(event.x)
+            self._cursor_grab_y = float(event.y)
             self._cursor_moved = False
             self._cursor_pixel = float(event.x)
             self._fib_anchor_drag = None
             self.moving = None
-            self._move_crosshair(event.x)
+            self._move_crosshair(event.x, event.y)
             return
         # Native stock-style crosshair: select ANY candle from any of the
         # three vertically aligned panes, then drag smoothly without redrawing
@@ -645,6 +651,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             grab_cursor = self._on_selected_cursor(event)
             self._cursor_grabbed = grab_cursor
             self._cursor_grab_x = float(event.x) if grab_cursor else None
+            self._cursor_grab_y = float(event.y) if grab_cursor else None
             self._cursor_moved = False
             self._fib_anchor_drag = (
                 None if grab_cursor or not in_main
@@ -657,6 +664,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             self.drag_origin = self._point(event) if in_main else None
             if self._cursor_drag:
                 self._cursor_pixel = float(event.x)
+                self._set_cursor_level(event.y)
                 self._select_hand(index)
                 self._draw_crosshair_only()
             else:
@@ -773,7 +781,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             self.draw()
         elif index != self.selected:
             self.selected = index
-            self._draw_crosshair_only()
+        self._draw_crosshair_only()
         self._show_selected_detail(index)
         # The optional wave explanation follows the selected historical hand.
         # Past-only ZigZag segment_at(index) prevents future pivots leaking in.
@@ -785,7 +793,7 @@ class StockKLineWindow(WaveChannelOverlay97):
     def _draw_crosshair_only(self):
         """Fast pointer movement: do not repaint the main chart on each hand."""
         if not self.cursor_visible:
-            self.canvas.delete("kline_crosshair")
+            self.canvas.delete("kline_crosshair", "kline_crosshair_level")
             return
         if self.selected is None:
             return
@@ -803,12 +811,52 @@ class StockKLineWindow(WaveChannelOverlay97):
             self.canvas.create_line(px, 24, px, self.canvas.winfo_height()-25,
                                     fill="#ffffff", dash=(2,4), width=1.5,
                                     tags=("kline_crosshair",))
+        self._draw_cursor_level()
         self.canvas.tag_raise("kline_crosshair")
+        self.canvas.tag_raise("kline_crosshair_level")
 
-    def _move_crosshair(self, x):
+    def _set_cursor_level(self, y):
+        axis = self.axis
+        self._cursor_level = None
+        if axis and y is not None and axis["top"] <= y <= axis["bottom"]:
+            fraction = (axis["bottom"] - y) / (axis["bottom"] - axis["top"])
+            self._cursor_level = axis["low"] + fraction * (axis["high"] - axis["low"])
+
+    def _draw_cursor_level(self):
+        axis = self.axis
+        if not axis:
+            self.canvas.delete("kline_crosshair_level")
+            return
+        level = self._cursor_level
+        if level is None:
+            level = self.model.closes[self.selected]
+        if not axis["low"] <= level <= axis["high"]:
+            self.canvas.delete("kline_crosshair_level")
+            return
+        x_right, y = axis["right"], self._y(level)
+        canvas = self.canvas
+        items = canvas.find_withtag("kline_crosshair_level")
+        if items:
+            line, box, label = items
+            canvas.coords(line, axis["left"], y, x_right, y)
+            canvas.coords(box, x_right + 1, y - 9, x_right + 65, y + 9)
+            canvas.coords(label, x_right + 33, y)
+            canvas.itemconfigure(label, text=f"{level:.1f}")
+        else:
+            tags = ("kline_crosshair_level",)
+            canvas.create_line(axis["left"], y, x_right, y, fill="#ffffff",
+                               dash=(2, 4), tags=tags)
+            canvas.create_rectangle(x_right + 1, y - 9, x_right + 65, y + 9,
+                                    fill="#edf3fa", outline="", tags=tags)
+            canvas.create_text(x_right + 33, y, text=f"{level:.1f}", fill="#142739",
+                               font=("Microsoft YaHei", 9, "bold"), tags=tags)
+
+    def _move_crosshair(self, x, y=None):
         """Mouse drag across all three pane regions, including outside edges."""
         if not self.model.count:
             return
+        if y is not None:
+            self._set_cursor_level(y)
         first, last = self.visible()
         left, right = 64, self.canvas.winfo_width()-72
         if last <= first:
@@ -873,9 +921,10 @@ class StockKLineWindow(WaveChannelOverlay97):
             return
         if self._cursor_drag:
             if (self._cursor_grabbed and self._cursor_grab_x is not None
-                    and abs(float(event.x) - self._cursor_grab_x) >= 4):
+                    and (abs(float(event.x) - self._cursor_grab_x) >= 4
+                         or abs(float(event.y) - self._cursor_grab_y) >= 4)):
                 self._cursor_moved = True
-            self._move_crosshair(event.x)
+            self._move_crosshair(event.x, event.y)
             return
         if self._fib_anchor_drag is not None and self.axis:
             point = self._point(event)
@@ -1556,14 +1605,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             c.create_line(0, divider, width, divider, fill="#6e829b", width=3)
             c.create_text(width/2, divider, text="⋯", fill="#dbeafe",
                           font=("Microsoft YaHei", 8, "bold"))
-        # Draw LAST so one vertical white line passes through the K-line,
-        # CHOP(20) and LSI(120) at precisely the same effective-hand index.
-        if self.cursor_visible and self.selected is not None and first <= self.selected < last:
-            x = left + (self.selected-first+.5) * (right-left) / max(1,last-first)
-            if self._cursor_drag and self._cursor_pixel is not None:
-                x = max(left, min(right, self._cursor_pixel))
-            c.create_line(x, 24, x, height-25, fill="#ffffff", dash=(2, 4),
-                          width=1.5, tags=("kline_crosshair",))
+        self._draw_crosshair_only()
         c.create_text(left, height-5, anchor="sw",
                       text=f"第{first+1:,}口  /  第{last:,}口", fill="#becbd9")
         c.create_text(right, height-5, anchor="se",
