@@ -12,6 +12,8 @@ def build(app,root,directory):
     from edition import NAME
     from idle_asset_snapshot import IdleAssetSnapshot
     app.idle_asset_snapshot=IdleAssetSnapshot(directory)
+    from daily_close_ui_102 import DailyCloseUI
+    app.daily_close_ui=DailyCloseUI(app,directory)
     root.title(NAME)
     sw=root.winfo_screenwidth();sh=root.winfo_screenheight()
     # Restore the approved -37 right-docked, one-third-screen startup geometry.
@@ -313,7 +315,12 @@ def build(app,root,directory):
     asset_window.transient(root);asset_window.geometry('510x440')
     asset_wrapper=ttk.Frame(asset_window,padding=10)
     asset_wrapper.pack(fill='both',expand=True)
-    ttk.Label(asset_wrapper,text='本回合资产',font=app.ui_fonts['core_title']).grid(row=0,column=0,sticky='w',pady=(0,4))
+    asset_title=ttk.Frame(asset_wrapper)
+    asset_title.grid(row=0,column=0,columnspan=4,sticky='w',pady=(0,4))
+    ttk.Label(asset_title,text='本回合资产',font=app.ui_fonts['core_title']).pack(side='left')
+    app.daily_close_button=ttk.Button(asset_title,text='收盘日志 ▸',command=app.daily_close_ui.open,style='RecordTools.TButton')
+    app.daily_close_button.pack(side='left',padx=(14,0))
+    app.action_widgets.append(app.daily_close_button)
     asset_grid=ttk.Frame(asset_wrapper)
     asset_grid.grid(row=1,column=0,columnspan=4,sticky='ew')
     def hide_current_assets():
