@@ -13,6 +13,7 @@ from stock_kline_engine import StockKLine, MA_HOURS, MA_PERIODS, HANDS_PER_HOUR
 from baccarat_long_indicators import chop_color, chop_label
 from boll_double60_90 import nearest_fib_levels, fibonacci_local_reference
 from fibonacci_wave_92 import levels_for_wave, retracement_measure, visible_wave_reference
+from auto_wave_fib_96 import nearby_levels
 
 RED = "#c92336"
 BLUE = "#1558bb"
@@ -115,6 +116,7 @@ class StockKLineWindow:
         self.indicator_button.pack(fill="x", pady=2)
         self.show_ma = {period: tk.BooleanVar(value=False) for period in MA_PERIODS}
         self.show_boll = tk.BooleanVar(value=False)
+        self.show_auto_wave = tk.BooleanVar(value=True)  # v96: draw-only, separate from BOLL
         self.show_macd = tk.BooleanVar(value=False)
         self.show_kdj = tk.BooleanVar(value=False)
         self.show_rsi = tk.BooleanVar(value=False)
@@ -126,7 +128,8 @@ class StockKLineWindow:
         for i, (hours, period) in enumerate(zip(MA_HOURS, MA_PERIODS)):
             ttk.Checkbutton(averages, text=f"{hours}h", variable=self.show_ma[period],
                             command=self.draw).grid(row=i // 2, column=i % 2, sticky="w")
-        for title, var in (("BOLL(20,2)", self.show_boll), ("MACD(12,26,9)", self.show_macd),
+        for title, var in (("自动浪型黄金分割(5格)", self.show_auto_wave),
+                           ("BOLL(20,2)", self.show_boll), ("MACD(12,26,9)", self.show_macd),
                            ("KDJ(9,3,3)", self.show_kdj), ("RSI(14)", self.show_rsi),
                            ("庄闲强弱", self.show_strength)):
             ttk.Checkbutton(self.indicator_controls, text=title, variable=var,
@@ -261,7 +264,8 @@ class StockKLineWindow:
             self.draw()
 
     def hide_indicators(self):
-        for var in (*self.show_ma.values(), self.show_boll, self.show_macd,
+        for var in (*self.show_ma.values(), self.show_boll, self.show_auto_wave,
+                     self.show_macd,
                     self.show_kdj, self.show_rsi, self.show_strength):
             var.set(False)
         self.drawing_status.set("均线、布林线及其他技术指标已关闭。")
@@ -946,6 +950,63 @@ class StockKLineWindow:
             if len(coords)>=4:
                 self.canvas.create_line(*coords, fill=color, width=1.2)
 
+
+    def _auto_wave_segment(self, last):
+        """Only show pivots that were confirmed before the displayed last hand."""
+        if not self.show_auto_wave.get():
+            return None
+        tracker = getattr(self.model, "major_wave", None)
+        return tracker.segment_at(last - 1) if tracker is not None and last else None
+
+    def _auto_wave_levels(self, segment, last):
+        if segment is None or last <= 0:
+            return []
+        # The latest completed hand in the *visible* history is the reference,
+        # not a white crosshair selection or a future hand outside this view.
+        return nearby_levels(segment, self.model.closes[last - 1],
+                             show_all=self.show_all_fib.get())
+
+    def _draw_auto_wave(self, first, last, segment, levels):
+        """One straight peak-to-trough line, ignoring all interim choppy bars."""
+        if segment is None or self.axis is None:
+            return
+        c = self.canvas
+        left, right = self.axis["left"], self.axis["right"]
+        start, end = segment
+        x1, x2 = self._x(start.index), self._x(end.index)
+        if x1 < x2 and x2 >= left and x1 <= right:
+            xa, xb = max(left, x1), min(right, x2)
+            if xa < xb:
+                # Clip the long wave to the visible chart, never draw tiny
+                # horizontal zigzags for the interim B/P alternations.
+                a, b = (xa - x1) / (x2 - x1), (xb - x1) / (x2 - x1)
+                ya = self._y(start.price + (end.price - start.price) * a)
+                yb = self._y(start.price + (end.price - start.price) * b)
+                c.create_line(xa, ya, xb, yb, fill="#f0c66e", width=2.4,
+                              dash=(8, 4), tags=("auto_wave_96",))
+        for pivot in segment:
+            if first <= pivot.index < last:
+                x, y = self._x(pivot.index), self._y(pivot.price)
+                c.create_oval(x-4, y-4, x+4, y+4, fill="#f0c66e",
+                              outline="#111827", tags=("auto_wave_pivot_96",))
+        current = self.model.closes[last - 1]
+        from_x = max(left, min(right - 1, self._x(end.index)))
+        if end.index < first:
+            from_x = left
+        for ratio, price in levels:
+            y = self._y(price)
+            if not self.axis["top"] <= y <= self.axis["bottom"]:
+                continue
+            # This is a positional reference, not a betting instruction.
+            color = "#e57777" if price > current else (
+                "#55c99b" if price < current else "#f0c66e")
+            c.create_line(from_x, y, right, y, fill=color, width=1.6,
+                          dash=(5, 4), tags=("auto_fib_level_96",))
+            c.create_text(right - 4, y - 4, text=f"{ratio:g}  {price:.1f}",
+                          anchor="se", fill=color,
+                          font=("Microsoft YaHei", 9, "bold"),
+                          tags=("auto_fib_label_96",))
+
     def _fibonacci_values(self, entry):
         """Keep the stock Fibonacci math; filter only the displayed levels."""
         pts = entry["points"]
@@ -1309,6 +1370,8 @@ class StockKLineWindow:
         first, last = self.visible()
         left, right = 64, width-72
         self.plot = (left, right, right-left, height-52)
+        auto_segment = self._auto_wave_segment(last)
+        auto_levels = self._auto_wave_levels(auto_segment, last)
         main_span = self._pane_spans[0]
         if main_span is not None:
             top, bottom = main_span
@@ -1323,6 +1386,9 @@ class StockKLineWindow:
                         # Ensure next two ratio lines fit even when neither
                         # is yet reached by the current rebound candles.
                         values.extend(price for _, price in self._fibonacci_values(entry))
+            if auto_segment is not None:
+                values.extend((auto_segment[0].price, auto_segment[1].price))
+                values.extend(price for _, price in auto_levels)
             if self.show_boll.get():
                 for series in (self.model.bb_upper, self.model.bb_lower):
                     values.extend(v for v in series[first:last] if math.isfinite(v))
@@ -1350,6 +1416,8 @@ class StockKLineWindow:
                     c.create_rectangle(x-body/2, self._y(max(op, close)),
                                        x+body/2, self._y(min(op, close)),
                                        fill=col, outline=col)
+            if auto_segment is not None:
+                self._draw_auto_wave(first, last, auto_segment, auto_levels)
             enabled_ma = [(hours, period, color) for hours, period, color
                           in zip(MA_HOURS, MA_PERIODS, COLORS)
                           if self.show_ma[period].get()]
