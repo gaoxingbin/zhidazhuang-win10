@@ -1,5 +1,6 @@
 """Mixin for v97 chart-only minor Fibonacci and historic rebound overlays."""
 import math
+from wave_explanations_99 import level_side
 
 
 class WaveChannelOverlay97:
@@ -41,7 +42,7 @@ class WaveChannelOverlay97:
             color = "#7acaff" if price > current else "#458de1"
             c.create_line(from_x, y, right, y, fill=color, width=1.2,
                           dash=(3, 3), tags=("minor_fib_level_97",))
-            c.create_text(right-4, y+11, text=f"小{ratio:g} {price:.1f}",
+            c.create_text(right-4, y+11, text=f"小{ratio:g} {price:.1f} {level_side(current, price)}",
                           anchor="se", fill=color, font=("Microsoft YaHei", 8),
                           tags=("minor_fib_label_97",))
 
