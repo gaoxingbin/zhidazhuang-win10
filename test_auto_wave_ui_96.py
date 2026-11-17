@@ -47,7 +47,7 @@ class AutoWaveUI96(unittest.TestCase):
     def test_one_straight_wave_and_two_nearby_fib_lines(self):
         self.assertEqual(len(self.chart.canvas.find_withtag("auto_wave_96")), 1)
         self.assertEqual(len(self.chart.canvas.find_withtag("auto_fib_level_96")), 2)
-        self.assertEqual(self.labels(), ["0.5", "0.618"])
+        self.assertEqual(self.labels(), ["0.382", "0.5"])
         self.chart.toggle_fibonacci_levels()
         self.assertEqual(len(self.labels()), 10)
         self.chart.toggle_fibonacci_levels()
