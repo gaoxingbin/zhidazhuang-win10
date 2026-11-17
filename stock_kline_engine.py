@@ -12,6 +12,7 @@ from core.strength_tracker import StrengthTracker
 from baccarat_long_indicators import RollingLongIndicators
 from boll_double60_90 import next_marker
 from auto_wave_fib_96 import ZigZag
+from rebound_channel_97 import ReboundChannel
 
 MA_HOURS = (1, 3, 5, 20, 30, 60, 144, 200)
 HANDS_PER_HOUR = 110
@@ -40,7 +41,8 @@ class StockKLine:
         self.rsi = array("f")
         self.confluence_markers = array("b")  # v90 arrows, no account mutation
         self.major_wave = ZigZag(5)  # v96 main wave: 5-point confirmed reversals
-        self.minor_wave = ZigZag(3)  # v96 auxiliary wave, not shown by default
+        self.minor_wave = ZigZag(3)  # v97 independently displayed minor wave
+        self.rebound_channel = ReboundChannel(window=10, k=2, order=3, merge=1)
         self._last_upper_walk = -1
         self._last_lower_walk = -1
         self._active_confluence = 0
@@ -71,6 +73,7 @@ class StockKLine:
         self.closes.append(close)
         self.major_wave.append(close, self.count - 1)
         self.minor_wave.append(close, self.count - 1)
+        self.rebound_channel.append(close)
         self.highs.append(max(previous, close))
         self.lows.append(min(previous, close))
         for period in MA_PERIODS:
