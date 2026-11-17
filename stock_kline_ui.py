@@ -16,6 +16,7 @@ from fibonacci_wave_92 import levels_for_wave, retracement_measure, visible_wave
 from auto_wave_fib_96 import nearby_levels
 from fibonacci_extensions_98 import BASE_RATIOS, ratio_levels
 from wave_channel_ui_97 import WaveChannelOverlay97
+from wave_explanations_99 import wave_detail, level_side
 
 RED = "#c92336"
 BLUE = "#1558bb"
@@ -121,11 +122,23 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.show_auto_wave = tk.BooleanVar(value=True)  # 5-unit major
         self.show_minor_wave = tk.BooleanVar(value=True)  # 3-unit minor
         self.show_rebound_channel = tk.BooleanVar(value=False)  # independent 10-hand channel
+        self.wave_explanation_visible = False
         self.show_macd = tk.BooleanVar(value=False)
         self.show_kdj = tk.BooleanVar(value=False)
         self.show_rsi = tk.BooleanVar(value=False)
         self.lsi_period = tk.StringVar(value="120")
         self.show_strength = tk.BooleanVar(value=False)  # v90: keep legacy text off by default; arrows are separate
+        # Permanently visible controls: hiding the "指标" section must NOT
+        # hide these direct wave switches (a frequent v98 usability issue).
+        self.minor_wave_button = ttk.Button(left, text="隐藏蓝色小浪（3格）",
+                                            command=lambda: self.toggle_wave_line("minor"))
+        self.minor_wave_button.pack(fill="x", pady=(5, 2))
+        self.major_wave_button = ttk.Button(left, text="隐藏黄色大浪（5格）",
+                                            command=lambda: self.toggle_wave_line("major"))
+        self.major_wave_button.pack(fill="x", pady=2)
+        self.wave_explanation_button = ttk.Button(left, text="显示波浪说明",
+                                                  command=self.toggle_wave_explanation)
+        self.wave_explanation_button.pack(fill="x", pady=2)
         ttk.Label(self.indicator_controls, text="小时均线").pack(anchor="w")
         averages = ttk.Frame(self.indicator_controls)
         averages.pack(fill="x")
@@ -182,6 +195,11 @@ class StockKLineWindow(WaveChannelOverlay97):
         ttk.Label(right, textvariable=self.detail, padding=(8, 2)).pack(anchor="w")
         self.drawing_status = tk.StringVar()
         ttk.Label(right, textvariable=self.drawing_status, padding=(8, 2)).pack(anchor="w")
+        self.wave_explanation_frame = ttk.Frame(right, padding=(8, 4))
+        self.wave_explanation_text = tk.StringVar(value="尚未加载波浪计算。")
+        ttk.Label(self.wave_explanation_frame, textvariable=self.wave_explanation_text,
+                  justify="left", wraplength=950, font=("Microsoft YaHei", 9),
+                  padding=(5, 3)).pack(fill="x")
         self.canvas = tk.Canvas(right, background=BG, highlightthickness=0, takefocus=1)
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<Configure>", self.draw)
@@ -220,6 +238,47 @@ class StockKLineWindow(WaveChannelOverlay97):
         if self.cursor_visible and self.selected is None and self.model.count:
             self.selected = self.visible()[1] - 1
         self.draw()
+
+    def toggle_wave_line(self, which):
+        """One click hides the line AND its Fibonacci levels and endpoints."""
+        if which == "minor":
+            var, button, title = self.show_minor_wave, self.minor_wave_button, "蓝色小浪（3格）"
+        elif which == "major":
+            var, button, title = self.show_auto_wave, self.major_wave_button, "黄色大浪（5格）"
+        else:
+            raise ValueError("unknown wave line")
+        var.set(not var.get())
+        button.configure(text=("隐藏" if var.get() else "显示") + title)
+        self.draw()
+
+    def toggle_wave_explanation(self):
+        """One click opens/closes textual wave measurements above the plot."""
+        self.wave_explanation_visible = not self.wave_explanation_visible
+        if self.wave_explanation_visible:
+            self.wave_explanation_frame.pack(fill="x", before=self.canvas)
+            self.wave_explanation_button.configure(text="隐藏波浪说明")
+            self._update_wave_explanation()
+        else:
+            self.wave_explanation_frame.pack_forget()
+            self.wave_explanation_button.configure(text="显示波浪说明")
+
+    def _update_wave_explanation(self, index=None):
+        if not self.wave_explanation_visible:
+            return
+        if index is None:
+            index = self.visible()[1] - 1
+        if not 0 <= index < self.model.count:
+            self.wave_explanation_text.set("尚无有效庄闲K线，无法计算波浪。")
+            return
+        entries = []
+        for threshold, enabled, title in ((3, self.show_minor_wave.get(), "蓝色3格小浪"),
+                                           (5, self.show_auto_wave.get(), "黄色5格大浪")):
+            if enabled:
+                entries.append(wave_detail(self.model, threshold, index, title))
+            else:
+                entries.append(f"{title}：已隐藏（点击左侧按钮可重新显示）。")
+        entries.append("以上是历史波段及其黄金比例参考位置；不是实际支撑，也不预测下一口。")
+        self.wave_explanation_text.set("\n\n".join(entries))
 
     def toggle_boll_help(self):
         self.boll_help_expanded = not self.boll_help_expanded
@@ -274,6 +333,8 @@ class StockKLineWindow(WaveChannelOverlay97):
                     self.show_minor_wave, self.show_rebound_channel, self.show_macd,
                     self.show_kdj, self.show_rsi, self.show_strength):
             var.set(False)
+        self.minor_wave_button.configure(text="显示蓝色小浪（3格）")
+        self.major_wave_button.configure(text="显示黄色大浪（5格）")
         self.drawing_status.set("均线、布林线及其他技术指标已关闭。")
         self.draw()
 
@@ -1008,7 +1069,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                 "#55c99b" if price < current else "#f0c66e")
             c.create_line(from_x, y, right, y, fill=color, width=1.6,
                           dash=(5, 4), tags=("auto_fib_level_96",))
-            c.create_text(right - 4, y - 4, text=f"{ratio:g}  {price:.1f}",
+            c.create_text(right - 4, y - 4, text=f"{ratio:g}  {price:.1f} {level_side(current, price)}",
                           anchor="se", fill=color,
                           font=("Microsoft YaHei", 9, "bold"),
                           tags=("auto_fib_label_96",))
@@ -1378,6 +1439,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         first, last = self.visible()
         left, right = 64, width-72
         self.plot = (left, right, right-left, height-52)
+        self._update_wave_explanation(last - 1)
         auto_segment = self._auto_wave_segment(last)
         auto_levels = self._auto_wave_levels(auto_segment, last)
         minor_segment = self._minor_wave_segment(last)
@@ -1441,6 +1503,13 @@ class StockKLineWindow(WaveChannelOverlay97):
                 self._draw_auto_wave(first, last, auto_segment, auto_levels)
             if minor_segment is not None:
                 self._draw_minor_wave(first, last, minor_segment, minor_levels)
+            if auto_segment is not None or minor_segment is not None:
+                c.create_text(right - 7, top + 12,
+                              text=("蓝虚线：3格小浪  " if minor_segment else "") +
+                                   ("黄虚线：5格大浪" if auto_segment else ""),
+                              anchor="ne", fill="#e5e7eb",
+                              font=("Microsoft YaHei", 9, "bold"),
+                              tags=("wave_legend_99",))
             if rebound_levels is not None:
                 self._draw_rebound_channel(first, last, rebound_levels)
             enabled_ma = [(hours, period, color) for hours, period, color
