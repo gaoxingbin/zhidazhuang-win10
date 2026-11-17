@@ -49,7 +49,7 @@ class FibonacciThreeOnly102(unittest.TestCase):
         entry={"tool":"黄金分割","points":[[1,100.0],[3,80.0]]}
         values=w._fibonacci_values(entry)
         self.assertEqual(len(values),3)
-        self.assertEqual(tuple(r for r,_ in values),(.236,.382,.5))
+        self.assertEqual(tuple(r for r,_ in values),(.382,.5,.618))
         w.show_all_fib.val=False
         self.assertEqual(len(w._fibonacci_values(entry)),2)
         w.show_all_fib.val=True
