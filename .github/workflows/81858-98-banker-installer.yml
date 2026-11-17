@@ -48,7 +48,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: 81858-B-98-unbounded-fibonacci
+  group: 81858-B-98-final-validation
   cancel-in-progress: true
 jobs:
   windows-installer:
