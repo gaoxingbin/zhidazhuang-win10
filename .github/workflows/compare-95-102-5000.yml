@@ -1,0 +1,62 @@
+name: 95 vs 102 5000-hand accounting comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/compare-95-102-5000.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-accounting-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+      - uses: actions/checkout@v4
+        with:
+          ref: 81858-B-95-lsi-60-120-toggle
+          path: baseline95
+      - uses: actions/checkout@v4
+        with:
+          ref: 81858-B-102-daily-close-log
+          path: candidate102
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirm original accounting modules identical
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          names = [
+              "core/app_controller.py", "core/modification_one.py",
+              "core/ledger_engine.py", "core/application_core.py",
+              "core/dynamic_controls.py", "core/virtual_accounts.py",
+              "core/automatic_batches.py", "core/storage_core.py",
+              "core/version_policy.py", "core/upgrade_core.py",
+          ]
+          for n in names:
+              a=(Path("baseline95")/n).read_bytes()
+              b=(Path("candidate102")/n).read_bytes()
+              assert a==b, "Accounting source unexpectedly changed: "+n
+              print("IDENTICAL",n,hashlib.sha256(a).hexdigest()[:16])
+          PY
+      - name: Run original 95 through 5000 hands
+        run: python -u harness/validation/compare_95_102_5000.py --run baseline95 result_95_5000.json
+      - name: Run 102 through the SAME 5000 hands
+        run: python -u harness/validation/compare_95_102_5000.py --run candidate102 result_102_5000.json
+      - name: Compare every hand and all selected accounting indicators
+        run: python -u harness/validation/compare_95_102_5000.py --compare result_95_5000.json result_102_5000.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comparison-95-vs-102-5000
+          path: |
+            result_95_5000.json
+            result_102_5000.json
+            comparison_95_vs_102_5000.json
+          if-no-files-found: ignore
