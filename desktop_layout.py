@@ -487,6 +487,9 @@ def build(app,root,directory):
     for result,color in [('B','#c92336'),('P','#1558bb')]:app.tree.tag_configure(result,foreground=color,font=('Microsoft YaHei',14,'bold'))
     from pnl_organizer import PnlOrganizer
     app.pnl_organizer=PnlOrganizer(app,directory)
+    # Click the organizer column's up/down-arrow heading to cycle its
+    # display-only olive sorting; all other table headings remain unchanged.
+    app.tree.heading('organizer', text='盈亏整理 ↕', command=app.pnl_organizer.cycle_sort)
     app.tree.grid(row=0,column=0,sticky='nsew');table.columnconfigure(0,weight=1);table.rowconfigure(0,weight=1)
     # The scrollbar is always visible. Non-ledger blank padding makes it
     # usable even for the first recorded B/P hand. No automatic scrolling.
