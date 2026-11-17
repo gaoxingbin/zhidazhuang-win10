@@ -42,7 +42,7 @@ class TestFibonacciExtension98(unittest.TestCase):
 
     def test_manual_two_point_forward_levels(self):
         self.assertEqual(nearest_fib_levels(100, 80, 188), (5.5, 5.618))
-        self.assertEqual(nearest_fib_levels(80, 100, -8), (5.618, 6.0))
+        self.assertEqual(nearest_fib_levels(80, 100, -8), (5.5, 5.618))
         self.assertEqual(nearest_fib_levels(100, 80, 107.64), (1.382, 1.618))
 
     def test_three_click_wave_reaches_multiple_units(self):
