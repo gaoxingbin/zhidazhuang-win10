@@ -30,7 +30,8 @@ def combine(*detail_groups):
 CURRENT = [
  ("资金回合、目标与结算",combine(SOURCE_CURRENT_42[0][1],SOURCE_CURRENT_42[11][1])),
  ("真实账户资产、资金余额及最大动用",combine(
-    SOURCE_CURRENT_42[4][1],SOURCE_CURRENT_42[5][1],SOURCE_CURRENT_42[6][1])),
+    SOURCE_CURRENT_42[4][1],SOURCE_CURRENT_42[5][1],SOURCE_CURRENT_42[6][1],
+    [("收盘日志（手动已收盘，只做记录）","daily_close")])),
  ("真实盈亏、虚拟做盘盈亏",combine(SOURCE_CURRENT_42[3][1])),
  ("下注注码、加权平均负和动态档位",combine(
     SOURCE_CURRENT_42[7][1],SOURCE_CURRENT_42[8][1],
@@ -86,7 +87,7 @@ def unique_actions(groups):
     return set(actions)
 # All 42 operations remain reachable, with the original stake-setting action
 # moved from the B/P input group into the unified stake category.
-assert unique_actions(CURRENT)==unique_actions(SOURCE_CURRENT_42)
+assert unique_actions(CURRENT)==unique_actions(SOURCE_CURRENT_42)|{"daily_close"}
 assert unique_actions(HISTORY)==unique_actions(SOURCE_HISTORY_42)
 
 class FeatureHubs43:
@@ -265,6 +266,7 @@ class FeatureHubs43:
         ui=a.modification_ui
         direct={
             "money_end":a.manual_finish_money_round,"tie":lambda:a.record("T"),
+            "daily_close":a.daily_close_ui.open,
             "save_tiers":a.save_tiers,"cash":a.cash,"initial":a.initial,
             "reserve":ui.toggle_reserve,"average":ui.toggle_average_history,
             "count_dynamic":ui.dynamic_panel.toggle_count,
