@@ -4,10 +4,11 @@ Thresholds count vertical cumulative K-line units, not elapsed hands.
 The 20/60 hand horizons are descriptive viewing scales, not forced resets:
 a 20-hand consolidation must not split a major wave.
 """
-from bisect import bisect_left, bisect_right
+from bisect import bisect_right
+from fibonacci_extensions_98 import BASE_RATIOS, nearest_two, ratio_levels
 from dataclasses import dataclass
 
-RATIOS = (0.0, .236, .382, .5, .618, .786, .833, 1.0, 1.272, 1.618)
+RATIOS = BASE_RATIOS
 
 
 @dataclass(frozen=True)
@@ -92,11 +93,26 @@ def fib_levels(segment, ratios=RATIOS):
     return [(r, end.price + (start.price - end.price) * r) for r in ratios]
 
 
-def nearby_levels(segment, current, show_all=False, ratios=RATIOS):
-    levels = fib_levels(segment, ratios)
-    if show_all or len(levels) <= 2:
-        return levels
-    ordered = sorted(levels, key=lambda p: p[1])
-    index = bisect_left([price for _, price in ordered], current)
-    left = min(max(0, index - 1), len(ordered) - 2)
-    return sorted(ordered[left:left + 2], key=lambda p: p[0])
+def nearby_levels(segment, current, show_all=False, ratios=None):
+    """Two nearest ratios from the observed wave; extensions never cap at 1.618.
+
+    The optional ratios argument is for explicitly bounded comparisons;
+    normal display dynamically extends as far as the completed wave goes.
+    """
+    start, end = segment
+    span = start.price - end.price
+    if not span:
+        return []
+    position = (current - end.price) / span
+    if ratios is not None:
+        from bisect import bisect_left
+        ordered = sorted(set(ratios))
+        if show_all:
+            selected = ordered
+        else:
+            idx = bisect_left(ordered, position)
+            left = min(max(idx - 1, 0), len(ordered) - 2)
+            selected = ordered[left:left + 2]
+    else:
+        selected = ratio_levels(position) if show_all else nearest_two(position)
+    return [(r, end.price + span*r) for r in selected]
