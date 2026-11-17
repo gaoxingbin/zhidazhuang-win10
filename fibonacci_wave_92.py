@@ -5,8 +5,9 @@ end of the following wave. Never substitutes the newest candle for C.
 Only chart annotations use this module; no wagers or ledger data are written.
 """
 from math import isfinite
+from fibonacci_extensions_98 import BASE_RATIOS, nearest_two, ratio_levels
 
-STANDARD_LEVELS = (0., 0.236, 0.382, 0.5, 0.618, 0.786, 0.833, 1., 1.272, 1.618)  # preserve all original 91 levels
+STANDARD_LEVELS = BASE_RATIOS  # all preserved v97 ratios, including newly added 1.382
 
 
 def retracement_measure(points):
@@ -31,16 +32,14 @@ def retracement_measure(points):
     }
 
 
-def neighboring_levels(value, ratios=STANDARD_LEVELS):
-    """Display the next TWO standard Fibonacci levels, no formula changes.
-
-    At exactly .382 -> (.382, .5).
-    Above .382, e.g. .4 -> (.5, .618).
-    At exactly .5 -> (.5, .618).
-    This is a DISPLAY FILTER: no implication future price reaches a level.
-    """
+def neighboring_levels(value, ratios=None):
+    """Current/next two ratios, extending beyond 2, 3, 4, 5... on demand."""
     from bisect import bisect_left
-    if not isfinite(value) or len(ratios) < 2:
+    if not isfinite(value):
+        return ()
+    if ratios is None:
+        return nearest_two(value, forward_only=True)
+    if len(ratios) < 2:
         return ()
     index = bisect_left(ratios, round(float(value), 9))
     index = min(index, len(ratios) - 2)
@@ -80,5 +79,5 @@ def levels_for_wave(points, show_all=False):
     """Horizontal prices for the standard A->B retracement, with a display filter."""
     m = retracement_measure(points)
     a, b = float(points[0][1]), float(points[1][1])
-    ratios = STANDARD_LEVELS if show_all else neighboring_levels(m["ratio"])
+    ratios = ratio_levels(m["ratio"]) if show_all else neighboring_levels(m["ratio"])
     return [(r, b + (a-b)*r) for r in ratios]
