@@ -1422,6 +1422,12 @@ class StockKLineWindow(WaveChannelOverlay97):
     def draw(self, event=None):
         if not self.alive():
             return
+        # Keep quick-toggle captions synchronized with the checkboxes inside
+        # the collapsible indicator panel, regardless of how states changed.
+        self.minor_wave_button.configure(
+            text=("隐藏" if self.show_minor_wave.get() else "显示") + "蓝色小浪（3格）")
+        self.major_wave_button.configure(
+            text=("隐藏" if self.show_auto_wave.get() else "显示") + "黄色大浪（5格）")
         c = self.canvas
         width, height = c.winfo_width(), c.winfo_height()
         if width < 200 or height < 240:
