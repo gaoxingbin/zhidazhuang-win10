@@ -1,5 +1,4 @@
 """Mixin for v97 chart-only minor Fibonacci and historic rebound overlays."""
-import math
 from wave_explanations_99 import level_side
 
 
@@ -47,15 +46,11 @@ class WaveChannelOverlay97:
                           tags=("minor_fib_label_97",))
 
     def _draw_rebound_channel(self, first, last, levels):
-        """Fourth indicator: ten-hand deviation + up to four confirmed lines."""
+        """Fourth indicator: up to four confirmed support/resistance levels."""
         if not self.show_rebound_channel.get() or self.axis is None or not last:
             return
-        ch = self.model.rebound_channel
-        for trace, color in ((ch.middle, "#b2b9d3"), (ch.upper, "#cb87ff"),
-                             (ch.lower, "#cb87ff")):
-            self._plot_series(trace, first, last, color, 1.15)
         c = self.canvas
-        left, right, top = self.axis["left"], self.axis["right"], self.axis["top"]
+        left, right = self.axis["left"], self.axis["right"]
         for name, color, label in (("support", "#65d7a2", "撑"),
                                     ("resistance", "#f39892", "压")):
             for rank, (value, touches) in enumerate(levels[name], 1):
@@ -71,15 +66,3 @@ class WaveChannelOverlay97:
                               text=f"{label}{rank} {value:.1f} ({touches})",
                               fill=color, font=("Microsoft YaHei", 8, "bold"),
                               tags=(f"rebound_label_{name}_97",))
-        z = ch.z_at(last-1)
-        dense = ch.density_at(last-1)
-        if math.isfinite(z):
-            bias = "偏庄" if z >= 2 else ("偏闲" if z <= -2 else "常规")
-            message = f"10口偏离 Z={z:+.2f} {bias}"
-        else:
-            message = "10口偏离：不足10口或零波动"
-        if dense is not None:
-            message += f"  密集位{dense[0]:+d}({dense[1]}次)"
-        c.create_text(left+6, top+13, anchor="w", text=message,
-                      fill="#e5cfef", font=("Microsoft YaHei", 8),
-                      tags=("rebound_status_97",))

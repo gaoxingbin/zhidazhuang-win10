@@ -123,7 +123,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.show_boll = tk.BooleanVar(value=False)
         self.show_auto_wave = tk.BooleanVar(value=True)  # 5-unit major
         self.show_minor_wave = tk.BooleanVar(value=True)  # 3-unit minor
-        self.show_rebound_channel = tk.BooleanVar(value=False)  # independent 10-hand channel
+        self.show_rebound_channel = tk.BooleanVar(value=False)  # independent support/resistance overlay
         self.wave_explanation_visible = False
         self.show_macd = tk.BooleanVar(value=False)
         self.show_kdj = tk.BooleanVar(value=False)
@@ -149,7 +149,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                             command=self.draw).grid(row=i // 2, column=i % 2, sticky="w")
         for title, var in (("3格小浪黄金分割", self.show_minor_wave),
                            ("5格大浪黄金分割", self.show_auto_wave),
-                           ("10口偏离／回弹四线", self.show_rebound_channel),
+                           ("支撑／压力四线", self.show_rebound_channel),
                            ("BOLL(20,2)", self.show_boll), ("MACD(12,26,9)", self.show_macd),
                            ("KDJ(9,3,3)", self.show_kdj), ("RSI(14)", self.show_rsi),
                            ("庄闲强弱", self.show_strength)):
@@ -1525,11 +1525,8 @@ class StockKLineWindow(WaveChannelOverlay97):
                 values.extend((minor_segment[0].price, minor_segment[1].price))
                 values.extend(price for _, price in minor_levels)
             if rebound_levels is not None:
-                ch = self.model.rebound_channel
                 for kind in ("support", "resistance"):
                     values.extend(price for price, _ in rebound_levels[kind])
-                for series in (ch.upper, ch.lower):
-                    values.extend(v for v in series[first:last] if math.isfinite(v))
             if self.show_boll.get():
                 for series in (self.model.bb_upper, self.model.bb_lower):
                     values.extend(v for v in series[first:last] if math.isfinite(v))

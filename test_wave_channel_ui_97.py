@@ -61,7 +61,11 @@ class TestWaveChannel97(unittest.TestCase):
         self.chart.draw()
         self.assertEqual(len(self.tags("rebound_support_97")), 2)
         self.assertEqual(len(self.tags("rebound_resistance_97")), 2)
-        self.assertEqual(len(self.tags("rebound_status_97")), 1)
+        self.assertFalse(self.tags("rebound_status_97"))
+        from unittest.mock import patch
+        with patch.object(self.chart, "_plot_series") as plot:
+            self.chart.draw()
+            plot.assert_not_called()
         self.chart.show_rebound_channel.set(False)
         self.chart.draw()
         self.assertFalse(self.tags("rebound_support_97"))
