@@ -36,7 +36,7 @@ class Organizer104Tests(unittest.TestCase):
         org.hidden, org.order, org.overrides = org._load()
         org.source_rows = self.rows
         org.sort_mode = 'normal'
-        org.tree = SimpleNamespace(winfo_exists=lambda:False)
+        org.tree = SimpleNamespace(winfo_exists=lambda:False, heading=lambda *a, **kw:None)
         org.app = SimpleNamespace(root=None, messagebox=SimpleNamespace(showerror=lambda *a, **kw:None))
         org.schedule_draw = lambda:None
         org._recalculate()
