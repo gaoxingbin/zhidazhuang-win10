@@ -126,7 +126,7 @@ def nearest_fib_levels(first_price, second_price, current_price):
     if abs(span) < 1e-12:
         return ()
     position = (current_price - second_price) / span
-    return neighboring_levels(position, FIB_VISIBLE_LEVELS)
+    return neighboring_levels(position)  # v98: dynamically grow beyond old preset table
 
 
 def fibonacci_local_reference(points, closes, selected=None):
