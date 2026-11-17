@@ -14,7 +14,7 @@ from baccarat_long_indicators import chop_color, chop_label
 from boll_double60_90 import nearest_fib_levels, fibonacci_local_reference
 from fibonacci_wave_92 import levels_for_wave, retracement_measure, visible_wave_reference
 from auto_wave_fib_96 import nearby_levels
-from fibonacci_extensions_98 import BASE_RATIOS, ratio_levels
+from fibonacci_extensions_98 import BASE_RATIOS, ratio_levels, nearest_three
 from wave_channel_ui_97 import WaveChannelOverlay97
 from wave_explanations_99 import wave_detail, level_side
 
@@ -87,7 +87,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         ttk.Label(left, text="百家乐K线图", font=("Microsoft YaHei", 13, "bold")).pack(pady=(5, 8))
         self.mode = tk.StringVar(value=MODES[0])
         self.show_drawings = tk.BooleanVar(value=False)
-        self.show_all_fib = tk.BooleanVar(value=False)  # default: only current/next two lines
+        self.show_all_fib = tk.BooleanVar(value=False)  # default two; toggle now shows only three
         self.drawing_controls = ttk.Frame(left)
         self.drawing_button = ttk.Button(left, text="▸ 画线工具", command=self.toggle_tools)
         self.drawing_button.pack(fill="x", pady=2)
@@ -102,7 +102,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                                            command=lambda: self.activate_tool("黄金分割"))
         self.fibonacci_button.pack(fill="x", pady=2)
         self.fib_display_button = ttk.Button(
-            self.drawing_controls, text="显示全部黄金分割线",
+            self.drawing_controls, text="显示附近三根黄金分割线",
             command=self.toggle_fibonacci_levels)
         self.fib_display_button.pack(fill="x", pady=2)
         self.wave_compare_button = ttk.Button(
@@ -348,15 +348,15 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.draw()
 
     def toggle_fibonacci_levels(self):
-        """One click shows all standard levels; one more returns to two."""
+        """102: replace excessive all-lines display with three adjacent lines."""
         self.show_all_fib.set(not self.show_all_fib.get())
         self.fib_display_button.configure(
-            text=("隐藏多余线（只留两根）" if self.show_all_fib.get()
-                  else "显示全部黄金分割线"))
+            text=("切回附近两根黄金分割线" if self.show_all_fib.get()
+                  else "显示附近三根黄金分割线"))
         self.show_drawings.set(True)
         self.drawing_status.set(
-            "黄金分割：显示全部标准比例线。" if self.show_all_fib.get()
-            else "黄金分割：只显示当前档与下一档两根线。")
+            "黄金分割：只显示下方、当前、上方相邻三根线。" if self.show_all_fib.get()
+            else "黄金分割：恢复当前档与下一档两根线。")
         self.draw()
 
     def alive(self):
@@ -1082,8 +1082,16 @@ class StockKLineWindow(WaveChannelOverlay97):
             return []
         # The latest completed hand in the *visible* history is the reference,
         # not a white crosshair selection or a future hand outside this view.
-        return nearby_levels(segment, self.model.closes[last - 1],
-                             show_all=self.show_all_fib.get())
+        # All ratios retain their original calculation; the old 'show all'
+        # button now filters them to the three neighboring display levels.
+        if self.show_all_fib.get():
+            start, end = segment
+            span = start.price - end.price
+            if not span:
+                return []
+            position = (self.model.closes[last - 1] - end.price) / span
+            return [(r, end.price + span*r) for r in nearest_three(position)]
+        return nearby_levels(segment, self.model.closes[last - 1], show_all=False)
 
     def _draw_auto_wave(self, first, last, segment, levels):
         """One straight peak-to-trough line, ignoring all interim choppy bars."""
@@ -1131,19 +1139,26 @@ class StockKLineWindow(WaveChannelOverlay97):
         pts = entry["points"]
         if entry["tool"] == "波段对比":
             # An explicit third click C always wins over automatically inferred highs.
-            return levels_for_wave(pts, show_all=self.show_all_fib.get())
+            if self.show_all_fib.get():
+                # Explicit third anchor still determines the reference.
+                complete = levels_for_wave(pts, show_all=True)
+                span = pts[0][1] - pts[1][1]
+                position = (pts[2][1] - pts[1][1]) / span if span else 0.0
+                allowed = set(nearest_three(position))
+                return [(r, value) for r, value in complete if r in allowed]
+            return levels_for_wave(pts, show_all=False)
         current = visible_wave_reference(
             pts, self.model.highs, self.model.lows,
             self.visible(), selected=self.selected)
         span = pts[0][1] - pts[1][1]
         ratio = (current - pts[1][1]) / span if span else 0.0
-        ratios = (ratio_levels(ratio) if self.show_all_fib.get()
+        ratios = (nearest_three(ratio) if self.show_all_fib.get()
                   else nearest_fib_levels(pts[0][1], pts[1][1], current))
         return [(ratio, pts[1][1] + (pts[0][1] - pts[1][1]) * ratio)
                 for ratio in ratios]
 
     def _draw_fibonacci_levels(self, entry):
-        """Draw either two relevant levels or all standard levels on demand."""
+        """102: display only two or three adjacent levels; calculations unchanged."""
         pts = entry["points"]
         if len(pts) < POINTS[entry["tool"]] or self.axis is None:
             return
@@ -1165,7 +1180,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                 font=("Microsoft YaHei", 9, "bold"), tags=("fib90_label",))
 
     def _refresh_fib_levels(self):
-        """Refresh only the two local lines while dragging the white cursor."""
+        """Refresh the two/three local lines while dragging the white cursor."""
         if self.axis is None or not self.show_drawings.get():
             return
         # A cursor moving across the next threshold can put the next line
