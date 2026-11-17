@@ -11,6 +11,7 @@ from math import sqrt
 from core.strength_tracker import StrengthTracker
 from baccarat_long_indicators import RollingLongIndicators
 from boll_double60_90 import next_marker
+from auto_wave_fib_96 import ZigZag
 
 MA_HOURS = (1, 3, 5, 20, 30, 60, 144, 200)
 HANDS_PER_HOUR = 110
@@ -38,6 +39,8 @@ class StockKLine:
         self.j = array("f")
         self.rsi = array("f")
         self.confluence_markers = array("b")  # v90 arrows, no account mutation
+        self.major_wave = ZigZag(5)  # v96 main wave: 5-point confirmed reversals
+        self.minor_wave = ZigZag(3)  # v96 auxiliary wave, not shown by default
         self._last_upper_walk = -1
         self._last_lower_walk = -1
         self._active_confluence = 0
@@ -66,6 +69,8 @@ class StockKLine:
         self.strength.consume(symbol)
         self.long_indicators.append(symbol)
         self.closes.append(close)
+        self.major_wave.append(close, self.count - 1)
+        self.minor_wave.append(close, self.count - 1)
         self.highs.append(max(previous, close))
         self.lows.append(min(previous, close))
         for period in MA_PERIODS:
