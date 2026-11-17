@@ -39,6 +39,28 @@ def ordered_organizer_entries(rows, hidden=(), manual_order=()):
     return kept + [(rid, amount) for rid, amount in eligible if rid not in used]
 
 
+SORT_MODES = ('normal', 'win_top', 'loss_top')
+
+
+def sort_organizer_entries(entries, mode='normal'):
+    """Reorder only the display: the biggest red and blue values meet."""
+    current = list(entries)
+    if mode not in SORT_MODES:
+        raise ValueError('unknown organizer display mode: ' + str(mode))
+    if mode == 'normal':
+        return current
+    wins = [item for item in current if item[1] > 0]
+    losses = [item for item in current if item[1] < 0]
+    if mode == 'win_top':
+        # Top -> middle: small wins to big wins.
+        # Middle -> bottom: big losses to small losses.
+        return (sorted(wins, key=lambda item: item[1]) +
+                sorted(losses, key=lambda item: abs(item[1]), reverse=True))
+    # Blue on top, red on bottom; their largest values still face.
+    return (sorted(losses, key=lambda item: abs(item[1])) +
+            sorted(wins, key=lambda item: item[1], reverse=True))
+
+
 def moved_organizer_entries(entries, dragged_id, target_id):
     """Move just one organizer item; all other order and ledger rows stay unchanged."""
     entries = list(entries)
@@ -63,6 +85,8 @@ class PnlOrganizer:
         self.hidden, self.order = self._load()
         self.source_rows = []
         self.entries = []
+        self.display_entries = []
+        self.sort_mode = 'normal'
         self.cells = {}
         self.hitboxes = []
         self.dragged = None
@@ -115,11 +139,12 @@ class PnlOrganizer:
 
     def _recalculate(self):
         self.entries = ordered_organizer_entries(self.source_rows, self.hidden, self.order)
-        blank = max(0, len(self.source_rows) - len(self.entries))
+        self.display_entries = sort_organizer_entries(self.entries, self.sort_mode)
+        blank = max(0, len(self.source_rows) - len(self.display_entries))
         self.cells = {}
         # The organizer stays bottom-aligned to last real B/P hand, not the
         # synthetic scroll-padding rows. Only visual positions are changed.
-        for index, pair in enumerate(self.entries):
+        for index, pair in enumerate(self.display_entries):
             if index + blank < len(self.source_rows):
                 self.cells[str(self.source_rows[index + blank]['id'])] = pair
 
@@ -157,13 +182,36 @@ class PnlOrganizer:
     def dismiss(self, rid):
         return self._change(set(self.hidden) | {str(rid)}, self.order)
 
+    def cycle_sort(self):
+        """Cycle display: original -> red top -> blue top -> original."""
+        self.sort_mode = SORT_MODES[(SORT_MODES.index(self.sort_mode) + 1) % len(SORT_MODES)]
+        self._recalculate()
+        self.repaint_values()
+        self._update_sort_heading()
+
+    def _update_sort_heading(self):
+        headings = {
+            'normal': '盈亏整理 ↕',
+            'win_top': '盈亏整理 红↑',
+            'loss_top': '盈亏整理 红↓',
+        }
+        self.tree.heading('organizer', text=headings[self.sort_mode])
+
     def move(self, dragged, target):
         if str(dragged) == str(target):
             return False
-        ordered = moved_organizer_entries(self.entries, dragged, target)
-        if ordered == self.entries:
+        # Dragging a sorted number remains available; it adopts the visible
+        # order as manual order and then returns to the usual manual mode.
+        ordered = moved_organizer_entries(self.display_entries, dragged, target)
+        if ordered == self.display_entries:
             return False
-        return self._change(self.hidden, [rid for rid, amount in ordered])
+        previous_mode = self.sort_mode
+        self.sort_mode = 'normal'
+        if self._change(self.hidden, [rid for rid, amount in ordered]):
+            self._update_sort_heading()
+            return True
+        self.sort_mode = previous_mode
+        return False
 
     def _at_y(self, y, nearest=False):
         """Hit-test actual Canvas-drawn row boxes, NOT assumed Treeview heading pixels."""
