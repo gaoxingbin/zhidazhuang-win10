@@ -1,0 +1,109 @@
+"""103: red/blue olive sorting only affects the organizer's display."""
+import copy
+import unittest
+from decimal import Decimal
+from types import SimpleNamespace
+
+from pnl_organizer import (
+    PnlOrganizer, ordered_organizer_entries, sort_organizer_entries,
+    moved_organizer_entries,
+)
+
+
+class OliveOrganizer103Tests(unittest.TestCase):
+    def setUp(self):
+        self.rows = [
+            {'id': '1', 'profit': '-3', 'bet': '3', 'funds': '900'},
+            {'id': '2', 'profit': '8', 'bet': '8', 'funds': '908'},
+            {'id': '3', 'profit': '-17', 'bet': '17', 'funds': '891'},
+            {'id': '4', 'profit': '30', 'bet': '30', 'funds': '921'},
+            {'id': '5', 'profit': '0', 'bet': '0', 'funds': '921'},
+            {'id': '6', 'profit': '-0.1', 'bet': '0.1', 'funds': '920.9'},
+            {'id': '7', 'profit': '11', 'bet': '11', 'funds': '931.9'},
+            {'id': '8', 'profit': '-4', 'bet': '4', 'funds': '927.9'},
+            {'id': '9', 'profit': '2', 'bet': '2', 'funds': '929.9'},
+        ]
+        self.entries = ordered_organizer_entries(self.rows)
+
+    def ids(self, entries):
+        return [rid for rid, _ in entries]
+
+    def test_normal_keeps_original_mixed_order(self):
+        self.assertEqual(self.ids(sort_organizer_entries(self.entries)), ['1','2','3','4','7','8','9'])
+        self.assertEqual(self.ids(sort_organizer_entries(self.entries,'normal')), self.ids(self.entries))
+
+    def test_red_on_top_biggest_win_and_loss_meet(self):
+        ordered = sort_organizer_entries(self.entries,'win_top')
+        self.assertEqual(self.ids(ordered), ['9','2','7','4','3','8','1'])
+        amounts = [a for _,a in ordered]
+        self.assertEqual((amounts[3],amounts[4]),(Decimal('30'),Decimal('-17')))
+
+    def test_red_on_bottom_biggest_win_and_loss_meet(self):
+        ordered = sort_organizer_entries(self.entries,'loss_top')
+        self.assertEqual(self.ids(ordered), ['1','8','3','4','7','2','9'])
+        amounts = [a for _,a in ordered]
+        self.assertEqual((amounts[2],amounts[3]),(Decimal('-17'),Decimal('30')))
+
+    def test_three_modes_dont_modify_ledger_or_saved_manual_order(self):
+        before = copy.deepcopy(self.rows)
+        entries = list(self.entries)
+        for mode in ('normal','win_top','loss_top'):
+            sorted_entries = sort_organizer_entries(entries,mode)
+            self.assertEqual({k:v for k,v in sorted_entries},{k:v for k,v in entries})
+        self.assertEqual(self.rows, before)
+        self.assertEqual(entries,self.entries)
+
+    def test_equal_amounts_keep_existing_relative_order(self):
+        items = [('a',Decimal('20')),('b',Decimal('20')),
+                 ('c',Decimal('-5')),('d',Decimal('-5'))]
+        self.assertEqual(self.ids(sort_organizer_entries(items,'win_top')),
+                         ['a','b','c','d'])
+        self.assertEqual(self.ids(sort_organizer_entries(items,'loss_top')),
+                         ['c','d','a','b'])
+
+    def test_hides_zero_and_point_one_before_sorting(self):
+        for mode in ('normal','win_top','loss_top'):
+            self.assertNotIn('5',self.ids(sort_organizer_entries(self.entries,mode)))
+            self.assertNotIn('6',self.ids(sort_organizer_entries(self.entries,mode)))
+
+    def test_always_bottom_aligned_to_last_real_bp_row(self):
+        organizer = PnlOrganizer.__new__(PnlOrganizer)
+        organizer.source_rows = self.rows
+        organizer.hidden = set()
+        organizer.order = []
+        organizer.cells = {}
+        for mode in ('normal','win_top','loss_top'):
+            organizer.sort_mode = mode
+            organizer._recalculate()
+            self.assertEqual(len(organizer.cells),len(self.entries))
+            self.assertEqual(list(organizer.cells)[-1],'9')
+            self.assertEqual(set(k for k,_ in organizer.cells.values()),set(self.ids(self.entries)))
+            # The original B/P rows are never touched.
+            self.assertEqual(self.rows[8]['profit'],'2')
+
+    def test_column_heading_cycles_and_manual_drag_remains_possible(self):
+        organizer = PnlOrganizer.__new__(PnlOrganizer)
+        organizer.source_rows = self.rows
+        organizer.hidden = set()
+        organizer.order = []
+        organizer.cells = {}
+        organizer.sort_mode = 'normal'
+        organizer._recalculate()
+        headers=[]
+        organizer.tree = SimpleNamespace(heading=lambda *args,**kw:headers.append(kw.get('text')))
+        organizer.repaint_values = lambda: None
+        for expected_mode in ('win_top','loss_top','normal'):
+            organizer.cycle_sort()
+            self.assertEqual(organizer.sort_mode,expected_mode)
+        self.assertEqual(headers,['盈亏整理 红↑','盈亏整理 红↓','盈亏整理 ↕'])
+        organizer.cycle_sort()
+        observed=[]
+        organizer._change = lambda hidden,ids:observed.append(ids) or True
+        ordered = moved_organizer_entries(organizer.display_entries,'9','4')
+        self.assertTrue(organizer.move('9','4'))
+        self.assertEqual(organizer.sort_mode,'normal')
+        self.assertEqual(observed[0],self.ids(ordered))
+
+
+if __name__ == '__main__':
+    unittest.main()
