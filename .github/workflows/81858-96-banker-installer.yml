@@ -35,10 +35,9 @@ on:
       - 'desktop_app.py'
       - 'desktop_layout.py'
       - 'pnl_organizer.py'
-      - 'edition.py'
       - 'build/installer-96.iss'
       - 'tests/test_pnl_organizer_80.py'
-      - '.github/workflows/81858-95-banker-installer.yml'
+      - '.github/workflows/81858-96-banker-installer.yml'
   workflow_dispatch:
 permissions:
   contents: write
