@@ -80,7 +80,7 @@ class PnlOrganizerNativeWindowsTests(unittest.TestCase):
     def point(self,rid):
         for top,bottom,key in self.organizer.hitboxes:
             if key==rid:
-                return SimpleNamespace(x=70,y=int((top+bottom)/2),x_root=450,y_root=150)
+                return SimpleNamespace(x=70,y=int((top+bottom)/2),x_root=450,y_root=150,state=0x0004)
         raise AssertionError('missing clickable organizer value: '+rid)
 
     def test_column_drag_and_only_organizer_data_changes(self):
@@ -108,8 +108,9 @@ class PnlOrganizerNativeWindowsTests(unittest.TestCase):
             def grab_release(self):pass
         with patch('tkinter.Menu',DummyMenu):
             self.organizer._right_click(self.point('2'))
-        self.assertEqual(len(calls),1)
-        self.assertIn('仅从盈亏整理删除',calls[0]['label'])
+        self.assertEqual(len(calls),2)
+        self.assertIn('修改数字',calls[0]['label'])
+        self.assertIn('仅从盈亏整理删除',calls[1]['label'])
         self.assertNotIn('2',[rid for rid,_ in self.organizer.entries])
         for rid, old in original.items():
             new=tuple(self.tree.item(rid,'values'))
