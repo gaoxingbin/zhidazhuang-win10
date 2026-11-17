@@ -18,14 +18,14 @@ EXTRA_FRACTIONS = (.272, .382, .618)
 def ratio_levels(position=0.0):
     """Return all ratios through the next full unit beyond observed position.
 
-    With an unextended wave, retain exactly the base group; as the price
-    travels beyond 1.618, grow the set to include 2, 3, 4, 5, ... .
+    Before the uppermost preset thresholds, retain the base group; as the price
+    travels beyond 1.382, grow the set to include 2, 3, 4, 5, ... .
     There is deliberately no arbitrary numeric upper bound.
     """
     position = float(position)
     if not isfinite(position):
         return BASE_RATIOS
-    if position <= BASE_RATIOS[-1]:
+    if position <= 1.382:
         return BASE_RATIOS
     last_integer = max(2, ceil(position) + 1)
     levels = list(BASE_RATIOS)
