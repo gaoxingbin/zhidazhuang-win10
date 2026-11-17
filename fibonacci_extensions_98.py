@@ -7,7 +7,7 @@ The 0..1.618 range follows existing ratios plus the requested 1.382.
 The list extends based on the observed, completed historical wave. It is
 not a prediction, and no level enters a stake or ledger calculation.
 """
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from math import ceil, floor, isfinite
 
 BASE_RATIOS = (0.0, .236, .382, .5, .618, .786, .833,
@@ -35,7 +35,7 @@ def ratio_levels(position=0.0):
     return tuple(levels)
 
 
-def nearest_two(position, *, forward_only=False):
+def nearest_two(position, *, forward_only=False, negative_wave=False):
     """Two adjacent thresholds surrounding current position, or current/next.
 
     forward_only retains the manual-drawing convention: at a level, show
@@ -48,7 +48,7 @@ def nearest_two(position, *, forward_only=False):
     # Make sure there are two future thresholds even for exact top crossings.
     if position >= levels[-1]:
         levels = ratio_levels(position + 2)
-    idx = bisect_left(levels, round(float(position), 9))
+    # For a falling preceding wave the exact threshold belongs to the\n    # threshold/next pair, matching the pre-v98 price-sorted behavior.\n    idx = (bisect_right(levels, round(float(position), 9))\n           if negative_wave and not forward_only\n           else bisect_left(levels, round(float(position), 9)))
     if forward_only:
         left = min(max(idx, 0), len(levels) - 2)
     else:
