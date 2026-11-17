@@ -14,6 +14,7 @@ from baccarat_long_indicators import chop_color, chop_label
 from boll_double60_90 import nearest_fib_levels, fibonacci_local_reference
 from fibonacci_wave_92 import levels_for_wave, retracement_measure, visible_wave_reference
 from auto_wave_fib_96 import nearby_levels
+from wave_channel_ui_97 import WaveChannelOverlay97
 
 RED = "#c92336"
 BLUE = "#1558bb"
@@ -33,7 +34,7 @@ POINTS = {"趋势线": 2, "水平支撑/压力": 1, "垂直时间线": 1, "射�
           "黄金分割": 2, "波段对比": 3, "波浪1-5": 6, "箭头": 2, "测距": 2, "文字标注": 1}
 
 
-class StockKLineWindow:
+class StockKLineWindow(WaveChannelOverlay97):
     def __init__(self, app):
         self.app = app
         self.model = StockKLine()
@@ -116,7 +117,9 @@ class StockKLineWindow:
         self.indicator_button.pack(fill="x", pady=2)
         self.show_ma = {period: tk.BooleanVar(value=False) for period in MA_PERIODS}
         self.show_boll = tk.BooleanVar(value=False)
-        self.show_auto_wave = tk.BooleanVar(value=True)  # v96: draw-only, separate from BOLL
+        self.show_auto_wave = tk.BooleanVar(value=True)  # 5-unit major
+        self.show_minor_wave = tk.BooleanVar(value=True)  # 3-unit minor
+        self.show_rebound_channel = tk.BooleanVar(value=False)  # independent 10-hand channel
         self.show_macd = tk.BooleanVar(value=False)
         self.show_kdj = tk.BooleanVar(value=False)
         self.show_rsi = tk.BooleanVar(value=False)
@@ -128,7 +131,9 @@ class StockKLineWindow:
         for i, (hours, period) in enumerate(zip(MA_HOURS, MA_PERIODS)):
             ttk.Checkbutton(averages, text=f"{hours}h", variable=self.show_ma[period],
                             command=self.draw).grid(row=i // 2, column=i % 2, sticky="w")
-        for title, var in (("自动浪型黄金分割(5格)", self.show_auto_wave),
+        for title, var in (("3格小浪黄金分割", self.show_minor_wave),
+                           ("5格大浪黄金分割", self.show_auto_wave),
+                           ("10口偏离／回弹四线", self.show_rebound_channel),
                            ("BOLL(20,2)", self.show_boll), ("MACD(12,26,9)", self.show_macd),
                            ("KDJ(9,3,3)", self.show_kdj), ("RSI(14)", self.show_rsi),
                            ("庄闲强弱", self.show_strength)):
@@ -265,7 +270,7 @@ class StockKLineWindow:
 
     def hide_indicators(self):
         for var in (*self.show_ma.values(), self.show_boll, self.show_auto_wave,
-                     self.show_macd,
+                    self.show_minor_wave, self.show_rebound_channel, self.show_macd,
                     self.show_kdj, self.show_rsi, self.show_strength):
             var.set(False)
         self.drawing_status.set("均线、布林线及其他技术指标已关闭。")
@@ -1372,6 +1377,10 @@ class StockKLineWindow:
         self.plot = (left, right, right-left, height-52)
         auto_segment = self._auto_wave_segment(last)
         auto_levels = self._auto_wave_levels(auto_segment, last)
+        minor_segment = self._minor_wave_segment(last)
+        minor_levels = self._auto_wave_levels(minor_segment, last)
+        rebound_levels = (self.model.rebound_channel.levels_at(last-1)
+                          if self.show_rebound_channel.get() else None)
         main_span = self._pane_spans[0]
         if main_span is not None:
             top, bottom = main_span
@@ -1389,6 +1398,15 @@ class StockKLineWindow:
             if auto_segment is not None:
                 values.extend((auto_segment[0].price, auto_segment[1].price))
                 values.extend(price for _, price in auto_levels)
+            if minor_segment is not None:
+                values.extend((minor_segment[0].price, minor_segment[1].price))
+                values.extend(price for _, price in minor_levels)
+            if rebound_levels is not None:
+                ch = self.model.rebound_channel
+                for kind in ("support", "resistance"):
+                    values.extend(price for price, _ in rebound_levels[kind])
+                for series in (ch.upper, ch.lower):
+                    values.extend(v for v in series[first:last] if math.isfinite(v))
             if self.show_boll.get():
                 for series in (self.model.bb_upper, self.model.bb_lower):
                     values.extend(v for v in series[first:last] if math.isfinite(v))
@@ -1418,6 +1436,10 @@ class StockKLineWindow:
                                        fill=col, outline=col)
             if auto_segment is not None:
                 self._draw_auto_wave(first, last, auto_segment, auto_levels)
+            if minor_segment is not None:
+                self._draw_minor_wave(first, last, minor_segment, minor_levels)
+            if rebound_levels is not None:
+                self._draw_rebound_channel(first, last, rebound_levels)
             enabled_ma = [(hours, period, color) for hours, period, color
                           in zip(MA_HOURS, MA_PERIODS, COLORS)
                           if self.show_ma[period].get()]
