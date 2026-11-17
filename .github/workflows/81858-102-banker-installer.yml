@@ -1,4 +1,5 @@
 name: 只打庄81858-102 收盘日志（真实资产与上下风每日对比）
+# 102 manual journal release (all changes committed before this run)
 on:
   push:
     branches: [81858-B-102-support-resistance-only]
