@@ -62,7 +62,7 @@ class TestBollDouble6090(unittest.TestCase):
         tests = ((30, (0.382, 0.5)), (38.2, (0.382, 0.5)),
                  (40, (0.5, 0.618)), (50, (0.5, 0.618)),
                  (51, (0.618, 0.786)), (70, (0.786, 0.833)),
-                 (190, (2.0, 2.236))  # B98: continue beyond prior 1.618 ceiling)
+                 (190, (2.0, 2.236)))  # B98: continue beyond prior 1.618 ceiling
         for price, expected in tests:
             self.assertEqual(nearest_fib_levels(100, 0, price), expected)
             self.assertEqual(nearest_fib_levels(0, 100, 100-price), expected)
