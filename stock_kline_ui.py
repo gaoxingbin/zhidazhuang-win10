@@ -775,6 +775,9 @@ class StockKLineWindow(WaveChannelOverlay97):
             self.selected = index
             self._draw_crosshair_only()
         self._show_selected_detail(index)
+        # The optional wave explanation follows the selected historical hand.
+        # Past-only ZigZag segment_at(index) prevents future pivots leaking in.
+        self._update_wave_explanation(index)
         # Re-evaluate the manually selected historical wave, without a costly
         # full redraw of the hundreds of main-chart K-line candles.
         self._refresh_fib_levels()
