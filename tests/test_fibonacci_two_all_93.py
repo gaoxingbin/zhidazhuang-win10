@@ -1,4 +1,4 @@
-"""v93: dynamically display two Fibonacci levels; click once to show all."""
+"""v93 compatibility: default 2; v102 replaces show-all with 3 neighboring lines."""
 import sys
 import tempfile
 import tkinter as tk
@@ -89,14 +89,14 @@ class FibonacciDisplayButton93(unittest.TestCase):
         return [canvas.itemcget(item, "text").split()[0]
                 for item in canvas.find_withtag("fib90_label")]
 
-    def test_default_two_then_all_then_two(self):
+    def test_default_two_then_three_then_two(self):
         self.assertEqual(self.labels(), ["0.5", "0.618"])
         self.chart.toggle_fibonacci_levels()
-        self.assertEqual(self.labels(), [f"{ratio:g}" for ratio in STANDARD_LEVELS])
-        self.assertIn("隐藏多余", self.chart.fib_display_button.cget("text"))
+        self.assertEqual(self.labels(), ["0.382", "0.5", "0.618"])
+        self.assertIn("两根", self.chart.fib_display_button.cget("text"))
         self.chart.toggle_fibonacci_levels()
         self.assertEqual(self.labels(), ["0.5", "0.618"])
-        self.assertIn("显示全部", self.chart.fib_display_button.cget("text"))
+        self.assertIn("三根", self.chart.fib_display_button.cget("text"))
 
     def test_following_wave_moves_to_next_two_not_previous_two(self):
         self.assertEqual(self.labels(), ["0.5", "0.618"])
