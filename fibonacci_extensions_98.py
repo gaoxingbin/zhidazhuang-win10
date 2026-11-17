@@ -1,7 +1,7 @@
 """Dynamic visual-only Fibonacci levels for Baccarat's cumulative B/P waves.
 
 Preserve all prior levels and extend by complete integer units, indefinitely.
-For each integer m>=2, levels m, m+.272, m+.382, m+.618 are available.
+For each integer m>=2, levels m and the earlier .236/.382/.5/.618/\n.786/.833 fractions, plus .272, are available.
 The 0..1.618 range follows existing ratios plus the requested 1.382.
 
 The list extends based on the observed, completed historical wave. It is
@@ -11,8 +11,8 @@ from bisect import bisect_left, bisect_right
 from math import ceil, floor, isfinite
 
 BASE_RATIOS = (0.0, .236, .382, .5, .618, .786, .833,
-               1.0, 1.272, 1.382, 1.618)
-EXTRA_FRACTIONS = (.272, .382, .618)
+               1.0, 1.272, 1.382, 1.618, 1.786, 1.833)
+EXTRA_FRACTIONS = (.236, .272, .382, .5, .618, .786, .833)
 
 
 def ratio_levels(position=0.0):
@@ -25,7 +25,7 @@ def ratio_levels(position=0.0):
     position = float(position)
     if not isfinite(position):
         return BASE_RATIOS
-    if position <= 1.382:
+    if position <= 1.618:
         return BASE_RATIOS
     last_integer = max(2, ceil(position) + 1)
     levels = list(BASE_RATIOS)
