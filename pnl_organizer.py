@@ -52,13 +52,14 @@ def sort_organizer_entries(entries, mode='normal'):
         return current
     wins = [item for item in current if item[1] > 0]
     losses = [item for item in current if item[1] < 0]
+    zeros = [item for item in current if item[1] == 0]
     if mode == 'win_top':
         # Top -> middle: small wins to big wins.
         # Middle -> bottom: big losses to small losses.
         return (sorted(wins, key=lambda item: item[1]) +
-                sorted(losses, key=lambda item: abs(item[1]), reverse=True))
+                sorted(losses, key=lambda item: abs(item[1]), reverse=True) + zeros)
     # Blue on top, red on bottom; their largest values still face.
-    return (sorted(losses, key=lambda item: abs(item[1])) +
+    return (zeros + sorted(losses, key=lambda item: abs(item[1])) +
             sorted(wins, key=lambda item: item[1], reverse=True))
 
 
@@ -547,7 +548,7 @@ class PnlOrganizer:
             text = ('+' if amount > 0 else '') + ledger_amount(amount)
             self.canvas.create_text(width-8, (top + bottom)/2, anchor='e',
                                     text=text, font=font,
-                                    fill=RED_WIN if amount > 0 else BLUE_LOSS)
+                                    fill=RED_WIN if amount > 0 else (BLUE_LOSS if amount < 0 else '#555555'))
         # Long grey lines separate ONLY this organizer column from neighbours.
         self.canvas.create_line(1, 0, 1, height, fill=FRAME_GREY, width=2)
         self.canvas.create_line(width-2, 0, width-2, height, fill=FRAME_GREY, width=2)
