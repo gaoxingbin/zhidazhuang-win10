@@ -59,7 +59,7 @@ class GreyManualNotes(ttk.Frame):
         for column, title, key in ((0, "胜进", "win_press"), (2, "负追", "loss_recovery")):
             ttk.Label(self, text=title, font=font, foreground="#a52135" if column == 0 else "#20539b").grid(
                 row=0, column=column, sticky="w", padx=(2, 2))
-            entry = tk.Entry(self, textvariable=self.values[key], font=font,
+            entry = tk.Entry(self, textvariable=self.values[key], font=font, width=10,
                              bg="#ffffff", fg="#202020", relief="solid", bd=1, justify="center", insertbackground="#202020")
             entry.grid(row=0, column=column + 1, sticky="ew", padx=(0, 5), pady=0)
             entry.bind("<FocusOut>", self.save_now, add="+")
