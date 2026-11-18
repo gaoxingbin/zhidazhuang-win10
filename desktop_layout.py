@@ -170,10 +170,11 @@ def build(app,root,directory):
         command=app.six_model_ui.settings, style='AnalysisCompact.TButton')
     app.three_bead_button.grid(row=0, column=0, sticky='w')
     # Bind to the original signal text; no signal means an empty amount box.
-    app.three_bead_amount = tk.Label(bead_cell, textvariable=app.six_model_ui.text,
+    app.three_bead_amount = tk.Label(bead_cell, textvariable=app.six_model_ui.compact_amount,
         relief='solid', bd=1, bg='#ffffff', fg='#bd1935', anchor='center',
         font=('Microsoft YaHei', 9, 'bold'), padx=1, pady=1)
     app.three_bead_amount.grid(row=0, column=1, sticky='ew', padx=(2, 0))
+    app.six_model_ui.compact_amount_label = app.three_bead_amount
     app.kline_button = ttk.Button(analysis_bar, text='百家乐K线图',
         command=app.open_kline, style='AnalysisCompact.TButton')
     app.kline_button.grid(row=0, column=6, sticky='ew', padx=1)

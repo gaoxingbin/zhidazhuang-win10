@@ -739,6 +739,9 @@ def main():
                     assert app.strength_panel.signal_box.winfo_ismapped()
                     assert app.strength_panel.chop_mark.winfo_ismapped()
                     assert app.three_bead_amount.winfo_ismapped()
+                    assert 'CHOP' not in str(app.strength_panel.chop_mark.cget('text'))
+                    assert app.six_model_ui.compact_amount.get() == ''
+                    assert str(app.three_bead_amount.cget('textvariable')) == str(app.six_model_ui.compact_amount)
                     strengths = dict(app.view['strength'])
                     strengths['double_signal'] = 1
                     app.strength_panel.render(strengths)

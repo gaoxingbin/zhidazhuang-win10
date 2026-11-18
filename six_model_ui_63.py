@@ -12,6 +12,7 @@ class SixModelUI:
         tk, ttk = app.tk, app.ttk
         self.app = app
         self.text = tk.StringVar(value="")
+        self.compact_amount = tk.StringVar(value="")  # Display-only numeric stake
         self.frame = ttk.Frame(core)
         self.frame.grid(row=3, column=0, sticky="ew", pady=(0, 1))
         self.frame.columnconfigure(2, weight=1)
@@ -115,6 +116,7 @@ class SixModelUI:
         # nothing appears in the inline frame: never leak an old amount.
         if not state or not state["active"] or not state["pattern"]:
             self.text.set("")
+            self.compact_amount.set("")
             if self.signal_label is not None:
                 self.signal_label.configure(text="等待信号", foreground="#586474")
             return
@@ -126,3 +128,6 @@ class SixModelUI:
             self.signal_label.configure(text=f"{caption}｜{tier}档 {stake}", foreground=color)
         self.inline.configure(fg=color)
         self.text.set("下{}  {}".format(direction, stake))
+        self.compact_amount.set(str(stake))
+        if hasattr(self, "compact_amount_label"):
+            self.compact_amount_label.configure(fg=color)

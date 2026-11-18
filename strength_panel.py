@@ -335,11 +335,15 @@ class StrengthPanel(ttk.Frame):
         # CHOP subchart; source is existing read-only effective B/P history.
         chop = chop20_from_symbols(state["results"][-20:])
         if chop != chop:
-            self.chop_mark.configure(text=f"CHOP(20) {min(count,20)}/20",
-                                     foreground="#94a3b8")
+            progress = f"{min(count,20)}/20"
+            self.chop_mark.configure(
+                text=progress if self.chop_compact else "CHOP(20) " + progress,
+                foreground="#94a3b8")
         else:
-            self.chop_mark.configure(text=f"CHOP(20) {int(chop + 0.5)} · {chop_label(chop)}",
-                                     foreground=chop_color(chop))
+            value = str(int(chop + 0.5))
+            self.chop_mark.configure(
+                text=value if self.chop_compact else f"CHOP(20) {value} · {chop_label(chop)}",
+                foreground=chop_color(chop))
         short = state["short"]
         parts = [f"近5口 {short}庄{5-short}闲"] if count >= 5 else ["近5口待满"]
         wave = state["wave"]
