@@ -138,70 +138,49 @@ def build(app,root,directory):
     summary_panels=ttk.Frame(core)
     summary_panels.grid(row=2,column=0,sticky='ew')
     app.six_model_ui.frame.grid_remove()
-    # v89: SIX functions, two compact aligned rows of THREE equal-width cells.
-    # Row A: Banker/Player strength | CHOP(20) | Baccarat K-line
-    # Row B: Three-bead road | Free-fight + W/L | 1-2 Banker-region stats
-    # The previous separate '闲多233口' line is removed from the dashboard
-    # ONLY; its underlying counts and detailed popup remain intact.
+    # One compact GREY analysis row, four aligned groups with separators.
+    # Three-bead amount, strength and CHOP are projections of existing states.
+    # The second analysis row is removed to leave another row for B/P history.
     analysis_bar = ttk.Frame(core, padding=(1, 0))
     analysis_bar.grid(row=3, column=0, sticky='ew', pady=0)
     app.analysis_bar = analysis_bar
-    for column in range(3):
-        analysis_bar.columnconfigure(column, weight=1, uniform='analysis')
-    analysis_bar.rowconfigure(0, minsize=46)  # v90: legible two-line strength cell
-    analysis_bar.rowconfigure(1, minsize=24)
-    ttk.Style(root).configure('Analysis.TButton',
-                              font=app.ui_fonts['stats'], padding=(1, 0))
-    # v90: larger strong four-character caption, with controls on its own row.
-    # No information in neighboring CHOP or K-line cells is removed.
-    style.configure('StrengthTitle.TButton', font=('Microsoft YaHei', 13, 'bold'),
-                    padding=(2, 3))
+    for col, weight in ((0, 4), (2, 3), (4, 2), (6, 3)):
+        analysis_bar.columnconfigure(col, weight=weight)
+    analysis_bar.rowconfigure(0, minsize=26)
+    style.configure('AnalysisCompact.TButton',
+                    font=('Microsoft YaHei', 9, 'bold'), padding=(1, 0))
+    for col in (1, 3, 5):
+        ttk.Separator(analysis_bar, orient='vertical').grid(
+            row=0, column=col, sticky='ns', padx=1)
+
     from strength_panel import StrengthPanel
     chop_cell = ttk.Frame(analysis_bar, padding=0)
-    chop_cell.grid(row=0, column=1, sticky='nsew', padx=1)
+    chop_cell.grid(row=0, column=4, sticky='ew', padx=1)
+    ttk.Label(chop_cell, text='CHOP',
+              font=('Microsoft YaHei', 8, 'bold')).grid(
+                  row=0, column=0, sticky='w')
     app.strength_panel = StrengthPanel(analysis_bar, chop_parent=chop_cell)
-    app.strength_panel.grid(row=0, column=0, sticky='nsew', padx=1)
-    # v92: framed '闲强' on the LEFT, large '强弱图' in the CENTER,
-    # framed '庄强' on the RIGHT. Only the 85/86 selected signal is shown.
-    app.strength_panel.open_button.configure(
-        text='强弱图', style='StrengthTitle.TButton')
-    app.strength_panel.open_button.grid_configure(
-        row=0, column=1, columnspan=2, sticky='ew', padx=1)
-    app.strength_panel.player_box.grid_configure(
-        row=0, column=0, sticky='ew', padx=(1, 2))
-    app.strength_panel.banker_box.grid_configure(
-        row=0, column=3, sticky='ew', padx=(2, 1))
-    app.strength_panel.mode_picker.grid_configure(row=1, column=1, sticky='w')
-    app.strength_panel.side_mark.grid_remove()
-    app.strength_panel.stats_toggle_button.grid_configure(
-        row=1, column=3, sticky='e', padx=(1, 0))
-    app.strength_panel.mode_picker.configure(width=4)
-    app.kline_button = ttk.Button(analysis_bar, text='百家乐K线图',
-        command=app.open_kline, style='Analysis.TButton')
-    app.kline_button.grid(row=0, column=2, sticky='nsew', padx=1)
-    bead_cell = ttk.Frame(analysis_bar)
-    bead_cell.grid(row=1, column=0, sticky='nsew', padx=1)
-    bead_cell.columnconfigure(0, weight=1)
+    app.strength_panel.grid(row=0, column=0, sticky='ew', padx=1)
+    bead_cell = ttk.Frame(analysis_bar, padding=0)
+    bead_cell.grid(row=0, column=2, sticky='ew', padx=1)
+    bead_cell.columnconfigure(1, weight=1)
     app.three_bead_button = ttk.Button(bead_cell, text='三珠路',
-        command=app.six_model_ui.settings, style='Analysis.TButton')
-    app.three_bead_button.grid(row=0, column=0, sticky='ew')
-    app.six_model_ui.attach_signal_label(bead_cell)
+        command=app.six_model_ui.settings, style='AnalysisCompact.TButton')
+    app.three_bead_button.grid(row=0, column=0, sticky='w')
+    # Bind to the original signal text; no signal means an empty amount box.
+    app.three_bead_amount = tk.Label(bead_cell, textvariable=app.six_model_ui.text,
+        relief='solid', bd=1, bg='#ffffff', fg='#bd1935', anchor='center',
+        font=('Microsoft YaHei', 9, 'bold'), padx=1, pady=1)
+    app.three_bead_amount.grid(row=0, column=1, sticky='ew', padx=(2, 0))
+    app.kline_button = ttk.Button(analysis_bar, text='百家乐K线图',
+        command=app.open_kline, style='AnalysisCompact.TButton')
+    app.kline_button.grid(row=0, column=6, sticky='ew', padx=1)
+
+    # Keep the underlying manual/region view objects for refresh and legacy
+    # operations, but do NOT show their buttons or a second dashboard row.
     from region_stats_panel import RegionStatsPanel
     app.region_stats_panel = RegionStatsPanel(analysis_bar, directory)
-    app.region_stats_panel.grid(row=1, column=2, sticky='nsew', padx=1)
-    # Free-fight label and its independent W/L totals share ONE cell/line.
-    free_fight_cell = ttk.Frame(analysis_bar, padding=0)
-    free_fight_cell.grid(row=1, column=1, sticky='nsew', padx=1)
-    free_fight_cell.columnconfigure(1, weight=1)
-    app.free_fight_button = ttk.Button(free_fight_cell, text='自由搏击',
-        command=app.region_stats_panel.open_manual, style='Analysis.TButton')
-    app.free_fight_button.grid(row=0, column=0, sticky='w')
-    app.free_fight_result = ttk.Label(free_fight_cell,
-        textvariable=app.region_stats_panel.compact_manual_text,
-        font=('Microsoft YaHei', 8, 'bold'), anchor='center')
-    app.free_fight_result.grid(row=0, column=1, sticky='ew', padx=(1, 0))
-    app.action_widgets.extend((app.three_bead_button, app.kline_button,
-                               app.free_fight_button, app.region_stats_panel.region_button))
+    app.action_widgets.extend((app.three_bead_button, app.kline_button))
     app.summary_panels=summary_panels
     app.summary_cells={}
     summary_columns=[]
@@ -736,7 +715,7 @@ def build(app,root,directory):
         baseline={key:int(app.ui_fonts[key].cget('size')) for key in font_keys}
         baseline['base']=8 if laptop else 9
         # Reclaim the eliminated dashboard row for the B/P history ledger.
-        ratio=.38 if expanded else .22
+        ratio=.38 if expanded else .20
         def children_fit(parent,cell):
             for child in parent.winfo_children():
                 if child.winfo_ismapped():
