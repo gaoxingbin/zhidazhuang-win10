@@ -149,6 +149,8 @@ def build(app,root,directory):
     analysis_bar.rowconfigure(0, minsize=26)
     style.configure('AnalysisCompact.TButton',
                     font=('Microsoft YaHei', 9, 'bold'), padding=(1, 0))
+    style.configure('AnalysisWarning.TButton', font=('Microsoft YaHei', 9, 'bold'),
+                    foreground='#E8791A', padding=(1, 0))
     for col in (1, 3, 5):
         ttk.Separator(analysis_bar, orient='vertical').grid(
             row=0, column=col, sticky='ns', padx=1)
