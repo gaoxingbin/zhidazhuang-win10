@@ -32,6 +32,9 @@ class Controller:
         self.controls=Controls(self.ledger)
         from modification_one import Rules
         self.modification=Rules(self)
+        # Independent display-only asset peak, never a ledger or staking input.
+        from real_asset_usage_112 import RealAssetUsage
+        self.real_asset_usage=RealAssetUsage(self.workspace.root)
         self._strength_cache = None
         self._strength_last_id = 0
         self._six_model_cache=None
@@ -64,13 +67,16 @@ class Controller:
         status=self.ledger.store.status();state=status['state'] or zero()
         virtual=self.virtual.view();mod=self.modification.projection()
         current=mod['current']
-        # B111: the screen's "max capital used" follows the user's explicit
-        # CURRENT real-account formula, without looking for a historical low.
-        # This is display-only: do not mutate account balances, funding-cycle
-        # settlements, historical summaries, virtual balances or betting rules.
-        initial_real=Decimal(str(self.ledger.initial))
-        current_real=Decimal(funds(state,self.ledger.initial))
-        current['max_assets']=str(min(initial_real,max(Decimal(0),initial_real-current_real)))
+        # B112: keep the greatest live real-capital usage observed since the
+        # agreed screenshot (9156 for the existing 13000 account). Persist
+        # across restarts; archive/reset only when a funding cycle closes.
+        asset_usage=self.real_asset_usage.observe(
+            round_number=current['money_number'],
+            hands=current['money_hands'],
+            balance=funds(state,self.ledger.initial),
+            initial=self.ledger.initial,
+            closed_rounds=current['money_rounds'])
+        current['max_assets']=asset_usage['max_assets']
         # Automatic goal stages are derived by replay from B/P history. Never
         # insert them into virtual_entries: doing so would double-charge on
         # subsequent reloads/corrections and would change the real ledger.
@@ -96,7 +102,8 @@ class Controller:
                 'strength': self.strength_snapshot(status['count']),
                 'six_model':self.six_model_snapshot(),
                 'three_bead_road':self.three_bead_page(),
-                'kline_revision':self.kline_source_revision()}
+                'kline_revision':self.kline_source_revision(),
+                'asset_usage_history':asset_usage}
 
     def record(self,result,bet=None,manual=False,cash=None,request_id=None):
         if self.blocked:raise ValueError('上一批备份未完成，请先点“重试备份”或选择其他备份目录')
@@ -307,6 +314,9 @@ class Controller:
         if self.blocked:raise ValueError('备份核对未完成，暂不能结束资金回合')
         current=self.modification.projection()['current']
         if current['money_hands']<=0:raise ValueError('本资金回合没有新增有效口数')
+        # Store the current maximum before the original audited funding close;
+        # after closing, snapshot archives it and starts the next maximum at 0.
+        self.snapshot()
         self.backup_now()
         self.modification.finish_money_round()
         return self.snapshot()
