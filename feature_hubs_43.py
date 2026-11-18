@@ -99,6 +99,14 @@ class FeatureHubs43:
         self.buttons = {}
         style = ttk.Style(app.root)
         style.configure("Feature43.TButton", font=("Microsoft YaHei", 10, "bold"), padding=(5, 2))
+        # Apply enlarged fonts only inside the two feature popup windows.
+        # Feature43.TButton stays small so the main dashboard does not change.
+        style.configure("FeatureHubToolbarLarge.TButton",
+                        font=("Microsoft YaHei", 17, "bold"), padding=(12, 7))
+        style.configure("FeatureHubRebate.Treeview",
+                        font=("Microsoft YaHei", 17), rowheight=41)
+        style.configure("FeatureHubRebate.Treeview.Heading",
+                        font=("Microsoft YaHei", 17, "bold"))
         for side, parent, title in (
             ("current", left, "当前回合指标与功能集锦"),
             ("history", right, "历史回合指标与功能集锦"),
@@ -130,19 +138,31 @@ class FeatureHubs43:
         win = a.tk.Toplevel(a.root)
         self.windows[side] = win
         win.title(NAME + '｜' + title)
-        win.geometry("820x690")
-        win.minsize(525,420)
+        screen_w=a.root.winfo_screenwidth()
+        screen_h=a.root.winfo_screenheight()
+        popup_w=min(1180,max(640,screen_w-100))
+        popup_h=min(900,max(520,screen_h-110))
+        win.geometry(f"{popup_w}x{popup_h}")
+        win.minsize(min(600,popup_w),min(420,popup_h))
         win.transient(a.root)
         win.protocol("WM_DELETE_WINDOW",lambda:self.toggle(side))
         outer=ttk.Frame(win,padding=8)
         outer.pack(fill="both",expand=True)
         top=ttk.Frame(outer)
         top.pack(fill="x",pady=(0,6))
-        ttk.Label(top,text=title,font=("Microsoft YaHei",14,"bold")).pack(side="left")
-        ttk.Button(top,text="全部收起",command=lambda:self._expand_all(side,False)).pack(side="right",padx=4)
-        ttk.Button(top,text="全部展开",command=lambda:self._expand_all(side,True)).pack(side="right",padx=4)
-        ttk.Label(outer,text="同类资金、注码、庄闲和虚拟追加已合并；点击三角展开原有全部功能。结算仍按42版。",
-                  foreground="#586474").pack(anchor="w",pady=(0,5))
+        ttk.Label(top,text=title,font=("Microsoft YaHei",25,"bold")).pack(
+            side="top",anchor="w",fill="x")
+        toolbar=ttk.Frame(top)
+        toolbar.pack(side="top",fill="x",pady=(4,2))
+        ttk.Button(toolbar,text="全部收起",style="FeatureHubToolbarLarge.TButton",
+                   command=lambda:self._expand_all(side,False)).pack(side="right",padx=4)
+        ttk.Button(toolbar,text="全部展开",style="FeatureHubToolbarLarge.TButton",
+                   command=lambda:self._expand_all(side,True)).pack(side="right",padx=4)
+        guidance=ttk.Label(outer,
+                  text="同类资金、注码、庄闲和虚拟追加已合并；点击三角展开原有全部功能。结算仍按42版。",
+                  font=("Microsoft YaHei",16),wraplength=popup_w-55,
+                  foreground="#586474")
+        guidance.pack(anchor="w",fill="x",pady=(0,5))
         body_frame=ttk.Frame(outer)
         body_frame.pack(fill="both",expand=True)
         canvas=a.tk.Canvas(body_frame,highlightthickness=0)
@@ -161,26 +181,61 @@ class FeatureHubs43:
             row.pack(fill="x",pady=2)
             line=ttk.Frame(row)
             line.pack(fill="x")
-            heading=ttk.Button(line,text=f"{i+1:02d}. {name} ▸",style="Feature43.TButton")
-            heading.pack(side="left",anchor="w")
+            heading=a.tk.Button(
+                line,text=f"{i+1:02d}. {name} ▸",
+                font=("Microsoft YaHei",19,"bold"),
+                anchor="w",justify="left",padx=10,pady=8,
+                wraplength=popup_w-95,relief="raised",bd=1)
+            heading.pack(anchor="w",fill="x")
             var=a.tk.StringVar(value="—")
             rebate = side == "current" and i == 9
-            ttk.Label(line,textvariable=var,foreground="#56616b",font=("Microsoft YaHei",9),
-                      anchor="e",relief="solid" if rebate else "flat",padding=4 if rebate else 0).pack(side="right",padx=5)
+            summary=ttk.Label(
+                line,textvariable=var,foreground="#56616b",
+                font=("Microsoft YaHei",18),justify="left",
+                anchor="w",wraplength=popup_w-90,
+                relief="solid" if rebate else "flat",
+                padding=6 if rebate else 2)
+            summary.pack(anchor="w",fill="x",padx=6,pady=(2,5))
             self.summary_vars[side,i]=var
-            detail_frame=ttk.Frame(row,padding=(26,5,5,6))
+            detail_frame=ttk.Frame(row,padding=(12,5,8,12))
             if rebate:
                 self.refresh_rebates = build_rebate_panel(a, win, detail_frame, var)
+                # The rebate table and its buttons belong to this popup and
+                # must be legible at the same enlarged type scale.
+                for child in detail_frame.winfo_children():
+                    if isinstance(child,ttk.Treeview):
+                        child.configure(style="FeatureHubRebate.Treeview")
+                    elif isinstance(child,ttk.Frame):
+                        for control in child.winfo_children():
+                            if isinstance(control,ttk.Button):
+                                control.configure(style="FeatureHubToolbarLarge.TButton")
             for n,(desc,action) in enumerate(details,1):
                 text=f"{n}）{desc}"
                 if action:
-                    btn=ttk.Button(detail_frame,text=text,
-                                   command=lambda key=action:self._run(key))
-                    btn.pack(anchor="w",fill="x",pady=2)
+                    btn=a.tk.Button(
+                        detail_frame,text=text,
+                        font=("Microsoft YaHei",17,"bold"),
+                        anchor="w",justify="left",padx=10,pady=7,
+                        wraplength=popup_w-115,
+                        command=lambda key=action:self._run(key))
+                    btn.pack(anchor="w",fill="x",pady=3)
                     a.action_widgets.append(btn)
                 else:
-                    ttk.Label(detail_frame,text=text,wraplength=715,
-                              foreground="#475569").pack(anchor="w",fill="x",pady=2)
+                    ttk.Label(detail_frame,text=text,
+                              font=("Microsoft YaHei",17),
+                              wraplength=popup_w-115,justify="left",
+                              foreground="#475569").pack(
+                                  anchor="w",fill="x",pady=3)
+            def resize_item(event,head=heading,summary_label=summary,container=detail_frame):
+                available=max(240,event.width-30)
+                head.configure(wraplength=available)
+                summary_label.configure(wraplength=available)
+                for widget in container.winfo_children():
+                    if isinstance(widget,a.tk.Button):
+                        widget.configure(wraplength=max(220,available-24))
+                    elif isinstance(widget,ttk.Label):
+                        widget.configure(wraplength=max(220,available-24))
+            row.bind("<Configure>",resize_item,add="+")
             def fold(frame=detail_frame,button=heading,prefix=f"{i+1:02d}. {name}"):
                 if frame.winfo_manager():
                     frame.pack_forget()
@@ -192,15 +247,22 @@ class FeatureHubs43:
             ttk.Separator(row,orient="horizontal").pack(fill="x",pady=(4,0))
             self.groups[side].append((detail_frame,heading,name))
         def wheel(e):
-            if e.delta:
-                canvas.yview_scroll(-1 if e.delta>0 else 1,"units")
+            delta=getattr(e,"delta",0)
+            if delta:
+                canvas.yview_scroll(-3 if delta>0 else 3,"units")
+            elif getattr(e,"num",None) in (4,5):
+                canvas.yview_scroll(-3 if e.num==4 else 3,"units")
             return "break"
         def bind_wheel(widget):
             if not isinstance(widget,ttk.Scrollbar):
                 widget.bind("<MouseWheel>",wheel,add="+")
+                widget.bind("<Button-4>",wheel,add="+")
+                widget.bind("<Button-5>",wheel,add="+")
             for child in widget.winfo_children():
                 bind_wheel(child)
         bind_wheel(body)
+        guidance.bind("<Configure>",lambda e:guidance.configure(
+            wraplength=max(250,e.width-16)),add="+")
         win.deiconify()
         win.lift()
         self.buttons[side].configure(text=title+" ▾")
