@@ -62,7 +62,7 @@ class TestStakeMemo113(unittest.TestCase):
                 right=ttk.Frame(root)
                 left.pack()
                 right.pack()
-                app=SimpleNamespace(root=root,action_widgets=[])
+                app=SimpleNamespace(root=root,tk=tk,action_widgets=[])
                 hubs=FeatureHubs43(app,left,right)
                 for side in ("current","history"):
                     hubs._build(side)
