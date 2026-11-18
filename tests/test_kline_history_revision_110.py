@@ -82,6 +82,35 @@ class KLineHistoryRevision110Test(unittest.TestCase):
             self.assertNotEqual(after_delete["kline_revision"], data["kline_revision"])
             shortened.close(False)
 
+    def test_zero_stake_only_keeps_candle_but_updates_revision(self):
+        with tempfile.TemporaryDirectory(prefix="b110-zero-only-") as root:
+            c = Controller(root)
+            for result in "BPBP":
+                c.record(result, "15")
+            prior = c.kline_read()
+            target = c.ledger.store.db.execute(
+                "SELECT id FROM events WHERE valid=1 AND global_count=3"
+            ).fetchone()[0]
+            c.close(False)
+            staged = prepare_edit(
+                c.workspace, edits={target: {"b": 0}},
+                reason="B110 zero-stake only refresh",
+            )
+            finish_edit(
+                c.workspace, staged["ticket"], True,
+                confirm_virtual=staged["requires_confirmation"],
+            )
+            c = Controller(root)
+            updated = c.kline_read()
+            self.assertEqual(updated["symbols"], prior["symbols"])
+            self.assertEqual(updated["total"], prior["total"])
+            self.assertEqual(updated["last_id"], prior["last_id"])
+            self.assertNotEqual(updated["kline_revision"], prior["kline_revision"])
+            # A zero wager still counts as a B/P K-line: the money changes,
+            # but the observed sequence does not.
+            self.assertEqual(c.ledger.store.status()["count"], 4)
+            c.close(False)
+
     def test_same_count_same_last_id_requires_full_replay(self):
         class Window:
             def __init__(self):
