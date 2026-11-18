@@ -20,7 +20,7 @@ from stock_kline_ui import StockKLineWindow
 
 class KLineHistoryRevision110Test(unittest.TestCase):
     def test_middle_hand_flip_to_zero_stake_then_remove(self):
-        with tempfile.TemporaryDirectory(prefix="b110-revision-") as root:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True, prefix="b110-revision-") as root:
             controller = Controller(root)
             for result in "BBPB":
                 controller.record(result, "10")
@@ -83,7 +83,7 @@ class KLineHistoryRevision110Test(unittest.TestCase):
             shortened.close(False)
 
     def test_zero_stake_only_keeps_candle_but_updates_revision(self):
-        with tempfile.TemporaryDirectory(prefix="b110-zero-only-") as root:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True, prefix="b110-zero-only-") as root:
             c = Controller(root)
             for result in "BPBP":
                 c.record(result, "15")
