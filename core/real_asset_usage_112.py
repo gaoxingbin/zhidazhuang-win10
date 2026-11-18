@@ -68,7 +68,7 @@ class RealAssetUsage:
                 try:os.unlink(temp)
                 except OSError:pass
 
-    def observe(self, *, round_number, hands, balance, initial, closed_rounds=()):
+    def observe(self, *, round_number, hands, balance, initial, closed_rounds=(), history_revision=None):
         """One real account observation, on the existing controller worker.
 
         On manual/automatic funding-cycle closure, the previously observed peak
@@ -81,6 +81,7 @@ class RealAssetUsage:
         number=int(round_number);hands=int(hands)
         if number<1 or hands<0:raise ValueError("资金回合信息无效")
         changed=False
+        revision=json.dumps(history_revision,ensure_ascii=False,sort_keys=True)
         now=datetime.now(timezone.utc).isoformat()
         if self.state is None:
             initial_used=used_balance(original,current) if hands else ZERO
@@ -90,6 +91,7 @@ class RealAssetUsage:
             if seeded:
                 initial_used=max(initial_used,KNOWN_SNAPSHOT_MAX)
             self.state={"schema":SCHEMA,"closed":[],"initial_observation":now,
+                "revision":revision,
                 "known_photo_seeded":seeded,
                 "active":{"number":number,"reference":amount(original if hands else current),
                     "initial":amount(original),"peak":amount(initial_used),
@@ -99,8 +101,18 @@ class RealAssetUsage:
         else:
             active=self.state["active"]
             old_number=int(active["number"])
+            # Historical B/P corrections can change cycle numbering. That is
+            # not a user-initiated funding close: retain the observed peak
+            # without creating a fictitious archived funding cycle.
+            if self.state.get("revision")!=revision:
+                self.state["revision"]=revision
+                active["number"]=number
+                old_number=number
+                changed=True
             if number<old_number:
-                raise ValueError("资金回合编号倒退；原最大动用历史已保留，请核对恢复备份")
+                active["number"]=number
+                old_number=number
+                changed=True
             if number>old_number:
                 # Save the previous cycle once; keep the original recorded peak
                 # even if the live account's current balance has recovered.
