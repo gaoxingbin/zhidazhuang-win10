@@ -75,7 +75,8 @@ class Controller:
             hands=current['money_hands'],
             balance=funds(state,self.ledger.initial),
             initial=self.ledger.initial,
-            closed_rounds=current['money_rounds'])
+            closed_rounds=current['money_rounds'],
+            history_revision=self.kline_source_revision())
         current['max_assets']=asset_usage['max_assets']
         # Automatic goal stages are derived by replay from B/P history. Never
         # insert them into virtual_entries: doing so would double-charge on
