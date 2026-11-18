@@ -226,8 +226,14 @@ class FeatureHubs43:
                               wraplength=popup_w-115,justify="left",
                               foreground="#475569").pack(
                                   anchor="w",fill="x",pady=3)
-            def resize_item(event,head=heading,summary_label=summary,container=detail_frame):
+            def resize_item(event,head=heading,summary_label=summary,
+                            container=detail_frame,cache=[None]):
                 available=max(240,event.width-30)
+                # Configure events can fire on height changes too. Avoid a
+                # recursive layout pass when the usable width has not changed.
+                if cache[0] == available:
+                    return
+                cache[0] = available
                 head.configure(wraplength=available)
                 summary_label.configure(wraplength=available)
                 for widget in container.winfo_children():
