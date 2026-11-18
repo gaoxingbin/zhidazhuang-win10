@@ -1,5 +1,5 @@
 """Compact indicator in the desktop dashboard."""
-from tkinter import Canvas, Menu, StringVar, Toplevel
+from tkinter import Canvas, Menu, StringVar, Toplevel, messagebox
 from tkinter import ttk
 from baccarat_long_indicators import chop20_from_symbols, chop_color, chop_label
 
@@ -55,6 +55,9 @@ class StrengthPanel(ttk.Frame):
                                           value="85版", command=self.change_mode)
         self.options_menu.add_separator()
         self.options_menu.add_command(label="庄闲强弱统计 ▸", command=self.toggle_statistics)
+        self.options_menu.add_command(label="连错提醒（无）", state="disabled",
+                                      command=self.show_warnings)
+        self.warning_messages = []
         self.chop_compact = chop_parent is not None
         self.chop_mark = ttk.Label(chop_parent if chop_parent is not None else self,
                                    text="—" if self.chop_compact else "CHOP(20) —",
@@ -85,6 +88,11 @@ class StrengthPanel(ttk.Frame):
                                        self.options_button.winfo_height())
         finally:
             self.options_menu.grab_release()
+
+    def show_warnings(self):
+        if self.warning_messages:
+            messagebox.showinfo("庄闲强弱连错提醒",
+                                "\\n".join(self.warning_messages), parent=self)
 
     def change_mode(self, _event=None):
         """Switch only the displayed signal; both underlying engines keep running."""
@@ -348,7 +356,13 @@ class StrengthPanel(ttk.Frame):
             matching = next((m for m in notices if m.startswith(prefix)), None)
             if matching:
                 widget.configure(text="● " + matching + "（仅提醒）")
-                widget.grid()
-            else:
-                widget.grid_remove()
+            widget.grid_remove()
+        self.warning_messages = notices
+        self.options_button.configure(
+            text="!" if notices else "▾",
+            style="AnalysisWarning.TButton" if notices
+                  else "AnalysisCompact.TButton")
+        self.options_menu.entryconfigure("end",
+            label="连错提醒（点击查看）" if notices else "连错提醒（无）",
+            state="normal" if notices else "disabled")
         self.draw()
