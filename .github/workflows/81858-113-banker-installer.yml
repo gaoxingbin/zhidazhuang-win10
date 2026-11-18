@@ -65,7 +65,7 @@ on:
       - 'tests/test_pnl_organizer_80.py'
       - 'tests/test_pnl_organizer_104.py'
       - 'tests/test_pnl_organizer_103.py'
-      - '.github/workflows/81858-112-banker-installer.yml'
+      - '.github/workflows/81858-113-banker-installer.yml'
   workflow_dispatch:
 permissions:
   contents: write
