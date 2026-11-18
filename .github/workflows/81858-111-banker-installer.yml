@@ -12,7 +12,7 @@ on:
       - 'stock_kline_ui.py'
       - 'core/app_controller.py'
       - 'tests/test_max_real_assets_111.py'
-      - 'tests/test_kline_history_revision_111.py'
+      - 'tests/test_kline_history_revision_110.py'
       - 'manual_stake_board.py'
       - 'tests/test_manual_stake_board_107.py'
       - 'wave_channel_ui_97.py'
@@ -96,7 +96,7 @@ jobs:
       - name: Verify unchanged calculation tests and compact UI tests
         shell: pwsh
         run: |
-          python -m py_compile tests/test_max_real_assets_111.py core/app_controller.py tests/test_kline_history_revision_111.py manual_stake_board.py tests/test_manual_stake_board_107.py six_model_ui_63.py tests/test_compact_dashboard_106.py tests/test_pnl_organizer_104.py tests/test_pnl_organizer_103.py daily_close_log_102.py daily_close_ui_102.py test_daily_close_log_102.py test_fibonacci_three_102.py feature_hubs_43.py wave_explanations_99.py test_wave_explanations_99.py fibonacci_extensions_98.py test_fibonacci_extensions_98.py rebound_channel_97.py wave_channel_ui_97.py test_rebound_channel_97.py test_wave_channel_ui_97.py auto_wave_fib_96.py test_auto_wave_fib_96.py test_auto_wave_ui_96.py test_lsi_95_regression.py tests/test_fibonacci_two_all_93.py fibonacci_wave_92.py tests/test_kline_wave_cursor_strength_92.py boll_double60_90.py tests/test_boll_double60_90.py baccarat_long_indicators.py stock_kline_engine.py tests/test_long_indicators_88.py tests/test_kline_ui_88.py tests/test_kline_navigation_89.py tests/test_kline_fib_crosshair_91.py idle_asset_snapshot.py desktop_app.py desktop_layout.py pnl_organizer.py edition.py stock_kline_ui.py strength_panel.py region_stats_panel.py core/strength_tracker.py core/strength_statistics.py strength_statistics_ui.py core/short_banker_region.py
+          python -m py_compile tests/test_max_real_assets_111.py core/app_controller.py tests/test_kline_history_revision_110.py manual_stake_board.py tests/test_manual_stake_board_107.py six_model_ui_63.py tests/test_compact_dashboard_106.py tests/test_pnl_organizer_104.py tests/test_pnl_organizer_103.py daily_close_log_102.py daily_close_ui_102.py test_daily_close_log_102.py test_fibonacci_three_102.py feature_hubs_43.py wave_explanations_99.py test_wave_explanations_99.py fibonacci_extensions_98.py test_fibonacci_extensions_98.py rebound_channel_97.py wave_channel_ui_97.py test_rebound_channel_97.py test_wave_channel_ui_97.py auto_wave_fib_96.py test_auto_wave_fib_96.py test_auto_wave_ui_96.py test_lsi_95_regression.py tests/test_fibonacci_two_all_93.py fibonacci_wave_92.py tests/test_kline_wave_cursor_strength_92.py boll_double60_90.py tests/test_boll_double60_90.py baccarat_long_indicators.py stock_kline_engine.py tests/test_long_indicators_88.py tests/test_kline_ui_88.py tests/test_kline_navigation_89.py tests/test_kline_fib_crosshair_91.py idle_asset_snapshot.py desktop_app.py desktop_layout.py pnl_organizer.py edition.py stock_kline_ui.py strength_panel.py region_stats_panel.py core/strength_tracker.py core/strength_statistics.py strength_statistics_ui.py core/short_banker_region.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest -v test_daily_close_log_102 test_fibonacci_three_102
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -142,7 +142,7 @@ jobs:
       - name: Verify K-line revisions after B/P corrections, zero stakes and delete
         shell: pwsh
         run: |
-          python -m unittest discover -s tests -p test_kline_history_revision_111.py -v
+          python -m unittest discover -s tests -p test_kline_history_revision_110.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify screenshot-only 13000 minus 3844 and unchanged accounting
         shell: pwsh
