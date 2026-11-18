@@ -162,7 +162,7 @@ class StockKlineUi92(unittest.TestCase):
 
 
 class StrengthPanel92(unittest.TestCase):
-    def test_left_player_right_banker_follow_selected_85_or_86(self):
+    def test_single_box_follows_selected_85_or_86(self):
         root = tk.Tk()
         try:
             panel = StrengthPanel(root)
@@ -175,16 +175,16 @@ class StrengthPanel92(unittest.TestCase):
             state["fusion_signal"] = -1
             panel.mode.set("86版")
             panel.render(state)
-            self.assertEqual(panel.banker_box.cget("text"), "庄强")
-            self.assertEqual(panel.player_box.cget("text"), "")
+            self.assertIs(panel.player_box, panel.banker_box)
+            self.assertEqual(panel.signal_box.cget("text"), "庄强")
+            self.assertEqual(panel.signal_box.cget("foreground"), "#b3233c")
             panel.mode.set("85版")
             panel.change_mode()
-            self.assertEqual(panel.player_box.cget("text"), "闲强")
-            self.assertEqual(panel.banker_box.cget("text"), "")
+            self.assertEqual(panel.signal_box.cget("text"), "闲强")
+            self.assertEqual(panel.signal_box.cget("foreground"), "#1558bb")
             state["fusion_signal"] = 0
             panel.render(state)
-            self.assertEqual(panel.player_box.cget("text"), "")
-            self.assertEqual(panel.banker_box.cget("text"), "")
+            self.assertEqual(panel.signal_box.cget("text"), "")
             panel.destroy()
         finally:
             root.destroy()
