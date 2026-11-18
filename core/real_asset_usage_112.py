@@ -120,7 +120,7 @@ class RealAssetUsage:
                             if int(item.get("number",0))==old_number),None)
                 record={"number":old_number,"max_assets":str(active["peak"]),
                     "reference":str(active["reference"]),
-                    "ending_balance":str(active["last_balance"]),
+                    "ending_balance":amount(current),
                     "hands":int(active.get("hands",0)),
                     "ended_at":now,
                     "reason":match.get("type","结算") if match else "结算"}
@@ -128,7 +128,7 @@ class RealAssetUsage:
                     self.state["closed"].append(record)
                 # A new cycle is anchored to the actual real funds at the
                 # previous close; it must NOT instantly return to 9156.
-                reference=money(active["last_balance"])
+                reference=current
                 self.state["active"]={"number":number,"reference":amount(reference),
                     "initial":amount(original),"peak":"0","hands":hands,"last_balance":amount(current),
                     "started_at":now,"last_at":now}
