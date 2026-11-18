@@ -177,11 +177,11 @@ class StrengthPanel92(unittest.TestCase):
             panel.render(state)
             self.assertIs(panel.player_box, panel.banker_box)
             self.assertEqual(panel.signal_box.cget("text"), "庄强")
-            self.assertEqual(panel.signal_box.cget("foreground"), "#b3233c")
+            self.assertEqual(str(panel.signal_box.cget("foreground")), "#b3233c")
             panel.mode.set("85版")
             panel.change_mode()
             self.assertEqual(panel.signal_box.cget("text"), "闲强")
-            self.assertEqual(panel.signal_box.cget("foreground"), "#1558bb")
+            self.assertEqual(str(panel.signal_box.cget("foreground")), "#1558bb")
             state["fusion_signal"] = 0
             panel.render(state)
             self.assertEqual(panel.signal_box.cget("text"), "")
