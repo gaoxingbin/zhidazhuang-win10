@@ -64,6 +64,13 @@ class Controller:
         status=self.ledger.store.status();state=status['state'] or zero()
         virtual=self.virtual.view();mod=self.modification.projection()
         current=mod['current']
+        # B111: the screen's "max capital used" follows the user's explicit
+        # CURRENT real-account formula, without looking for a historical low.
+        # This is display-only: do not mutate account balances, funding-cycle
+        # settlements, historical summaries, virtual balances or betting rules.
+        initial_real=Decimal(str(self.ledger.initial))
+        current_real=Decimal(funds(state,self.ledger.initial))
+        current['max_assets']=str(min(initial_real,max(Decimal(0),initial_real-current_real)))
         # Automatic goal stages are derived by replay from B/P history. Never
         # insert them into virtual_entries: doing so would double-charge on
         # subsequent reloads/corrections and would change the real ledger.
