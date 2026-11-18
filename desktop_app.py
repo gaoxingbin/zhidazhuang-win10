@@ -444,6 +444,41 @@ class Desktop:
         if self.messagebox.askyesno('重新做盘','仅重开虚拟做盘，保留真实资金、庄闲差和全部历史。继续？'):
             self.submit(lambda:self.controller.reset_virtual(),self.render,'正在备份并重新做盘……')
 
+    def show_asset_usage_statistics(self):
+        """Read-only, persisted maximum usage history by funding cycle."""
+        if not hasattr(self,'view'):return
+        data=self.view.get('asset_usage_history') or {}
+        window=self.tk.Toplevel(self.root)
+        window.title('最大动用资产｜资金回合统计')
+        window.geometry('660x400')
+        window.transient(self.root)
+        frame=self.ttk.Frame(window,padding=10)
+        frame.pack(fill='both',expand=True)
+        peak=whole(data.get('max_assets','0'))
+        self.ttk.Label(frame,
+            text='当前第'+str(data.get('current_round','—'))+'资金回合：最大动用资产 '+peak,
+            font=('Microsoft YaHei',12,'bold')).pack(anchor='w',pady=(1,6))
+        self.ttk.Label(frame,
+            text='按本回合实际资产计算，最大值只增不减；点击旁边「结束回合」后归档并从0重新开始。',
+            wraplength=610).pack(anchor='w',pady=(0,8))
+        cols=('number','max_assets','hands','ending_balance','reason','ended_at')
+        titles=('回合号','最大动用资产','已打口数','结束时余额','结束类型','结束日期')
+        table=self.ttk.Treeview(frame,columns=cols,show='headings',height=11)
+        for c,title in zip(cols,titles):
+            table.heading(c,text=title)
+            table.column(c,width=112 if c in ('max_assets','ended_at') else 86,anchor='center')
+        scroll=self.ttk.Scrollbar(frame,orient='vertical',command=table.yview)
+        table.configure(yscrollcommand=scroll.set)
+        table.pack(side='left',fill='both',expand=True)
+        scroll.pack(side='right',fill='y')
+        for row in reversed(data.get('closed',[])):
+            end=str(row.get('ended_at','')).replace('T',' ')[:19]
+            values=(row.get('number',''),whole(row.get('max_assets',0)),
+                    row.get('hands',0),whole(row.get('ending_balance',0)),
+                    '手动结束' if row.get('reason')=='manual' else '自动结束',
+                    end)
+            table.insert('', 'end',values=values)
+
     def manual_finish_money_round(self):
         """Close the financing cycle without touching real money or the B/P round."""
         if self.busy or not self.controller or not hasattr(self,'view'):return
