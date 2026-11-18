@@ -63,7 +63,7 @@ on:
       - 'tests/test_pnl_organizer_80.py'
       - 'tests/test_pnl_organizer_104.py'
       - 'tests/test_pnl_organizer_103.py'
-      - '.github/workflows/81858-111-banker-installer.yml'
+      - '.github/workflows/81858-112-banker-installer.yml'
   workflow_dispatch:
 permissions:
   contents: write
@@ -168,9 +168,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
-          & 'dist112/ZhiDaZhuang81858-B-112/ZhiDaZhuang81858-B-112.exe' --ui-smoke-test 'delivery_reports/81858-B-111-ui-smoke.json'
+          & 'dist112/ZhiDaZhuang81858-B-112/ZhiDaZhuang81858-B-112.exe' --ui-smoke-test 'delivery_reports/81858-B-112-ui-smoke.json'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $status=Get-Content 'delivery_reports/81858-B-111-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
+          $status=Get-Content 'delivery_reports/81858-B-112-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
           if ($status.status -ne 'passed') { throw "UI smoke test failed: $($status.reason)" }
       - name: Compile isolated installer
         shell: pwsh
