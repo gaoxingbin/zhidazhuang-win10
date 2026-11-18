@@ -4,7 +4,10 @@ import tkinter as tk
 from tkinter import ttk
 from strength_panel import StrengthPanel
 from six_model_ui_63 import SixModelUI
-from core.strength_tracker import StrengthTracker
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core'))
+from strength_tracker import StrengthTracker
 from baccarat_long_indicators import chop20_from_symbols, chop_color
 
 class CompactDashboard106(unittest.TestCase):
