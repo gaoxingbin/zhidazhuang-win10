@@ -77,17 +77,21 @@ class RealAssetUsage112Test(unittest.TestCase):
             self.assertEqual(saved["hands"],3)
             following=c.record("P","40")
             self.assertEqual(D(following["modification"]["current"]["max_assets"]),D(40))
-            following=c.record("B","100")
-            self.assertEqual(D(following["modification"]["current"]["max_assets"]),D(40),
-                msg=str({"funds":following["funds"],
-                "round_number":following["modification"]["current"]["money_number"],
-                "round_hands":following["modification"]["current"]["money_hands"],
-                "cycles":following["asset_usage_history"]}))
+            # An ordinary recovery below the funding target cannot lower the peak.
+            following=c.record("B","20")
+            self.assertEqual(D(following["modification"]["current"]["max_assets"]),D(40))
             self.assertEqual(len(following["asset_usage_history"]["closed"]),1)
             c.close(False)
             c=Controller(root)
             self.assertEqual(D(c.snapshot()["modification"]["current"]["max_assets"]),D(40))
             self.assertEqual(len(c.snapshot()["asset_usage_history"]["closed"]),1)
+            # Original automatic funding-cycle settlement must still work:
+            # it archives the second 40-unit peak and opens cycle 3 at zero.
+            automatically_closed=c.record("B","100")
+            self.assertEqual(D(automatically_closed["modification"]["current"]["max_assets"]),D(0))
+            self.assertEqual(len(automatically_closed["asset_usage_history"]["closed"]),2)
+            self.assertEqual(D(automatically_closed["asset_usage_history"]["closed"][1]["max_assets"]),D(40))
+            self.assertEqual(automatically_closed["asset_usage_history"]["closed"][1]["reason"],"automatic")
             c.close(False)
 
     def test_history_revision_does_not_invent_an_end_round(self):
