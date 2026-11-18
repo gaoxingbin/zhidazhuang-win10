@@ -63,6 +63,7 @@
 .update-banner{position:fixed;left:6px;right:6px;bottom:12px;z-index:90;padding:10px;background:#204f78;color:white;border-radius:6px;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12px;box-shadow:0 2px 12px #0003}.update-banner button{background:white;color:#204f78;border-radius:4px;padding:8px;font-weight:700}.update-banner button:disabled{opacity:.6}
 
 .sync-line{display:flex;align-items:center;gap:6px;padding:2px 6px;background:#edf5fb;font-size:10px;min-height:22px;color:#27546e}.sync-line span{flex:1;overflow-wrap:anywhere}.sync-line button{color:#205f89;min-height:24px;padding:2px 6px}.record-b:disabled,.record-p:disabled{opacity:.45}
+.bp-sync-recovery{margin:0 4px 4px;padding:5px 7px;background:#fff6e6;border-left:3px solid #b67b2d;color:#6d4516;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
 
 /* Scaled twenty-level plan: compact entry, details kept in a scrollable dialog. */
 .plan-status{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;padding:5px 2px;color:#244c6e}
