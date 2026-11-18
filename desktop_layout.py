@@ -184,6 +184,14 @@ def build(app,root,directory):
     from region_stats_panel import RegionStatsPanel
     app.region_stats_panel = RegionStatsPanel(analysis_bar, directory)
     app.action_widgets.extend((app.three_bead_button, app.kline_button))
+    # B112 proposed extension: compact, conspicuous manual-only memo row at
+    # the B/P ledger boundary. Keep all four existing analysis groups intact.
+    # Its JSON persistence is completely separate from the accounting engine.
+    from grey_manual_notes_112 import GreyManualNotes
+    app.grey_manual_notes = GreyManualNotes(
+        core, directory, on_error=lambda message: app.notice.set(message))
+    app.grey_manual_notes.grid(row=4, column=0, sticky='ew', pady=(1, 1))
+    app.save_grey_manual_notes = app.grey_manual_notes.save_now
     app.summary_panels=summary_panels
     app.summary_cells={}
     summary_columns=[]
