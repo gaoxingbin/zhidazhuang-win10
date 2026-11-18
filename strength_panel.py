@@ -1,5 +1,5 @@
 """Compact indicator in the desktop dashboard."""
-from tkinter import Canvas, StringVar, Toplevel
+from tkinter import Canvas, Menu, StringVar, Toplevel
 from tkinter import ttk
 from baccarat_long_indicators import chop20_from_symbols, chop_color, chop_label
 
@@ -21,44 +21,50 @@ def fusion_watch_messages(state):
 class StrengthPanel(ttk.Frame):
     def __init__(self, parent, chop_parent=None):
         super().__init__(parent, padding=(1, 0))
+        # Compact, single-line dashboard cell. The original 85/86 mode and
+        # statistics actions remain available through the tiny options menu.
         self.columnconfigure(1, weight=1)
-        self.columnconfigure(2, weight=1)
         self.status = StringVar(self, "庄闲强弱")
         self.context = StringVar(self)
         self.open_button = ttk.Button(self, text="强弱图", command=self.open_chart,
-                                      style="Analysis.TButton")
-        self.open_button.grid(row=0, column=1, columnspan=2, sticky="ew")
+                                      style="AnalysisCompact.TButton")
+        self.open_button.grid(row=0, column=0, sticky="ew", padx=(0, 1))
+        self.signal_box = ttk.Label(self, text="", width=4, anchor="center",
+                                    font=("Microsoft YaHei", 9, "bold"),
+                                    padding=(1, 1), borderwidth=1, relief="solid")
+        self.signal_box.grid(row=0, column=1, sticky="ew", padx=1)
+        # Names retained for compatibility; there is only ONE displayed box.
+        self.player_box = self.signal_box
+        self.banker_box = self.signal_box
         self.mode = StringVar(self, "86版")
         self.mode_picker = ttk.Combobox(self, textvariable=self.mode, state="readonly",
                                         values=("86版", "85版"), width=4)
-        self.mode_picker.grid(row=1, column=1, sticky="w", padx=(1, 0))
         self.mode_picker.bind("<<ComboboxSelected>>", self.change_mode)
         self.side_mark = ttk.Label(self, width=4, anchor="center")
-        self.side_mark.grid(row=1, column=2)
-        self.side_mark.grid_remove()  # v92 left/right boxes replace duplicate label
-        # v92: compact independent bordered indicators always visible on
-        # the grey main dashboard, ONLY for the chosen v85/v86 mode.
-        common = dict(anchor="center", width=5, padding=(2, 2),
-                      font=("Microsoft YaHei", 10, "bold"),
-                      borderwidth=1, relief="solid")
-        self.player_box = ttk.Label(self, text="", **common)
-        self.banker_box = ttk.Label(self, text="", **common)
-        self.player_box.grid(row=0, column=0, sticky="ew", padx=(1, 2))
-        self.banker_box.grid(row=0, column=3, sticky="ew", padx=(2, 1))
         self.statistics_popup = None
         self.stats_toggle_button = ttk.Button(self, text="▸", width=2,
                                                command=self.toggle_statistics)
-        self.stats_toggle_button.grid(row=1, column=3, sticky="e", padx=(2, 0))
-        # Independent middle cell of the first v89 row, sharing calculations.
-        # Standalone StrengthPanel still supports its earlier integrated label.
+        self.options_button = ttk.Button(self, text="▾", width=1,
+                                         command=self.show_options,
+                                         style="AnalysisCompact.TButton")
+        self.options_button.grid(row=0, column=2, sticky="e", padx=(1, 0))
+        self.options_menu = Menu(self, tearoff=False)
+        self.options_menu.add_radiobutton(label="86版双六成", variable=self.mode,
+                                          value="86版", command=self.change_mode)
+        self.options_menu.add_radiobutton(label="85版融合", variable=self.mode,
+                                          value="85版", command=self.change_mode)
+        self.options_menu.add_separator()
+        self.options_menu.add_command(label="庄闲强弱统计 ▸", command=self.toggle_statistics)
+        self.chop_compact = chop_parent is not None
         self.chop_mark = ttk.Label(chop_parent if chop_parent is not None else self,
-                                   text="CHOP(20) —", anchor="center",
-                                   font=("Microsoft YaHei", 9, "bold"))
+                                   text="—" if self.chop_compact else "CHOP(20) —",
+                                   anchor="center", font=("Microsoft YaHei", 9, "bold"),
+                                   padding=(2, 1), borderwidth=1, relief="solid")
         if chop_parent is None:
-            self.chop_mark.grid(row=4, column=0, columnspan=4, sticky="ew")  # below v92 mode controls
+            self.chop_mark.grid(row=1, column=0, columnspan=3, sticky="ew")
         else:
-            chop_parent.columnconfigure(0, weight=1)
-            self.chop_mark.grid(row=0, column=0, sticky="nsew")
+            chop_parent.columnconfigure(1, weight=1)
+            self.chop_mark.grid(row=0, column=1, sticky="ew", padx=(2, 0))
         self.cycles_frame = None
         self.chart_window = None
         self.state = None
@@ -70,6 +76,15 @@ class StrengthPanel(ttk.Frame):
         self.fusion_player_alert = ttk.Label(self, anchor="w", foreground="#B47D00")
         self.fusion_player_alert.grid(row=3, column=0, columnspan=4, sticky="ew")
         self.fusion_player_alert.grid_remove()
+
+    def show_options(self):
+        """Keep both existing signal engines and statistics dialog accessible."""
+        try:
+            self.options_menu.tk_popup(self.options_button.winfo_rootx(),
+                                       self.options_button.winfo_rooty() +
+                                       self.options_button.winfo_height())
+        finally:
+            self.options_menu.grab_release()
 
     def change_mode(self, _event=None):
         """Switch only the displayed signal; both underlying engines keep running."""
@@ -296,12 +311,9 @@ class StrengthPanel(ttk.Frame):
         count, recent = state["count"], state["recent"]
         mode86 = self.mode.get() == "86版"
         signal = state["double_signal"] if mode86 else state["fusion_signal"]
-        self.side_mark.configure(text={1: "庄强", -1: "闲强"}.get(signal, ""),
-                                 foreground="#ca263c" if signal == 1 else "#2061b6")
-        self.player_box.configure(text="闲强" if signal == -1 else "",
-                                  foreground="#1558bb")
-        self.banker_box.configure(text="庄强" if signal == 1 else "",
-                                  foreground="#b3233c")
+        # 86/85 underlying signals are untouched; only their presentation moves.
+        self.signal_box.configure(text={1: "庄强", -1: "闲强"}.get(signal, ""),
+                                  foreground="#b3233c" if signal == 1 else "#1558bb")
         self.open_button.configure(text="强弱图")
         indicator = "86双六成" if mode86 else "85融合"
         if count < 20:
