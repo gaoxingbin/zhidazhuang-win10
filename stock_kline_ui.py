@@ -193,11 +193,11 @@ class StockKLineWindow(WaveChannelOverlay97):
         right = ttk.Frame(self.window)
         right.pack(side="left", fill="both", expand=True)
         self.status = tk.StringVar(value="正在读取历史庄闲……")
-        ttk.Label(right, textvariable=self.status, padding=(8, 4)).pack(anchor="w")
+        ttk.Label(right, textvariable=self.status, padding=(8, 1)).pack(anchor="w")
         self.detail = tk.StringVar(value="庄红涨1点，闲蓝跌1点；所有指标按股票公式，绝不参与资金计算。")
-        ttk.Label(right, textvariable=self.detail, padding=(8, 2)).pack(anchor="w")
+        ttk.Label(right, textvariable=self.detail, padding=(8, 0)).pack(anchor="w")
         self.drawing_status = tk.StringVar()
-        ttk.Label(right, textvariable=self.drawing_status, padding=(8, 2)).pack(anchor="w")
+        ttk.Label(right, textvariable=self.drawing_status, padding=(8, 0)).pack(anchor="w")
         # Manual-only note board, centered above the plot and outside its canvas.
         self.manual_stake_board = ManualStakeBoard(
             right, app.controller.workspace.root)
