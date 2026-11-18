@@ -49,6 +49,17 @@ class Controller:
         if self.blocked and count and count%2500==0:return count//2500
         return min(count//2500+1,(self.ledger.store.limit+2499)//2500)
 
+    def kline_source_revision(self):
+        """Stable history identity for refreshing a read-only K-line on edits.
+
+        The backing database path changes after a safely staged correction or
+        import; history.revision changes even if the count/last event ID do not.
+        Betting amounts and the accounting ledger are never changed here.
+        """
+        row = self.ledger.store.db.execute(
+            "SELECT value FROM configuration WHERE key='history.revision'").fetchone()
+        return (str(self.ledger.path), row[0] if row else '')
+
     def snapshot(self,preview_amount=None,direction='庄'):
         status=self.ledger.store.status();state=status['state'] or zero()
         virtual=self.virtual.view();mod=self.modification.projection()
@@ -77,7 +88,8 @@ class Controller:
                 'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning,
                 'strength': self.strength_snapshot(status['count']),
                 'six_model':self.six_model_snapshot(),
-                'three_bead_road':self.three_bead_page()}
+                'three_bead_road':self.three_bead_page(),
+                'kline_revision':self.kline_source_revision()}
 
     def record(self,result,bet=None,manual=False,cash=None,request_id=None):
         if self.blocked:raise ValueError('上一批备份未完成，请先点“重试备份”或选择其他备份目录')
@@ -162,7 +174,8 @@ class Controller:
         if start + len(symbols) != total:
             raise ValueError("K线有效口数不一致，拒绝显示不完整数据")
         return {"start": start, "total": total, "last_id": last_id or 0,
-                "symbols": "".join(symbols)}
+                "symbols": "".join(symbols),
+                "kline_revision": self.kline_source_revision()}
 
     def six_model_stakes(self):
         """Read v60 advisory stake settings stored in the EXISTING ledger database."""
