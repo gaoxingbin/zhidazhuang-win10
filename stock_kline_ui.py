@@ -42,6 +42,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.app = app
         self.model = StockKLine()
         self.last_id = 0
+        self.history_revision = None
         self.loading = False
         self.requested = False
         self.start = None
@@ -401,7 +402,11 @@ class StockKLineWindow(WaveChannelOverlay97):
         data = view.get("three_bead_road") or {}
         expected = int(view["state"]["S"])
         recent_id = int(data.get("latest_event_id") or 0)
-        if expected != self.model.count or (recent_id and recent_id != self.last_id):
+        # A middle-hand B/P or zero-stake correction preserves both the count
+        # and the last event ID. The committed history revision is authoritative.
+        if view.get("kline_revision") != self.history_revision:
+            self.window.after(10, lambda: self.refresh(force=True))
+        elif expected != self.model.count or (recent_id and recent_id != self.last_id):
             self.window.after(10, self.refresh)
 
     def refresh(self, force=False):
@@ -433,6 +438,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             else:
                 self.model.extend(data["symbols"])
             self.last_id = data["last_id"]
+            self.history_revision = data.get("kline_revision")
             if self.model.count != data["total"]:
                 self.status.set("记录数校验不一致，请重新载入（原账本未修改）")
                 return
