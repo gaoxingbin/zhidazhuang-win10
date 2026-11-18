@@ -8,6 +8,7 @@ import json
 import time
 from count_dynamic import advance as advance_counts, quotes as count_quotes, selected_view
 from available_stakes import available_stakes,budget_value
+from ledger_engine import funds
 from b9_plan import addition as b9_addition, target as b9_target, dynamic as dynamic_values, nodes as b9_nodes
 D=Decimal
 NODES=((5,D(10)),(10,D(20)),(15,D(70)),(20,D(1000)))
@@ -70,6 +71,7 @@ class Summary:
     money_real:D=D(0)
     money_target:D=D(0)
     money_peak:D=D(0)
+    money_negative_balance:bool=False
     money_active:bool=False
     money_start:int=0
     # Display-only observations: never participate in staking, settlement or virtual funds.
@@ -112,6 +114,7 @@ class Summary:
         remaining=max(D(0),self.money_target-self.money_real)
         self.money_rounds.append({
             'number':self.money_number,'max_assets':str(self.money_peak),
+            'negative_balance_seen':self.money_negative_balance,
             'max_average':self.money_max_average,'tiers':list(self.money_tiers),
             'end':self.count,'end_event':event_id,'type':reason,
             'hands':self.count-self.money_start,'real_profit':str(self.money_real),
@@ -129,7 +132,25 @@ class Summary:
         self.money_max_downwind=0;self.money_max_upwind=0;self.money_max_capacity=None
         self.money_capacity_partial=False;self.money_max_capacity_details=None
         self.money_real=D(0);self.money_target=D(0)
-        self.money_peak=D(0);self.money_active=False;self.money_max_average=0
+        self.money_peak=D(0);self.money_negative_balance=False
+        self.money_active=False;self.money_max_average=0
+
+    def observe_real_assets(self, real_assets, initial_assets):
+        """Peak real capital used = initial real assets minus observed real balance.
+
+        Display-only metric for the *active funding cycle*; virtual additions
+        and funding-cycle profit do not count as actual account assets. Rebuild
+        from persisted per-event real balances, including cash movements.
+        A negative simulated balance is flagged and capped at the starting
+        capital rather than being displayed as more than 100% of capital.
+        """
+        if self.count<=self.money_start:return
+        initial=D(str(initial_assets));balance=D(str(real_assets))
+        if not initial.is_finite() or not balance.is_finite() or initial<0:
+            raise ValueError('真实资产数据无效，无法统计最大动用资产')
+        if balance<0:self.money_negative_balance=True
+        used=min(initial,max(D(0),initial-balance))
+        self.money_peak=max(self.money_peak,used)
 
     def observe_capacity(self):
         """Observe real-asset capacity using the unrounded real-loss average.
@@ -169,7 +190,7 @@ class Summary:
         else:self.manual_target+=amount
         if self.money_target-self.money_real>0:self.money_active=True
         self.observe_average()
-    def record(self,result,profit,extra_virtual=D(0),auto_stages=True):
+    def record(self,result,profit,extra_virtual=D(0),auto_stages=True,real_assets=None,initial_assets=None):
         self.count+=1;self.diff+=1 if result==self.direction else -1
         self.money_diff+=1 if result==self.direction else -1
         # Adverse and favorable peaks are independent within the funding cycle.
@@ -194,7 +215,16 @@ class Summary:
         if extra_virtual:self.virtual(extra_virtual,'automatic')
         self.b9_max_deficit=max(self.b9_max_deficit,deficit)
         self.observe_average()
-        self.money_peak=max(self.money_peak,-self.money_real)
+        # The official display is based on actual ledger balance, never on
+        # the funding-cycle's net loss (which can exceed starting capital after
+        # previous profitable cycles). Standalone Summary tests without a
+        # backing ledger retain their historical test-only fallback.
+        if real_assets is not None and initial_assets is not None:
+            self.observe_real_assets(real_assets,initial_assets)
+        elif real_assets is None and initial_assets is None:
+            self.money_peak=max(self.money_peak,-self.money_real)
+        else:
+            raise ValueError('最大动用资产必须同时提供真实余额和初始资产')
         # Observe only after all automatic additions have settled for this hand.
         self.observe_capacity()
         outstanding=self.money_target-self.money_real
@@ -221,7 +251,7 @@ class Summary:
         for threshold,addition in (b9_nodes(self.b9_stake) if self.b9_enabled else goal_nodes(self.goal)):
             total+=addition
             distribution.append({'deficit':threshold,'addition':str(addition),'cumulative':str(total)})
-        return {'count_dynamic':count_quotes(deficit,need_average,self.count_boundaries,self.direction),'reserve':available_stakes(self.reserve_budget,self.money_real,self.money_diff),'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_max_downwind':self.money_max_downwind,'money_max_capacity':self.money_max_capacity,'money_max_upwind':self.money_max_upwind,'money_capacity_partial':self.money_capacity_partial,'money_max_capacity_details':self.money_max_capacity_details,'money_profit':str(self.money_real),'money_goal':str(self.money_target),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
+        return {'count_dynamic':count_quotes(deficit,need_average,self.count_boundaries,self.direction),'reserve':available_stakes(self.reserve_budget,self.money_real,self.money_diff),'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'negative_balance_seen':self.money_negative_balance,'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_max_downwind':self.money_max_downwind,'money_max_capacity':self.money_max_capacity,'money_max_upwind':self.money_max_upwind,'money_capacity_partial':self.money_capacity_partial,'money_max_capacity_details':self.money_max_capacity_details,'money_profit':str(self.money_real),'money_goal':str(self.money_target),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
 
 class Rules:
     """Projections are rebuilt from corrected valid events, never from stale totals."""
@@ -324,7 +354,11 @@ class Rules:
         with self.db:self.db.execute("UPDATE modification_settings SET value=? WHERE key='clock.boundaries'",(json.dumps(bounds),))
         self.cache=None
     def projection(self):
-        settings=self.settings();latest=self.latest_id();signature=(tuple(sorted(settings.items())),tuple(self.db.execute("SELECT key,value FROM configuration WHERE key IN ('virtual.revision','history.revision')")));stamp=(latest,signature)
+        settings=self.settings();latest=self.latest_id()
+        # Changing initial real capital changes the real-assets baseline;
+        # never reuse a peak calculated against a previous initial balance.
+        signature=(str(self.controller.ledger.initial),tuple(sorted(settings.items())),tuple(self.db.execute("SELECT key,value FROM configuration WHERE key IN ('virtual.revision','history.revision')")))
+        stamp=(latest,signature)
         if self.cache and self.cache[0]==stamp:return self.cache[1]
         direction=settings['direction'];after=0
         if self.replay and self.replay['signature']==signature and latest>=self.replay['last']:
@@ -402,12 +436,14 @@ class Rules:
                         cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.manual_target=D(0);cur.auto_target=D(0);cur.reached=set();cur.reset_b9()
                     current_round=s['R']
                 profit=D(s['D'])
+                initial_assets=D(self.controller.ledger.initial)
+                real_assets=D(funds(s,self.controller.ledger.initial))
                 cur=summaries['current'];auto_before=cur.auto_target
-                cur.record(s['E'],profit)
+                cur.record(s['E'],profit,real_assets=real_assets,initial_assets=initial_assets)
                 history=summaries['history']
                 # New B9 supplements are virtual targets in both current and total views.
                 extra=cur.auto_target-auto_before if cur.b9_enabled else D(0)
-                history.record(s['E'],profit,extra,auto_stages=not cur.b9_enabled)
+                history.record(s['E'],profit,extra,auto_stages=not cur.b9_enabled,real_assets=real_assets,initial_assets=initial_assets)
                 recovery.record(s['E'],direction)
                 # A natural zero return closes the original program's current
                 # cycle on this hand.  The following hand must start with no
@@ -420,6 +456,14 @@ class Rules:
                 if wages:
                     index=max((i for i,w in enumerate(wages) if eid>w['after']),default=None)
                     if index is not None:wages[index]['count']+=1;wages[index]['profit']+=profit
+            if not valid and s['S']>0:
+                # A cash-only event also changes the real account balance.
+                # Keep the existing funding cycle, and observe only while it
+                # has valid hands; no synthetic B/P hand is created.
+                initial_assets=D(self.controller.ledger.initial)
+                real_assets=D(funds(s,self.controller.ledger.initial))
+                for summary in summaries.values():
+                    summary.observe_real_assets(real_assets,initial_assets)
             anchored(eid)
         self.replay={'signature':signature,'last':latest,'last_state':self.db.execute('SELECT state FROM events WHERE id=?',(latest,)).fetchone()[0] if latest else None,'summaries':summaries,'recovery':recovery,'current_round':current_round,'wages':wages}
         wages=[dict(w) for w in wages]
