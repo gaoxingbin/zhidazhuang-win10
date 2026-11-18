@@ -78,7 +78,11 @@ class RealAssetUsage112Test(unittest.TestCase):
             following=c.record("P","40")
             self.assertEqual(D(following["modification"]["current"]["max_assets"]),D(40))
             following=c.record("B","100")
-            self.assertEqual(D(following["modification"]["current"]["max_assets"]),D(40))
+            self.assertEqual(D(following["modification"]["current"]["max_assets"]),D(40),
+                msg=str({"funds":following["funds"],
+                "round_number":following["modification"]["current"]["money_number"],
+                "round_hands":following["modification"]["current"]["money_hands"],
+                "cycles":following["asset_usage_history"]}))
             self.assertEqual(len(following["asset_usage_history"]["closed"]),1)
             c.close(False)
             c=Controller(root)
