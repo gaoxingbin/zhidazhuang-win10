@@ -50,11 +50,11 @@ class ManualStakeBoard(ttk.Frame):
         # The outer frame fills the chart width; only its INNER row is centered.
         # Never attach this widget to the K-line canvas, so it cannot obscure it.
         self.content = ttk.Frame(self)
-        self.content.pack(anchor="center", padx=4, pady=(3, 5))
+        self.content.pack(anchor="center", padx=4, pady=(0, 0))
         self.banker_group = self._group("庄", "banker", RED)
         self.player_group = self._group("闲", "player", BLUE)
-        self.banker_group.grid(row=0, column=0, padx=8, pady=2)
-        self.player_group.grid(row=0, column=1, padx=8, pady=2)
+        self.banker_group.grid(row=0, column=0, padx=8, pady=0)
+        self.player_group.grid(row=0, column=1, padx=8, pady=0)
         self.bind("<Configure>", self._on_resize)
         for var in self.values.values():
             var.trace_add("write", self._changed)
