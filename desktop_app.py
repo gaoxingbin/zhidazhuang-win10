@@ -731,7 +731,25 @@ def main():
                     # Edition-specific name is shown in the Windows title bar.
                     assert root.title().startswith(__import__('edition').NAME.rsplit('-',1)[0])
                     panel=app.region_stats_panel
-                    assert panel.winfo_ismapped() and not hasattr(panel, 'signal')
+                    # UI-105: four columns share exactly ONE mapped analysis row.
+                    assert not panel.winfo_ismapped() and not hasattr(panel, 'signal')
+                    assert not app.analysis_bar.grid_slaves(row=1)
+                    assert app.three_bead_button.grid_info()['row']==0
+                    assert app.kline_button.grid_info()['column']==6
+                    assert app.strength_panel.signal_box.winfo_ismapped()
+                    assert app.strength_panel.chop_mark.winfo_ismapped()
+                    assert app.three_bead_amount.winfo_ismapped()
+                    strengths = dict(app.view['strength'])
+                    strengths['double_signal'] = 1
+                    app.strength_panel.render(strengths)
+                    assert app.strength_panel.signal_box.cget('text') == '庄强'
+                    strengths['double_signal'] = -1
+                    app.strength_panel.render(strengths)
+                    assert app.strength_panel.signal_box.cget('text') == '闲强'
+                    strengths['double_signal'] = 0
+                    app.strength_panel.render(strengths)
+                    assert app.strength_panel.signal_box.cget('text') == ''
+                    app.strength_panel.render(app.view['strength'])
                     panel.show_manual(panel.manual_counts((4, 2)))
                     assert panel.manual_text.get()=='赢4口 输2口' and panel.manual_counts()==(4, 2)
                     app.bet.set('100');app.record_buttons[0].invoke()
