@@ -1,8 +1,11 @@
 """107: manual note board has no connection to betting or account calculations."""
 import tempfile
 import unittest
+import sys
 from pathlib import Path
 import tkinter as tk
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'core'))
 
 from manual_stake_board import FILENAME, FIELDS, ManualStakeBoard, load_notes, save_notes
 
