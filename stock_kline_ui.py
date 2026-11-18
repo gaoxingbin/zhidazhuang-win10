@@ -536,11 +536,15 @@ class StockKLineWindow(WaveChannelOverlay97):
         self._right_pan_start = None
 
     def key_left(self, event=None):
+        if event is not None and isinstance(event.widget, (tk.Entry, ttk.Entry)):
+            return  # Keep native caret navigation when editing manual notes.
         self._cursor_pixel = None
         self._key_step(-1, event)
         return "break"
 
     def key_right(self, event=None):
+        if event is not None and isinstance(event.widget, (tk.Entry, ttk.Entry)):
+            return  # Keep native caret navigation when editing manual notes.
         self._cursor_pixel = None
         self._key_step(1, event)
         return "break"
@@ -556,6 +560,8 @@ class StockKLineWindow(WaveChannelOverlay97):
         self._select_hand(initial + direction*step)
 
     def key_home(self, event=None):
+        if event is not None and isinstance(event.widget, (tk.Entry, ttk.Entry)):
+            return  # Keep native caret navigation when editing manual notes.
         self._cursor_level = None
         self._cursor_pixel = None
         if self.model.count:
@@ -563,6 +569,8 @@ class StockKLineWindow(WaveChannelOverlay97):
         return "break"
 
     def key_end(self, event=None):
+        if event is not None and isinstance(event.widget, (tk.Entry, ttk.Entry)):
+            return  # Keep native caret navigation when editing manual notes.
         self._cursor_level = None
         self._cursor_pixel = None
         if self.model.count:

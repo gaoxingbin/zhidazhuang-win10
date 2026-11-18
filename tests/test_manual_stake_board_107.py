@@ -52,6 +52,20 @@ class ManualStakeBoard107(unittest.TestCase):
             finally:
                 root.destroy()
 
+    def test_text_caret_keys_do_not_navigate_chart(self):
+        # Chart window key bindings must not steal Left/Right/Home/End
+        # while the user edits the manual plan or current-bet fields.
+        from types import SimpleNamespace
+        from stock_kline_ui import StockKLineWindow
+        root = tk.Tk()
+        try:
+            entry = tk.Entry(root)
+            chart = StockKLineWindow.__new__(StockKLineWindow)
+            for key in ("key_left", "key_right", "key_home", "key_end"):
+                self.assertIsNone(getattr(chart, key)(SimpleNamespace(widget=entry)))
+        finally:
+            root.destroy()
+
     def test_centered_in_both_responsive_layouts(self):
         with tempfile.TemporaryDirectory() as temp:
             root = tk.Tk()
