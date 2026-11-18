@@ -45,6 +45,7 @@ export default function Home(){
  const [offline,setOffline]=useState('离线资源待准备');
  const [tiers,setTiers]=useState<any>({current:['30','100','200','300'],history:['30','100','200','300']});
  const selected=useRef<Book>(null),syncing=useRef(new Set<string>()),fileRef=useRef<HTMLInputElement>(null),importRef=useRef<any>(null),channel=useRef<BroadcastChannel|null>(null),viewRequest=useRef(0);
+  const sharedSyncFlight=useRef<Promise<any>|null>(null);
  async function refresh(id?:string,p=0){
   const token=++viewRequest.current,books=await store.books();if(token!==viewRequest.current)return;
   const wanted=id||selected.current?.id||localStorage.getItem('81858-active'),chosen=books.find((b:any)=>b.id===wanted&&b.status==='active')?.id||books.find((b:any)=>b.status==='active')?.id;
@@ -56,10 +57,23 @@ export default function Home(){
  async function chooseBook(id:string){if(busy)return;setBusy(true);try{const b=await store.getBook(id),stamp=client().snapshot();if(!cloudReady||!stamp)throw Error('请先联网完成同步');const chosen=b.sharedId===stamp.bookId?(await client().sync(id)).book:await client().publish(id,stamp);await refresh(chosen.id);setSync('共同账本已同步');}catch(e:any){setError(e.message);}finally{setBusy(false);}}
  function navigateTab(next:string){setTab(next);if((next==='record'||next==='history')&&selected.current)void refresh(selected.current.id);}
  async function syncBook(id?:string){
-  if(syncing.current.has('shared'))return;syncing.current.add('shared');
-  try{const result=await client().sync(id);if(result.changed||selected.current?.id!==result.book.id)await refresh(result.book.id,selected.current?.id===result.book.id?pageRef.current:0);setSyncAccount(result.account.email);setCloudReady(true);setPendingConflict(false);setSync('共同账本已同步');}
-  catch(e:any){setCloudReady(false);if(client().account()?.email)setSyncAccount(client().account().email);setPendingConflict(e.code==='PENDING_BOOK_CHANGED');setSync(e.message||'同步暂未完成，本机记录保留');}
-  finally{syncing.current.delete('shared');}
+  // A manual B/P press can safely await the current background read.
+  if(sharedSyncFlight.current)return sharedSyncFlight.current;
+  const work=(async()=>{
+   syncing.current.add('shared');
+   try{
+    const result=await client().sync(id);
+    if(result.changed||selected.current?.id!==result.book.id)await refresh(result.book.id,selected.current?.id===result.book.id?pageRef.current:0);
+    setSyncAccount(result.account.email);setCloudReady(true);setPendingConflict(false);setSync('共同账本已同步');
+    return {ok:true,changed:Boolean(result.changed),bookId:result.book.id};
+   }catch(e:any){
+    setCloudReady(false);if(client().account()?.email)setSyncAccount(client().account().email);
+    setPendingConflict(e.code==='PENDING_BOOK_CHANGED');setSync(e.message||'同步暂未完成，本机记录保留');
+    return {ok:false};
+   }finally{syncing.current.delete('shared');}
+  })();
+  sharedSyncFlight.current=work;
+  try{return await work;}finally{if(sharedSyncFlight.current===work)sharedSyncFlight.current=null;}
  }
  useEffect(()=>{const check=()=>{if(document.visibilityState!=='hidden'&&!busyRef.current)void syncBook(selected.current?.id);};const disconnected=()=>{setCloudReady(false);setSync('离线，只读；联网后自动同步');};// Fewer concurrent cloud reads prevent one transient timeout from repeatedly changing the BP state.
    const timer=setInterval(check,15000);window.addEventListener('focus',check);window.addEventListener('online',check);window.addEventListener('offline',disconnected);document.addEventListener('visibilitychange',check);return()=>{clearInterval(timer);window.removeEventListener('focus',check);window.removeEventListener('online',check);window.removeEventListener('offline',disconnected);document.removeEventListener('visibilitychange',check);};},[]);
@@ -99,9 +113,15 @@ export default function Home(){
    // A transient failed poll should not permanently disable the two buttons.
    // When offline / unconfirmed, the click checks cloud status FIRST. Never
    // append a local-only record or retry a potentially committed mutation.
-   const expectedBookId=selected.current?.id||book.id;
+   const expectedBookId=book.id;
+   // If a background refresh changed the visible account, do not write into it.
+   if(selected.current?.id&&selected.current.id!==expectedBookId)
+    throw Error('账本已切换，请核对最新口数后再登记');
+   const pending=sharedSyncFlight.current?await sharedSyncFlight.current:null;
+   if(pending?.changed||(pending?.bookId&&pending.bookId!==expectedBookId))
+    throw Error('同步时账本数据已更新，请核对最新口数后重新登记');
    const access=await ensureRecordAccess({
-    ready:cloudReady,expectedBookId,
+    ready:cloudReady&&(!pending||pending.ok),expectedBookId,
     sync:async(id:string)=>{setSync('正在重新连接共同账本…');return client().sync(id);}
    });
    if(!access.allowed){
