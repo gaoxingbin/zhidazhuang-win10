@@ -254,8 +254,6 @@ class FeatureHubs43:
             for child in widget.winfo_children():
                 bind_wheel(child)
         bind_wheel(body)
-        guidance.bind("<Configure>",lambda e:guidance.configure(
-            wraplength=max(250,e.width-16)),add="+")
         win.deiconify()
         win.lift()
         self.buttons[side].configure(text=title+" ▾")
