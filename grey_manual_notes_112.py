@@ -11,6 +11,7 @@ from tkinter import ttk
 
 NOTE_FILENAME = "grey_manual_notes_112.json"
 NOTE_KEYS = ("win_press", "loss_recovery")
+DEFAULT_NOTES = {"win_press": "60/120", "loss_recovery": "60/120"}
 
 
 def load_notes(directory):
@@ -18,10 +19,10 @@ def load_notes(directory):
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError):
-        return {key: "" for key in NOTE_KEYS}
+        return DEFAULT_NOTES.copy()
     if not isinstance(payload, dict):
-        return {key: "" for key in NOTE_KEYS}
-    return {key: payload.get(key, "") if isinstance(payload.get(key), str) else ""
+        return DEFAULT_NOTES.copy()
+    return {key: payload.get(key, DEFAULT_NOTES[key]) if isinstance(payload.get(key, DEFAULT_NOTES[key]), str) else DEFAULT_NOTES[key]
             for key in NOTE_KEYS}
 
 
@@ -54,12 +55,12 @@ class GreyManualNotes(ttk.Frame):
         # Entry scrolls horizontally instead of widening/overlapping buttons.
         self.columnconfigure(1, weight=1, uniform="note_field")
         self.columnconfigure(3, weight=1, uniform="note_field")
-        font = ("Microsoft YaHei", 9, "bold")
+        font = ("Microsoft YaHei", 10, "bold")
         for column, title, key in ((0, "胜进", "win_press"), (2, "负追", "loss_recovery")):
-            ttk.Label(self, text=title, font=font).grid(
+            ttk.Label(self, text=title, font=font, foreground="#a52135" if column == 0 else "#20539b").grid(
                 row=0, column=column, sticky="w", padx=(2, 2))
             entry = tk.Entry(self, textvariable=self.values[key], font=font,
-                             bg="#ffffff", fg="#222222", relief="solid", bd=1)
+                             bg="#ffffff", fg="#202020", relief="solid", bd=1, justify="center", insertbackground="#202020"
             entry.grid(row=0, column=column + 1, sticky="ew", padx=(0, 5), pady=0)
             entry.bind("<FocusOut>", self.save_now, add="+")
             entry.bind("<Return>", self.save_now, add="+")
