@@ -226,22 +226,9 @@ class FeatureHubs43:
                               wraplength=popup_w-115,justify="left",
                               foreground="#475569").pack(
                                   anchor="w",fill="x",pady=3)
-            def resize_item(event,head=heading,summary_label=summary,
-                            container=detail_frame,cache=[None]):
-                available=max(240,event.width-30)
-                # Configure events can fire on height changes too. Avoid a
-                # recursive layout pass when the usable width has not changed.
-                if cache[0] == available:
-                    return
-                cache[0] = available
-                head.configure(wraplength=available)
-                summary_label.configure(wraplength=available)
-                for widget in container.winfo_children():
-                    if isinstance(widget,a.tk.Button):
-                        widget.configure(wraplength=max(220,available-24))
-                    elif isinstance(widget,ttk.Label):
-                        widget.configure(wraplength=max(220,available-24))
-            row.bind("<Configure>",resize_item,add="+")
+            # Deliberately avoid per-row <Configure> callbacks: resizing a
+            # wrapped label inside the handler recursively changes row geometry.
+            # Popup-width-based wraplength above gives readable, stable text.
             def fold(frame=detail_frame,button=heading,prefix=f"{i+1:02d}. {name}"):
                 if frame.winfo_manager():
                     frame.pack_forget()
