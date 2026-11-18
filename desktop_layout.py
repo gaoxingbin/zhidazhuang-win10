@@ -356,6 +356,11 @@ def build(app,root,directory):
                 command=app.manual_finish_money_round,style='RecordTools.TButton')
             app.finish_money_button.pack(side='left',padx=(3,0))
             app.action_widgets.append(app.finish_money_button)
+            # B112: one-click saved maximum statistics beside existing close.
+            app.asset_usage_stats_button=ttk.Button(line,text='动用统计 ▸',
+                command=app.show_asset_usage_statistics,style='RecordTools.TButton')
+            app.asset_usage_stats_button.pack(side='left',padx=(4,0))
+            app.action_widgets.append(app.asset_usage_stats_button)
         elif i==5:
             # Reuse the original hand-addition row: no extra dashboard height.
             app.quick_virtual_button=ttk.Button(line,text='＋追加',
