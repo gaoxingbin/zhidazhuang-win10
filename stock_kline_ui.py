@@ -17,6 +17,7 @@ from auto_wave_fib_96 import nearby_levels
 from fibonacci_extensions_98 import BASE_RATIOS, ratio_levels, nearest_three
 from wave_channel_ui_97 import WaveChannelOverlay97
 from wave_explanations_99 import wave_detail, level_side
+from manual_stake_board import ManualStakeBoard
 
 RED = "#c92336"
 BLUE = "#1558bb"
@@ -197,6 +198,10 @@ class StockKLineWindow(WaveChannelOverlay97):
         ttk.Label(right, textvariable=self.detail, padding=(8, 2)).pack(anchor="w")
         self.drawing_status = tk.StringVar()
         ttk.Label(right, textvariable=self.drawing_status, padding=(8, 2)).pack(anchor="w")
+        # Manual-only note board, centered above the plot and outside its canvas.
+        self.manual_stake_board = ManualStakeBoard(
+            right, app.controller.workspace.root)
+        self.manual_stake_board.pack(fill="x")
         self.wave_explanation_frame = ttk.Frame(right, padding=(8, 4))
         self.wave_explanation_text = tk.StringVar(value="尚未加载波浪计算。")
         ttk.Label(self.wave_explanation_frame, textvariable=self.wave_explanation_text,
@@ -364,6 +369,7 @@ class StockKLineWindow(WaveChannelOverlay97):
 
     def close(self):
         self._stop_edge_timer()
+        self.manual_stake_board.save_now()
         self._save_drawings()
         if self.alive():
             self.window.destroy()
