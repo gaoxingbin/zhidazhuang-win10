@@ -63,5 +63,10 @@ test('mobile B/P UI preserves the safe mutation path and rapid-tap lock',async()
   assert.match(page,/if\(busyRef\.current\|\|!book\)return/);
   assert.match(page,/mutationStarted=true;\s*const b=await client\(\)\.mutate\(store\.action\(type,v\)\)/);
   assert.match(page,/setInterval\(check,15000\)/);
+  assert.match(page,/const sharedSyncFlight=useRef/);
+  assert.match(page,/if\(sharedSyncFlight\.current\)return sharedSyncFlight\.current/);
+  assert.match(page,/sharedSyncFlight\.current\?await sharedSyncFlight\.current:null/);
+  assert.match(page,/if\(pending\?\.changed/);
+  assert.match(page,/sync:async\(id:string\)=>\{setSync/);
   assert.match(page,/保存状态未确认，请先检查最新口数，不要重复点庄\/闲/);
 });
