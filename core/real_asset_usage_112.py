@@ -92,7 +92,8 @@ class RealAssetUsage:
             self.state={"schema":SCHEMA,"closed":[],"initial_observation":now,
                 "known_photo_seeded":seeded,
                 "active":{"number":number,"reference":amount(original if hands else current),
-                    "peak":amount(initial_used),"hands":hands,"last_balance":amount(current),
+                    "initial":amount(original),"peak":amount(initial_used),
+                    "hands":hands,"last_balance":amount(current),
                     "started_at":now,"last_at":now}}
             changed=True
         else:
@@ -117,9 +118,16 @@ class RealAssetUsage:
                 # previous close; it must NOT instantly return to 9156.
                 reference=money(active["last_balance"])
                 self.state["active"]={"number":number,"reference":amount(reference),
-                    "peak":"0","hands":hands,"last_balance":amount(current),
+                    "initial":amount(original),"peak":"0","hands":hands,"last_balance":amount(current),
                     "started_at":now,"last_at":now}
                 active=self.state["active"]
+                changed=True
+            # Initial capital edits change the balance and the reference by
+            # the same amount; they are not wins or losses.
+            previous_initial=money(active.get("initial",original))
+            if previous_initial!=original:
+                active["reference"]=amount(money(active["reference"])+original-previous_initial)
+                active["initial"]=amount(original)
                 changed=True
             # For a new cycle with a first wager, track loss against the
             # post-close real balance, not the original 13000 of the first cycle.
