@@ -185,9 +185,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
-          & 'dist114/ZhiDaZhuang81858-B-114/ZhiDaZhuang81858-B-114.exe' --ui-smoke-test 'delivery_reports/81858-B-113-ui-smoke.json'
+          & 'dist114/ZhiDaZhuang81858-B-114/ZhiDaZhuang81858-B-114.exe' --ui-smoke-test 'delivery_reports/81858-B-114-ui-smoke.json'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $status=Get-Content 'delivery_reports/81858-B-113-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
+          $status=Get-Content 'delivery_reports/81858-B-114-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
           if ($status.status -ne 'passed') { throw "UI smoke test failed: $($status.reason)" }
       - name: Compile isolated installer
         shell: pwsh
