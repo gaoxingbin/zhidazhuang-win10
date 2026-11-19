@@ -48,6 +48,10 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.start = None
         self.bars = 180
         self.selected = None
+        # Independent read-only two-click K-line interval measurement (B114).
+        self.range_first = None
+        self.range_last = None
+        self.range_choosing = False
         self._cursor_drag = False
         self._cursor_pixel = None  # move at pixel resolution, select discrete hands
         self.cursor_visible = True
@@ -187,6 +191,11 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.cursor_button = ttk.Button(
             left, text="隐藏十字光标", command=self.toggle_cursor_visibility)
         self.cursor_button.pack(fill="x", pady=2)
+        self.range_button = ttk.Button(
+            left, text="区间统计：选两根K线", command=self.begin_range_selection)
+        self.range_button.pack(fill="x", pady=2)
+        ttk.Button(left, text="清除区间统计",
+                   command=self.clear_range_selection).pack(fill="x", pady=2)
         ttk.Button(left, text="刷新庄闲历史", command=lambda: self.refresh(force=True)).pack(fill="x", pady=2)
         ttk.Label(left, text="滚轮缩放｜中键左右平移\n选“查看/移动”可拖动线条\n右键取消当前画线\n每110有效口 = 1小时\n和牌不产生K线", justify="left",
                   foreground="#626a75").pack(anchor="w", pady=(14, 0))
@@ -197,6 +206,10 @@ class StockKLineWindow(WaveChannelOverlay97):
         ttk.Label(right, textvariable=self.status, padding=(8, 1)).pack(anchor="w")
         self.detail = tk.StringVar(value="庄红涨1点，闲蓝跌1点；所有指标按股票公式，绝不参与资金计算。")
         ttk.Label(right, textvariable=self.detail, padding=(8, 0)).pack(anchor="w")
+        self.range_status = tk.StringVar(
+            value="区间统计：点击左侧按钮，再用鼠标依次点击两根K线（含两端）。")
+        ttk.Label(right, textvariable=self.range_status, padding=(8, 2),
+                  font=("Microsoft YaHei", 11, "bold")).pack(anchor="w")
         self.drawing_status = tk.StringVar()
         ttk.Label(right, textvariable=self.drawing_status, padding=(8, 0)).pack(anchor="w")
         # Manual-only note board, centered above the plot and outside its canvas.
@@ -232,6 +245,86 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.scrollbar = ttk.Scrollbar(right, orient="horizontal", command=self.scroll)
         self.scrollbar.pack(fill="x", side="bottom")
         self.window.after(60, self.refresh)
+
+    def begin_range_selection(self):
+        """Start a new independent two-click interval; no bet data is changed."""
+        self.range_first = None
+        self.range_last = None
+        self.range_choosing = True
+        self._cursor_drag = False
+        self._cursor_grabbed = False
+        self._fib_anchor_drag = None
+        self.moving = None
+        self.pending.clear()
+        self.range_button.configure(text="区间统计：等待第1根K线")
+        self.range_status.set("区间统计：请点击起点K线，再点击终点K线。")
+        self.draw()
+
+    def clear_range_selection(self):
+        """Clear only measurement marks; never delete other chart drawings."""
+        self.range_choosing = False
+        self.range_first = None
+        self.range_last = None
+        self.range_button.configure(text="区间统计：选两根K线")
+        self.range_status.set("区间统计已清除；点击左侧按钮可重新选择。")
+        self.draw()
+
+    def _pick_range_hand(self, index):
+        """Record one clicked candle; either chronological order is allowed."""
+        if not self.range_choosing or not (0 <= index < self.model.count):
+            return
+        if self.range_first is None:
+            self.range_first = index
+            self.range_button.configure(text="区间统计：等待第2根K线")
+            self.range_status.set(f"已选第{index+1:,}口为起点；请点击终点K线。")
+        else:
+            self.range_last = index
+            self.range_choosing = False
+            self.range_button.configure(text="重新选择区间")
+            self._update_range_stats()
+        self._select_hand(index)
+        self.draw()
+
+    def _update_range_stats(self):
+        if self.range_first is None or self.range_last is None:
+            return
+        if max(self.range_first, self.range_last) >= self.model.count:
+            self.range_first = self.range_last = None
+            self.range_choosing = False
+            self.range_button.configure(text="区间统计：选两根K线")
+            self.range_status.set("庄闲历史已缩短，原区间已失效；请重新选择。")
+            return
+        result = self.model.range_summary(self.range_first, self.range_last)
+        diff = result["difference"]
+        lead = (f"庄比闲多{diff:,}口" if diff > 0
+                else f"闲比庄多{-diff:,}口" if diff < 0 else "庄闲相同")
+        self.range_status.set(
+            f'区间第{result["start"]:,}—{result["end"]:,}口（含两端）｜'
+            f'共{result["hands"]:,}口｜庄{result["banker"]:,}｜'
+            f'闲{result["player"]:,}｜{lead}')
+
+    def _draw_range_overlay(self, first, last):
+        """Thin boundary guides on the main pane; candles remain unobscured."""
+        if self.axis is None or self.range_first is None:
+            return
+        top, bottom = self.axis["top"], self.axis["bottom"]
+        selections = (("起", self.range_first), ("终", self.range_last))
+        coords = []
+        for label, index in selections:
+            if index is None or not first <= index < last:
+                continue
+            x = self._x(index)
+            coords.append(x)
+            self.canvas.create_line(x, top+2, x, bottom-2,
+                                    fill="#ffe08a", dash=(5, 4), width=2,
+                                    tags=("kline_range_114",))
+            self.canvas.create_text(x+4, top+25, text=label, anchor="w",
+                                    fill="#ffe08a", font=("Microsoft YaHei", 10, "bold"),
+                                    tags=("kline_range_114",))
+        if len(coords) == 2:
+            self.canvas.create_line(coords[0], top+12, coords[1], top+12,
+                                    fill="#ffe08a", dash=(3, 3), width=2,
+                                    tags=("kline_range_114",))
 
     def toggle_cursor_visibility(self, visible=None):
         """Hide/show the cursor without changing its saved selection."""
@@ -639,6 +732,16 @@ class StockKLineWindow(WaveChannelOverlay97):
             return
         if not self.model.count:
             return
+        # In measurement mode two clicks select B/P candles; regular tools
+        # and the historical white crosshair are otherwise untouched.
+        if self.range_choosing:
+            axis = self.axis
+            if (axis is not None and axis["top"] <= event.y <= axis["bottom"]
+                    and axis["left"] <= event.x <= axis["right"]):
+                point = self._point(event)
+                if point is not None:
+                    self._pick_range_hand(point[0])
+            return "break"
         # Crosshair selection is valid over all three synchronized panes.
         # Drawing tools remain limited to the main OHLC pane.
         tool = self.mode.get()
@@ -1530,6 +1633,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                           font=("Microsoft YaHei", 14))
             return
         first, last = self.visible()
+        self._update_range_stats()  # re-evaluate if historical B/P was edited
         left, right = 64, width-72
         self.plot = (left, right, right-left, height-52)
         self._update_wave_explanation(last - 1)
@@ -1637,6 +1741,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             c.create_line(0, divider, width, divider, fill="#6e829b", width=3)
             c.create_text(width/2, divider, text="⋯", fill="#dbeafe",
                           font=("Microsoft YaHei", 8, "bold"))
+        self._draw_range_overlay(first, last)
         self._draw_crosshair_only()
         c.create_text(left, height-5, anchor="sw",
                       text=f"第{first+1:,}口  /  第{last:,}口", fill="#becbd9")
