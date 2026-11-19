@@ -159,6 +159,26 @@ class StockKLine:
         opening = close - (1 if self.results[index] == ord("B") else -1)
         return opening, self.highs[index], self.lows[index], close
 
+    def range_summary(self, start_index, end_index):
+        """Inclusive, read-only B/P count between any two completed candles.
+
+        Indices are zero-based; output hand numbers are one-based.  Reversing
+        the two mouse selections does not change the reported interval.
+        """
+        if (type(start_index) is not int or type(end_index) is not int):
+            raise ValueError("区间端点必须是有效K线下标")
+        first, last = sorted((start_index, end_index))
+        if not (0 <= first <= last < self.count):
+            raise IndexError("区间端点超出已记录的有效庄闲口数")
+        hands = last - first + 1
+        difference = self.closes[last] - (self.closes[first - 1] if first else 0)
+        banker = (hands + difference) // 2
+        return {
+            "start": first + 1, "end": last + 1,
+            "hands": hands, "banker": banker,
+            "player": hands - banker, "difference": difference,
+        }
+
     def latest_summary(self):
         if not self.count:
             return {"hands": 0, "banker": 0, "player": 0, "difference": 0}
