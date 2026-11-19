@@ -45,6 +45,10 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.history_revision = None
         self.loading = False
         self.requested = False
+        self._redraw_after_id = None
+        self._refresh_after_id = None
+        self._refresh_force = False
+        self._refresh_requested = False
         self.start = None
         self.bars = 180
         self.selected = None
@@ -223,7 +227,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                   padding=(5, 3)).pack(fill="x")
         self.canvas = tk.Canvas(right, background=BG, highlightthickness=0, takefocus=1)
         self.canvas.pack(fill="both", expand=True)
-        self.canvas.bind("<Configure>", self.draw)
+        self.canvas.bind("<Configure>", self.request_draw)
         self.canvas.bind("<Button-1>", self.click)
         self.canvas.bind("<B1-Motion>", self.drag_selected)
         self.canvas.bind("<ButtonRelease-1>", self.end_drag)
@@ -461,7 +465,43 @@ class StockKLineWindow(WaveChannelOverlay97):
     def alive(self):
         return self.window is not None and self.window.winfo_exists()
 
+    def request_draw(self, event=None):
+        """Coalesce rapid resize, pan and zoom events into one redraw."""
+        if self.alive() and self._redraw_after_id is None:
+            self._redraw_after_id = self.window.after(32, self._run_queued_draw)
+
+    def _run_queued_draw(self):
+        self._redraw_after_id = None
+        if self.alive():
+            self.draw()
+
+    def _queue_refresh(self, force=False, delay=60):
+        """One queued history refresh, even under repeated account updates."""
+        if not self.alive():
+            return
+        self._refresh_force = self._refresh_force or bool(force)
+        if self.loading:
+            self._refresh_requested = True
+            return
+        if self._refresh_after_id is None:
+            self._refresh_after_id = self.window.after(delay, self._run_queued_refresh)
+
+    def _run_queued_refresh(self):
+        self._refresh_after_id = None
+        if not self.alive():
+            return
+        force = self._refresh_force
+        self._refresh_force = False
+        self.refresh(force=force)
+
     def close(self):
+        for timer in (self._redraw_after_id, self._refresh_after_id):
+            if timer is not None:
+                try:
+                    self.window.after_cancel(timer)
+                except tk.TclError:
+                    pass
+        self._redraw_after_id = self._refresh_after_id = None
         self._stop_edge_timer()
         self.manual_stake_board.save_now()
         self._save_drawings()
@@ -498,50 +538,69 @@ class StockKLineWindow(WaveChannelOverlay97):
         # A middle-hand B/P or zero-stake correction preserves both the count
         # and the last event ID. The committed history revision is authoritative.
         if view.get("kline_revision") != self.history_revision:
-            self.window.after(10, lambda: self.refresh(force=True))
+            self._queue_refresh(force=True)
         elif expected != self.model.count or (recent_id and recent_id != self.last_id):
-            self.window.after(10, self.refresh)
+            self._queue_refresh()
 
     def refresh(self, force=False):
-        if not self.alive() or self.loading:
+        if not self.alive():
+            return
+        if self.loading:
+            self._refresh_requested = True
+            self._refresh_force = self._refresh_force or bool(force)
             return
         if self.app.busy:
-            self.window.after(180, lambda: self.refresh(force))
+            self._queue_refresh(force=force, delay=180)
             return
         self.loading = True
         start = 0 if force else self.model.count
         anchor = None if start == 0 else self.last_id
 
         def task():
-            data = self.app.controller.kline_read(start=start, expected_last_id=anchor)
-            # Large historical replays run on the existing worker, not inside
-            # Tk's main event loop. No ledger or accounting method is called.
-            if data["start"] == 0:
-                rebuilt = StockKLine()
-                rebuilt.extend(data.pop("symbols"))
-                data["rebuilt"] = rebuilt
-            return data
+            try:
+                data = self.app.controller.kline_read(start=start, expected_last_id=anchor)
+                # Full historical replays stay on the controller's worker.
+                if data["start"] == 0:
+                    rebuilt = StockKLine()
+                    rebuilt.extend(data.pop("symbols"))
+                    data["rebuilt"] = rebuilt
+                return data
+            except Exception as error:
+                # Always reach done() to release loading on read/compute errors.
+                return {"read_error": str(error)}
 
         def done(data):
             self.loading = False
             if not self.alive():
                 return
-            if "rebuilt" in data:
-                self.model = data["rebuilt"]
+            if "read_error" in data:
+                self.status.set("K线历史读取失败，可点刷新庄闲历史重试：" + data["read_error"])
             else:
-                self.model.extend(data["symbols"])
-            self.last_id = data["last_id"]
-            self.history_revision = data.get("kline_revision")
-            if self.model.count != data["total"]:
-                self.status.set("记录数校验不一致，请重新载入（原账本未修改）")
-                return
-            self.draw()
+                try:
+                    if "rebuilt" in data:
+                        self.model = data["rebuilt"]
+                    else:
+                        self.model.extend(data["symbols"])
+                    self.last_id = data["last_id"]
+                    self.history_revision = data.get("kline_revision")
+                    if self.model.count != data["total"]:
+                        self.status.set("记录数校验不一致，请重新载入（原账本未修改）")
+                    else:
+                        self.request_draw()
+                except (KeyError, ValueError, IndexError, TypeError) as error:
+                    self.status.set("K线处理失败，点击刷新庄闲历史重试：" + str(error))
+            if self._refresh_requested:
+                self._refresh_requested = False
+                forced = self._refresh_force
+                self._refresh_force = False
+                self._queue_refresh(force=forced, delay=40)
 
         # Uses the existing controller worker thread; never touches Tk/SQLite
         # on a background thread other than through app.submit.
         ok = self.app.submit(task, done, "百家乐K线图正在只读读取庄闲……")
         if not ok:
             self.loading = False
+            self._queue_refresh(force=force, delay=180)
 
     def visible(self):
         n = self.model.count
