@@ -125,6 +125,10 @@ class KLineHistoryRevision110Test(unittest.TestCase):
         chart.model = SimpleNamespace(count=4)
         chart.last_id = 9
         chart.history_revision = ("original.sqlite", "old")
+        chart.loading = False
+        chart._refresh_force = False
+        chart._refresh_after_id = None
+        chart._refresh_requested = False
         calls = []
         chart.refresh = lambda force=False: calls.append(force)
         unchanged = {"state": {"S": 4},
