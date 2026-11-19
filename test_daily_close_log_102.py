@@ -27,7 +27,7 @@ class DailyCloseTests(unittest.TestCase):
         second=self.log.close(view(45500,-70,130),self.t2)
         self.assertEqual(second["balance_change"],"+500")
         self.assertEqual(second["hand_change"],10)
-        self.assertEqual(second["per_hand"],"50")
+        self.assertEqual(second["per_hand"],"+50.00")
         self.assertEqual(second["relation"],"低于")
 
     def test_more_downwind_and_loss(self):
@@ -35,21 +35,33 @@ class DailyCloseTests(unittest.TestCase):
         second=self.log.close(view(44600,-90,35),self.t2)
         self.assertEqual(second["hand_change"],-10)
         self.assertEqual(second["balance_change"],"-400")
-        self.assertEqual(second["per_hand"],"40")
+        self.assertEqual(second["per_hand"],"-40.00")
         self.assertEqual(second["relation"],"高于")
 
     def test_upwind_profit_average(self):
         self.log.close(view(45000,2,99),self.t1)
         second=self.log.close(view(45400,10,40),self.t2)
         self.assertEqual(second["hand_change"],8)
-        self.assertEqual(second["per_hand"],"50")
+        self.assertEqual(second["per_hand"],"+50.00")
         self.assertIn("上风",wind(second["diff"]))
 
     def test_crossing_zero(self):
         self.log.close(view(45000,-8,20),self.t1)
         second=self.log.close(view(45090,10,5),self.t2)
         self.assertEqual(second["hand_change"],18)
-        self.assertEqual(second["per_hand"],"5")
+        self.assertEqual(second["per_hand"],"+5.00")
+
+    def test_real_loss_despite_three_hands_improvement(self):
+        # 99 to 96 downwind: an improving hand difference cannot erase a cash loss.
+        self.log.close(view("3843.90",-99,158),self.t1)
+        second=self.log.close(view("3741.95",-96,164),self.t2)
+        self.assertEqual(second["balance_change"],"-101.95")
+        self.assertEqual(second["hand_change"],3)
+        self.assertEqual(second["per_hand"],"-33.98")
+        self.assertEqual(second["relation"],"低于")
+        self.assertIn("盈亏-33.98元",second["explanation"])
+        self.assertNotIn("per_hand",self.log.rows[-1])
+        self.assertEqual(DailyCloseLog(self.temp.name).history()[-1]["per_hand"],"-33.98")
 
     def test_round_boundary_and_no_zero_division(self):
         self.log.close(view(45000,-80,120,1),self.t1)
