@@ -4,7 +4,7 @@
 每个本机日历日最多记录一次；备注可独立修改。
 """
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 import json
 import os
@@ -84,13 +84,17 @@ def describe(today, yesterday=None):
     if hands == 0:
         result["explanation"] = words + "；口差没有变化，无法计算每口平均资金变化。"
         return result
-    per = abs(change) / Decimal(abs(hands))
-    result["per_hand"] = shown(per)
-    words += "；每净变化1口对应资金变化" + shown(per) + "元"
+    # Keep the actual signed balance change; hand movement is only a magnitude.
+    per = change / Decimal(abs(hands))
+    rounded = per.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    result["per_hand"] = f"{rounded:+.2f}" if rounded else "0.00"
+    words += "；每净变化1口对应资金盈亏" + result["per_hand"] + "元"
     avg = today.get("weighted_average")
     if avg is not None:
         reference = number(avg)
-        relation = "高于" if per > reference else "低于" if per < reference else "等于"
+        # Keep the historical comparison with positive weighted mean by magnitude.
+        magnitude = abs(per)
+        relation = "高于" if magnitude > reference else "低于" if magnitude < reference else "等于"
         result["relation"] = relation
         words += "，" + relation + "当天加权均负" + shown(reference) + "元"
     else:
