@@ -614,7 +614,7 @@ class StockKLineWindow(WaveChannelOverlay97):
 
     def latest(self):
         self.start = None
-        self.draw()
+        self.request_draw()
 
     def zoom(self, factor):
         first, last = self.visible()
@@ -627,7 +627,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             return
         span = min(self.bars, self.model.count)
         self.start = max(0, min(max(0, self.model.count-span), int(focus-anchor*span)))
-        self.draw()
+        self.request_draw()
 
     def mousewheel(self, event):
         if event.state & 1:
@@ -638,7 +638,7 @@ class StockKLineWindow(WaveChannelOverlay97):
     def shift(self, steps):
         first, _ = self.visible()
         self.start = max(0, first + steps * max(1, self.bars // 6))
-        self.draw()
+        self.request_draw()
 
     def scroll(self, action, value, units=None):
         total = self.model.count
@@ -649,7 +649,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         else:
             self.shift(int(value) * (self.bars if units == "pages" else max(1, self.bars // 8)))
             return
-        self.draw()
+        self.request_draw()
 
     def pan_begin(self, event):
         self.canvas.focus_set()
@@ -671,7 +671,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         start = max(0, min(max(0, self.model.count-span), int(index)))
         if start != self.visible()[0]:
             self.start = start
-            self.draw()
+            self.request_draw()
         return start
 
     def right_click_or_cancel(self, event):
@@ -1543,7 +1543,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         else:
             new_two = max(0.08, min(1 - one - 0.08, t - one))
             self.pane_ratios = [one, new_two, 1 - one - new_two]
-        self.draw()
+        self.request_draw()
 
     def toggle_pane_maximize(self, event):
         """Double click restores a hidden cursor, otherwise maximizes panes."""
@@ -1684,8 +1684,10 @@ class StockKLineWindow(WaveChannelOverlay97):
         c.delete("all")
         self._layout_panes(height)
         count = self.model.count
-        self.status.set(f"庄闲有效口 {count:,}｜庄 {self.model.results.count(ord('B')):,} "
-                        f"闲 {self.model.results.count(ord('P')):,}｜庄减闲 "
+        # Count both sides from the final cumulative difference in O(1).
+        banker = (count + (self.model.closes[-1] if count else 0)) // 2
+        self.status.set(f"庄闲有效口 {count:,}｜庄 {banker:,} "
+                        f"闲 {count-banker:,}｜庄减闲 "
                         f"{self.model.closes[-1] if count else 0:+d} 点｜110口/小时｜只读看盘")
         if not count:
             c.create_text(width/2, height/2, text="暂无有效庄闲记录", fill=WHITE,
