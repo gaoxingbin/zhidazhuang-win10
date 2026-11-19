@@ -189,16 +189,16 @@ jobs:
       - name: Build Windows executable independently of all prior versions
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaZhuang81858-B-114 --paths core --distpath dist115 --workpath build-work115 --specpath build-spec115 desktop_app.py
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaZhuang81858-B-115 --paths core --distpath dist115 --workpath build-work115 --specpath build-spec115 desktop_app.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (!(Test-Path 'dist115/ZhiDaZhuang81858-B-114/ZhiDaZhuang81858-B-114.exe')) { throw 'Missing 114 executable' }
+          if (!(Test-Path 'dist115/ZhiDaZhuang81858-B-115/ZhiDaZhuang81858-B-115.exe')) { throw 'Missing 115 executable' }
       - name: Test packaged native executable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
-          & 'dist115/ZhiDaZhuang81858-B-114/ZhiDaZhuang81858-B-114.exe' --ui-smoke-test 'delivery_reports/81858-B-114-ui-smoke.json'
+          & 'dist115/ZhiDaZhuang81858-B-115/ZhiDaZhuang81858-B-115.exe' --ui-smoke-test 'delivery_reports/81858-B-115-ui-smoke.json'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $status=Get-Content 'delivery_reports/81858-B-114-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
+          $status=Get-Content 'delivery_reports/81858-B-115-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
           if ($status.status -ne 'passed') { throw "UI smoke test failed: $($status.reason)" }
       - name: Compile isolated installer
         shell: pwsh
@@ -208,7 +208,7 @@ jobs:
           & $compiler "/DBuildRoot=$((Get-Location).Path)" "build/installer-115.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $f=Get-ChildItem installer115 -Filter '*Setup.exe'
-          if ($f.Count -ne 1) { throw 'Exactly one 114 installer required' }
+          if ($f.Count -ne 1) { throw 'Exactly one 115 installer required' }
           Get-FileHash -Algorithm SHA256 -Path $f[0].FullName
       - name: Release only if this commit is still latest
         shell: pwsh
