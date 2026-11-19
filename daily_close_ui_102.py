@@ -30,7 +30,7 @@ class DailyCloseUI:
         ttk.Button(line, text="刷新记录", command=self.refresh).pack(side="left", padx=8)
         self.current = tk.StringVar(value="—")
         ttk.Label(line, textvariable=self.current).pack(side="left", padx=10)
-        ttk.Label(body, text="上风、下风都按相同方式对比；每净变化1口对应金额 = 两次真实余额变化绝对值 ÷ 净口差变化绝对值。跨资金回合或口差不变不作均额比较。",
+        ttk.Label(body, text="上风、下风都按相同方式对比；每口平均盈亏 = （今日真实资产－昨日真实资产）÷ 净口差变化绝对值；亏损显示负号、盈利显示正号，保留两位小数。均负高低仅比较绝对值。跨资金回合或口差不变不计算。",
                   foreground="#52606d", wraplength=1080).pack(anchor="w", pady=4)
         columns = [
             ("day","日期",94),("previous_balance","昨日资产",122),
