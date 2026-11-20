@@ -76,10 +76,10 @@ class SixModelUI:
                 self.app.submit(
                     lambda: self.app.controller.set_six_model_stakes(values),
                     self.app.render,
-                    "正在保存三珠路三档注码……")
+                    "正在保存三珠路可选档位注码……")
         ttk.Button(panel, text="保存注码",command=save).grid(
             row=0,column=6,padx=(14,3))
-        ttk.Label(panel,text="按主界面录入顺序，固定每列三口；红庄、蓝闲，和牌跳过。",
+        ttk.Label(panel,text="注码可填1～3档，未用格留空；按已填档位顺序下注，最后一档输后重回首档。三珠路图仍固定每列三口。",
                   font=("Microsoft YaHei",9)).grid(
             row=1,column=0,columnspan=7,sticky="w",padx=7,pady=(0,3))
         # A read-only road in the HIDDEN stake editor, not on the main screen.
