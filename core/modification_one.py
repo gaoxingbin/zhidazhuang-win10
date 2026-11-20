@@ -69,6 +69,13 @@ class Summary:
     money_number:int=1
     money_real:D=D(0)
     money_target:D=D(0)
+    # Funding-cycle-only audit counters. Never used for betting or settlement.
+    money_manual_added:D=D(0)
+    money_stage_added:D=D(0)
+    money_b9_added:D=D(0)
+    money_other_auto_added:D=D(0)
+    money_virtual_resets:int=0
+    money_ordinary_returns:int=0
     money_peak:D=D(0)
     money_active:bool=False
     money_start:int=0
@@ -129,6 +136,9 @@ class Summary:
         self.money_max_downwind=0;self.money_max_upwind=0;self.money_max_capacity=None
         self.money_capacity_partial=False;self.money_max_capacity_details=None
         self.money_real=D(0);self.money_target=D(0)
+        self.money_manual_added=D(0);self.money_stage_added=D(0)
+        self.money_b9_added=D(0);self.money_other_auto_added=D(0)
+        self.money_virtual_resets=0;self.money_ordinary_returns=0
         self.money_peak=D(0);self.money_active=False;self.money_max_average=0
 
     def observe_capacity(self):
@@ -163,10 +173,16 @@ class Summary:
             # The display and historical peak both use ROUND_HALF_UP.
             self.money_max_average=max(self.money_max_average,integer(average))
 
-    def virtual(self,amount,source='manual'):
+    def virtual(self,amount,source='manual',kind=None):
         amount=D(str(amount));self.target+=amount;self.money_target+=amount
-        if source=='automatic':self.auto_target+=amount
-        else:self.manual_target+=amount
+        if source=='automatic':
+            self.auto_target+=amount
+            if kind=='stage':self.money_stage_added+=amount
+            elif kind=='b9':self.money_b9_added+=amount
+            else:self.money_other_auto_added+=amount
+        else:
+            self.manual_target+=amount
+            self.money_manual_added+=amount
         if self.money_target-self.money_real>0:self.money_active=True
         self.observe_average()
     def record(self,result,profit,extra_virtual=D(0),auto_stages=True):
@@ -182,7 +198,7 @@ class Summary:
             for threshold,addition in (b9_nodes(self.b9_stake) if self.b9_enabled else goal_nodes(self.goal)):
                 if deficit>=threshold and threshold not in self.reached:
                     self.reached.add(threshold)
-                    if auto_stages:self.virtual(addition,'automatic')
+                    if auto_stages:self.virtual(addition,'automatic',kind='stage')
         if deficit>=20 and self.b9_baseline is None:
             self.b9_baseline=max(D(0),self.manual_target+self.auto_target-self.real_for_average)/D(deficit)
         if self.b9_enabled and self.b9_baseline is not None and deficit>self.b9_max_deficit and deficit>=30 and deficit%10==0:
@@ -190,8 +206,8 @@ class Summary:
             extra=self.b9_preview(self.diff,need)
             goal=b9_target(deficit,self.b9_baseline,self.b9_stake)
             self.b9_rows.append({'count':self.count,'node':deficit,'denominator':deficit,'baseline':str(self.b9_baseline),'stake':str(self.b9_stake),'before':str(need/D(deficit)),'target':str(goal) if goal is not None else None,'addition':str(extra)})
-            if extra:self.virtual(extra,'automatic')
-        if extra_virtual:self.virtual(extra_virtual,'automatic')
+            if extra:self.virtual(extra,'automatic',kind='b9')
+        if extra_virtual:self.virtual(extra_virtual,'automatic',kind='b9')
         self.b9_max_deficit=max(self.b9_max_deficit,deficit)
         self.observe_average()
         self.money_peak=max(self.money_peak,-self.money_real)
@@ -221,7 +237,13 @@ class Summary:
         for threshold,addition in (b9_nodes(self.b9_stake) if self.b9_enabled else goal_nodes(self.goal)):
             total+=addition
             distribution.append({'deficit':threshold,'addition':str(addition),'cumulative':str(total)})
-        return {'count_dynamic':count_quotes(deficit,need_average,self.count_boundaries,self.direction),'reserve':available_stakes(self.reserve_budget,self.money_real,self.money_diff),'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_max_downwind':self.money_max_downwind,'money_max_capacity':self.money_max_capacity,'money_max_upwind':self.money_max_upwind,'money_capacity_partial':self.money_capacity_partial,'money_max_capacity_details':self.money_max_capacity_details,'money_profit':str(self.money_real),'money_goal':str(self.money_target),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
+        return {'count_dynamic':count_quotes(deficit,need_average,self.count_boundaries,self.direction),'reserve':available_stakes(self.reserve_budget,self.money_real,self.money_diff),'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_max_downwind':self.money_max_downwind,'money_max_capacity':self.money_max_capacity,'money_max_upwind':self.money_max_upwind,'money_capacity_partial':self.money_capacity_partial,'money_max_capacity_details':self.money_max_capacity_details,'money_profit':str(self.money_real),'money_goal':str(self.money_target),
+            'money_manual_added':str(self.money_manual_added),'money_stage_added':str(self.money_stage_added),
+            'money_b9_added':str(self.money_b9_added),'money_other_auto_added':str(self.money_other_auto_added),
+            'money_virtual_resets':self.money_virtual_resets,'money_ordinary_returns':self.money_ordinary_returns,
+            'money_target_audit_ok':self.money_target==(self.money_manual_added+self.money_stage_added+self.money_b9_added+self.money_other_auto_added),
+            'money_pending':str(max(D(0),self.money_target-self.money_real)),
+            'money_real_loss':str(max(D(0),-self.money_real)),'returns':sorted(self.returns,key=lambda x:-x['peak']),'return_current':{'number':self.return_number,'side':self.return_side,'peak':self.return_peak,'positions':self.return_positions,'count':self.count-self.return_start},'reached':sorted(self.reached),'distribution':distribution}
 
 class Rules:
     """Projections are rebuilt from corrected valid events, never from stale totals."""
@@ -378,6 +400,7 @@ class Rules:
                     # Already attained automatic 5/10/15/20 stages are not
                     # discarded from the average or charged a second time.
                     # Only the virtual-account subtotal is reset.
+                    cur.money_virtual_resets+=1
                 else:
                     for summary in summaries.values():summary.virtual(value)
             # Settings/manual changes are observations at their original event anchor.
@@ -417,6 +440,7 @@ class Rules:
                 # newly opened cycle.
                 if s['F']==0:
                     cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.manual_target=D(0);cur.auto_target=D(0);cur.reached=set();cur.reset_b9()
+                    cur.money_ordinary_returns+=1
                 if wages:
                     index=max((i for i,w in enumerate(wages) if eid>w['after']),default=None)
                     if index is not None:wages[index]['count']+=1;wages[index]['profit']+=profit
