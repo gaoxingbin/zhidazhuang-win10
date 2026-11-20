@@ -293,14 +293,14 @@ class FeatureHubs43:
                 "｜B9补差 "+m(cur["money_b9_added"]) +
                 "｜其他自动 "+m(cur["money_other_auto_added"]) +
                 "｜手动 "+m(cur["money_manual_added"]) +
-                "\\n真实净盈亏 "+m(cur["money_profit"]) +
+                "\n真实净盈亏 "+m(cur["money_profit"]) +
                 "｜实际净亏损 "+m(cur["money_real_loss"]) +
                 "｜普通回合归零 "+str(cur["money_ordinary_returns"])+"次" +
                 "｜虚拟手动重开 "+str(cur["money_virtual_resets"])+"次"
             )
         current_summary=[
-            f'第{cur["money_number"]}资金回合｜{cur["money_hands"]}口｜待追回（含虚拟目标）{m(pending)}\\n'
-            '这是资金回合累计计算目标，不是实际亏损。\\n' + pending_detail,
+            f'第{cur["money_number"]}资金回合｜{cur["money_hands"]}口｜待追回（含虚拟目标）{m(pending)}\n'
+            '这是资金回合累计计算目标，不是实际亏损。\n' + pending_detail,
             f'账户{m(view["funds"])}｜最高动用{m(cur["max_assets"])}',
             f'真实{m(cur["money_profit"])}｜虚拟{m(virtual["combined_profit"])}',
             f'均负{m(cur["average"])}｜所选注额{m(selected.get("stake"))}',
