@@ -93,12 +93,17 @@ class FundingTargetAudit117(unittest.TestCase):
                 c.close(False)
                 c.workspace.audit.close()
 
-    def test_popup_marks_pending_as_virtual_included(self):
+    def test_popup_does_not_display_pending_or_change_accounting(self):
         source=(ROOT/"feature_hubs_43.py").read_text(encoding="utf-8")
-        self.assertIn("待追回（含虚拟目标）",source)
-        self.assertIn("money_b9_added",source)
-        self.assertIn("money_real_loss",source)
-        self.assertIn("money_target_audit_ok",source)
+        self.assertNotIn("待追回",source)
+        self.assertNotIn("pending_detail",source)
+        self.assertIn('第{cur["money_number"]}资金回合｜{cur["money_hands"]}口',source)
+        # The original auditable fields and settlement still exist in the
+        # independent accounting module, but are not displayed in this popup.
+        accounting=(ROOT/"core"/"modification_one.py").read_text(encoding="utf-8")
+        self.assertIn("money_b9_added",accounting)
+        self.assertIn("money_real_loss",accounting)
+        self.assertIn("money_target_audit_ok",accounting)
 
 
 if __name__=="__main__":
