@@ -28,7 +28,7 @@ def combine(*detail_groups):
 # All nine current groups are ordered by subject, not by the original popup.
 # Keep each controller action in exactly one numbered subsection.
 CURRENT = [
- ("资金回合、目标与结算",combine(SOURCE_CURRENT_42[0][1],SOURCE_CURRENT_42[11][1])),
+ ("资金回合与结算",combine(SOURCE_CURRENT_42[0][1])),
  ("真实账户资产、资金余额及最大动用",combine(
     SOURCE_CURRENT_42[4][1],SOURCE_CURRENT_42[5][1],SOURCE_CURRENT_42[6][1],
     [("收盘日志（手动已收盘，只做记录）","daily_close")])),
@@ -282,25 +282,8 @@ class FeatureHubs43:
         virtual=view["virtual"]
         selected=getattr(getattr(self.app.modification_ui,"dynamic_panel",None),"selected",{}) or {}
         def m(value):return whole(value)
-        # Pending includes all virtual additions for the funding cycle;
-        # never present it as real cash loss.
-        pending=max(Decimal("0"),Decimal(cur["money_goal"])-Decimal(cur["money_profit"]))
-        if not cur.get("money_target_audit_ok",False):
-            pending_detail="追加金额核对异常，请先备份原账本并检查逐笔记录"
-        else:
-            pending_detail=(
-                "目标明细：前20口布局 "+m(cur["money_stage_added"]) +
-                "｜B9补差 "+m(cur["money_b9_added"]) +
-                "｜其他自动 "+m(cur["money_other_auto_added"]) +
-                "｜手动 "+m(cur["money_manual_added"]) +
-                "\n真实净盈亏 "+m(cur["money_profit"]) +
-                "｜实际净亏损 "+m(cur["money_real_loss"]) +
-                "｜普通回合归零 "+str(cur["money_ordinary_returns"])+"次" +
-                "｜虚拟手动重开 "+str(cur["money_virtual_resets"])+"次"
-            )
         current_summary=[
-            f'第{cur["money_number"]}资金回合｜{cur["money_hands"]}口｜待追回（含虚拟目标）{m(pending)}\n'
-            '这是资金回合累计计算目标，不是实际亏损。\n' + pending_detail,
+            f'第{cur["money_number"]}资金回合｜{cur["money_hands"]}口',
             f'账户{m(view["funds"])}｜最高动用{m(cur["max_assets"])}',
             f'真实{m(cur["money_profit"])}｜虚拟{m(virtual["combined_profit"])}',
             f'均负{m(cur["average"])}｜所选注额{m(selected.get("stake"))}',
