@@ -1,0 +1,249 @@
+name: 只打庄81858-118 删除待追回显示
+# B118: remove pending-recovery labels from the current-cycle hub; preserve B117 calculations.
+on:
+  push:
+    branches: [81858-B-118-hide-money-pending]
+    paths:
+      - 'region_stats_panel.py'
+      - 'core/short_banker_region.py'
+      - 'core/strength_tracker.py'
+      - 'core/strength_statistics.py'
+      - 'strength_statistics_ui.py'
+      - 'stock_kline_ui.py'
+      - 'desktop_layout.py'
+      - 'core/app_controller.py'
+      - 'core/real_asset_usage_112.py'
+      - 'tests/test_real_asset_usage_112.py'
+      - 'tests/test_kline_history_revision_110.py'
+      - 'tests/test_kline_range_count_114.py'
+      - 'tests/test_kline_stability_115.py'
+      - 'test_daily_close_log_102.py'
+      - 'manual_stake_board.py'
+      - 'tests/test_manual_stake_board_107.py'
+      - 'wave_channel_ui_97.py'
+      - 'wave_explanations_99.py'
+      - 'test_wave_explanations_99.py'
+      - 'stock_kline_engine.py'
+      - 'boll_double60_90.py'
+      - 'tests/test_boll_double60_90.py'
+      - 'baccarat_long_indicators.py'
+      - 'test_lsi_95_regression.py'
+      - 'rebound_channel_97.py'
+      - 'wave_channel_ui_97.py'
+      - 'test_rebound_channel_97.py'
+      - 'test_wave_channel_ui_97.py'
+      - 'fibonacci_extensions_98.py'
+      - 'test_fibonacci_extensions_98.py'
+      - 'auto_wave_fib_96.py'
+      - 'test_auto_wave_fib_96.py'
+      - 'test_auto_wave_ui_96.py'
+      - 'edition.py'
+      - 'tests/test_long_indicators_88.py'
+      - 'tests/test_kline_ui_88.py'
+      - 'tests/test_kline_navigation_89.py'
+      - 'tests/test_kline_fib_crosshair_91.py'
+      - 'tests/test_kline_wave_cursor_strength_92.py'
+      - 'tests/test_fibonacci_two_all_93.py'
+      - 'fibonacci_wave_92.py'
+      - 'strength_panel.py'
+      - 'six_model_ui_63.py'
+      - 'core/modification_one.py'
+      - 'tests/test_money_pending_audit_117.py'
+      - 'six_model_61.py'
+      - 'tests/test_six_model_partial_116.py'
+      - 'tests/test_compact_dashboard_106.py'
+      - 'tests/test_fusion_strength_83.py'
+      - 'tests/test_strength_statistics_85.py'
+      - 'tests/test_double_sixty_86.py'
+      - 'tests/test_short_banker_region.py'
+      - 'idle_asset_snapshot.py'
+      - 'tests/test_idle_asset_snapshot_87.py'
+      - 'desktop_app.py'
+      - 'desktop_layout.py'
+      - 'feature_hubs_43.py'
+      - 'grey_manual_notes_112.py'
+      - 'tests/test_stake_note_large_hubs_113.py'
+      - 'daily_close_log_102.py'
+      - 'daily_close_ui_102.py'
+      - 'test_daily_close_log_102.py'
+      - 'test_fibonacci_three_102.py'
+      - 'pnl_organizer.py'
+      - 'build/installer-118.iss'
+      - 'tests/test_pnl_organizer_80.py'
+      - 'tests/test_pnl_organizer_104.py'
+      - 'tests/test_pnl_organizer_103.py'
+      - '.github/workflows/81858-118-banker-installer.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-B-118-hide-money-pending
+  cancel-in-progress: true
+jobs:
+  windows-installer:
+    runs-on: windows-2022
+    timeout-minutes: 55
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Verify private repository and correct version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REPOSITORY -ne 'gaoxingbin/zhidazhuang-win10') { throw 'Wrong repository' }
+          if ($env:GITHUB_REF_NAME -ne '81858-B-118-hide-money-pending') { throw 'Wrong branch' }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Verify side, version and unchanged account profile
+        shell: pwsh
+        run: |
+          python -c "from edition import DIRECTION,NAME,PROFILE; assert DIRECTION=='B' and NAME=='只打庄81858-118' and PROFILE=='ZhiDaZhuang81858-B-77'; print(NAME,PROFILE)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify unchanged calculation tests and compact UI tests
+        shell: pwsh
+        run: |
+          python -m py_compile core/real_asset_usage_112.py tests/test_real_asset_usage_112.py core/app_controller.py tests/test_kline_history_revision_110.py manual_stake_board.py tests/test_manual_stake_board_107.py six_model_ui_63.py tests/test_compact_dashboard_106.py tests/test_pnl_organizer_104.py tests/test_pnl_organizer_103.py daily_close_log_102.py daily_close_ui_102.py test_daily_close_log_102.py test_fibonacci_three_102.py feature_hubs_43.py wave_explanations_99.py test_wave_explanations_99.py fibonacci_extensions_98.py test_fibonacci_extensions_98.py rebound_channel_97.py wave_channel_ui_97.py test_rebound_channel_97.py test_wave_channel_ui_97.py auto_wave_fib_96.py test_auto_wave_fib_96.py test_auto_wave_ui_96.py test_lsi_95_regression.py tests/test_fibonacci_two_all_93.py fibonacci_wave_92.py tests/test_kline_wave_cursor_strength_92.py boll_double60_90.py tests/test_boll_double60_90.py baccarat_long_indicators.py stock_kline_engine.py tests/test_long_indicators_88.py tests/test_kline_ui_88.py tests/test_kline_navigation_89.py tests/test_kline_fib_crosshair_91.py idle_asset_snapshot.py desktop_app.py desktop_layout.py pnl_organizer.py edition.py stock_kline_ui.py strength_panel.py region_stats_panel.py core/strength_tracker.py core/strength_statistics.py strength_statistics_ui.py core/short_banker_region.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest -v test_daily_close_log_102 test_fibonacci_three_102
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest -v test_wave_explanations_99 test_fibonacci_extensions_98 test_rebound_channel_97 test_wave_channel_ui_97 test_auto_wave_fib_96 test_auto_wave_ui_96 test_lsi_95_regression
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_fibonacci_two_all_93.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_long_indicators_88.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_kline_ui_88.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_kline_navigation_89.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_kline_fib_crosshair_91.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_kline_wave_cursor_strength_92.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_manual_stake_board_107.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_compact_dashboard_106.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_fibonacci_two_all_93.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_boll_double60_90.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_short_banker_region.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_fusion_strength_83.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_strength_statistics_85.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_double_sixty_86.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_idle_asset_snapshot_87.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_pnl_organizer_80.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_pnl_organizer_104.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_pnl_organizer_103.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify K-line revisions after B/P corrections, zero stakes and delete
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_kline_history_revision_110.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify preserved 9156, round reset, archived statistics and unchanged accounting
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_real_asset_usage_112.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_modification_one.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify isolated stake memo and both enlarged popups
+        shell: pwsh
+        run: |
+          python -m py_compile grey_manual_notes_112.py feature_hubs_43.py desktop_layout.py desktop_app.py tests/test_stake_note_large_hubs_113.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_stake_note_large_hubs_113.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify B114 inclusive range count, reversed points, UI and history corrections
+        shell: pwsh
+        run: |
+          python -m py_compile stock_kline_engine.py stock_kline_ui.py tests/test_kline_range_count_114.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_kline_range_count_114.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify B115 signed per-hand daily average and K-line queue recovery
+        shell: pwsh
+        run: |
+          python -m py_compile daily_close_log_102.py daily_close_ui_102.py stock_kline_ui.py tests/test_kline_stability_115.py test_daily_close_log_102.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest -v test_daily_close_log_102
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_kline_stability_115.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify B116 optional 1/2/3 stake slots and unchanged B61 patterns
+        shell: pwsh
+        run: |
+          python -m py_compile six_model_61.py six_model_ui_63.py tests/test_six_model_partial_116.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_six_model_partial_116.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_latest61_ppp_stop.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_latest63_three_bead_road.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify B117 real-loss versus virtual goal and round audits
+        shell: pwsh
+        run: |
+          python -m py_compile core/modification_one.py feature_hubs_43.py tests/test_money_pending_audit_117.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_money_pending_audit_117.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_modification_one.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build Windows executable independently of all prior versions
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaZhuang81858-B-118 --paths core --distpath dist118 --workpath build-work118 --specpath build-spec118 desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist118/ZhiDaZhuang81858-B-118/ZhiDaZhuang81858-B-118.exe')) { throw 'Missing B118 executable' }
+      - name: Test packaged native executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          & 'dist118/ZhiDaZhuang81858-B-118/ZhiDaZhuang81858-B-118.exe' --ui-smoke-test 'delivery_reports/81858-B-118-ui-smoke.json'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $status=Get-Content 'delivery_reports/81858-B-118-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
+          if ($status.status -ne 'passed') { throw "UI smoke test failed: $($status.reason)" }
+      - name: Compile isolated installer
+        shell: pwsh
+        run: |
+          $compiler=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) { throw 'Inno Setup unavailable' }
+          & $compiler "/DBuildRoot=$((Get-Location).Path)" "build/installer-118.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $f=Get-ChildItem installer118 -Filter '*Setup.exe'
+          if ($f.Count -ne 1) { throw 'Exactly one B118 installer required' }
+          Get-FileHash -Algorithm SHA256 -Path $f[0].FullName
+      - name: Release only if this commit is still latest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $head=gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-B-118-hide-money-pending --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $head.Trim() -ne $env:GITHUB_SHA) { throw 'Build superseded' }
+          $tag='81858-B-118-hide-money-pending'
+          gh release view $tag --repo gaoxingbin/zhidazhuang-win10 --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) { throw 'Release exists; do not overwrite' }
+          $f=Get-ChildItem installer118 -Filter '*Setup.exe'
+          gh release create $tag "$($f[0].FullName)" --repo gaoxingbin/zhidazhuang-win10 --target $env:GITHUB_SHA --prerelease --title '只打庄81858-118 删除待追回显示' --notes '以117版为母版，用户明确要求隐藏当前回合窗口中待追回金额及解释明细。保留资金回合编号和口数，其他信息与功能保持原样。原资金计算、虚拟追加、B9规则、下注、历史、结算等逻辑均不变；115、116、117旧版独立保留。'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
