@@ -10,10 +10,18 @@ DEFAULT_STAKES = ("10", "20", "40")
 
 
 def validate_stakes(values):
+    """Store three visible slots; one, two or three nonempty slots are valid.
+
+    Empty slots remain empty in storage/UI. Configured values are played in
+    their visual left-to-right order; blanks are never treated as zero bets.
+    """
     if len(values) != 3:
-        raise ValueError("三珠路下注必须填写三档注码")
+        raise ValueError("三珠路下注必须保留三个注码输入位置")
     cleaned = []
     for v in values:
+        if not str(v).strip():
+            cleaned.append("")
+            continue
         try:
             n = Decimal(str(v).strip())
         except (InvalidOperation, ValueError):
@@ -23,6 +31,8 @@ def validate_stakes(values):
         if n.as_tuple().exponent < -2:
             raise ValueError("金额最多保留两位小数")
         cleaned.append(format(n.normalize(), "f"))
+    if not any(cleaned):
+        raise ValueError("三珠路下注至少填写一档金额")
     return tuple(cleaned)
 
 
@@ -35,6 +45,7 @@ class SixModelTracker:
     """
     def __init__(self, stakes=DEFAULT_STAKES):
         self.stakes = validate_stakes(stakes)
+        self.active_stakes = tuple(value for value in self.stakes if value)
         self.count = 0
         self.history_tail = ""
         self.banker_run = 0
@@ -58,7 +69,7 @@ class SixModelTracker:
             "count": self.count,
             "pattern": signal if ready else "",
             "direction": "庄" if ready else "",
-            "stake": self.stakes[self.tier] if ready else "",
+            "stake": self.active_stakes[self.tier] if ready else "",
             "tier_index": self.tier,
             "stakes": list(self.stakes),
             "next_count": self.count + 1,
@@ -86,7 +97,9 @@ class SixModelTracker:
             if win:
                 self.wins += 1
                 self.tier = 0
-            elif self.tier == 2:
+            elif self.tier == len(self.active_stakes) - 1:
+                # A completed loss cycle ends at the last CONFIGURED stake.
+                # Three configured slots retain the original three-loss rule.
                 self.full_losses += 1
                 self.tier = 0
             else:
