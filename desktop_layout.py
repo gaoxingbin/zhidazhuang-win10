@@ -311,6 +311,16 @@ def build(app,root,directory):
     app.daily_close_button=ttk.Button(asset_title,text='收盘日志 ▸',command=app.daily_close_ui.open,style='RecordTools.TButton')
     app.daily_close_button.pack(side='left',padx=(14,0))
     app.action_widgets.append(app.daily_close_button)
+    # B119: daily-close capital charts are read-only and have independent manual grouping.
+    from daily_capital_curves_119 import DailyCapitalCurves
+    app.daily_capital_curves=DailyCapitalCurves(app, app.daily_close_ui.store, directory)
+    app.capital_curves_button=ttk.Menubutton(asset_title,text='资金曲线图 ▸',style='RecordTools.TButton')
+    curve_menu=tk.Menu(app.capital_curves_button,tearoff=False)
+    curve_menu.add_command(label='当前回合资金曲线图',command=lambda:app.daily_capital_curves.open(False))
+    curve_menu.add_command(label='历史资金曲线图',command=lambda:app.daily_capital_curves.open(True))
+    app.capital_curves_button.configure(menu=curve_menu)
+    app.capital_curves_button.pack(side='left',padx=(8,0))
+    app.action_widgets.append(app.capital_curves_button)
     asset_grid=ttk.Frame(asset_wrapper)
     asset_grid.grid(row=1,column=0,columnspan=4,sticky='ew')
     def hide_current_assets():
