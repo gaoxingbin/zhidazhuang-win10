@@ -7,12 +7,29 @@ from six_model_61 import validate_stakes
 from three_bead_road_ui_63 import ThreeBeadRoad
 
 
+def format_four_entry_source(state):
+    """Read-only explanation of the currently suggested shared wager.
+
+    Multiple simultaneous four-style triggers are displayed together, but
+    still correspond to just one shared stake. Never infer a source from the
+    previous settled bet or from the independent graph-model display.
+    """
+    if not state or not state.get("active") or not state.get("pattern"):
+        return ""
+    models = tuple(state.get("models") or ())
+    stake = state.get("stake", "")
+    if not models or stake in (None, ""):
+        return ""
+    return " / ".join(models) + " " + str(stake)
+
+
 class SixModelUI:
     def __init__(self, app, core):
         tk, ttk = app.tk, app.ttk
         self.app = app
         self.text = tk.StringVar(value="")
         self.compact_amount = tk.StringVar(value="")  # Display-only numeric stake
+        self.compact_source = tk.StringVar(value="")  # Display-only current four-entry source
         self.frame = ttk.Frame(core)
         self.frame.grid(row=3, column=0, sticky="ew", pady=(0, 1))
         self.frame.columnconfigure(2, weight=1)
@@ -138,6 +155,7 @@ class SixModelUI:
         if not state or not state["active"] or not state["pattern"]:
             self.text.set("")
             self.compact_amount.set("")
+            self.compact_source.set("")
             if self.signal_label is not None:
                 self.signal_label.configure(text="等待信号", foreground="#586474")
             return
@@ -150,5 +168,6 @@ class SixModelUI:
         self.inline.configure(fg=color)
         self.text.set((" / ".join(state.get("models", [])) + "｜" if state.get("models") else "") + "下{}  {}".format(direction, stake))
         self.compact_amount.set(str(stake))
+        self.compact_source.set(format_four_entry_source(state))
         if hasattr(self, "compact_amount_label"):
             self.compact_amount_label.configure(fg=color)
