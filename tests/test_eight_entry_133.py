@@ -88,7 +88,7 @@ class FullBoardEight133(unittest.TestCase):
         root=Path(__file__).resolve().parents[1]
         sys.path[:0]=[str(root),str(root/"core")]
         from app_controller import Controller
-        with tempfile.TemporaryDirectory(prefix="full-133-ledger-") as path:
+        with tempfile.TemporaryDirectory(prefix="full-133-ledger-",ignore_cleanup_errors=True) as path:
             c=Controller(path)
             try:
                 c.set_initial("1000")
@@ -103,6 +103,7 @@ class FullBoardEight133(unittest.TestCase):
                 assert c.six_model_snapshot()["bets"]==0
             finally:
                 c.close(False)
+                c.workspace.audit.close()
 
     def test_eighth_setting_is_independent_and_persistent(self):
         with tempfile.TemporaryDirectory(prefix="full-133-stakes-") as folder:
