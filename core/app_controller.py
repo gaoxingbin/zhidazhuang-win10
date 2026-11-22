@@ -116,9 +116,9 @@ class Controller:
         stake=max(0,amount(bet if bet is not None and str(bet).strip() else 0)) if result else None
         event={'a':result,'b':stake,'c':1 if manual else 0,'_rules':'20261020','_direction':self.modification.settings()['direction']}
         if result is not None and bet_source is not None:
-            from seven_entry_132 import SEVEN_NAMES
-            if bet_source and bet_source not in SEVEN_NAMES:
-                raise ValueError('未知七式买点来源，拒绝写入')
+            from eight_entry_133 import EIGHT_NAMES
+            if bet_source and bet_source not in EIGHT_NAMES:
+                raise ValueError('未知八式买点来源，拒绝写入')
             event['_seven_source']=bet_source
         if cash is not None:event['u']=amount(cash)
         request_id=request_id or uuid.uuid4().hex
