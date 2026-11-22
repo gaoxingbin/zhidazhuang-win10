@@ -790,6 +790,11 @@ def main():
                     assert app.strength_panel.signal_box.winfo_ismapped()
                     assert app.strength_panel.chop_mark.winfo_ismapped()
                     assert app.three_bead_amount.winfo_ismapped()
+                    assert app.four_entry_source.winfo_ismapped()
+                    assert app.four_entry_source.master is app.three_bead_amount.master
+                    assert app.four_entry_source.grid_info()['column']==2
+                    assert app.six_model_ui.compact_source.get() == ''
+                    assert str(app.four_entry_source.cget('textvariable')) == str(app.six_model_ui.compact_source)
                     assert 'CHOP' not in str(app.strength_panel.chop_mark.cget('text'))
                     assert app.six_model_ui.compact_amount.get() == ''
                     assert str(app.three_bead_amount.cget('textvariable')) == str(app.six_model_ui.compact_amount)
