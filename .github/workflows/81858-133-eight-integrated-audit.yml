@@ -1,0 +1,50 @@
+name: 81858 B133 eight-entry integrated 10000 audit (before installer)
+on:
+  push:
+    branches: [81858-B-133-eight-entry-fullboard]
+    paths:
+      - '.github/workflows/81858-133-eight-integrated-audit.yml'
+      - 'all_board_three_133.py'
+      - 'eight_entry_133.py'
+      - 'four_entry_120.py'
+      - 'core/app_controller.py'
+      - 'six_model_ui_63.py'
+      - 'desktop_layout.py'
+      - 'desktop_app.py'
+      - 'tests/test_eight_entry_133.py'
+      - 'tests/audit_133_eight_postcheck_10000.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  eight-check:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify frozen seven-model recognition and B133 eighth model
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_four_entry_120.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_seven_entry_132.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_eight_entry_133.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compare 10000 B/P bars against 8 recognition models and original preflight
+        shell: pwsh
+        run: |
+          python tests/audit_133_eight_postcheck_10000.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify old funding/virtual-recovery regressions
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_money_pending_audit_117.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_modification_one.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
