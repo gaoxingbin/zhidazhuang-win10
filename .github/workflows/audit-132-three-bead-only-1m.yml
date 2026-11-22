@@ -1,0 +1,33 @@
+name: 81858-132 三珠路单独一百万口胜率与连续亏损分布
+on:
+  push:
+    branches: [audit-81858-132-three-bead-1m]
+    paths:
+      - 'tests/audit_132_three_bead_only_1m.py'
+      - '.github/workflows/audit-132-three-bead-only-1m.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+jobs:
+  three-bead:
+    name: 一百万口 三珠路独立胜率与连输统计
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Verify frozen banker-model rules before simulating
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_four_entry_120.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Audit 1000000 hands and all losing-run lengths for 三珠路 alone
+        shell: pwsh
+        run: |
+          python tests/audit_132_three_bead_only_1m.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
