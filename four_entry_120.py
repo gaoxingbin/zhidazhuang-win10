@@ -14,6 +14,8 @@ class FourEntryTracker:
         self.active_stakes = tuple(v for v in self.stakes if v)
         self.legacy = SixModelTracker(self.stakes)
         self.runs = deque(maxlen=12)
+        from pattern_entry_121 import PatternModelTracker
+        self.pattern_models = PatternModelTracker()
         self.count = self.tier = self.bets = self.wins = self.full_losses = 0
         self.completed_wins = 0
         self.model_net = Decimal("0")
@@ -80,6 +82,7 @@ class FourEntryTracker:
             self.last_bet = dict(count=self.count+1, pattern=pending["pattern"],
                                  models=pending["models"], stake=str(amount), direction="庄", won=won)
         self.legacy.consume(outcome)
+        self.pattern_models.consume(outcome)
         self.count += 1
         if self.runs and self.runs[-1][0] == outcome:
             self.runs[-1] = (outcome, self.runs[-1][1] + 1)

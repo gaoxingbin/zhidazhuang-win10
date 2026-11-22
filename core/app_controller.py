@@ -264,7 +264,7 @@ class Controller:
     def pattern_entry_snapshot(self):
         # Reuse the freshly replayed read-only road, never its stake progression.
         from pattern_entry_121 import signals
-        return signals(self._six_model_cache.runs) if self._six_model_cache is not None else ()
+        return signals(self._six_model_cache.runs, self._six_model_cache.pattern_models) if self._six_model_cache is not None else ()
 
     def set_six_model_stakes(self,values):
         from six_model_61 import validate_stakes
