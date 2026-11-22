@@ -18,6 +18,7 @@ class PatternModelTracker:
         self.player_armed = False
         self.single_phase = 0
         self.single_armed = False
+        self.single_overlap = False
 
     def _close(self, symbol, length):
         if symbol == "B":
@@ -26,14 +27,24 @@ class PatternModelTracker:
             # means any completed run of at least two bankers.
             if self.single_phase == 0 and length == 1:
                 self.single_phase = 1
+                self.single_overlap = False
             elif self.single_phase == 1 and length >= 2:
                 self.single_phase = 2
+                self.single_overlap = False
             elif self.single_phase == 2 and length == 1:
                 self.single_armed = True
-                self.single_phase = 0
+                # The last confirmed singleton is also the first singleton
+                # of the next overlapping triple. No artificial group gap.
+                self.single_phase = 1
+                self.single_overlap = True
+            elif self.single_phase == 1 and length == 1 and self.single_overlap:
+                # Preserve the previously supported disjoint continuation:
+                # one fresh singleton may take over the shared endpoint.
+                self.single_overlap = False
             else:
                 self.single_armed = False
                 self.single_phase = 1 if length == 1 else 0
+                self.single_overlap = False
             if length >= 2:
                 self.pat_multi += 1
             else:

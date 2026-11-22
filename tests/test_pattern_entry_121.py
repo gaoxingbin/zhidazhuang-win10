@@ -170,6 +170,58 @@ class Pattern121Tests(unittest.TestCase):
                     t.consume("P", 0)
                     self.assertNotIn(NAMES[1], self.active(t))
 
+    def test_single_pat_shared_endpoint_photo_1734_to_1750(self):
+        from itertools import product
+        from pattern_entry_121 import PatternModelTracker
+        # 1729-1733: BBPPP; 1734 B, 1735 P, 1736-39 BBBB,
+        # 1740 P, 1741 B, 1742-45 PPPP, 1746-48 BBB, 1749 P, 1750 B.
+        prior = "BBPPP"
+        reference = "BPBBBBPBP"
+        mimic = "PPPBBBPB"
+        self.assertEqual(len(prior + reference + mimic), 22)
+        for previous in ("", "PBPBBPBP", "PPBBPBBPBP") + tuple(
+                "".join(x) for x in product("BP",repeat=8)):
+            m = PatternModelTracker()
+            for s in previous + prior + reference:
+                m.consume(s)
+            self.assertTrue(m.single_armed)
+            self.assertFalse(m.single_pat())
+            for s in mimic[:-1]:
+                m.consume(s)
+                self.assertFalse(m.single_pat())
+            m.consume("B")
+            self.assertTrue(m.single_pat())
+        t = tracker(prior + reference + mimic)
+        self.assertIn(NAMES[1], self.active(t))
+        self.assertEqual(display((NAMES[1],), {NAMES[1]:"40"}), "单拍连 40")
+
+    def test_single_pat_linked_fifty_times_break_and_rebuild(self):
+        t = tracker("PBPBBPB")
+        self.assertNotIn(NAMES[1], self.active(t))
+        t.consume("P", 0)
+        for k in range(50):
+            for s in "B"*(2+k%9)+"P"*(1+k%4):
+                t.consume(s, 0)
+                self.assertNotIn(NAMES[1], self.active(t))
+            t.consume("B", 0)
+            self.assertIn(NAMES[1], self.active(t))
+            t.consume("P", 0)
+            self.assertNotIn(NAMES[1], self.active(t))
+        # A triple's final singleton becomes multi-B: end the old model.
+        for s in "BBPB":
+            t.consume(s,0)
+        self.assertIn(NAMES[1], self.active(t))
+        t.consume("B",0)
+        self.assertNotIn(NAMES[1], self.active(t))
+        t.consume("P",0)
+        # A fresh reference is required after the broken model.
+        for s in "BPBBPBP":
+            t.consume(s,0)
+            self.assertNotIn(NAMES[1], self.active(t))
+        for s in "BBPB":
+            t.consume(s,0)
+        self.assertIn(NAMES[1], self.active(t))
+
     def test_player_turn(self):
         # User's exact 1755-1775 example, starting at the first single P.
         t = tracker("PBBBPPPBBP")
