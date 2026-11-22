@@ -14,6 +14,9 @@ class FourEntryTracker:
         self.active_stakes = tuple(v for v in self.stakes if v)
         self.legacy = SixModelTracker(self.stakes)
         self.runs = deque(maxlen=12)
+        # Independent historical state for 打不同, not limited by the display's 12 runs.
+        self.different_chain = 0
+        self.different_ready = False
         from pattern_entry_121 import PatternModelTracker
         self.pattern_models = PatternModelTracker()
         self.count = self.tier = self.bets = self.wins = self.full_losses = 0
@@ -32,7 +35,7 @@ class FourEntryTracker:
                 modes.append("单跳")
         if runs and runs[-1] == ("B", 1):
             previous = [n for s, n in runs[:-1] if s == "B"]
-            if len(previous) >= 3 and previous[-3] == 1 and previous[-2] >= 2 and previous[-1] == 1:
+            if self.different_ready:
                 modes.append("打不同")
             if (len(previous) >= 5 and previous[-5:-3] == [1, 1]
                     and previous[-3] >= 2 and previous[-2:] == [1, 1]):
@@ -87,5 +90,16 @@ class FourEntryTracker:
         if self.runs and self.runs[-1][0] == outcome:
             self.runs[-1] = (outcome, self.runs[-1][1] + 1)
         else:
+            if self.runs and self.runs[-1][0] == "B":
+                length = self.runs[-1][1]
+                if length == 1:
+                    # The first singleton following a chain closes that
+                    # historical reference; the next new B can be a match.
+                    self.different_ready = self.different_chain == 2
+                    self.different_chain = 1
+                else:
+                    self.different_ready = False
+                    if self.different_chain:
+                        self.different_chain = 2
             self.runs.append((outcome, 1))
         return self.preview()

@@ -101,3 +101,42 @@ class FourEntry120Tests(unittest.TestCase):
                              " / ".join(n + " " + v for n, v in zip(NAMES, ("200", "40", "160")) if n in three))
         self.assertTrue(all(counts.values()), counts)
         self.assertGreater(switches, 0)
+
+    def test_different_photo_1739_to_1759(self):
+        from pattern_entry_121 import signals, NAMES
+        seq = "PBBBPPPB PBBBPBBBPPBPB".replace(" ", "")
+        self.assertEqual(len(seq), 21)
+        t = FourEntryTracker(("40", "80", "160"))
+        for hand, s in enumerate(seq, 1739):
+            t.consume(s, 0)
+            if hand in (1746, 1748, 1757, 1758):
+                self.assertNotIn("打不同", t.modes(), hand)
+        self.assertEqual(t.count, 21)
+        self.assertIn("打不同", t.modes())
+        self.assertEqual(t.preview()["stake"], "40")
+        t.consume("P", 0)
+        self.assertNotIn("打不同", t.modes())
+
+    def test_different_with_many_multi_groups_and_interleaved_patterns(self):
+        from pattern_entry_121 import signals, NAMES
+        for groups in (1, 2, 3, 15, 30):
+            t = self.tracker("PBP")
+            for k in range(groups):
+                for s in "B" * (2 + k % 4) + "PP":
+                    t.consume(s, 0)
+            t.consume("B", 0)
+            self.assertNotIn("打不同", t.modes())
+            t.consume("P", 0)
+            self.assertNotIn("打不同", t.modes())
+            t.consume("B", 0)
+            self.assertIn("打不同", t.modes(), groups)
+            # All three graph recognizers remain identical to a separate
+            # direct replay; the four-mode reference may not reset them.
+            before = signals(t.runs, t.pattern_models)
+            t.consume("T", 0)
+            self.assertEqual(before, signals(t.runs, t.pattern_models))
+            self.assertIn("打不同", t.modes())
+            t.consume("B", 0)
+            self.assertNotIn("打不同", t.modes())
+        t = self.tracker("PBBPBBPBPB")
+        self.assertNotIn("打不同", t.modes())  # initial multi chain lacks preceding singleton
