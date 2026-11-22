@@ -102,6 +102,7 @@ class Controller:
                 'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning,
                 'strength': self.strength_snapshot(status['count']),
                 'six_model':self.six_model_snapshot(),
+                'pattern_entry':self.pattern_entry_snapshot(),
                 'three_bead_road':self.three_bead_page(),
                 'kline_revision':self.kline_source_revision(),
                 'asset_usage_history':asset_usage}
@@ -259,6 +260,11 @@ class Controller:
         self._six_model_cache=cache
         self._six_model_last_id=newest
         return cache.preview()
+
+    def pattern_entry_snapshot(self):
+        # Reuse the freshly replayed read-only road, never its stake progression.
+        from pattern_entry_121 import signals
+        return signals(self._six_model_cache.runs) if self._six_model_cache is not None else ()
 
     def set_six_model_stakes(self,values):
         from six_model_61 import validate_stakes

@@ -188,9 +188,17 @@ def build(app,root,directory):
     # the B/P ledger boundary. Keep all four existing analysis groups intact.
     # Its JSON persistence is completely separate from the accounting engine.
     from grey_manual_notes_112 import GreyManualNotes
+    note_row=ttk.Frame(core)
+    note_row.grid(row=4,column=0,sticky='ew',pady=(1,1))
+    note_row.columnconfigure(0,weight=1)
+    note_row.columnconfigure(1,weight=1)
     app.grey_manual_notes = GreyManualNotes(
-        core, directory, on_error=lambda message: app.notice.set(message))
-    app.grey_manual_notes.grid(row=4, column=0, sticky='ew', pady=(1, 1))
+        note_row, directory, on_error=lambda message: app.notice.set(message))
+    app.grey_manual_notes.entry.configure(width=6)
+    app.grey_manual_notes.grid(row=0,column=0,sticky='ew')
+    from pattern_entry_ui_121 import PatternEntryUI
+    app.pattern_entry_ui=PatternEntryUI(note_row,directory,root,on_error=lambda message:app.notice.set(message))
+    app.pattern_entry_ui.grid(row=0,column=1,sticky='ew',padx=(2,0))
     app.save_grey_manual_notes = app.grey_manual_notes.save_now
     app.summary_panels=summary_panels
     app.summary_cells={}

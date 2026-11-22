@@ -1,0 +1,69 @@
+"""Independent display-only pattern entry settings; never touch bet variables."""
+import tkinter as tk
+from tkinter import ttk, messagebox
+from pattern_entry_121 import NAMES, load, save, display, validate
+
+class PatternEntryUI(ttk.Frame):
+    def __init__(self, parent, directory, root, on_error=None):
+        super().__init__(parent, padding=0)
+        self.directory = directory
+        self.root = root
+        self.on_error = on_error
+        self.values = load(directory)
+        self.active = ()
+        self.text = tk.StringVar(self, value="")
+        self.button = ttk.Button(self, text="图形买点", style="AnalysisCompact.TButton",
+                                 command=self.settings)
+        self.button.grid(row=0,column=0,sticky="w")
+        self.label = tk.Label(self, textvariable=self.text, relief="solid", bd=1,
+                              bg="white", fg="#bd1935", font=("Microsoft YaHei",9,"bold"),
+                              width=10, anchor="center", padx=1)
+        self.label.grid(row=0,column=1,sticky="ew",padx=(2,0))
+        self.columnconfigure(1,weight=1)
+        self.window = None
+        self.fields = {}
+    def update(self, active):
+        self.active = tuple(active or ())
+        self.text.set(display(self.active,self.values))
+    def settings(self):
+        if self.window is not None and self.window.winfo_exists():
+            self.window.deiconify()
+            self.window.lift()
+            return
+        w = tk.Toplevel(self.root)
+        w.title("图形买点｜独立显示注码")
+        w.transient(self.root)
+        self.window = w
+        panel=ttk.Frame(w,padding=10)
+        panel.pack(fill="both",expand=True)
+        self.fields={}
+        for row,name in enumerate(NAMES):
+            ttk.Label(panel,text=name).grid(row=row,column=0,sticky="w",padx=(0,8),pady=3)
+            var=tk.StringVar(w,value=self.values[name])
+            self.fields[name]=var
+            entry=ttk.Entry(panel,textvariable=var,width=16)
+            entry.grid(row=row,column=1,sticky="ew",pady=3)
+            entry.bind("<FocusOut>",lambda event:self.save_now())
+            entry.bind("<Return>",lambda event:self.save_now())
+            var.trace_add("write", lambda *_:self.save_now())
+        ttk.Label(panel,text="仅显示，不参与下注、资金及原有注码联动。").grid(row=3,column=0,columnspan=2,sticky="w",pady=5)
+        def hide():
+            if self.save_now(): w.withdraw()
+            else: messagebox.showerror("注码未保存","请填写非负数字或留空，并检查保存位置。",parent=w)
+        ttk.Button(panel,text="保存并关闭",command=hide).grid(row=4,column=0,columnspan=2,sticky="e")
+        w.protocol("WM_DELETE_WINDOW",hide)
+    def save_now(self):
+        if not self.fields:
+            return True
+        raw={name:var.get() for name,var in self.fields.items()}
+        try:
+            clean={name:validate(value) for name,value in raw.items()}
+            if clean != self.values:
+                self.values=save(self.directory,clean)
+        except ValueError:
+            return False
+        except OSError as exc:
+            if self.on_error:self.on_error("图形注码保存失败："+str(exc))
+            return False
+        self.update(self.active)
+        return True
