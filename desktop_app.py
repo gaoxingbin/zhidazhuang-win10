@@ -306,6 +306,7 @@ class Desktop:
     def record(self,result):
         if not self.controller:return
         bet=self.bet.get();manual=self.manual.get();goal=self.expected_profit.get()
+        bet_source=self.six_model_ui.selected_source
         current=[v.get() for v in self.tiers['current']];history=[v.get() for v in self.tiers['history']]
         from edition import DIRECTION
         from result_symbols import actual_result
@@ -313,7 +314,7 @@ class Desktop:
         def task():
             self.controller.set_tiers(current,history)
             self.controller.modification.set('current.goal',goal)
-            return self.controller.record(actual,bet,manual),self.controller.batch_rows()
+            return self.controller.record(actual,bet,manual,bet_source=bet_source),self.controller.batch_rows()
         def done(data):
             if result in ('B','P'):self.manual.set(False)
             self.render(data[0]);self.render_rows(data[1])
@@ -774,7 +775,8 @@ def main():
                     assert app.three_bead_button.grid_info()['row']==0
                     assert app.three_bead_button.master.grid_info()['column']==2
                     assert app.pattern_entry_ui.master is app.analysis_bar
-                    assert app.pattern_entry_ui.grid_info()['column']==4
+                    assert not app.pattern_entry_ui.winfo_ismapped()
+                    assert app.three_bead_button.cget('text')=='七式买点'
                     assert app.strength_panel.grid_info()['column']==0
                     assert app.strength_panel.chop_mark.master.grid_info()['column']==6
                     assert app.kline_button.master is app.grey_manual_notes.master
@@ -782,7 +784,7 @@ def main():
                     assert app.kline_button.grid_info()['row']==0
                     assert app.kline_button.grid_info()['column']==1
                     assert app.pattern_entry_ui.text.get()==''
-                    assert app.pattern_entry_ui.label.winfo_ismapped()
+                    assert not app.pattern_entry_ui.label.winfo_ismapped()
                     old_bet=app.bet.get()
                     app.pattern_entry_ui.update(('拍拍连',))
                     assert app.pattern_entry_ui.text.get()=='拍拍连' and app.bet.get()==old_bet
@@ -797,7 +799,7 @@ def main():
                     assert str(app.four_entry_source.cget('textvariable')) == str(app.six_model_ui.compact_source)
                     assert 'CHOP' not in str(app.strength_panel.chop_mark.cget('text'))
                     assert app.six_model_ui.compact_amount.get() == ''
-                    assert str(app.three_bead_amount.cget('textvariable')) == str(app.six_model_ui.compact_amount)
+                    assert str(app.three_bead_amount.cget('textvariable')) == str(app.bet)
                     strengths = dict(app.view['strength'])
                     strengths['double_signal'] = 1
                     app.strength_panel.render(strengths)
