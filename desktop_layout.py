@@ -164,16 +164,25 @@ def build(app,root,directory):
     app.strength_panel.grid(row=0, column=0, sticky='ew', padx=1)
     bead_cell = ttk.Frame(analysis_bar, padding=0)
     bead_cell.grid(row=0, column=2, sticky='ew', padx=1)
-    bead_cell.columnconfigure(1, weight=1)
+    bead_cell.columnconfigure(1, weight=0)
+    bead_cell.columnconfigure(2, weight=1)
     app.three_bead_button = ttk.Button(bead_cell, text='四式买点',
         command=app.six_model_ui.settings, style='AnalysisCompact.TButton')
     app.three_bead_button.grid(row=0, column=0, sticky='w')
     # Bind to the original signal text; no signal means an empty amount box.
     app.three_bead_amount = tk.Label(bead_cell, textvariable=app.six_model_ui.compact_amount,
         relief='solid', bd=1, bg='#ffffff', fg='#bd1935', anchor='center',
-        font=('Microsoft YaHei', 9, 'bold'), padx=1, pady=1)
+        font=('Microsoft YaHei', 9, 'bold'), width=7, padx=1, pady=1)
     app.three_bead_amount.grid(row=0, column=1, sticky='ew', padx=(2, 0))
     app.six_model_ui.compact_amount_label = app.three_bead_amount
+    # B130: separate, always-visible explanation of this hand's FOUR-STYLE
+    # shared amount. Independent seven-pattern hints stay in their own cell.
+    app.four_entry_source = tk.Label(
+        bead_cell, textvariable=app.six_model_ui.compact_source,
+        relief='solid', bd=1, bg='#ffffff', fg='#bd1935', anchor='center',
+        font=('Microsoft YaHei', 8, 'bold'), width=19, wraplength=170,
+        padx=1, pady=1)
+    app.four_entry_source.grid(row=0, column=2, sticky='ew', padx=(2, 0))
     from pattern_entry_ui_121 import PatternEntryUI
     app.pattern_entry_ui=PatternEntryUI(analysis_bar,directory,root,on_error=lambda message:app.notice.set(message))
     app.pattern_entry_ui.grid(row=0,column=4,sticky='ew',padx=1)
