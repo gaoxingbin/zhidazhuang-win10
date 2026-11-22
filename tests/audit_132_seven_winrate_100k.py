@@ -11,8 +11,12 @@ merged seven-entry system (settings below are illustrations, not user data).
 """
 import json
 import random
+import sys
+from pathlib import Path
 from collections import Counter
 from decimal import Decimal
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from four_entry_120 import FourEntryTracker
 from seven_entry_132 import SEVEN_NAMES, FOUR_NAMES, GRAPH_NAMES, choose_seven_entry
@@ -220,7 +224,6 @@ def simulate():
     assert recovered_total == len(loss_runs_before_win)
     assert sum(all_wins_prev_losses.values()) == selected_win_total
     assert maximum_losses >= max(recovered_histogram,default=0)
-    assert sum(selected[k] for k in []) == 0  # no extra placed wagers
     # How often a run of >=k losses has occurred (including unfinished tail).
     continuous_loss_runs = list(loss_runs_before_win) + ([current_losses] if current_losses else [])
     thresholds={str(k):sum(run>=k for run in continuous_loss_runs) for k in (2,3,4,5,6,8,10,12,15)}
