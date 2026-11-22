@@ -1,0 +1,45 @@
+name: 81858 independent 10000-hand accounting parity audit
+on:
+  push:
+    branches: [audit-81858-122-129-10000]
+    paths: ['tests/audit_122_129_10000.py','.github/workflows/audit-122-129-10000.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare two untouched versions
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/baseline122" d9e45dc6712140e554df8db38c11740b299ce972
+          git worktree add --detach "$RUNNER_TEMP/latest129" 45eae9ba28ebd3a3c13bc5754000dab8c78f4848
+      - name: Run both controllers against identical 10000 fixed random inputs
+        run: |
+          python tests/audit_122_129_10000.py run "$RUNNER_TEMP/baseline122" baseline.jsonl &
+          left=$!
+          python tests/audit_122_129_10000.py run "$RUNNER_TEMP/latest129" latest.jsonl &
+          right=$!
+          wait "$left"
+          wait "$right"
+      - name: Compare every accounting output at every hand and final curves
+        run: python tests/audit_122_129_10000.py compare baseline.jsonl latest.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit-122-129-10000-results
+          path: |
+            audit-result.json
+            baseline.json
+            latest.json
+            baseline.jsonl
+            latest.jsonl
