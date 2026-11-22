@@ -1,0 +1,48 @@
+name: 81858 B132 vs B133 financial 10000 cash/virtual/weighted parity
+on:
+  push:
+    branches: [audit-81858-133-money-10000]
+    paths:
+      - 'tests/audit_133_money_parity_10000.py'
+      - '.github/workflows/audit-133-money-parity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+jobs:
+  money:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare two frozen production versions on isolated temporary profiles
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/baseline132" 99678218db02757e03f751b2f3e8bd19df38d156
+          git worktree add --detach "$RUNNER_TEMP/latest133" f14011a424826eb8a7c69752afe2435bc9908803
+      - name: Run 10000 identical real-money hands per version with extra B133 source
+        run: |
+          python tests/audit_133_money_parity_10000.py run "$RUNNER_TEMP/baseline132" baseline.jsonl &
+          first=$!
+          python tests/audit_133_money_parity_10000.py run "$RUNNER_TEMP/latest133" latest.jsonl &
+          second=$!
+          wait "$first"
+          wait "$second"
+      - name: Compare all 110000 per-hand hashes, virtual, weighted averages and 8 curves
+        run: python tests/audit_133_money_parity_10000.py compare baseline.jsonl latest.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 81858-B133-vs-B132-10000-funding-parity
+          path: |
+            audit-result.json
+            baseline.json
+            latest.json
+            baseline.jsonl
+            latest.jsonl
