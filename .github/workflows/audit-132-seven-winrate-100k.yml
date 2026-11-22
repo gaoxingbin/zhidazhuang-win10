@@ -1,0 +1,35 @@
+name: 81858-132 七式买点十万口胜率与连输分布
+on:
+  push:
+    branches: [audit-81858-132-seven-winrate-100k]
+    paths:
+      - 'tests/audit_132_seven_winrate_100k.py'
+      - '.github/workflows/audit-132-seven-winrate-100k.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+jobs:
+  winrate:
+    name: 八副牌十万口 七式识别及连输回赢统计
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Run existing 132 mode definitions and tests
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_four_entry_120.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_seven_entry_132.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Simulate 100000 effective baccarat hands and seven-style win rates
+        shell: pwsh
+        run: |
+          python tests/audit_132_seven_winrate_100k.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
