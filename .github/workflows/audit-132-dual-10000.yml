@@ -1,0 +1,67 @@
+name: 81858-132 双重一万口核对（七式识别 + 资金均负）
+on:
+  push:
+    branches: [audit-81858-132-dual-10000]
+    paths:
+      - 'tests/audit_132_seven_10000.py'
+      - 'tests/audit_132_funding_10000.py'
+      - '.github/workflows/audit-132-dual-10000.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+jobs:
+  seven-rolling:
+    name: 七模式逐根识别与最大金额来源
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: 10000 K-lines x 7; independent replay and single max source
+        shell: pwsh
+        run: |
+          python tests/audit_132_seven_10000.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  financial-parity:
+    name: 122版 vs 132版逐口资金计算与虚拟追加
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Checkout immutable baseline and released latest separately
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/baseline122" d9e45dc6712140e554df8db38c11740b299ce972
+          git worktree add --detach "$RUNNER_TEMP/latest132" 99678218db02757e03f751b2f3e8bd19df38d156
+          test "$(git -C "$RUNNER_TEMP/baseline122" rev-parse HEAD)" = d9e45dc6712140e554df8db38c11740b299ce972
+          test "$(git -C "$RUNNER_TEMP/latest132" rev-parse HEAD)" = 99678218db02757e03f751b2f3e8bd19df38d156
+      - name: Independently run 10000 identical real wagers each
+        run: |
+          python tests/audit_132_funding_10000.py run "$RUNNER_TEMP/baseline122" baseline.jsonl &
+          left=$!
+          python tests/audit_132_funding_10000.py run "$RUNNER_TEMP/latest132" latest.jsonl &
+          right=$!
+          wait "$left"
+          wait "$right"
+      - name: Compare 120000 per-hand field hashes and historical cash curves
+        run: python tests/audit_132_funding_10000.py compare baseline.jsonl latest.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 81858-132-dual-10000-finance-audit
+          path: |
+            audit-result.json
+            baseline.json
+            latest.json
+            baseline.jsonl
+            latest.jsonl
