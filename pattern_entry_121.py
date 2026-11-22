@@ -37,8 +37,11 @@ class PatternModelTracker:
             if length >= 2:
                 self.pat_multi += 1
             else:
-                # A singleton ends the initial chain or invalidates a live model.
-                self.pat_armed = not self.pat_armed and self.pat_multi >= 2
+                # The singleton closes the preceding multi-B chain.
+                # Expire the old reference, then independently check whether
+                # the just-completed chain qualifies as a fresh reference.
+                # Earlier history must not veto a newly completed model.
+                self.pat_armed = self.pat_multi >= 2
                 self.pat_multi = 0
         elif symbol == "P":
             single = length == 1
