@@ -205,8 +205,9 @@ class SixModelUI:
             self.stakes = tuple(state["stakes"])
         # Preserve the old numeric presenter for regressions; the one VISIBLE
         # seven-style amount field is now editable, bound directly to app.bet.
-        if not state or (not state.get("models") and not state.get("graph_models")
-                          and not state.get("pattern")):
+        legacy_test_signal = bool(state and "models" not in state
+                                  and state.get("active") and state.get("pattern"))
+        if not selected and not legacy_test_signal:
             self.text.set("")
             self.compact_amount.set("")
             self.compact_source.set("")
