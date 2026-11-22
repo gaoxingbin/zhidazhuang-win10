@@ -6,6 +6,8 @@ on:
       - audit_seven_rolling_131.py
       - .github/workflows/81858-131-seven-rolling-audit.yml
   workflow_dispatch:
+env:
+  PYTHONUTF8: '1'
 permissions:
   contents: read
 concurrency:
