@@ -96,13 +96,14 @@ class Controller:
                      auto_goal=mod['settings']['current.goal'])
         strategy=dict(state,I=mod['current']['profit'],L=mod['history']['profit'])
         display=self.controls.view(strategy,preview_amount,direction)
+        entry_state=self.six_model_snapshot()
         return {'modification':mod,'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,
                 'virtual':virtual,'strategy_state':strategy,
                 'tiers':{side:self.controls.tiers(side) for side in ('current','history')},
                 'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning,
                 'strength': self.strength_snapshot(status['count']),
-                'six_model':self.six_model_snapshot(),
-                'pattern_entry':self.pattern_entry_snapshot(),
+                'six_model':entry_state,
+                'pattern_entry':entry_state['graph_models'],
                 'three_bead_road':self.three_bead_page(),
                 'kline_revision':self.kline_source_revision(),
                 'asset_usage_history':asset_usage}
@@ -236,7 +237,8 @@ class Controller:
         stakes=self.six_model_stakes()
         count=self.ledger.store.status()['count']
         newest=db.execute('SELECT MAX(id) FROM events WHERE valid=1').fetchone()[0] or 0
-        cache=self._six_model_cache
+        revision=self.kline_source_revision()
+        cache=self._six_model_cache if getattr(self,'_six_model_revision',None)==revision else None
         if (cache is not None and cache.stakes==stakes
                 and count==cache.count and newest==self._six_model_last_id):
             return cache.preview()
@@ -258,13 +260,13 @@ class Controller:
             event=json.loads(raw)
             cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'))
         self._six_model_cache=cache
+        self._six_model_revision=revision
         self._six_model_last_id=newest
         return cache.preview()
 
     def pattern_entry_snapshot(self):
-        # Reuse the freshly replayed read-only road, never its stake progression.
-        from pattern_entry_121 import signals
-        return signals(self._six_model_cache.runs, self._six_model_cache.pattern_models) if self._six_model_cache is not None else ()
+        # Refresh even when called alone, using the same seven-mode snapshot.
+        return self.six_model_snapshot()['graph_models']
 
     def set_six_model_stakes(self,values):
         from six_model_61 import validate_stakes

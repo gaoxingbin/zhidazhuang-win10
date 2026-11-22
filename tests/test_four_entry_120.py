@@ -140,3 +140,39 @@ class FourEntry120Tests(unittest.TestCase):
             self.assertNotIn("打不同", t.modes())
         t = self.tracker("PBBPBBPBPB")
         self.assertNotIn("打不同", t.modes())  # initial multi chain lacks preceding singleton
+
+    def test_rolling_all_seven_snapshot_and_switch(self):
+        from pattern_entry_121 import signals
+        import random
+        # Concrete expected examples from frozen rules, not just hit counts.
+        cases = (
+            ("PPBPBP", "三珠路"),
+            ("PPBPBP", "单跳"),
+            ("PBBBPPPBPBBBPBBBPPBPB", "打不同"),
+            ("PPBPBPPBBPPBPBPPB", "二加一"),
+            ("PBBBPBBPBPPPPBBBBBBBBPB", "拍拍连"),
+            ("PBPBBBBPBPPPPBBBPB", "单拍连"),
+            ("PBBBPPPBBPBBBPBBPP PBP".replace(" ",""), "闲转庄"),
+        )
+        for seq, name in cases:
+            t=self.tracker(seq)
+            s=t.preview()
+            self.assertIn(name,s["all_models"],(seq,name,s))
+            self.assertEqual(s["graph_models"],signals(t.runs,t.pattern_models))
+            self.assertEqual(s["all_models"],tuple(s["models"])+s["graph_models"])
+            self.assertEqual(t.consume("T",0),s)
+        t=self.tracker(cases[2][0])
+        self.assertIn("打不同",t.preview()["all_models"])
+        s=t.consume("P",0)
+        self.assertNotIn("打不同",s["all_models"])
+        self.assertIn("单跳",s["all_models"])
+        # Rebuild at arbitrary cuts, compare all signals on every next hand.
+        road="".join(random.Random(129).choices("BP",k=1500))
+        t=FourEntryTracker()
+        for n,s in enumerate(road,1):
+            v=t.consume(s,0)
+            self.assertEqual(v["all_models"],tuple(v["models"])+v["graph_models"])
+            if n%37==0:
+                copy=self.tracker(road[:n],t.stakes)
+                self.assertEqual(v,copy.preview())
+            self.assertEqual(t.bets,0)

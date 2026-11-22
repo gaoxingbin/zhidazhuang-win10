@@ -16,6 +16,7 @@ class PatternModelTracker:
         self.pat_armed = False
         self.player_phase = 0
         self.player_armed = False
+        self.player_overlap = False
         self.single_phase = 0
         self.single_armed = False
         self.single_overlap = False
@@ -58,16 +59,22 @@ class PatternModelTracker:
             single = length == 1
             if self.player_phase == 0 and single:
                 self.player_phase = 1
+                self.player_overlap = False
             elif self.player_phase == 1 and not single:
                 self.player_phase = 2
+                self.player_overlap = False
             elif self.player_phase == 2 and single:
-                # The first complete triple only establishes the reference.
-                # Later complete triples leave the reference armed.
+                # The confirmed last singleton is also a possible next start.
                 self.player_armed = True
-                self.player_phase = 0
+                self.player_phase = 1
+                self.player_overlap = True
+            elif self.player_phase == 1 and single and self.player_overlap:
+                # Preserve the previously confirmed non-overlapping example.
+                self.player_overlap = False
             else:
                 self.player_armed = False
                 self.player_phase = 1 if single else 0
+                self.player_overlap = False
 
     def consume(self, symbol, length=1):
         if symbol in ("T", None):

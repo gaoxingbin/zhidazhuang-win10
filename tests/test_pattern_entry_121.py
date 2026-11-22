@@ -250,6 +250,31 @@ class Pattern121Tests(unittest.TestCase):
             t.consume(s, 0)
         self.assertIn(NAMES[2], self.active(t))
 
+    def test_player_turn_shared_endpoint_50_times(self):
+        t = tracker("BPBPPBP")
+        self.assertNotIn(NAMES[2], self.active(t))
+        t.consume("B",0)
+        for k in range(50):
+            for s in "P"*(2+k%8)+"B"*(1+k%4):
+                t.consume(s,0)
+                self.assertNotIn(NAMES[2], self.active(t))
+            t.consume("P",0)
+            self.assertIn(NAMES[2], self.active(t))
+            t.consume("B",0)
+            self.assertNotIn(NAMES[2], self.active(t))
+        for s in "PPBP":
+            t.consume(s,0)
+        self.assertIn(NAMES[2], self.active(t))
+        t.consume("P",0)
+        self.assertNotIn(NAMES[2], self.active(t))
+        t.consume("B",0)
+        for s in "PBPPBPB":
+            t.consume(s,0)
+            self.assertNotIn(NAMES[2], self.active(t))
+        for s in "PPBP":
+            t.consume(s,0)
+        self.assertIn(NAMES[2], self.active(t))
+
     def test_tie_no_advance_and_no_linkage(self):
         t=tracker("BBPBBPBPBBPB")
         before=t.preview()
