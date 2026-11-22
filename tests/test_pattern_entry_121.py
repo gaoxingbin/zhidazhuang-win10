@@ -48,11 +48,45 @@ class Pattern121Tests(unittest.TestCase):
         self.assertIn(NAMES[0], self.active(t))
 
     def test_single_pat(self):
-        for seq in ("PBPBBBPB","PPBPPBBBBPPB"):
-            self.assertIn(NAMES[1],signals(tracker(seq).runs))
-            self.assertNotIn(NAMES[1],signals(tracker(seq+"B").runs))
-            self.assertNotIn(NAMES[1],signals(tracker(seq+"P").runs))
-        self.assertNotIn(NAMES[1],signals(tracker("PBPBBPB").runs))
+        first = "PBPBBBPB"
+        t = tracker(first)
+        self.assertNotIn(NAMES[1], self.active(t))
+        t.consume("P", 0)  # final singleton is confirmed: reference only
+        self.assertNotIn(NAMES[1], self.active(t))
+        for _ in range(20):
+            for s in "BPPBBBBPP":
+                t.consume(s, 0)
+                self.assertNotIn(NAMES[1], self.active(t))
+            t.consume("B", 0)
+            self.assertIn(NAMES[1], self.active(t))
+            t.consume("P", 0)
+            self.assertNotIn(NAMES[1], self.active(t))
+        for s in "BPBBBPB":
+            t.consume(s, 0)
+        self.assertIn(NAMES[1], self.active(t))
+        t.consume("B", 0)  # not a singleton, no further hint
+        self.assertNotIn(NAMES[1], self.active(t))
+        t.consume("P", 0)
+        for s in "BPBBBPBP":
+            t.consume(s, 0)
+            self.assertNotIn(NAMES[1], self.active(t))
+        for s in "BPBBBPB":
+            t.consume(s, 0)
+        self.assertIn(NAMES[1], self.active(t))
+        self.assertNotIn(NAMES[1], self.active(tracker("PBPBBPBPBPBBPBP")))
+
+    def test_photo_1699_to_1729(self):
+        # P at 1699; BB; PPP; B; PP; BBB; P; BB; P; B;
+        # PPPP; BBBBBBBB; P; B at 1729.
+        seq = "P" + "BB" + "PPP" + "B" + "PP" + "BBB" + "P" + "BB" + "P" + "B" + "PPPP" + "BBBBBBBB" + "P" + "B"
+        self.assertEqual(len(seq), 31)
+        t = tracker(seq[:-1])
+        self.assertNotIn(NAMES[0], self.active(t))
+        t.consume("B", 0)
+        self.assertIn(NAMES[0], self.active(t))
+        self.assertNotIn(NAMES[1], self.active(t))
+        self.assertEqual(self.active(t), signals(t.runs, t.pattern_models))
+
     def test_player_turn(self):
         # User's exact 1755-1775 example, starting at the first single P.
         t = tracker("PBBBPPPBBP")

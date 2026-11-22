@@ -16,9 +16,24 @@ class PatternModelTracker:
         self.pat_armed = False
         self.player_phase = 0
         self.player_armed = False
+        self.single_phase = 0
+        self.single_armed = False
 
     def _close(self, symbol, length):
         if symbol == "B":
+            # A confirmed singleton/multi/singleton triple is a reference,
+            # never an entry on its first occurrence. A group of two is
+            # neither a singleton nor the original >=3 middle group.
+            if self.single_phase == 0 and length == 1:
+                self.single_phase = 1
+            elif self.single_phase == 1 and length >= 3:
+                self.single_phase = 2
+            elif self.single_phase == 2 and length == 1:
+                self.single_armed = True
+                self.single_phase = 0
+            else:
+                self.single_armed = False
+                self.single_phase = 1 if length == 1 else 0
             if length >= 2:
                 self.pat_multi += 1
             else:
@@ -54,13 +69,17 @@ class PatternModelTracker:
         return (self.pat_armed and self.pat_multi >= 1
                 and self.symbol == "B" and self.length == 1)
 
+    def single_pat(self):
+        return (self.single_armed and self.single_phase == 2
+                and self.symbol == "B" and self.length == 1)
+
     def player_turn(self):
         return (self.player_armed and self.player_phase == 2
                 and self.symbol == "P" and self.length == 1)
 
 
 def signals(runs, models=None):
-    """Existing single-pattern rule plus two independently replayed models."""
+    """Three independently replayed patterns; first complete model is reference only."""
     r = tuple(runs)
     if models is None:
         models = PatternModelTracker()
@@ -69,13 +88,7 @@ def signals(runs, models=None):
     found = []
     if models.pat():
         found.append(NAMES[0])
-    # Preserve B122 single-pattern rule exactly, including the >=3 middle run.
-    tail = r[-6:]
-    if len(tail) == 6 and all(
-        s == want and (n == m if exact else n >= m)
-        for (s, n), want, m, exact in zip(
-            tail, "PBPBPB", (1,1,1,3,1,1), (0,1,0,0,0,1))
-    ):
+    if models.single_pat():
         found.append(NAMES[1])
     if models.player_turn():
         found.append(NAMES[2])

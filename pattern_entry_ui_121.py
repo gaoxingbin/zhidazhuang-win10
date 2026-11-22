@@ -52,20 +52,32 @@ class PatternEntryUI(ttk.Frame):
             "拍拍连：先出现至少两组连续庄（每组≥2口，中间隔一口或多口闲），"
             "直到单庄后出闲，确认历史模型结束；随后再出现连续庄、闲、首口庄，提示下一口。"
             "后续同类连续庄可重复提示，单庄后出闲则停止并重新识别。\n\n"
-            "单拍连（原规则）：单庄、多庄（至少3口）、首口庄，"
-            "各组之间隔一口或多口闲；首口庄结算后提示下一口。\n\n"
+            "单拍连：先确认单庄、多庄（至少3口）、单庄，末尾出闲才确认模型成立，"
+            "各组之间隔一口或多口闲；首次只建立模型，不提示。再次出现单庄、多庄、首口庄，"
+            "才提示下一口；相同模型可重复，图形破坏后停止并重新识别。\n\n"
             "闲转庄：先确认单闲、多闲（≥2口）、单闲（末尾必须出庄确认），"
             "中间隔一口或多口庄；第一次只建立模型。之后再次出现单闲、多闲、首口闲，"
             "首口闲结算后提示下一口；相同模型可重复，破坏后停止并重新识别。\n\n"
             "提示仅代表历史图形匹配，不保证下一口结果。注码及资金计算保持原样。"
         )
-        ttk.Label(panel, text="图形买点说明", font=("Microsoft YaHei", 10, "bold")).grid(
-            row=3, column=0, columnspan=2, sticky="w", pady=(10, 3))
-        ttk.Label(panel, text=help_text, wraplength=470, justify="left").grid(
-            row=4, column=0, columnspan=2, sticky="w", pady=(0, 5))
+        explanation = ttk.Label(panel, text=help_text, wraplength=470, justify="left")
+        explanation.grid(row=4, column=0, columnspan=2, sticky="w", pady=(0, 5))
+        explanation.grid_remove()
+        def toggle_help():
+            if explanation.winfo_manager():
+                explanation.grid_remove()
+                help_button.configure(text="展开图形买点说明")
+            else:
+                explanation.grid()
+                help_button.configure(text="收起图形买点说明")
+        help_button = ttk.Button(panel, text="展开图形买点说明", command=toggle_help)
+        help_button.grid(row=3, column=0, columnspan=2, sticky="w", pady=(10, 3))
         ttk.Label(panel,text="仅显示，不参与下注、资金及原有注码联动。").grid(row=5,column=0,columnspan=2,sticky="w",pady=5)
         def hide():
-            if self.save_now(): w.withdraw()
+            if self.save_now():
+                explanation.grid_remove()
+                help_button.configure(text="展开图形买点说明")
+                w.withdraw()
             else: messagebox.showerror("注码未保存","请填写非负数字或留空，并检查保存位置。",parent=w)
         ttk.Button(panel,text="保存并关闭",command=hide).grid(row=6,column=0,columnspan=2,sticky="e")
         w.protocol("WM_DELETE_WINDOW",hide)
