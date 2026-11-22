@@ -50,6 +50,12 @@ class FourEntryTracker:
         # Compute both display groups from the same settled hand, never from
         # a selected mode. Keep four-mode stake/statistics logic unchanged.
         state.update(graph_models=graph_modes, all_models=tuple(modes)+graph_modes)
+        # B133: eighth FULL-BOARD 3-bead mode. Preserve all seven B132
+        # fields and original modulo/1-2-B restrictions exactly as before.
+        from all_board_three_133 import NAME as FULL_NAME, signal as full_signal
+        new_pattern = full_signal(self.legacy.history_tail)
+        state["full_board_pattern"] = new_pattern
+        state["all_eight_models"] = state["all_models"] + ((FULL_NAME,) if new_pattern else ())
         state.update(active=bool(modes) or state["active"], paused=not modes and state["paused"],
                      pattern=(state["pattern"] or modes[0]) if modes else "",
                      models=modes, direction="庄" if modes else "",
