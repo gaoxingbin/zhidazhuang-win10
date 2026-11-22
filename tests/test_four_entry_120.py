@@ -69,3 +69,35 @@ class FourEntry120Tests(unittest.TestCase):
         t.consume("B")
         self.assertEqual(t.bets,1)
         self.assertEqual(t.tier,1)
+
+    def test_seven_modes_on_same_mixed_road(self):
+        import random
+        from six_model_61 import SixModelTracker
+        from pattern_entry_121 import PatternModelTracker, signals, NAMES, display
+        rng = random.Random(126)
+        t = FourEntryTracker(("40", "80", "160"))
+        legacy = SixModelTracker(("40", "80", "160"))
+        graph = PatternModelTracker()
+        counts = dict.fromkeys(("三珠路", "单跳", "打不同", "二加一") + NAMES, 0)
+        prior = set()
+        switches = 0
+        for s in rng.choices("BP", k=20000):
+            t.consume(s, 0)
+            legacy.consume(s)
+            graph.consume(s)
+            four = set(t.modes())
+            three = set(signals(t.runs, t.pattern_models))
+            self.assertEqual("三珠路" in four, bool(legacy.preview()["pattern"]))
+            self.assertEqual(three, set(signals(t.runs, graph)))
+            self.assertEqual(t.tier, 0)
+            self.assertEqual(t.bets, 0)
+            combined = four | three
+            for name in combined:
+                counts[name] += 1
+            if prior and combined and prior != combined:
+                switches += 1
+            prior = combined
+            self.assertEqual(display(three, dict(zip(NAMES, ("200", "40", "160")))),
+                             " / ".join(n + " " + v for n, v in zip(NAMES, ("200", "40", "160")) if n in three))
+        self.assertTrue(all(counts.values()), counts)
+        self.assertGreater(switches, 0)

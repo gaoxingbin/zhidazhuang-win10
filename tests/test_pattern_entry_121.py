@@ -128,6 +128,48 @@ class Pattern121Tests(unittest.TestCase):
         self.assertEqual(display(self.active(full), {NAMES[0]: "200"}).split(" / ")[0],
                          "拍拍连 200")
 
+    def test_single_pat_photo_1714_to_1740(self):
+        from itertools import product
+        from pattern_entry_121 import PatternModelTracker
+        # 1706-1713: PP BBB P BB. The next two distinct triples are:
+        # 1715 B | 1720-27 B*8 | 1730 B (confirmed at 1731)
+        # 1734 B | 1737-38 BB  | 1740 B (signal for 1741).
+        prior = "PPBBBPBB"
+        reference = "PB" + "PPPP" + "BBBBBBBB" + "PP" + "BP"
+        mimic = "PPBPPBBPB"
+        self.assertEqual(len(prior + reference + mimic), 35)
+        for prefix in ("", "PBBPBBPBP", "BPBBPBP") + tuple(
+                "".join(x) for x in product("BP", repeat=8)):
+            m = PatternModelTracker()
+            for s in prefix + prior + reference:
+                m.consume(s)
+            self.assertTrue(m.single_armed)
+            self.assertFalse(m.single_pat())
+            for s in mimic[:-1]:
+                m.consume(s)
+                self.assertFalse(m.single_pat())
+            m.consume("B")
+            self.assertTrue(m.single_pat())
+        t = tracker(prior + reference + mimic)
+        self.assertIn(NAMES[1], self.active(t))
+        self.assertEqual(display((NAMES[1],), {NAMES[1]: "40"}), "单拍连 40")
+
+    def test_single_pat_all_middle_lengths(self):
+        # Changing the middle group length must not break the same model.
+        for reference_len in (2, 3, 8, 25):
+            for mimic_len in (2, 3, 8, 25):
+                t = tracker("PBP" + "B"*reference_len + "PB")
+                self.assertNotIn(NAMES[1], self.active(t))
+                t.consume("P", 0)
+                for _ in range(5):
+                    for s in "BP" + "B"*mimic_len + "P":
+                        t.consume(s, 0)
+                        self.assertNotIn(NAMES[1], self.active(t))
+                    t.consume("B", 0)
+                    self.assertIn(NAMES[1], self.active(t))
+                    t.consume("P", 0)
+                    self.assertNotIn(NAMES[1], self.active(t))
+
     def test_player_turn(self):
         # User's exact 1755-1775 example, starting at the first single P.
         t = tracker("PBBBPPPBBP")

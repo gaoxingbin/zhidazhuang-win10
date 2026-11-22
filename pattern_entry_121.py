@@ -22,11 +22,11 @@ class PatternModelTracker:
     def _close(self, symbol, length):
         if symbol == "B":
             # A confirmed singleton/multi/singleton triple is a reference,
-            # never an entry on its first occurrence. A group of two is
-            # neither a singleton nor the original >=3 middle group.
+            # never an entry on its first occurrence. A multi-B group
+            # means any completed run of at least two bankers.
             if self.single_phase == 0 and length == 1:
                 self.single_phase = 1
-            elif self.single_phase == 1 and length >= 3:
+            elif self.single_phase == 1 and length >= 2:
                 self.single_phase = 2
             elif self.single_phase == 2 and length == 1:
                 self.single_armed = True
