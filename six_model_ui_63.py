@@ -67,9 +67,9 @@ class SixModelUI:
             return
         w = tk.Toplevel(self.app.root)
         self.settings_window = w
-        w.title("七式买点 · 四式共用注码 + 三式独立注码")
+        w.title("八式买点 · 四式共用注码 + 四式独立注码")
         w.transient(self.app.root)
-        w.geometry("920x470")
+        w.geometry("920x520")
         w.minsize(720,335)
         w.resizable(True,True)
         panel = ttk.Frame(w, padding=(12,8,12,4))
@@ -98,11 +98,23 @@ class SixModelUI:
                 row=5, column=2*i+1, sticky="ew", padx=(0,8), pady=3)
             graph_inputs[name] = var
 
+        # B133 eighth overlay does NOT reuse / alter the original four-style
+        # shared progression or the three existing graph stake files.
+        from all_board_three_133 import DEFAULT_AMOUNT as FULL_DEFAULT
+        full_var = tk.StringVar(
+            value=getattr(self.app, "full_board_amount", FULL_DEFAULT))
+        ttk.Label(panel, text="第八式：全盘三珠路（独立注码）",
+                  font=("Microsoft YaHei", 9, "bold")).grid(
+            row=6, column=0, columnspan=3, sticky="w", padx=7, pady=(7, 1))
+        ttk.Entry(panel, textvariable=full_var, width=12, justify="center").grid(
+            row=6, column=3, sticky="w", pady=(7, 1))
+
         def save():
             try:
                 values = validate_stakes([v.get() for v in inputs])
                 graph_values = {name: graph_validate(var.get())
                                 for name, var in graph_inputs.items()}
+                full_amount = graph_validate(full_var.get())
             except ValueError as exc:
                 self.app.messagebox.showerror("注码无效", str(exc), parent=w)
                 return
@@ -111,18 +123,21 @@ class SixModelUI:
                 # amounts into the four-mode victory/progression sequence.
                 def task():
                     from pattern_entry_121 import save as save_graph
+                    from all_board_three_133 import save as save_full
                     view = self.app.controller.set_six_model_stakes(values)
                     saved = save_graph(graph_ui.directory, graph_values)
-                    return saved, view
+                    new_full = save_full(graph_ui.directory, full_amount)
+                    return saved, new_full, view
                 def done(result):
                     graph_ui.values = result[0]
-                    graph_ui.update(result[1].get("pattern_entry", ()))
+                    self.app.full_board_amount = result[1]
+                    graph_ui.update(result[2].get("pattern_entry", ()))
                     self._last_signal_signature = None
-                    self.app.render(result[1])
-                self.app.submit(task, done, "正在分别保存七式买点注码……")
-        ttk.Button(panel, text="保存七式注码",command=save).grid(
+                    self.app.render(result[2])
+                self.app.submit(task, done, "正在分别保存八式买点注码……")
+        ttk.Button(panel, text="保存八式注码",command=save).grid(
             row=1,column=6,padx=(14,3))
-        ttk.Label(panel,text="前四式可填1～3档，按已填顺序胜进；任一注输或末档赢回首档。后三式金额各自独立，不推进前四式档位。",
+        ttk.Label(panel,text="前四式可填1～3档，按已填顺序胜进；任一注输或末档赢回首档。后三式及全盘三珠路各自独立，不推进前四式档位。",
                   font=("Microsoft YaHei",9)).grid(
             row=3,column=0,columnspan=7,sticky="w",padx=7,pady=(0,3))
         explanation = ttk.Frame(w, padding=(12,0,12,4))
@@ -137,7 +152,8 @@ class SixModelUI:
             "拍拍连：先确认至少两组连续庄，随后单庄后出闲确认历史参照；之后按原模型滚动识别。",
             "单拍连：先确认单庄、多庄、单庄，再匹配后续同类模型；首次只建立参照。",
             "闲转庄：先确认单闲、多闲、单闲，再匹配后续同类模型；首次只建立参照。",
-            "每增加一根B/P K线全部七式重新识别，若同口有多信号，仅取设置金额最大的一个；金额相同时按固定顺序择一。",
+            "全盘三珠路：保留BBP/BPB/BPP/PBP/PPB/PPP六种公式，每新增一口庄或闲都用最近连续3口检查；不限一庄二庄区间、不要求三口整除；匹配后下一口买庄。原三珠路仍按旧条件。",
+            "每增加一根B/P K线全部八式重新识别，若同口有多信号，仅取设置金额最大的一个；金额相同时按旧七式优先，第八式在后。",
             "下注框可随时手动更改，结算按框内实际数额；和牌不新增K线。"
         )
         for line in lines:
@@ -178,15 +194,19 @@ class SixModelUI:
             return None
         from edition import DIRECTION
         from pattern_entry_121 import NAMES as GRAPH_NAMES
-        from seven_entry_132 import choose_seven_entry
+        from eight_entry_133 import choose_eight_entry
         graph_ui = getattr(self.app, "pattern_entry_ui", None)
         amounts = graph_ui.values if graph_ui else {}
-        selected = choose_seven_entry(state, amounts)
+        from all_board_three_133 import DEFAULT_AMOUNT as FULL_DEFAULT
+        full_amount = getattr(self.app, "full_board_amount", FULL_DEFAULT)
+        selected = choose_eight_entry(state, amounts, full_amount)
         signature = (
             state.get("count") if state else None,
             tuple(state.get("models") or ()) if state else (),
             tuple(state.get("graph_models") or ()) if state else (),
+            str(state.get("full_board_pattern") or "") if state else "",
             str(state.get("stake") or "") if state else "",
+            str(full_amount),
             tuple((name, amounts.get(name, "")) for name in GRAPH_NAMES),
         )
         if self._last_signal_signature != signature:
