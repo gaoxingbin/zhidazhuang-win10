@@ -143,14 +143,14 @@ def build(app,root,directory):
     analysis_bar = ttk.Frame(core, padding=(1, 0))
     analysis_bar.grid(row=3, column=0, sticky='ew', pady=0)
     app.analysis_bar = analysis_bar
-    for col, weight in ((0, 4), (2, 3), (4, 4), (6, 2)):
+    for col, weight in ((0, 4), (2, 7), (4, 0), (6, 2)):
         analysis_bar.columnconfigure(col, weight=weight)
     analysis_bar.rowconfigure(0, minsize=26)
     style.configure('AnalysisCompact.TButton',
                     font=('Microsoft YaHei', 9, 'bold'), padding=(1, 0))
     style.configure('AnalysisWarning.TButton', font=('Microsoft YaHei', 9, 'bold'),
                     foreground='#E8791A', padding=(1, 0))
-    for col in (1, 3, 5):
+    for col in (1, 5):
         ttk.Separator(analysis_bar, orient='vertical').grid(
             row=0, column=col, sticky='ns', padx=1)
 
@@ -163,29 +163,34 @@ def build(app,root,directory):
     app.strength_panel = StrengthPanel(analysis_bar, chop_parent=chop_cell)
     app.strength_panel.grid(row=0, column=0, sticky='ew', padx=1)
     bead_cell = ttk.Frame(analysis_bar, padding=0)
-    bead_cell.grid(row=0, column=2, sticky='ew', padx=1)
+    bead_cell.grid(row=0, column=2, columnspan=3, sticky='ew', padx=1)
     bead_cell.columnconfigure(1, weight=0)
     bead_cell.columnconfigure(2, weight=1)
-    app.three_bead_button = ttk.Button(bead_cell, text='四式买点',
+    app.three_bead_button = ttk.Button(bead_cell, text='七式买点',
         command=app.six_model_ui.settings, style='AnalysisCompact.TButton')
     app.three_bead_button.grid(row=0, column=0, sticky='w')
-    # Bind to the original signal text; no signal means an empty amount box.
-    app.three_bead_amount = tk.Label(bead_cell, textvariable=app.six_model_ui.compact_amount,
-        relief='solid', bd=1, bg='#ffffff', fg='#bd1935', anchor='center',
-        font=('Microsoft YaHei', 9, 'bold'), width=7, padx=1, pady=1)
+    # One editable amount field: this is the EXACT real bet variable used
+    # by previews/settlements, not a second display-only proposal amount.
+    app.three_bead_amount = tk.Entry(
+        bead_cell, textvariable=app.bet, relief='solid', bd=1,
+        bg='#ffffff', fg='#bd1935', justify='center',
+        font=('Microsoft YaHei', 10, 'bold'), width=10)
     app.three_bead_amount.grid(row=0, column=1, sticky='ew', padx=(2, 0))
+    app.edit_widgets.append((app.three_bead_amount, 'normal'))
     app.six_model_ui.compact_amount_label = app.three_bead_amount
-    # B130: separate, always-visible explanation of this hand's FOUR-STYLE
-    # shared amount. Independent seven-pattern hints stay in their own cell.
+    # This box displays ONLY the current winning source name; its amount
+    # belongs exclusively to the editable app.bet field to its left.
     app.four_entry_source = tk.Label(
         bead_cell, textvariable=app.six_model_ui.compact_source,
         relief='solid', bd=1, bg='#ffffff', fg='#bd1935', anchor='center',
-        font=('Microsoft YaHei', 8, 'bold'), width=19, wraplength=170,
-        padx=1, pady=1)
+        font=('Microsoft YaHei', 9, 'bold'), width=12, padx=1, pady=1)
     app.four_entry_source.grid(row=0, column=2, sticky='ew', padx=(2, 0))
     from pattern_entry_ui_121 import PatternEntryUI
-    app.pattern_entry_ui=PatternEntryUI(analysis_bar,directory,root,on_error=lambda message:app.notice.set(message))
-    app.pattern_entry_ui.grid(row=0,column=4,sticky='ew',padx=1)
+    app.pattern_entry_ui = PatternEntryUI(
+        analysis_bar, directory, root,
+        on_error=lambda message:app.notice.set(message))
+    # Keep the three existing signal recognizers, storage, and setting
+    # provider; hide only their duplicate main-screen button+amount box.
 
     # Keep the underlying manual/region view objects for refresh and legacy
     # operations, but do NOT show their buttons or a second dashboard row.
