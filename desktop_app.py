@@ -772,7 +772,21 @@ def main():
                     assert not panel.winfo_ismapped() and not hasattr(panel, 'signal')
                     assert not app.analysis_bar.grid_slaves(row=1)
                     assert app.three_bead_button.grid_info()['row']==0
-                    assert app.kline_button.grid_info()['column']==6
+                    assert app.three_bead_button.master.grid_info()['column']==2
+                    assert app.pattern_entry_ui.master is app.analysis_bar
+                    assert app.pattern_entry_ui.grid_info()['column']==4
+                    assert app.strength_panel.grid_info()['column']==0
+                    assert app.strength_panel.chop_mark.master.grid_info()['column']==6
+                    assert app.kline_button.master is app.grey_manual_notes.master
+                    assert app.kline_button.master.grid_info()['row']==4
+                    assert app.kline_button.grid_info()['row']==0
+                    assert app.kline_button.grid_info()['column']==1
+                    assert app.pattern_entry_ui.text.get()==''
+                    assert app.pattern_entry_ui.label.winfo_ismapped()
+                    old_bet=app.bet.get()
+                    app.pattern_entry_ui.update(('拍拍连',))
+                    assert app.pattern_entry_ui.text.get()=='拍拍连' and app.bet.get()==old_bet
+                    app.pattern_entry_ui.update(())
                     assert app.strength_panel.signal_box.winfo_ismapped()
                     assert app.strength_panel.chop_mark.winfo_ismapped()
                     assert app.three_bead_amount.winfo_ismapped()

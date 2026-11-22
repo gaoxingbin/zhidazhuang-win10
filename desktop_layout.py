@@ -138,13 +138,12 @@ def build(app,root,directory):
     summary_panels=ttk.Frame(core)
     summary_panels.grid(row=2,column=0,sticky='ew')
     app.six_model_ui.frame.grid_remove()
-    # One compact GREY analysis row, four aligned groups with separators.
-    # Three-bead amount, strength and CHOP are projections of existing states.
-    # The second analysis row is removed to leave another row for B/P history.
+    # B122: preserve two existing grey rows; keep both entry tools adjacent.
+    # Strength / four-style / pattern / CHOP, then manual memo / K-line.
     analysis_bar = ttk.Frame(core, padding=(1, 0))
     analysis_bar.grid(row=3, column=0, sticky='ew', pady=0)
     app.analysis_bar = analysis_bar
-    for col, weight in ((0, 4), (2, 3), (4, 2), (6, 3)):
+    for col, weight in ((0, 4), (2, 3), (4, 4), (6, 2)):
         analysis_bar.columnconfigure(col, weight=weight)
     analysis_bar.rowconfigure(0, minsize=26)
     style.configure('AnalysisCompact.TButton',
@@ -157,7 +156,7 @@ def build(app,root,directory):
 
     from strength_panel import StrengthPanel
     chop_cell = ttk.Frame(analysis_bar, padding=0)
-    chop_cell.grid(row=0, column=4, sticky='ew', padx=1)
+    chop_cell.grid(row=0, column=6, sticky='ew', padx=1)
     ttk.Label(chop_cell, text='CHOP',
               font=('Microsoft YaHei', 8, 'bold')).grid(
                   row=0, column=0, sticky='w')
@@ -175,15 +174,15 @@ def build(app,root,directory):
         font=('Microsoft YaHei', 9, 'bold'), padx=1, pady=1)
     app.three_bead_amount.grid(row=0, column=1, sticky='ew', padx=(2, 0))
     app.six_model_ui.compact_amount_label = app.three_bead_amount
-    app.kline_button = ttk.Button(analysis_bar, text='百家乐K线图',
-        command=app.open_kline, style='AnalysisCompact.TButton')
-    app.kline_button.grid(row=0, column=6, sticky='ew', padx=1)
+    from pattern_entry_ui_121 import PatternEntryUI
+    app.pattern_entry_ui=PatternEntryUI(analysis_bar,directory,root,on_error=lambda message:app.notice.set(message))
+    app.pattern_entry_ui.grid(row=0,column=4,sticky='ew',padx=1)
 
     # Keep the underlying manual/region view objects for refresh and legacy
     # operations, but do NOT show their buttons or a second dashboard row.
     from region_stats_panel import RegionStatsPanel
     app.region_stats_panel = RegionStatsPanel(analysis_bar, directory)
-    app.action_widgets.extend((app.three_bead_button, app.kline_button))
+    app.action_widgets.append(app.three_bead_button)
     # B112 proposed extension: compact, conspicuous manual-only memo row at
     # the B/P ledger boundary. Keep all four existing analysis groups intact.
     # Its JSON persistence is completely separate from the accounting engine.
@@ -191,14 +190,14 @@ def build(app,root,directory):
     note_row=ttk.Frame(core)
     note_row.grid(row=4,column=0,sticky='ew',pady=(1,1))
     note_row.columnconfigure(0,weight=1)
-    note_row.columnconfigure(1,weight=1)
+    note_row.columnconfigure(1,weight=0)
     app.grey_manual_notes = GreyManualNotes(
         note_row, directory, on_error=lambda message: app.notice.set(message))
     app.grey_manual_notes.entry.configure(width=6)
     app.grey_manual_notes.grid(row=0,column=0,sticky='ew')
-    from pattern_entry_ui_121 import PatternEntryUI
-    app.pattern_entry_ui=PatternEntryUI(note_row,directory,root,on_error=lambda message:app.notice.set(message))
-    app.pattern_entry_ui.grid(row=0,column=1,sticky='ew',padx=(2,0))
+    app.kline_button=ttk.Button(note_row,text='百家乐K线图',command=app.open_kline,style='AnalysisCompact.TButton')
+    app.kline_button.grid(row=0,column=1,sticky='e',padx=(2,1))
+    app.action_widgets.append(app.kline_button)
     app.save_grey_manual_notes = app.grey_manual_notes.save_now
     app.summary_panels=summary_panels
     app.summary_cells={}

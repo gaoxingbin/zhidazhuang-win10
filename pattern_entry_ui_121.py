@@ -17,14 +17,16 @@ class PatternEntryUI(ttk.Frame):
         self.button.grid(row=0,column=0,sticky="w")
         self.label = tk.Label(self, textvariable=self.text, relief="solid", bd=1,
                               bg="white", fg="#bd1935", font=("Microsoft YaHei",9,"bold"),
-                              width=10, anchor="center", padx=1)
+                              width=8, anchor="center", padx=1)
         self.label.grid(row=0,column=1,sticky="ew",padx=(2,0))
         self.columnconfigure(1,weight=1)
         self.window = None
         self.fields = {}
     def update(self, active):
         self.active = tuple(active or ())
-        self.text.set(display(self.active,self.values))
+        value=display(self.active,self.values)
+        self.text.set(value)
+        self.label.configure(width=0 if value else 5)
     def settings(self):
         if self.window is not None and self.window.winfo_exists():
             self.window.deiconify()
