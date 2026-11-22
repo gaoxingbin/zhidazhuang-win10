@@ -1,0 +1,35 @@
+name: 81858-B133 八式买点 1万与3万口重叠去重统计
+on:
+  push:
+    branches: [audit-81858-133-eight-overlap-30k]
+    paths:
+      - 'tests/audit_133_eight_overlap_10k_30k.py'
+      - '.github/workflows/audit-133-eight-overlap-30k.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+jobs:
+  simulation:
+    name: Frozen-B133 eight-mode 10000 and 30000 exact signal overlap
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Verify B133 and original B132 signal regression
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_eight_entry_133.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_seven_entry_132.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Audit 10k and 30k from exact same seeded 8-deck shoe
+        shell: pwsh
+        run: |
+          python tests/audit_133_eight_overlap_10k_30k.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
