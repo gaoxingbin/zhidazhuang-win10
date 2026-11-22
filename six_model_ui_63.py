@@ -29,7 +29,10 @@ class SixModelUI:
         self.app = app
         self.text = tk.StringVar(value="")
         self.compact_amount = tk.StringVar(value="")  # Display-only numeric stake
-        self.compact_source = tk.StringVar(value="")  # Display-only current four-entry source
+        self.compact_source = tk.StringVar(value="")  # One currently selected seven-mode source
+        self.selected_source = ""
+        self.selected_entry = None
+        self._last_signal_signature = None
         self.frame = ttk.Frame(core)
         self.frame.grid(row=3, column=0, sticky="ew", pady=(0, 1))
         self.frame.columnconfigure(2, weight=1)
@@ -64,41 +67,64 @@ class SixModelUI:
             return
         w = tk.Toplevel(self.app.root)
         self.settings_window = w
-        w.title("四式买点 · 设置注码 · 三珠路图")
+        w.title("七式买点 · 四式共用注码 + 三式独立注码")
         w.transient(self.app.root)
-        w.geometry("860x415")
+        w.geometry("920x470")
         w.minsize(720,335)
         w.resizable(True,True)
         panel = ttk.Frame(w, padding=(12,8,12,4))
         panel.pack(fill="x")
         ttk.Label(panel, textvariable=self.text, foreground="#bd1935").grid(
             row=2, column=0, columnspan=7, sticky="w", padx=7)
+        ttk.Label(panel, text='前四式：共用胜进注码', font=('Microsoft YaHei', 9, 'bold')).grid(
+            row=0, column=0, columnspan=6, sticky='w', padx=7)
         inputs = []
         for i, amount in enumerate(self.stakes):
             ttk.Label(panel, text="第{}档".format(i+1)).grid(
-                row=0, column=i*2, padx=(7,1), pady=4)
+                row=1, column=i*2, padx=(7,1), pady=4)
             var = tk.StringVar(value=amount)
             ttk.Entry(panel, textvariable=var, width=9,justify="center").grid(
-                row=0, column=i*2+1,padx=(0,8),pady=4)
+                row=1, column=i*2+1,padx=(0,8),pady=4)
             inputs.append(var)
+        from pattern_entry_121 import NAMES as GRAPH_NAMES, validate as graph_validate
+        graph_ui = getattr(self.app, "pattern_entry_ui", None)
+        graph_inputs = {}
+        ttk.Label(panel, text="后三式：各自独立注码", font=("Microsoft YaHei", 9, "bold")).grid(
+            row=4, column=0, columnspan=7, sticky="w", padx=7, pady=(6, 0))
+        for i, name in enumerate(GRAPH_NAMES):
+            ttk.Label(panel, text=name).grid(row=5, column=2*i, sticky="w", padx=(7,1), pady=3)
+            var = tk.StringVar(value=(graph_ui.values.get(name, "") if graph_ui else ""))
+            ttk.Entry(panel, textvariable=var, width=12, justify="center").grid(
+                row=5, column=2*i+1, sticky="ew", padx=(0,8), pady=3)
+            graph_inputs[name] = var
+
         def save():
             try:
                 values = validate_stakes([v.get() for v in inputs])
+                graph_values = {name: graph_validate(var.get())
+                                for name, var in graph_inputs.items()}
             except ValueError as exc:
                 self.app.messagebox.showerror("注码无效", str(exc), parent=w)
                 return
             if self.app.controller:
-                # Keep the graph open after saving, so later manual B/P input
-                # refreshes the visible road without a second click.
-                self.app.submit(
-                    lambda: self.app.controller.set_six_model_stakes(values),
-                    self.app.render,
-                    "正在保存四式买点共用注码……")
-        ttk.Button(panel, text="保存注码",command=save).grid(
-            row=0,column=6,padx=(14,3))
-        ttk.Label(panel,text="注码可填1～3档，按已填顺序胜进；任一注输或最后一注赢，重回首档。三珠路图仍固定每列三口。",
+                # Preserve original INDEPENDENT stores. Never mix graph
+                # amounts into the four-mode victory/progression sequence.
+                def task():
+                    from pattern_entry_121 import save as save_graph
+                    view = self.app.controller.set_six_model_stakes(values)
+                    saved = save_graph(graph_ui.directory, graph_values)
+                    return saved, view
+                def done(result):
+                    graph_ui.values = result[0]
+                    graph_ui.update(result[1].get("pattern_entry", ()))
+                    self._last_signal_signature = None
+                    self.app.render(result[1])
+                self.app.submit(task, done, "正在分别保存七式买点注码……")
+        ttk.Button(panel, text="保存七式注码",command=save).grid(
+            row=1,column=6,padx=(14,3))
+        ttk.Label(panel,text="前四式可填1～3档，按已填顺序胜进；任一注输或末档赢回首档。后三式金额各自独立，不推进前四式档位。",
                   font=("Microsoft YaHei",9)).grid(
-            row=1,column=0,columnspan=7,sticky="w",padx=7,pady=(0,3))
+            row=3,column=0,columnspan=7,sticky="w",padx=7,pady=(0,3))
         explanation = ttk.Frame(w, padding=(12,0,12,4))
         explanation.pack(fill="x")
         body = ttk.Frame(explanation)
@@ -107,7 +133,12 @@ class SixModelUI:
             "打不同：单庄＋一组或多组至少两连庄建立参照（可跨越拍拍连）；随后单庄＋新庄，提示该新庄的第二口；每组一次。",
             "二加一：两个单庄＋至少两连庄建立参照；随后两个单庄＋新庄，买该新庄的第二口；每组一次。",
             "打不同、二加一的庄组间至少一口闲，数量不限；相同组合可重复，三个新模式自动切换。",
-            "四式共用胜进注码：有买点按当前档，实际买庄赢则升档；任一注输或末档赢则归首档。无信号等待；同口多个信号只记一注。"
+            "四式共用胜进注码：四式买点实际被选中并下注时，赢升档；输或末档赢回首档。",
+            "拍拍连：先确认至少两组连续庄，随后单庄后出闲确认历史参照；之后按原模型滚动识别。",
+            "单拍连：先确认单庄、多庄、单庄，再匹配后续同类模型；首次只建立参照。",
+            "闲转庄：先确认单闲、多闲、单闲，再匹配后续同类模型；首次只建立参照。",
+            "每增加一根B/P K线全部七式重新识别，若同口有多信号，仅取设置金额最大的一个；金额相同时按固定顺序择一。",
+            "下注框可随时手动更改，结算按框内实际数额；和牌不新增K线。"
         )
         for line in lines:
             ttk.Label(body, text=line, wraplength=790, justify="left").pack(anchor="w", pady=1)
@@ -137,37 +168,63 @@ class SixModelUI:
         # while this settings window is open for live three-bead updates.
 
     def _sync_original_bet(self, state):
+        """Recompute seven-mode suggestion for the NEXT hand only.
+
+        An unchanged snapshot/preview may refresh the screen, but must not
+        discard a manually edited current-hand wager. A fresh B/P candle or
+        changed configuration resets to that hand's new recommended amount.
+        """
         if getattr(self, "disable_autofill_for_legacy_smoke", False):
-            return
+            return None
         from edition import DIRECTION
-        has_signal = bool(state and state["active"] and state["pattern"])
-        self.app.bet.set(str(state["stake"]) if has_signal else "0")
+        from pattern_entry_121 import NAMES as GRAPH_NAMES
+        from seven_entry_132 import choose_seven_entry
+        graph_ui = getattr(self.app, "pattern_entry_ui", None)
+        amounts = graph_ui.values if graph_ui else {}
+        selected = choose_seven_entry(state, amounts)
+        signature = (
+            state.get("count") if state else None,
+            tuple(state.get("models") or ()) if state else (),
+            tuple(state.get("graph_models") or ()) if state else (),
+            str(state.get("stake") or "") if state else "",
+            tuple((name, amounts.get(name, "")) for name in GRAPH_NAMES),
+        )
+        if self._last_signal_signature != signature:
+            self.app.bet.set(selected["amount"] if selected else "0")
+            self._last_signal_signature = signature
+        self.selected_entry = selected
+        self.selected_source = selected["name"] if selected else ""
         self.app.direction.set("闲" if DIRECTION == "P" else "庄")
+        return selected
 
     def update(self, state, current=None, road=None):
-        self._sync_original_bet(state)
+        selected = self._sync_original_bet(state)
         if self.road is not None:
             self.road.accept_live(road)
         if state is not None:
             self.stakes = tuple(state["stakes"])
-        # When paused, in an incomplete group, or pattern not in the six set,
-        # nothing appears in the inline frame: never leak an old amount.
-        if not state or not state["active"] or not state["pattern"]:
+        # Preserve the old numeric presenter for regressions; the one VISIBLE
+        # seven-style amount field is now editable, bound directly to app.bet.
+        if not state or (not state.get("models") and not state.get("graph_models")
+                          and not state.get("pattern")):
             self.text.set("")
             self.compact_amount.set("")
             self.compact_source.set("")
             if self.signal_label is not None:
                 self.signal_label.configure(text="等待信号", foreground="#586474")
             return
-        stake, direction = state["stake"], state["direction"]
+        stake = selected["amount"] if selected else state.get("stake", "")
+        direction = state.get("direction", "庄") or "庄"
         color = "#bd1935" if direction == "庄" else "#1558bb"
         if self.signal_label is not None:
             caption = "买入·庄" if direction == "庄" else "卖出·闲"
-            tier = state["tier_index"] + 1
+            tier = state.get("tier_index", 0) + 1
             self.signal_label.configure(text=f"{caption}｜{tier}档 {stake}", foreground=color)
         self.inline.configure(fg=color)
-        self.text.set((" / ".join(state.get("models", [])) + "｜" if state.get("models") else "") + "下{}  {}".format(direction, stake))
-        self.compact_amount.set(str(stake))
-        self.compact_source.set(format_four_entry_source(state))
+        names = state.get("models") or ()
+        self.text.set((" / ".join(names) + "｜" if names else "") +
+                      ("下{}  {}".format(direction, stake) if stake else ""))
+        self.compact_amount.set(str(stake) if stake else "")
+        self.compact_source.set(selected["name"] if selected else "")
         if hasattr(self, "compact_amount_label"):
             self.compact_amount_label.configure(fg=color)
