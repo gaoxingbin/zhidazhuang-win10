@@ -21,7 +21,10 @@ def choose_seven_entry(state, graph_amounts):
     """
     if not state:
         return None
-    current_four = set(state.get("models") or ())
+    # The first four signals use the legacy active gate. Graph signals are
+    # independent and can be valid even while the legacy engine is paused.
+    current_four = (set(state.get("models") or ())
+                    if state.get("active", True) else set())
     current_graph = set(state.get("graph_models") or ())
     if not current_four and not current_graph:
         return None
