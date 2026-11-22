@@ -1,0 +1,37 @@
+name: 81858-131 七式买点一万口逐根滚动核对（审计，不改正式程序）
+on:
+  push:
+    branches: [81858-B-131-seven-rolling-audit]
+    paths:
+      - audit_seven_rolling_131.py
+      - .github/workflows/81858-131-seven-rolling-audit.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: 81858-131-seven-rolling-audit
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Verify read-only test and preserve 130 code
+        shell: pwsh
+        run: |
+          python -m py_compile audit_seven_rolling_131.py four_entry_120.py pattern_entry_121.py six_model_61.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_four_entry_120.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_pattern_entry_121.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: 10000 hands x 7 checks - full replay and MAX stake proposal
+        shell: pwsh
+        run: |
+          python audit_seven_rolling_131.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
