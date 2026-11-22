@@ -1,0 +1,34 @@
+name: 81858-132 三珠路对七式连输对照与三四连输下一口概率
+on:
+  push:
+    branches: [audit-81858-132-tri-vs-seven-streak-1m]
+    paths:
+      - 'tests/audit_132_three_vs_seven_interruption_1m.py'
+      - '.github/workflows/audit-132-three-vs-seven-interruption-1m.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+jobs:
+  compare:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Validate B132 original seven recognition algorithms
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_four_entry_120.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_seven_entry_132.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compare three-bead only versus seven merged, next hand after 3 or 4 losses, same million hand shoes
+        shell: pwsh
+        run: |
+          python tests/audit_132_three_vs_seven_interruption_1m.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
