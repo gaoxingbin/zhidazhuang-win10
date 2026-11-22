@@ -1,0 +1,33 @@
+name: B133 全盘三珠路一百万口最大连输和连赢2口条件胜率
+on:
+  push:
+    branches: [audit-81858-133-fullboard-streak-winpair-1m]
+    paths:
+      - 'tests/audit_133_fullboard_loss_winpair_1m.py'
+      - '.github/workflows/audit-133-fullboard-loss-winpair-1m.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+jobs:
+  fullboard-only:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify frozen B133 full-board recognizer against all original tests
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_eight_entry_133.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_seven_entry_132.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Exact-shoe 1M full-board mode, losing streak and second consecutive win
+        shell: pwsh
+        run: |
+          python tests/audit_133_fullboard_loss_winpair_1m.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
