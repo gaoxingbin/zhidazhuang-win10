@@ -1,7 +1,7 @@
 """Independent generated-data comparison. Never opens real user profiles."""
 import hashlib,json,random,sys,tempfile
 from pathlib import Path
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 def stable(v):
     if isinstance(v,dict):
         return {k:stable(x) for k,x in v.items() if k not in ("ended_at","started_at","last_at","created_ns","session","request_id","path")}
@@ -28,7 +28,7 @@ def run(root,output):
             with output.open("w",encoding="utf-8") as stream:
                 for n,(side,stake) in enumerate(seq,1):
                     counts[side]+=1
-                    net += (Decimal("0.95") if side=="B" else Decimal("-1"))*Decimal(stake)
+                    net += (Decimal(stake)*Decimal("0.95")).quantize(Decimal("0.01"),rounding=ROUND_HALF_UP) if side=="B" else -Decimal(stake)
                     v=c.record(side,stake,request_id="audit-"+str(n))
                     assert v["state"]["S"]==n,(n,v["state"]["S"])
                     assert Decimal(v["funds"])==Decimal("45000")+net,(n,v["funds"],net)
