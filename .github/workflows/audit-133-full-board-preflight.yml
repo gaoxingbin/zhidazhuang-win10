@@ -1,0 +1,33 @@
+name: 81858 B133 all-board eight-mode independent 10000 preflight
+on:
+  push:
+    branches: [audit-81858-133-all-board-preflight-10000]
+    paths:
+      - 'tests/audit_133_all_board_preflight_10000.py'
+      - '.github/workflows/audit-133-full-board-preflight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify unchanged legacy seven-entry patterns
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_four_entry_120.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_seven_entry_132.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check new full-board 6 formulas and frozen 7 every B/P bar
+        shell: pwsh
+        run: |
+          python tests/audit_133_all_board_preflight_10000.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
