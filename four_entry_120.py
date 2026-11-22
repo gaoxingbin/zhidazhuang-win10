@@ -1,0 +1,88 @@
+"""B120: four advisory entry patterns, one shared positive progression.
+Read recorded B/P outcomes only; ties do not advance the road or the stake tier.
+No casino connection or separate accounting ledger.
+"""
+from collections import deque
+from decimal import Decimal, InvalidOperation
+from six_model_61 import SixModelTracker, DEFAULT_STAKES, validate_stakes
+
+_UNSPECIFIED = object()
+
+class FourEntryTracker:
+    def __init__(self, stakes=DEFAULT_STAKES):
+        self.stakes = validate_stakes(stakes)
+        self.active_stakes = tuple(v for v in self.stakes if v)
+        self.legacy = SixModelTracker(self.stakes)
+        self.runs = deque(maxlen=12)
+        self.count = self.tier = self.bets = self.wins = self.full_losses = 0
+        self.completed_wins = 0
+        self.model_net = Decimal("0")
+        self.last_bet = None
+
+    def modes(self):
+        old = self.legacy.preview()
+        modes = ["三珠路"] if old["pattern"] else []
+        runs = list(self.runs)
+        if len(runs) >= 5:
+            tail = runs[-5:]
+            if ([r[0] for r in tail] == list("PBPBP")
+                    and all(n == 1 for _, n in tail[1:])):
+                modes.append("单跳")
+        if runs and runs[-1] == ("B", 1):
+            previous = [n for s, n in runs[:-1] if s == "B"]
+            if len(previous) >= 3 and previous[-3] == 1 and previous[-2] >= 2 and previous[-1] == 1:
+                modes.append("打不同")
+            if (len(previous) >= 5 and previous[-5:-3] == [1, 1]
+                    and previous[-3] >= 2 and previous[-2:] == [1, 1]):
+                modes.append("二加一")
+        return modes
+
+    def preview(self):
+        state = self.legacy.preview()
+        modes = self.modes()
+        state.update(active=bool(modes) or state["active"], paused=not modes and state["paused"],
+                     pattern=(state["pattern"] or modes[0]) if modes else "",
+                     models=modes, direction="庄" if modes else "",
+                     stake=self.active_stakes[self.tier] if modes else "",
+                     tier_index=self.tier, bets=self.bets, wins=self.wins,
+                     full_losses=self.full_losses, completed_wins=self.completed_wins,
+                     model_net=str(self.model_net), last_bet=self.last_bet)
+        if modes:
+            state["pause_reason"] = ""
+        return state
+
+    def consume(self, outcome, actual_stake=_UNSPECIFIED, direction="B"):
+        if outcome in ("T", None):
+            return self.preview()
+        if outcome not in ("B", "P"):
+            raise ValueError("历史结果只接受B、P或和局T")
+        pending = self.preview()
+        amount = Decimal("0")
+        if pending["models"]:
+            try:
+                amount = Decimal(pending["stake"] if actual_stake is _UNSPECIFIED else str(actual_stake))
+            except (InvalidOperation, ValueError, TypeError):
+                pass
+        if amount.is_finite() and amount > 0 and direction == "B" and pending["models"]:
+            won = outcome == "B"
+            self.bets += 1
+            self.model_net += amount * Decimal("0.95") if won else -amount
+            if won:
+                self.wins += 1
+                if self.tier == len(self.active_stakes) - 1:
+                    self.completed_wins += 1
+                    self.tier = 0
+                else:
+                    self.tier += 1
+            else:
+                self.full_losses += 1
+                self.tier = 0
+            self.last_bet = dict(count=self.count+1, pattern=pending["pattern"],
+                                 models=pending["models"], stake=str(amount), direction="庄", won=won)
+        self.legacy.consume(outcome)
+        self.count += 1
+        if self.runs and self.runs[-1][0] == outcome:
+            self.runs[-1] = (outcome, self.runs[-1][1] + 1)
+        else:
+            self.runs.append((outcome, 1))
+        return self.preview()

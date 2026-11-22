@@ -16,7 +16,7 @@ class SixModelUI:
         self.frame = ttk.Frame(core)
         self.frame.grid(row=3, column=0, sticky="ew", pady=(0, 1))
         self.frame.columnconfigure(2, weight=1)
-        ttk.Label(self.frame, text="三珠路下注",
+        ttk.Label(self.frame, text="四式买点",
                   font=("Microsoft YaHei", 9, "bold")).grid(
                       row=0, column=0, sticky="w", padx=(2, 5))
         # Real fixed-size, bordered display. No signal -> blank (not last bet).
@@ -47,7 +47,7 @@ class SixModelUI:
             return
         w = tk.Toplevel(self.app.root)
         self.settings_window = w
-        w.title("设置注码 · 三珠路图")
+        w.title("四式买点 · 设置注码 · 三珠路图")
         w.transient(self.app.root)
         w.geometry("860x415")
         w.minsize(720,335)
@@ -76,12 +76,33 @@ class SixModelUI:
                 self.app.submit(
                     lambda: self.app.controller.set_six_model_stakes(values),
                     self.app.render,
-                    "正在保存三珠路可选档位注码……")
+                    "正在保存四式买点共用注码……")
         ttk.Button(panel, text="保存注码",command=save).grid(
             row=0,column=6,padx=(14,3))
-        ttk.Label(panel,text="注码可填1～3档，未用格留空；按已填档位顺序下注，最后一档输后重回首档。三珠路图仍固定每列三口。",
+        ttk.Label(panel,text="注码可填1～3档，按已填顺序胜进；任一注输或最后一注赢，重回首档。三珠路图仍固定每列三口。",
                   font=("Microsoft YaHei",9)).grid(
             row=1,column=0,columnspan=7,sticky="w",padx=7,pady=(0,3))
+        explanation = ttk.Frame(w, padding=(12,0,12,4))
+        explanation.pack(fill="x")
+        body = ttk.Frame(explanation)
+        lines = (
+            "单跳：闲闲、庄、闲、庄、闲后买下一口庄；只要庄闲交替，遇闲继续提示；两连庄或两连闲结束。",
+            "打不同：单庄＋至少两连庄建立参照；随后单庄＋新庄，买该新庄的第二口；每组一次。",
+            "二加一：两个单庄＋至少两连庄建立参照；随后两个单庄＋新庄，买该新庄的第二口；每组一次。",
+            "打不同、二加一的庄组间至少一口闲，数量不限；相同组合可重复，三个新模式自动切换。",
+            "四式共用胜进注码：有买点按当前档，实际买庄赢则升档；任一注输或末档赢则归首档。无信号等待；同口多个信号只记一注。"
+        )
+        for line in lines:
+            ttk.Label(body, text=line, wraplength=790, justify="left").pack(anchor="w", pady=1)
+        def toggle_help():
+            if body.winfo_manager():
+                body.pack_forget()
+                help_button.configure(text="▸ 买点与注码说明")
+            else:
+                body.pack(fill="x")
+                help_button.configure(text="▾ 买点与注码说明")
+        help_button = ttk.Button(explanation, text="▸ 买点与注码说明", command=toggle_help)
+        help_button.pack(anchor="w")
         # A read-only road in the HIDDEN stake editor, not on the main screen.
         self.road = ThreeBeadRoad(self.app,w)
         if hasattr(self.app,"view"):
@@ -127,7 +148,7 @@ class SixModelUI:
             tier = state["tier_index"] + 1
             self.signal_label.configure(text=f"{caption}｜{tier}档 {stake}", foreground=color)
         self.inline.configure(fg=color)
-        self.text.set("下{}  {}".format(direction, stake))
+        self.text.set((" / ".join(state.get("models", [])) + "｜" if state.get("models") else "") + "下{}  {}".format(direction, stake))
         self.compact_amount.set(str(stake))
         if hasattr(self, "compact_amount_label"):
             self.compact_amount_label.configure(fg=color)

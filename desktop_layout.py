@@ -166,7 +166,7 @@ def build(app,root,directory):
     bead_cell = ttk.Frame(analysis_bar, padding=0)
     bead_cell.grid(row=0, column=2, sticky='ew', padx=1)
     bead_cell.columnconfigure(1, weight=1)
-    app.three_bead_button = ttk.Button(bead_cell, text='三珠路',
+    app.three_bead_button = ttk.Button(bead_cell, text='四式买点',
         command=app.six_model_ui.settings, style='AnalysisCompact.TButton')
     app.three_bead_button.grid(row=0, column=0, sticky='w')
     # Bind to the original signal text; no signal means an empty amount box.

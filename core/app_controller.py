@@ -230,7 +230,7 @@ class Controller:
         No other result source and no second cash accounting table are created.
         This method only runs in the controller's existing storage worker thread.
         """
-        from six_model_61 import SixModelTracker
+        from four_entry_120 import FourEntryTracker
         db=self.ledger.store.db
         stakes=self.six_model_stakes()
         count=self.ledger.store.status()['count']
@@ -245,16 +245,17 @@ class Controller:
                 'SELECT id,payload FROM events WHERE valid=1 AND global_count=? ORDER BY id',
                 (count,)).fetchall()
             if len(rows)==1 and rows[0][0]==newest:
-                result=json.loads(rows[0][1]).get('a')
-                cache.consume(result)
+                event=json.loads(rows[0][1])
+                cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'))
                 self._six_model_last_id=newest
                 return cache.preview()
         # Historical correction, deletion, import, or changed stakes: full replay.
-        cache=SixModelTracker(stakes)
+        cache=FourEntryTracker(stakes)
         for (raw,) in db.execute(
                 'SELECT payload FROM events WHERE valid=1 AND global_count>0 '
                 'ORDER BY global_count,id'):
-            cache.consume(json.loads(raw).get('a'))
+            event=json.loads(raw)
+            cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'))
         self._six_model_cache=cache
         self._six_model_last_id=newest
         return cache.preview()
