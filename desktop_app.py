@@ -776,7 +776,7 @@ def main():
                     assert app.three_bead_button.master.grid_info()['column']==2
                     assert app.pattern_entry_ui.master is app.analysis_bar
                     assert not app.pattern_entry_ui.winfo_ismapped()
-                    assert app.three_bead_button.cget('text')=='七式买点'
+                    assert app.three_bead_button.cget('text')=='八式买点'
                     assert app.strength_panel.grid_info()['column']==0
                     assert app.strength_panel.chop_mark.master.grid_info()['column']==6
                     assert app.kline_button.master is app.grey_manual_notes.master
