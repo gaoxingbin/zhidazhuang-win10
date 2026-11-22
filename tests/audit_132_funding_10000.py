@@ -114,7 +114,9 @@ def compare(a,b):
     Path("audit-result.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
     print("AUDIT_RESULT",json.dumps(result,ensure_ascii=False),flush=True)
     assert not diffs and result["curve_match"], result
-    assert result["checks"] == 120000, result
+    # 11 hashed financial families x 10,000 hands = 110,000 checks.
+    assert result["matched_per_hand_fields"] == 11, result
+    assert result["checks"] == 110000, result
 if __name__=="__main__":
     if sys.argv[1]=="run":run(Path(sys.argv[2]).resolve(),Path(sys.argv[3]).resolve())
     else:compare(Path(sys.argv[2]),Path(sys.argv[3]))
