@@ -61,7 +61,7 @@ class FourEntryTracker:
             state["pause_reason"] = ""
         return state
 
-    def consume(self, outcome, actual_stake=_UNSPECIFIED, direction="B"):
+    def consume(self, outcome, actual_stake=_UNSPECIFIED, direction="B", bet_source=None):
         if outcome in ("T", None):
             return self.preview()
         if outcome not in ("B", "P"):
@@ -73,7 +73,10 @@ class FourEntryTracker:
                 amount = Decimal(pending["stake"] if actual_stake is _UNSPECIFIED else str(actual_stake))
             except (InvalidOperation, ValueError, TypeError):
                 pass
-        if amount.is_finite() and amount > 0 and direction == "B" and pending["models"]:
+        # Missing source means a historical pre-B132 event: replay unchanged.
+        # New B132 graph-only selections must NEVER advance the four-mode tier.
+        four_selected = bet_source is None or bet_source in pending["models"]
+        if amount.is_finite() and amount > 0 and direction == "B" and pending["models"] and four_selected:
             won = outcome == "B"
             self.bets += 1
             self.model_net += amount * Decimal("0.95") if won else -amount
