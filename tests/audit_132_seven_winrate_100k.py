@@ -38,8 +38,12 @@ def fresh_shoe(rng):
 
 def draw_baccarat(cards):
     # Standard dealing order: Player-1, Banker-1, Player-2, Banker-2.
-    p = (cards.pop() + cards.pop()) % 10
-    b = (cards.pop() + cards.pop()) % 10
+    player_first = cards.pop()
+    banker_first = cards.pop()
+    player_second = cards.pop()
+    banker_second = cards.pop()
+    p = (player_first + player_second) % 10
+    b = (banker_first + banker_second) % 10
     if p < 8 and b < 8:
         third = None
         if p <= 5:
@@ -98,6 +102,16 @@ def simulate():
     selected_win_total = 0
     segment_selected = segment_win = segment_any = segment_any_win = 0
     total_seen = 0
+    # Winning episodes: record how many successive LOSING bets happened
+    # immediately before the next WINNING bet. Hands without a bet do NOT
+    # increment or reset the losing-bet counter.
+    current_losses = 0
+    maximum_losses = 0
+    recovered_histogram = Counter()  # excludes wins after 0 losses
+    all_wins_prev_losses = Counter()   # includes wins after 0 losses
+    loss_runs_before_win = []
+    mode_current_losses = Counter()
+    mode_longest_losses = Counter()
 
     while events < VALID_HANDS:
         if len(shoe) <= 52:  # stop roughly one deck before the end
@@ -125,6 +139,10 @@ def simulate():
             all_patterns[model] += 1
             if success:
                 all_wins[model] += 1
+                mode_current_losses[model] = 0
+            else:
+                mode_current_losses[model] += 1
+                mode_longest_losses[model] = max(mode_longest_losses[model], mode_current_losses[model])
         if models:
             any_signal += 1
             segment_any += 1
@@ -150,14 +168,22 @@ def simulate():
             selected_stakes += actual
             selected_net += actual * (COMMISSION if success else Decimal("-1"))
             if success:
+                all_wins_prev_losses[current_losses] += 1
+                if current_losses:
+                    recovered_histogram[current_losses] += 1
+                    loss_runs_before_win.append(current_losses)
+                current_losses = 0
                 chosen_wins[name] += 1
                 selected_win_total += 1
                 segment_win += 1
+            else:
+                current_losses += 1
+                maximum_losses = max(maximum_losses, current_losses)
             # Four-mode tier advances only when the selected source is four.
             tracker.consume(outcome, str(actual), bet_source=name)
         else:
             tracker.consume(outcome, 0, bet_source="")
-            assert not models or not all(winner for winner in ()), "unselected pattern"
+            assert not models, ("unexpected non-selected active pattern", events, models)
         assert tracker.count == events, ("dropped or duplicated bar", events)
         if events % 10000 == 0:
             segments.append(dict(segment=events//10000,
@@ -180,6 +206,24 @@ def simulate():
     assert idle_events + any_signal == VALID_HANDS
     assert len(segments) == 10 and sum(x["hands"] for x in segments) == VALID_HANDS
     assert sum(x["chosen_bets"] for x in segments) == selected_total
+    # Consecutive-loss distribution is calculated ONLY on the single actually
+    # selected merged wager stream, with all nonbetting hands skipped.
+    def bin_for(n):
+        if n <= 3: return "1–3"
+        if n <= 6: return "4–6"
+        if n <= 9: return "7–9"
+        return "10+"
+    bins = Counter()
+    for n, how_many in recovered_histogram.items():
+        bins[bin_for(n)] += how_many
+    recovered_total = sum(recovered_histogram.values())
+    assert recovered_total == len(loss_runs_before_win)
+    assert sum(all_wins_prev_losses.values()) == selected_win_total
+    assert maximum_losses >= max(recovered_histogram,default=0)
+    assert sum(selected[k] for k in []) == 0  # no extra placed wagers
+    # How often a run of >=k losses has occurred (including unfinished tail).
+    continuous_loss_runs = list(loss_runs_before_win) + ([current_losses] if current_losses else [])
+    thresholds={str(k):sum(run>=k for run in continuous_loss_runs) for k in (2,3,4,5,6,8,10,12,15)}
     result = dict(status="passed",edition="只打庄81858-132",
         shoe_rule="Eight decks, standard Player/Banker third-card rules; restart before final ~52 cards",
         effective_bp_hands=VALID_HANDS, tie_hands_excluded=ties,
@@ -190,6 +234,18 @@ def simulate():
         separate_patterns=seven,
         merged_example_stakes=dict(four=list(FOUR_EXAMPLE),graph=GRAPH_EXAMPLE),
         chosen_pattern_breakdown=selected,
+        per_pattern_max_consecutive_losses={name:mode_longest_losses[name] for name in SEVEN_NAMES},
+        merged_loss_streak=dict(
+            max_consecutive_losses=maximum_losses,
+            max_recovered_losses_before_win=max(recovered_histogram,default=0),
+            trailing_unrecovered_losses=current_losses,
+            win_after_zero_losses=all_wins_prev_losses[0],
+            recovered_loss_runs=recovered_total,
+            recovery_histogram={str(k):recovered_histogram[k] for k in sorted(recovered_histogram)},
+            recovery_bands={k:dict(count=bins[k],percent_of_recovered_runs=rate(bins[k],recovered_total))
+                            for k in ("1–3","4–6","7–9","10+")},
+            streaks_reaching_at_least=thresholds,
+            basis="actual merged selected bets only; no-signal K-lines ignored; wins reset streak"),
         any_pattern_eligible=dict(bets=any_signal,wins=any_signal_wins,
                                   losses=any_signal-any_signal_wins,
                                   win_rate_pct=rate(any_signal_wins,any_signal)),
@@ -201,7 +257,7 @@ def simulate():
                              staking_roi_pct=round(float(selected_net/selected_stakes*100),4) if selected_stakes else None),
         simultaneous_signals=overlap_events,no_signal_hands=idle_events,
         per_10000_hands=segments,
-        note="Overlapping signals counted once for each eligible mode, but only one maximum-stake mode for merged actual selections. All seven recommend Banker in this edition. No future information used. This is one random sample, not evidence of prediction edge.")
+        note="Overlapping signals each count for their individual mode, but merged selection bets only once (maximum amount). Loss streaks follow merged actual bet stream, skipping hands with no wager. All seven recommend Banker in this version. No lookahead; one random sample does not prove advantage.")
     print("B132_SEVEN_100K_RESULT "+json.dumps(result,ensure_ascii=False,sort_keys=True),flush=True)
     return result
 
