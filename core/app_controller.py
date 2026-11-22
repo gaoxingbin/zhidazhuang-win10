@@ -108,13 +108,18 @@ class Controller:
                 'kline_revision':self.kline_source_revision(),
                 'asset_usage_history':asset_usage}
 
-    def record(self,result,bet=None,manual=False,cash=None,request_id=None):
+    def record(self,result,bet=None,manual=False,cash=None,request_id=None,bet_source=None):
         if self.blocked:raise ValueError('上一批备份未完成，请先点“重试备份”或选择其他备份目录')
         if result=='T':return self.snapshot()
         if result not in ('B','P',None):raise ValueError('结果只能为B或P')
         self.virtual.session()
         stake=max(0,amount(bet if bet is not None and str(bet).strip() else 0)) if result else None
         event={'a':result,'b':stake,'c':1 if manual else 0,'_rules':'20261020','_direction':self.modification.settings()['direction']}
+        if result is not None and bet_source is not None:
+            from seven_entry_132 import SEVEN_NAMES
+            if bet_source and bet_source not in SEVEN_NAMES:
+                raise ValueError('未知七式买点来源，拒绝写入')
+            event['_seven_source']=bet_source
         if cash is not None:event['u']=amount(cash)
         request_id=request_id or uuid.uuid4().hex
         try:response=self.auto.record(request_id,event)
@@ -249,7 +254,7 @@ class Controller:
                 (count,)).fetchall()
             if len(rows)==1 and rows[0][0]==newest:
                 event=json.loads(rows[0][1])
-                cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'))
+                cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'), event.get('_seven_source'))
                 self._six_model_last_id=newest
                 return cache.preview()
         # Historical correction, deletion, import, or changed stakes: full replay.
@@ -258,7 +263,7 @@ class Controller:
                 'SELECT payload FROM events WHERE valid=1 AND global_count>0 '
                 'ORDER BY global_count,id'):
             event=json.loads(raw)
-            cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'))
+            cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'), event.get('_seven_source'))
         self._six_model_cache=cache
         self._six_model_revision=revision
         self._six_model_last_id=newest
