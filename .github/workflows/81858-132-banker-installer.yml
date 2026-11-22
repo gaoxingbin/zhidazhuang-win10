@@ -79,7 +79,7 @@ on:
       - 'test_daily_close_log_102.py'
       - 'test_fibonacci_three_102.py'
       - 'pnl_organizer.py'
-      - 'build/installer-130.iss'
+      - 'build/installer-132.iss'
       - 'tests/test_pnl_organizer_80.py'
       - 'tests/test_pnl_organizer_104.py'
       - 'tests/test_pnl_organizer_103.py'
@@ -238,23 +238,23 @@ jobs:
       - name: Build Windows executable independently of all prior versions
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaZhuang81858-B-130 --paths core --distpath dist130 --workpath build-work130 --specpath build-spec130 desktop_app.py
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaZhuang81858-B-132 --paths core --distpath dist132 --workpath build-work132 --specpath build-spec132 desktop_app.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (!(Test-Path 'dist130/ZhiDaZhuang81858-B-130/ZhiDaZhuang81858-B-130.exe')) { throw 'Missing B132 executable' }
+          if (!(Test-Path 'dist132/ZhiDaZhuang81858-B-132/ZhiDaZhuang81858-B-132.exe')) { throw 'Missing B132 executable' }
       - name: Test packaged native executable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
-          & 'dist130/ZhiDaZhuang81858-B-130/ZhiDaZhuang81858-B-130.exe' --ui-smoke-test 'delivery_reports/81858-B-130-ui-smoke.json'
+          & 'dist132/ZhiDaZhuang81858-B-132/ZhiDaZhuang81858-B-132.exe' --ui-smoke-test 'delivery_reports/81858-B-132-ui-smoke.json'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $status=Get-Content 'delivery_reports/81858-B-130-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
+          $status=Get-Content 'delivery_reports/81858-B-132-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
           if ($status.status -ne 'passed') { throw "UI smoke test failed: $($status.reason)" }
       - name: Compile isolated installer
         shell: pwsh
         run: |
           $compiler=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
           if (!(Test-Path $compiler)) { throw 'Inno Setup unavailable' }
-          & $compiler "/DBuildRoot=$((Get-Location).Path)" "build/installer-130.iss"
+          & $compiler "/DBuildRoot=$((Get-Location).Path)" "build/installer-132.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $f=Get-ChildItem installer132 -Filter '*Setup.exe'
           if ($f.Count -ne 1) { throw 'Exactly one B132 installer required' }
