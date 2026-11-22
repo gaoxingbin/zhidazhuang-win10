@@ -7,6 +7,9 @@ from collections import Counter
 from decimal import Decimal
 import json
 import random
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from audit_seven_rolling_131 import audit as audit_recognizers, road, ALL
 from four_entry_120 import FourEntryTracker
