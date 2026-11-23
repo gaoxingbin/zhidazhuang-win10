@@ -52,6 +52,8 @@ class TestBollVisibility136(unittest.TestCase):
         self.assertIn("boll_direction_diamond", canvas.polygons[0][1]["tags"])
         self.assertLess(canvas.polygons[0][0][1], canvas.polygons[1][0][1])
         self.assertNotEqual(DIRECTION_UP_RED, DIRECTION_DOWN_BLUE)
+        self.assertEqual(DIRECTION_UP_RED, RED)
+        self.assertEqual(DIRECTION_DOWN_BLUE, BLUE)
 
 
 if __name__ == "__main__":
