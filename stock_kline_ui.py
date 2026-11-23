@@ -30,7 +30,7 @@ DIRECTION_DOWN_YELLOW = "#ffd43b"
 BOLL_OUTER_WIDTH = 2.8
 BOLL_MIDDLE_WIDTH = 3.2
 # B137: gray dashed 0.25/0.75 frame edges + gray solid 0.50 midline.
-MID_FRAME_EDGE_COLOR = "#9ca3af"
+MID_FRAME_EDGE_COLOR = "#35e0e8"  # B138 bright cyan for dashed 0.25/0.75 levels
 MID_FRAME_MIDDLE_COLOR = "#cbd5e1"
 BG = "#111827"
 GRID = "#334155"
@@ -177,7 +177,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             ttk.Checkbutton(self.indicator_controls, text=title, variable=var,
                             command=self.draw).pack(anchor="w")
         ttk.Checkbutton(self.indicator_controls,
-                        text="中轨横盘参考框（灰色0.25｜0.50｜0.75）",
+                        text="中轨参考框（青虚线.25/.75，灰实线.50）",
                         variable=self.show_sideways_frame,
                         command=self.draw).pack(anchor="w")
         direction_controls = ttk.Frame(self.indicator_controls)
@@ -208,7 +208,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                         "\n方向启动：先连续3/4/5口 %B 在0.25～0.75，"
                         "本口 >0.75 深紫色◆向上启动，<0.25 黄色◆向下启动。"
                         "\n菱形为中轨方向信号，与原来的庄闲红绿箭头分开。"
-                        "\nB137灰色参考框：上限%B=0.75、实线中线0.50、下限0.25；"
+                        "\nB138青色虚线框：上限%B=0.75、灰色实线中线0.50、下限0.25；"
                         "灰线随布林带移动，显示横盘K线在框内的位置。"
                         "\n碰上限标深紫色↑，碰下限标黄色↓；只有越界且满足横盘口数才叫启动。"
                         "\n布林线上下轨与中轨已加粗，信号仅供观察。"
@@ -268,6 +268,8 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.canvas.bind("<ButtonRelease-3>", self.right_pan_end)
         self.window.bind("<Left>", self.key_left)
         self.window.bind("<Right>", self.key_right)
+        self.window.bind("<Up>", self.key_up)
+        self.window.bind("<Down>", self.key_down)
         self.window.bind("<Home>", self.key_home)
         self.window.bind("<End>", self.key_end)
         self.canvas.bind("<MouseWheel>", self.mousewheel)
@@ -276,7 +278,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.canvas.bind("<ButtonRelease-2>", self.pan_end)
         self.canvas.bind("<Double-Button-1>", self.toggle_pane_maximize)
         self.canvas.bind("<Motion>", self.pane_cursor)
-        ttk.Label(left, text="← →逐口选择｜滚轮缩放\n鼠标拖白线跨窗连续滚动｜轻点白线隐藏\n隐藏后双击K线恢复｜右键拖动平移\nHome/End跳首尾｜双击放大/还原",
+        ttk.Label(left, text="↑放大  ↓缩小｜←左移  →右移\nCtrl+←/→逐口选择｜滚轮缩放\n鼠标拖白线跨窗连续滚动｜轻点白线隐藏\n隐藏后双击K线恢复｜右键拖动平移\nHome/End跳首尾｜双击放大/还原",
                   foreground="#626a75", justify="left", wraplength=155).pack(anchor="w", pady=(5, 0))
         self.scrollbar = ttk.Scrollbar(right, orient="horizontal", command=self.scroll)
         self.scrollbar.pack(fill="x", side="bottom")
@@ -725,18 +727,51 @@ class StockKLineWindow(WaveChannelOverlay97):
     def right_pan_end(self, event):
         self._right_pan_start = None
 
+    @staticmethod
+    def _editing_keyboard_widget(event):
+        """Avoid stealing arrow keys from note editors and option selectors."""
+        return event is not None and isinstance(
+            event.widget, (tk.Entry, ttk.Entry, tk.Text, ttk.Combobox))
+
+    def _keyboard_pan(self, direction):
+        """Arrow keys move the visible chart, not the selected candle."""
+        if not self.model.count:
+            return
+        first, last = self.visible()
+        delta = max(1, (last - first) // 20)  # approx. 5% of current view
+        self._pan_to(first + direction * delta)
+
     def key_left(self, event=None):
-        if event is not None and isinstance(event.widget, (tk.Entry, ttk.Entry)):
-            return  # Keep native caret navigation when editing manual notes.
+        if self._editing_keyboard_widget(event):
+            return
         self._cursor_pixel = None
-        self._key_step(-1, event)
+        if event is not None and event.state & 0x0004:
+            # Preserve v89 per-hand crosshair navigation on Ctrl+arrows.
+            self._key_step(-1, event)
+        else:
+            self._keyboard_pan(-1)
         return "break"
 
     def key_right(self, event=None):
-        if event is not None and isinstance(event.widget, (tk.Entry, ttk.Entry)):
-            return  # Keep native caret navigation when editing manual notes.
+        if self._editing_keyboard_widget(event):
+            return
         self._cursor_pixel = None
-        self._key_step(1, event)
+        if event is not None and event.state & 0x0004:
+            self._key_step(1, event)
+        else:
+            self._keyboard_pan(1)
+        return "break"
+
+    def key_up(self, event=None):
+        if self._editing_keyboard_widget(event):
+            return
+        self.zoom(.8)  # fewer candles visible, larger candles
+        return "break"
+
+    def key_down(self, event=None):
+        if self._editing_keyboard_widget(event):
+            return
+        self.zoom(1.25)  # more candles visible, smaller candles
         return "break"
 
     def _key_step(self, direction, event=None):
