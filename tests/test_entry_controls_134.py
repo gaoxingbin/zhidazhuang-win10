@@ -48,11 +48,9 @@ class B134Controls(unittest.TestCase):
             self.assertEqual(load(folder), defaults())
 
     def test_graph_only_can_be_disabled_independently(self):
-        road = tracker("PPBBBPBBPBPBBBPPB")
-        p = road.preview()
-        if "拍拍连" not in p["graph_models"]:
-            # Only the pure chooser is under test; do not mutate production recognizers.
-            p = dict(p, graph_models=("拍拍连",), models=(), full_board_pattern="")
+        # Isolate only the candidate chooser: other original modes are absent.
+        p = dict(models=(), graph_models=("拍拍连",), active=True,
+                 stake="", full_board_pattern="")
         chosen = choose_eight_entry(p, {"拍拍连": "200"}, "0")
         self.assertEqual(chosen["name"], "拍拍连")
         off = dict(defaults(), **{"拍拍连": False})
