@@ -1,0 +1,33 @@
+name: B133 单拍连单独押闲100万口胜率与连输统计
+on:
+  push:
+    branches: [audit-81858-133-singlepat-player-1m]
+    paths:
+      - 'tests/audit_133_singlepat_player_1m.py'
+      - '.github/workflows/audit-133-singlepat-player-1m.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+jobs:
+  single-pat-player:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify untouched pattern recognizer and original seven modes
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_pattern_entry_121.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_eight_entry_133.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Simulate exact B133 单拍连 signal, bet PLAYER for 1M non-tie B/P hands
+        shell: pwsh
+        run: |
+          python tests/audit_133_singlepat_player_1m.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
