@@ -2,6 +2,7 @@
 from datetime import datetime
 from pathlib import Path
 from decimal import Decimal
+import math
 import json
 import os
 import tempfile
@@ -284,26 +285,123 @@ class DailyCapitalCurves:
         self.windows[historical] = (w, refresh)
         refresh(force_fields=True)
 
-def draw_curve(canvas,points,absolute=False):
+def draw_curve(canvas, points, absolute=False):
+    """B140: label exact starting/end balances and end-level guide line.
+
+    All numbers are drawn from the supplied immutable chart points (including
+    B139 display-only corrections). This changes no underlying transactions.
+    The latest plotted point is the last AVAILABLE close/manual correction,
+    not a claimed real-time balance when no new close was recorded.
+    """
     canvas.delete("all")
-    width=max(200,canvas.winfo_width());height=max(160,canvas.winfo_height())
+    width = max(200, canvas.winfo_width())
+    height = max(160, canvas.winfo_height())
     if not points:
-        canvas.create_text(width/2,height/2,text="暂无有效收盘记录");return
-    vals=[float(v) for _,v in points]
-    reference = vals[0] if absolute else 0
-    low=min(reference,*vals);high=max(reference,*vals)
-    pad=max(1,(high-low)*0.1);low-=pad;high+=pad
-    left,right,top,bottom=84,width-25,23,height-42
-    def y(v):return top+(high-v)/(high-low)*(bottom-top)
-    canvas.create_line(left,y(reference),right,y(reference),fill="#64748b",dash=(4,3))
-    canvas.create_text(left-8,y(reference),
-                       text=f"{reference:,.2f}" if absolute else "0",anchor="e")
-    for v in (low,high):canvas.create_text(left-8,y(v),text=f"{v:,.2f}" if absolute else f"{v:,.0f}",anchor="e")
-    coords=[]
-    for i,value in enumerate(vals):
-        x=left+(right-left)*i/max(1,len(vals)-1);coords.extend((x,y(value)))
-    if len(coords)>2:canvas.create_line(*coords,fill="#1665a7",width=2)
-    if len(points)<=80:
-        for x,z in zip(coords[::2],coords[1::2]):canvas.create_oval(x-2,z-2,x+2,z+2,fill="#1665a7",outline="")
-    canvas.create_text(left,bottom+18,text=points[0][0][:10],anchor="w")
-    if len(points)>1:canvas.create_text(right,bottom+18,text=points[-1][0][:10],anchor="e")
+        canvas.create_text(width/2, height/2,
+                           text="暂无有效收盘记录", tags=("curve_empty",))
+        return
+
+    vals = [float(v) for _, v in points]
+    if not all(math.isfinite(v) for v in vals):
+        raise ValueError("资金曲线存在非有限金额")
+    reference = vals[0] if absolute else 0.0
+    low = min(reference, *vals)
+    high = max(reference, *vals)
+    # Flat or single-point graphs must still have a legible vertical scale.
+    spread = high - low
+    pad = max(1.0, spread * .1 if spread else max(1.0, abs(high) * .05))
+    low -= pad
+    high += pad
+    if absolute and low < 0:
+        low = 0
+
+    # Use round readable money ticks instead of arbitrary scaled decimals.
+    target = max((high-low)/5, .01)
+    unit = 10 ** math.floor(math.log10(target))
+    step = next((p*unit for p in (1, 2, 2.5, 5, 10) if p*unit >= target),
+                10*unit)
+    grid_low = math.floor(low/step)*step
+    grid_high = math.ceil(high/step)*step
+    if grid_high <= grid_low:
+        grid_high = grid_low + step
+
+    # Reserve dedicated space on the RIGHT for a large exact end-balance tag.
+    # The chart itself still extends nearly all available screen width.
+    left, right, top, bottom = 103, max(210, width-164), 36, height-63
+    if right <= left:
+        right = left + 80
+    def y(v):
+        return bottom-(v-grid_low)/(grid_high-grid_low)*(bottom-top)
+    def money(v, precise=False):
+        if absolute:
+            return "$" + format(number(v), ",.2f" if precise else ",.0f")
+        return shown(v, sign=precise)
+
+    grid_count = round((grid_high-grid_low)/step)
+    for i in range(grid_count+1):
+        v = grid_low+i*step
+        py = y(v)
+        canvas.create_line(left, py, right, py, fill="#e2e8f0",
+                           dash=(3, 5), tags=("curve_grid",))
+        canvas.create_text(left-10, py, text=money(v), anchor="e",
+                           fill="#475569", font=("Microsoft YaHei", 9),
+                           tags=("curve_y_tick",))
+
+    coords = []
+    for i, value in enumerate(vals):
+        x = left+(right-left)*i/max(1, len(vals)-1)
+        coords.extend((x, y(value)))
+    end_x, end_y = coords[-2:]
+    start_x, start_y = coords[:2]
+
+    # The terminal guide line is BLUE and matches the exact end amount. It
+    # runs from the y-axis up to the dedicated amount label beside the endpoint.
+    canvas.create_line(left, end_y, right, end_y,
+                       fill="#1681d0", dash=(6, 4), width=1.4,
+                       tags=("curve_terminal_guide",))
+    if len(coords) > 2:
+        canvas.create_line(*coords, fill="#1665a7", width=2.5,
+                           tags=("curve_series",))
+    if len(points) <= 80:
+        for x, py in zip(coords[::2], coords[1::2]):
+            canvas.create_oval(x-2, py-2, x+2, py+2,
+                               fill="#1665a7", outline="",
+                               tags=("curve_point",))
+    # Emphasise the exact current/last recorded value.
+    canvas.create_oval(end_x-5, end_y-5, end_x+5, end_y+5,
+                       fill="#1665a7", outline="white", width=1,
+                       tags=("curve_terminal_dot",))
+    start_label_y = min(bottom-15, max(top+15, start_y-23))
+    canvas.create_text(start_x+10, start_label_y,
+                       text="起点 " + money(points[0][1], precise=True),
+                       anchor="w", fill="#14588a",
+                       font=("Microsoft YaHei", 10, "bold"),
+                       tags=("curve_start_amount",))
+
+    # Give the end amount its own high-contrast tag in the otherwise unused
+    # right margin. Its vertical position follows the endpoint, clamped so
+    # that it never clips at the top or bottom of the graph.
+    label_y = min(bottom-14, max(top+14, end_y))
+    label_id = canvas.create_text(
+        right+10, label_y,
+        text=money(points[-1][1], precise=True),
+        anchor="w", fill="white",
+        font=("Microsoft YaHei", 11, "bold"),
+        tags=("curve_end_amount",))
+    bounds = canvas.bbox(label_id)
+    if bounds is not None:
+        x1, y1, x2, y2 = bounds
+        backdrop = canvas.create_rectangle(
+            x1-7, y1-4, min(width-4, x2+7), y2+4,
+            fill="#1665a7", outline="#1665a7", width=1,
+            tags=("curve_end_label_box",))
+        canvas.tag_lower(backdrop, label_id)
+    canvas.create_line(right+1, end_y, right+7, label_y,
+                       fill="#1665a7", width=1.5,
+                       tags=("curve_end_connector",))
+    canvas.create_text(left, bottom+25, text=points[0][0][:10],
+                       anchor="w", fill="#475569", tags=("curve_start_date",))
+    if len(points) > 1:
+        canvas.create_text(right, bottom+25, text=points[-1][0][:10],
+                           anchor="e", fill="#475569",
+                           tags=("curve_end_date",))
