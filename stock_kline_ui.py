@@ -131,6 +131,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.indicator_button.pack(fill="x", pady=2)
         self.show_ma = {period: tk.BooleanVar(value=False) for period in MA_PERIODS}
         self.show_boll = tk.BooleanVar(value=False)
+        self.boll_sideways_hands = tk.StringVar(value="5")  # B135 user-toggle: 3/4/5, default 5
         self.show_auto_wave = tk.BooleanVar(value=True)  # 5-unit major
         self.show_minor_wave = tk.BooleanVar(value=True)  # 3-unit minor
         self.show_rebound_channel = tk.BooleanVar(value=False)  # independent support/resistance overlay
@@ -165,6 +166,12 @@ class StockKLineWindow(WaveChannelOverlay97):
                            ("庄闲强弱", self.show_strength)):
             ttk.Checkbutton(self.indicator_controls, text=title, variable=var,
                             command=self.draw).pack(anchor="w")
+        direction_controls = ttk.Frame(self.indicator_controls)
+        direction_controls.pack(fill="x", pady=2)
+        ttk.Label(direction_controls, text="方向启动：横盘口数").pack(side="left")
+        ttk.Combobox(direction_controls, textvariable=self.boll_sideways_hands,
+                     values=("3", "4", "5"), state="readonly", width=3).pack(side="left", padx=4)
+        self.boll_sideways_hands.trace_add("write", lambda *_: self.draw())
         lsi_switch = ttk.Frame(self.indicator_controls)
         lsi_switch.pack(fill="x", pady=2)
         ttk.Label(lsi_switch, text="LSI 周期 ▾").pack(side="left")
@@ -183,7 +190,10 @@ class StockKLineWindow(WaveChannelOverlay97):
                         "\n沿轨：最近5口至少3口接近对应轨道；反转追溯最多20口。"
                         "\n中轨反复震荡、指标方向相反时不出箭头。"
                         "\n只有当根K线结束才确认，只作观察，不自动下注；"
-                        "百家乐历史走势不保证下一口结果。"),
+                        "百家乐历史走势不保证下一口结果。"
+                        "\n方向启动：先连续3/4/5口 %B 在0.25～0.75，"
+                        "本口 >0.75 向上启动，<0.25 向下启动。"
+                        "这是横盘脱离标记，不是后续趋势保证。"),
                   justify="left", wraplength=165, font=("Microsoft YaHei", 9)).pack(fill="x")
         self.hide_indicators_button = ttk.Button(self.indicator_controls, text="关闭全部指标",
                                                  command=self.hide_indicators)
@@ -208,6 +218,9 @@ class StockKLineWindow(WaveChannelOverlay97):
         right.pack(side="left", fill="both", expand=True)
         self.status = tk.StringVar(value="正在读取历史庄闲……")
         ttk.Label(right, textvariable=self.status, padding=(8, 1)).pack(anchor="w")
+        self.direction_start_status = tk.StringVar(value="BOLL方向启动：等待已完成K线")
+        ttk.Label(right, textvariable=self.direction_start_status, padding=(8, 1),
+                  font=("Microsoft YaHei", 10, "bold")).pack(anchor="w")
         self.detail = tk.StringVar(value="庄红涨1点，闲蓝跌1点；所有指标按股票公式，绝不参与资金计算。")
         ttk.Label(right, textvariable=self.detail, padding=(8, 0)).pack(anchor="w")
         self.range_status = tk.StringVar(
@@ -1442,6 +1455,24 @@ class StockKLineWindow(WaveChannelOverlay97):
         for x,y in coords:
             c.create_oval(x-3,y-3,x+3,y+3, fill="#e8efff", outline="")
 
+    def draw_boll_direction_starts(self, first, last):
+        """B135 visible past-completed sideways exits, distinct from v90 arrows."""
+        signs = self.model.boll_direction_signals[int(self.boll_sideways_hands.get())]
+        for i in range(first, last):
+            side = signs[i]
+            if side == 0:
+                continue
+            x = self._x(i)
+            if side == 1:
+                y = max(self.axis["top"] + 14, self._y(self.model.highs[i]) - 24)
+                label, color = "▲向上启动", RED
+            else:
+                y = min(self.axis["bottom"] - 14, self._y(self.model.lows[i]) + 24)
+                label, color = "▼向下启动", BLUE
+            self.canvas.create_text(x, y, text=label, fill=color,
+                                    font=("Microsoft YaHei", 8, "bold"),
+                                    tags=("boll_direction_start",))
+
     def draw_confluence_arrows(self, first, last):
         """BOLL is ON: draw only fixed red↑ / blue↓ markers without text."""
         for i in range(first, last):
@@ -1689,6 +1720,14 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.status.set(f"庄闲有效口 {count:,}｜庄 {banker:,} "
                         f"闲 {count-banker:,}｜庄减闲 "
                         f"{self.model.closes[-1] if count else 0:+d} 点｜110口/小时｜只读看盘")
+        chosen = int(self.boll_sideways_hands.get())
+        marker = self.model.boll_direction_signals[chosen][-1] if count else 0
+        current_pb = self.model.boll_percent_b[-1] if count else float("nan")
+        label = ("红色▲向上启动" if marker == 1 else
+                 "蓝色▼向下启动" if marker == -1 else "无新方向启动信号")
+        shown_pb = f"{current_pb:.3f}" if math.isfinite(current_pb) else "—"
+        self.direction_start_status.set(
+            f"BOLL方向启动（{chosen}口横盘）｜%B={shown_pb}｜{label}｜仅观察，不自动下注")
         if not count:
             c.create_text(width/2, height/2, text="暂无有效庄闲记录", fill=WHITE,
                           font=("Microsoft YaHei", 14))
@@ -1778,6 +1817,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                                       (self.model.bb_lower, "#8ac9ff")):
                     self._plot_series(series, first, last, color, 1.2)
                 self.draw_confluence_arrows(first, last)
+                self.draw_boll_direction_starts(first, last)
             if enabled_ma:
                 c.create_text(left+5, top+10, anchor="w", fill="#f2ece1",
                               text="MA: " + "  ".join(f"{hours}h" for hours, _, _ in enabled_ma),
