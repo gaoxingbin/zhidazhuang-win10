@@ -137,11 +137,12 @@ def corrected_segments(raw, edits):
             else:
                 val = start + (raw_val - raw_first)
             corrected.append((stamp, val))
-        if anchor and len(corrected) == 1:
-            # Show both supplied starting and current assets even when one
-            # close snapshot exists. This is a visual point, not a close row.
-            corrected[0] = (points[0][0], start)
-            corrected.append((points[0][0], number(anchor["value"])))
+        if anchor and _time(anchor["anchor_at"]) <= _time(points[0][0]):
+            # If both editable amounts were anchored at the original first
+            # closing event, show the starting funds AND corrected "now"
+            # amount at that first date. Keep both even after future days
+            # arrive so the originally entered start never disappears.
+            corrected.insert(0, (points[0][0], start))
         previous_end = corrected[-1][1]
         result.append({**segment, "points": corrected,
                        "start_balance": corrected[0][1],
