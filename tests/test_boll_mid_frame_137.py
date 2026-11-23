@@ -1,4 +1,4 @@
-"""B137: dynamic gray frame follows live BOLL boundaries (read-only)."""
+"""B137 frame geometry unchanged; B138 removes duplicate direction arrows."""
 import math
 import sys
 import unittest
@@ -10,8 +10,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "core"))
 
 from boll_mid_frame_137 import frame_levels, position_hint
-from stock_kline_ui import (StockKLineWindow, DIRECTION_UP_PURPLE,
-                            DIRECTION_DOWN_YELLOW)
+from stock_kline_ui import StockKLineWindow
 
 
 class RecordingCanvas:
@@ -77,15 +76,12 @@ class TestBollMidFrame137(unittest.TestCase):
         self.assertIn("中线 .50", labels)
         self.assertIn("下限 .25", labels)
 
-    def test_arrows_use_new_purple_yellow_not_old_confluence_colours(self):
-        fake = make_fake()
-        StockKLineWindow.draw_boll_mid_frame_arrows(fake, 0, 5)
-        arrows = [a for _, a in fake.canvas.lines
-                  if "boll_mid_frame_arrow" in a.get("tags", ())]
-        self.assertEqual(len(arrows), 2)
-        self.assertEqual([a["fill"] for a in arrows],
-                         [DIRECTION_UP_PURPLE, DIRECTION_DOWN_YELLOW])
-        self.assertTrue(all(a["arrow"] == "last" for a in arrows))
+    def test_frame_no_longer_adds_second_pair_of_arrows(self):
+        # B138 red/blue diamonds are the only BOLL direction-start markers.
+        source = (ROOT / "stock_kline_ui.py").read_text(encoding="utf-8")
+        self.assertNotIn("def draw_boll_mid_frame_arrows", source)
+        self.assertNotIn("self.draw_boll_mid_frame_arrows", source)
+        self.assertIn("self.draw_confluence_arrows(first, last)", source)
 
 
 if __name__ == "__main__":
