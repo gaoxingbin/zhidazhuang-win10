@@ -1923,13 +1923,13 @@ class StockKLineWindow(WaveChannelOverlay97):
             for _, period, color in enabled_ma:
                 self._plot_series(self.model.ma[period], first, last, color, 1.25)
             if self.show_boll.get():
-                # Inner gray %B frame is independent of bold outer BOLL lines.
-                if self.show_sideways_frame.get():
-                    self.draw_boll_mid_frame(first, last)
                 for series, color, line_width in ((self.model.bb_upper, "#8ac9ff", BOLL_OUTER_WIDTH),
                                                   (self.model.bb_mid, "#c3b3ff", BOLL_MIDDLE_WIDTH),
                                                   (self.model.bb_lower, "#8ac9ff", BOLL_OUTER_WIDTH)):
                     self._plot_series(series, first, last, color, line_width)
+                # Overlay the gray guide AFTER BOLL: gray middle line stays visible.
+                if self.show_sideways_frame.get():
+                    self.draw_boll_mid_frame(first, last)
                 self.draw_confluence_arrows(first, last)
                 self.draw_boll_direction_starts(first, last)
                 if self.show_sideways_frame.get():
