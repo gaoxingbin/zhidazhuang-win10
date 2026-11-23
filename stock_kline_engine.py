@@ -11,6 +11,7 @@ from math import sqrt
 from core.strength_tracker import StrengthTracker
 from baccarat_long_indicators import RollingLongIndicators
 from boll_double60_90 import next_marker
+from boll_direction_135 import SIDES, percent_b, direction_start
 from auto_wave_fib_96 import ZigZag
 from rebound_channel_97 import ReboundChannel
 
@@ -40,6 +41,8 @@ class StockKLine:
         self.j = array("f")
         self.rsi = array("f")
         self.confluence_markers = array("b")  # v90 arrows, no account mutation
+        self.boll_percent_b = array("f")  # v135 read-only Bollinger position
+        self.boll_direction_signals = {n: array("b") for n in SIDES}
         self.major_wave = ZigZag(5)  # v96 main wave: 5-point confirmed reversals
         self.minor_wave = ZigZag(3)  # v97 independently displayed minor wave
         self.rebound_channel = ReboundChannel(window=10, k=2, order=3, merge=1)
@@ -103,6 +106,14 @@ class StockKLine:
             self.bb_mid.append(NAN)
             self.bb_upper.append(NAN)
             self.bb_lower.append(NAN)
+
+        # B135 directional start: current completed bar exits the 0.25..0.75
+        # band after N already-completed sideways bars. No funding changes.
+        current_pb = percent_b(close, self.bb_lower[-1], self.bb_upper[-1])
+        for n in SIDES:
+            self.boll_direction_signals[n].append(
+                direction_start(self.boll_percent_b, current_pb, n))
+        self.boll_percent_b.append(current_pb)
 
         if self._ema12 is None:
             self._ema12 = self._ema26 = float(close)
