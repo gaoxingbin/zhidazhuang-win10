@@ -1,4 +1,4 @@
-"""v89: Windows Tk acceptance for historical crosshair, keyboard navigation and 6-cell dashboard."""
+"""v89: crosshair, updated B138 Ctrl+arrow per-hand navigation and 6-cell dashboard."""
 import math
 import sys
 import tempfile
@@ -67,7 +67,7 @@ class KlineNavigation89Test(unittest.TestCase):
     def test_arrows_autoscroll_to_first_and_last_hand(self):
         self.chart._select_hand(310)
         for _ in range(75):
-            self.chart.key_left()
+            self.chart.key_left(SimpleNamespace(widget=self.chart.canvas, state=4))
         self.assertEqual(self.chart.selected, 235)
         self.chart.key_home()
         self.assertEqual(self.chart.selected, 0)
@@ -75,9 +75,9 @@ class KlineNavigation89Test(unittest.TestCase):
         self.chart.key_end()
         self.assertEqual(self.chart.selected, self.chart.model.count-1)
         self.assertEqual(self.chart.visible()[1], self.chart.model.count)
-        self.chart.key_left()
+        self.chart.key_left(SimpleNamespace(widget=self.chart.canvas, state=4))
         self.assertEqual(self.chart.selected, self.chart.model.count-2)
-        self.chart.key_right()
+        self.chart.key_right(SimpleNamespace(widget=self.chart.canvas, state=4))
         self.assertEqual(self.chart.selected, self.chart.model.count-1)
 
     def test_mouse_edge_pan_and_zoom_preserves_selection(self):
