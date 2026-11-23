@@ -1,0 +1,31 @@
+name: B133 全盘三珠路 1M口两连赢间隔和最长无两连赢区间
+on:
+  push:
+    branches: [audit-81858-133-fullboard-doublewin-gap-1m]
+    paths:
+      - 'tests/audit_133_doublewin_gap_1m.py'
+      - '.github/workflows/audit-133-doublewin-gap-1m.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+jobs:
+  exact-shoe:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run original frozen recognition regression
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_eight_entry_133.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compute 1M effective-hand gaps between WW pair completions and separate WW episodes
+        shell: pwsh
+        run: |
+          python tests/audit_133_doublewin_gap_1m.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
