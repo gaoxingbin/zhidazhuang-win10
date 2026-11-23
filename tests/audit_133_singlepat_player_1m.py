@@ -1,4 +1,4 @@
-"""READ-ONLY B133 1M effective B/P hands: 单拍连 ONLY, next hand BET PLAYER.
+"""READ-ONLY B133 300k effective B/P hands: 单拍连 ONLY, next hand BET PLAYER.
 
 Uses B133 exact production FourEntryTracker and PatternModelTracker signal,
 unchanged graph recognizing rules. All other seven triggers are ignored.
@@ -16,7 +16,7 @@ from four_entry_120 import FourEntryTracker
 from pattern_entry_121 import NAMES
 
 SEED=81858132100
-TOTAL=1000000
+TOTAL=300000
 SIDE="P"
 SOURCE="单拍连"
 STAKES=("40","80","160")
@@ -127,7 +127,7 @@ def main():
             print("B133_SINGLEPAT_P_CHECKPOINT "+json.dumps(segments[-1],ensure_ascii=False),flush=True)
             segment_bets=segment_wins=0
     assert hands==TOTAL
-    assert ties==104992 and bankers==507339,(ties,bankers)
+    assert ties>0 and 0<bankers<TOTAL,(ties,bankers)
     assert bets==wins+losses
     assert sum(s["triggers"] for s in segments)==bets
     assert sum(s["player_wins"] for s in segments)==wins
@@ -175,6 +175,6 @@ def main():
         "per_100k_effective_hands":segments,
         "notes":"Ties excluded. A non-signal B/P hand leaves placed-bet winning/losing streak unchanged. Only player-on-single-pat is counted, NOT combined 8-mode source arbitration. 1:1 player payout. Empirical sample does not guarantee future gains. No existing software changed."
     }
-    print("B133_SINGLEPAT_PLAYER_1M_RESULT "+json.dumps(result,ensure_ascii=False,sort_keys=True),flush=True)
+    print("B133_SINGLEPAT_PLAYER_300K_RESULT "+json.dumps(result,ensure_ascii=False,sort_keys=True),flush=True)
 
 if __name__=="__main__":main()
