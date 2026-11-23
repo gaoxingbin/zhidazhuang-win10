@@ -23,6 +23,11 @@ RED = "#c92336"
 BLUE = "#1558bb"
 CONFLUENCE_PURPLE = "#b3233c"  # deep red Banker arrow; red K-line unchanged
 CONFLUENCE_GREEN = "#16b96b"   # vivid dark green on a navy background
+# B136 direction-start diamonds: dark purple UP / yellow DOWN.
+DIRECTION_UP_PURPLE = "#9d4edd"
+DIRECTION_DOWN_YELLOW = "#ffd43b"
+BOLL_OUTER_WIDTH = 2.8
+BOLL_MIDDLE_WIDTH = 3.2
 BG = "#111827"
 GRID = "#334155"
 WHITE = "#dde5f0"
@@ -1456,7 +1461,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             c.create_oval(x-3,y-3,x+3,y+3, fill="#e8efff", outline="")
 
     def draw_boll_direction_starts(self, first, last):
-        """B135 visible past-completed sideways exits, distinct from v90 arrows."""
+        """B136 purple UP / yellow DOWN diamonds, distinct from v90 arrows."""
         signs = self.model.boll_direction_signals[int(self.boll_sideways_hands.get())]
         for i in range(first, last):
             side = signs[i]
@@ -1464,14 +1469,22 @@ class StockKLineWindow(WaveChannelOverlay97):
                 continue
             x = self._x(i)
             if side == 1:
-                y = max(self.axis["top"] + 14, self._y(self.model.highs[i]) - 24)
-                label, color = "▲向上启动", RED
+                # Purple diamond ABOVE candle, unlike existing Banker arrow below.
+                y = max(self.axis["top"] + 12, self._y(self.model.highs[i]) - 22)
+                glyph, color = "上", DIRECTION_UP_PURPLE
             else:
-                y = min(self.axis["bottom"] - 14, self._y(self.model.lows[i]) + 24)
-                label, color = "▼向下启动", BLUE
-            self.canvas.create_text(x, y, text=label, fill=color,
-                                    font=("Microsoft YaHei", 8, "bold"),
-                                    tags=("boll_direction_start",))
+                # Yellow diamond BELOW candle, unlike existing Player arrow above.
+                y = min(self.axis["bottom"] - 12, self._y(self.model.lows[i]) + 22)
+                glyph, color = "下", DIRECTION_DOWN_YELLOW
+            size = 10
+            self.canvas.create_polygon(
+                x, y - size, x + size, y, x, y + size, x - size, y,
+                fill=color, outline="#101827", width=1.5,
+                tags=("boll_direction_start", "boll_direction_diamond"))
+            self.canvas.create_text(
+                x, y, text=glyph, fill="#111827",
+                font=("Microsoft YaHei", 9, "bold"),
+                tags=("boll_direction_start", "boll_direction_diamond"))
 
     def draw_confluence_arrows(self, first, last):
         """BOLL is ON: draw only fixed red↑ / blue↓ markers without text."""
@@ -1723,8 +1736,8 @@ class StockKLineWindow(WaveChannelOverlay97):
         chosen = int(self.boll_sideways_hands.get())
         marker = self.model.boll_direction_signals[chosen][-1] if count else 0
         current_pb = self.model.boll_percent_b[-1] if count else float("nan")
-        label = ("红色▲向上启动" if marker == 1 else
-                 "蓝色▼向下启动" if marker == -1 else "无新方向启动信号")
+        label = ("深紫色◆向上启动" if marker == 1 else
+                 "黄色◆向下启动" if marker == -1 else "无新方向启动信号")
         shown_pb = f"{current_pb:.3f}" if math.isfinite(current_pb) else "—"
         self.direction_start_status.set(
             f"BOLL方向启动（{chosen}口横盘）｜%B={shown_pb}｜{label}｜仅观察，不自动下注")
@@ -1812,10 +1825,10 @@ class StockKLineWindow(WaveChannelOverlay97):
             for _, period, color in enabled_ma:
                 self._plot_series(self.model.ma[period], first, last, color, 1.25)
             if self.show_boll.get():
-                for series, color in ((self.model.bb_upper, "#8ac9ff"),
-                                      (self.model.bb_mid, "#c3b3ff"),
-                                      (self.model.bb_lower, "#8ac9ff")):
-                    self._plot_series(series, first, last, color, 1.2)
+                for series, color, line_width in ((self.model.bb_upper, "#8ac9ff", BOLL_OUTER_WIDTH),
+                                                  (self.model.bb_mid, "#c3b3ff", BOLL_MIDDLE_WIDTH),
+                                                  (self.model.bb_lower, "#8ac9ff", BOLL_OUTER_WIDTH)):
+                    self._plot_series(series, first, last, color, line_width)
                 self.draw_confluence_arrows(first, last)
                 self.draw_boll_direction_starts(first, last)
             if enabled_ma:
