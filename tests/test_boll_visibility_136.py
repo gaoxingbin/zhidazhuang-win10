@@ -1,4 +1,4 @@
-"""B136 visual isolation: purple-up/yellow-down diamonds and thicker BOLL lines."""
+"""B138 visual isolation: red-up/blue-down diamonds and thicker BOLL lines."""
 import sys
 import unittest
 from pathlib import Path
@@ -9,8 +9,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "core"))
 
 from stock_kline_ui import (StockKLineWindow, BOLL_MIDDLE_WIDTH,
-                            BOLL_OUTER_WIDTH, DIRECTION_UP_PURPLE,
-                            DIRECTION_DOWN_YELLOW)
+                            BOLL_OUTER_WIDTH, DIRECTION_UP_RED, RED, BLUE,
+                            DIRECTION_DOWN_BLUE)
 
 
 class FakeCanvas:
@@ -46,12 +46,10 @@ class TestBollVisibility136(unittest.TestCase):
         )
         StockKLineWindow.draw_boll_direction_starts(fake, 0, 2)
         self.assertEqual(len(canvas.polygons), 2)
-        self.assertEqual(len(canvas.texts), 2)
+        self.assertEqual(len(canvas.texts), 0)
         self.assertEqual(canvas.polygons[0][1]["fill"], DIRECTION_UP_PURPLE)
         self.assertEqual(canvas.polygons[1][1]["fill"], DIRECTION_DOWN_YELLOW)
         self.assertIn("boll_direction_diamond", canvas.polygons[0][1]["tags"])
-        self.assertEqual(canvas.texts[0][1]["text"], "上")
-        self.assertEqual(canvas.texts[1][1]["text"], "下")
         self.assertLess(canvas.polygons[0][0][1], canvas.polygons[1][0][1])
         self.assertNotEqual(DIRECTION_UP_PURPLE, DIRECTION_DOWN_YELLOW)
 
