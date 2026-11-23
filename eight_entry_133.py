@@ -11,9 +11,18 @@ from seven_entry_132 import SEVEN_NAMES, choose_seven_entry
 EIGHT_NAMES = SEVEN_NAMES + (NAME,)
 
 
-def choose_eight_entry(state, graph_amounts, full_board_amount):
+def choose_eight_entry(state, graph_amounts, full_board_amount, enabled=None):
+    # B134: mask ONLY suggested entries; original recognizers/accounting remain frozen.
+    # enabled=None preserves the exact B133 API and its historic behavior.
+    if enabled is not None and state:
+        state = dict(state)
+        state["models"] = tuple(name for name in (state.get("models") or ())
+                                if enabled.get(name, True))
+        state["graph_models"] = tuple(name for name in (state.get("graph_models") or ())
+                                      if enabled.get(name, True))
     previous = choose_seven_entry(state, graph_amounts)
-    if not state or not signal(state.get("full_board_pattern")):
+    if (not state or not (enabled is None or enabled.get(NAME, True))
+            or not signal(state.get("full_board_pattern"))):
         return previous
     try:
         raw = str(full_board_amount if full_board_amount is not None else "").strip()
