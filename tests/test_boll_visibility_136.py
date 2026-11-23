@@ -47,11 +47,11 @@ class TestBollVisibility136(unittest.TestCase):
         StockKLineWindow.draw_boll_direction_starts(fake, 0, 2)
         self.assertEqual(len(canvas.polygons), 2)
         self.assertEqual(len(canvas.texts), 0)
-        self.assertEqual(canvas.polygons[0][1]["fill"], DIRECTION_UP_PURPLE)
-        self.assertEqual(canvas.polygons[1][1]["fill"], DIRECTION_DOWN_YELLOW)
+        self.assertEqual(canvas.polygons[0][1]["fill"], DIRECTION_UP_RED)
+        self.assertEqual(canvas.polygons[1][1]["fill"], DIRECTION_DOWN_BLUE)
         self.assertIn("boll_direction_diamond", canvas.polygons[0][1]["tags"])
         self.assertLess(canvas.polygons[0][0][1], canvas.polygons[1][0][1])
-        self.assertNotEqual(DIRECTION_UP_PURPLE, DIRECTION_DOWN_YELLOW)
+        self.assertNotEqual(DIRECTION_UP_RED, DIRECTION_DOWN_BLUE)
 
 
 if __name__ == "__main__":
