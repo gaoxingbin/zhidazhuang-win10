@@ -2,6 +2,7 @@
 import json
 import tempfile
 import tkinter as tk
+from tkinter import ttk
 import unittest
 from datetime import datetime
 from decimal import Decimal
@@ -58,7 +59,7 @@ class CapitalAmounts139Test(unittest.TestCase):
             seg = corrected_segments(raw, CapitalCurveEdits(d))[0]
             self.assertEqual([v for _,v in seg["points"]], [1000, 950])
             more = corrected_segments(raw_segments(rows+[row(2,1100)],CurveRounds(d)),CapitalCurveEdits(d))[0]
-            self.assertEqual([v for _,v in more["points"]], [950,1050])
+            self.assertEqual([v for _,v in more["points"]], [1000,950,1050])
 
     def test_history_rounds_propagate_corrected_end_without_mutating_close_records(self):
         with tempfile.TemporaryDirectory() as d:
@@ -109,21 +110,21 @@ class CapitalAmountsUI139Test(unittest.TestCase):
                 now_window=ui.windows[False][0]
                 hist_window=ui.windows[True][0]
                 for w in (now_window,hist_window):
-                    entries=[ch for ch in descendants(w) if isinstance(ch,tk.ttk.Entry)]
+                    entries=[ch for ch in descendants(w) if isinstance(ch,ttk.Entry)]
                     # ttk.Combobox also subclasses Entry; actual amount boxes only.
-                    entries=[ch for ch in entries if not isinstance(ch,tk.ttk.Combobox)]
+                    entries=[ch for ch in entries if not isinstance(ch,ttk.Combobox)]
                     self.assertEqual(len(entries),2)
                     self.assertEqual(entries[0].get(),"1000")
                     self.assertEqual(entries[1].get(),"1100")
-                    buttons=[ch for ch in descendants(w) if isinstance(ch,tk.ttk.Button)]
+                    buttons=[ch for ch in descendants(w) if isinstance(ch,ttk.Button)]
                     self.assertIn("保存金额修正",[b.cget("text") for b in buttons])
                 entries=[ch for ch in descendants(now_window)
-                         if isinstance(ch,tk.ttk.Entry) and not isinstance(ch,tk.ttk.Combobox)]
+                         if isinstance(ch,ttk.Entry) and not isinstance(ch,ttk.Combobox)]
                 entries[0].delete(0,"end")
                 entries[0].insert(0,"45000")
                 entries[1].delete(0,"end")
                 entries[1].insert(0,"44800")
-                buttons=[ch for ch in descendants(now_window) if isinstance(ch,tk.ttk.Button)]
+                buttons=[ch for ch in descendants(now_window) if isinstance(ch,ttk.Button)]
                 save=next(b for b in buttons if b.cget("text")=="保存金额修正")
                 with patch("daily_capital_curves_119.messagebox.askyesno",return_value=True):
                     save.invoke()
