@@ -197,7 +197,9 @@ class StockKLineWindow(WaveChannelOverlay97):
                         "\n只有当根K线结束才确认，只作观察，不自动下注；"
                         "百家乐历史走势不保证下一口结果。"
                         "\n方向启动：先连续3/4/5口 %B 在0.25～0.75，"
-                        "本口 >0.75 向上启动，<0.25 向下启动。"
+                        "本口 >0.75 深紫色◆向上启动，<0.25 黄色◆向下启动。"
+                        "\n菱形为中轨方向信号，与原来的庄闲红绿箭头分开。"
+                        "\n布林线上下轨与中轨已加粗，信号仅供观察。"
                         "这是横盘脱离标记，不是后续趋势保证。"),
                   justify="left", wraplength=165, font=("Microsoft YaHei", 9)).pack(fill="x")
         self.hide_indicators_button = ttk.Button(self.indicator_controls, text="关闭全部指标",
