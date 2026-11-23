@@ -24,9 +24,10 @@ RED = "#c92336"
 BLUE = "#1558bb"
 CONFLUENCE_PURPLE = "#b3233c"  # deep red Banker arrow; red K-line unchanged
 CONFLUENCE_GREEN = "#16b96b"   # vivid dark green on a navy background
-# B136 direction-start diamonds: dark purple UP / yellow DOWN.
-DIRECTION_UP_PURPLE = "#9d4edd"
-DIRECTION_DOWN_YELLOW = "#ffd43b"
+# B138 direction markers use the SAME banker/player palette as the K-lines.
+# Shape, not new colours, distinguishes the BOLL direction-start signal.
+DIRECTION_UP_RED = RED
+DIRECTION_DOWN_BLUE = BLUE
 BOLL_OUTER_WIDTH = 2.8
 BOLL_MIDDLE_WIDTH = 3.2
 # B137: gray dashed 0.25/0.75 frame edges + gray solid 0.50 midline.
@@ -206,11 +207,11 @@ class StockKLineWindow(WaveChannelOverlay97):
                         "\n只有当根K线结束才确认，只作观察，不自动下注；"
                         "百家乐历史走势不保证下一口结果。"
                         "\n方向启动：先连续3/4/5口 %B 在0.25～0.75，"
-                        "本口 >0.75 深紫色◆向上启动，<0.25 黄色◆向下启动。"
-                        "\n菱形为中轨方向信号，与原来的庄闲红绿箭头分开。"
+                        "本口 >0.75 红色◆向上启动，<0.25 蓝色◆向下启动。"
+                        "\n方向信号只画红/蓝菱形，不画上下文字；原庄闲箭头保留。"
                         "\nB138青色虚线框：上限%B=0.75、灰色实线中线0.50、下限0.25；"
                         "灰线随布林带移动，显示横盘K线在框内的位置。"
-                        "\n碰上限标深紫色↑，碰下限标黄色↓；只有越界且满足横盘口数才叫启动。"
+                        "\n只有越界且满足横盘口数才画菱形；不再叠加重复箭头。"
                         "\n布林线上下轨与中轨已加粗，信号仅供观察。"
                         "这是横盘脱离标记，不是后续趋势保证。"),
                   justify="left", wraplength=165, font=("Microsoft YaHei", 9)).pack(fill="x")
@@ -1561,38 +1562,8 @@ class StockKLineWindow(WaveChannelOverlay97):
             attrs["dash"] = (5, 4)
         self.canvas.create_line(*coords, **attrs)
 
-    def draw_boll_mid_frame_arrows(self, first, last):
-        """The original v136 diamonds remain; arrows show frame exit levels."""
-        signs = self.model.boll_direction_signals[int(self.boll_sideways_hands.get())]
-        for i in range(first, last):
-            direction = signs[i]
-            if not direction:
-                continue
-            lower, middle, upper = frame_levels(
-                self.model.bb_lower[i], self.model.bb_upper[i])
-            edge_price = upper if direction == 1 else lower
-            if not math.isfinite(edge_price):
-                continue
-            x = self._x(i)
-            y = self._y(edge_price)
-            if direction == 1:
-                y1, y2, color, label = y + 12, y - 8, DIRECTION_UP_PURPLE, "↑"
-            else:
-                y1, y2, color, label = y - 12, y + 8, DIRECTION_DOWN_YELLOW, "↓"
-            if not (self.axis["top"] + 5 < y1 < self.axis["bottom"] - 5 and
-                    self.axis["top"] + 5 < y2 < self.axis["bottom"] - 5):
-                continue
-            self.canvas.create_line(
-                x, y1, x, y2, fill=color, width=3.2, arrow="last",
-                arrowshape=(10, 12, 5),
-                tags=("boll_mid_frame", "boll_mid_frame_arrow"))
-            self.canvas.create_text(
-                x + 6, y2, text=label, anchor="w", fill=color,
-                font=("Microsoft YaHei", 11, "bold"),
-                tags=("boll_mid_frame", "boll_mid_frame_arrow"))
-
     def draw_boll_direction_starts(self, first, last):
-        """B136 purple UP / yellow DOWN diamonds, distinct from v90 arrows."""
+        """B138 BOLL breakout: red/blue DIAMOND only; v90 arrows unchanged."""
         signs = self.model.boll_direction_signals[int(self.boll_sideways_hands.get())]
         for i in range(first, last):
             side = signs[i]
@@ -1600,21 +1571,17 @@ class StockKLineWindow(WaveChannelOverlay97):
                 continue
             x = self._x(i)
             if side == 1:
-                # Purple diamond ABOVE candle, unlike existing Banker arrow below.
+                # Red diamond above candle; original Banker arrow remains below.
                 y = max(self.axis["top"] + 12, self._y(self.model.highs[i]) - 22)
-                glyph, color = "上", DIRECTION_UP_PURPLE
+                color = DIRECTION_UP_RED
             else:
-                # Yellow diamond BELOW candle, unlike existing Player arrow above.
+                # Blue diamond below candle; original Player arrow remains above.
                 y = min(self.axis["bottom"] - 12, self._y(self.model.lows[i]) + 22)
-                glyph, color = "下", DIRECTION_DOWN_YELLOW
+                color = DIRECTION_DOWN_BLUE
             size = 10
             self.canvas.create_polygon(
                 x, y - size, x + size, y, x, y + size, x - size, y,
                 fill=color, outline="#101827", width=1.5,
-                tags=("boll_direction_start", "boll_direction_diamond"))
-            self.canvas.create_text(
-                x, y, text=glyph, fill="#111827",
-                font=("Microsoft YaHei", 9, "bold"),
                 tags=("boll_direction_start", "boll_direction_diamond"))
 
     def draw_confluence_arrows(self, first, last):
@@ -1867,8 +1834,8 @@ class StockKLineWindow(WaveChannelOverlay97):
         chosen = int(self.boll_sideways_hands.get())
         marker = self.model.boll_direction_signals[chosen][-1] if count else 0
         current_pb = self.model.boll_percent_b[-1] if count else float("nan")
-        label = ("深紫色◆向上启动" if marker == 1 else
-                 "黄色◆向下启动" if marker == -1 else "无新方向启动信号")
+        label = ("红◆向上启动" if marker == 1 else
+                 "蓝◆向下启动" if marker == -1 else "无新方向启动信号")
         shown_pb = f"{current_pb:.3f}" if math.isfinite(current_pb) else "—"
         previous_pb = (self.model.boll_percent_b[-2] if count > 1 else float("nan"))
         frame_state = position_hint(current_pb, previous_pb)
@@ -1967,8 +1934,6 @@ class StockKLineWindow(WaveChannelOverlay97):
                     self.draw_boll_mid_frame(first, last)
                 self.draw_confluence_arrows(first, last)
                 self.draw_boll_direction_starts(first, last)
-                if self.show_sideways_frame.get():
-                    self.draw_boll_mid_frame_arrows(first, last)
             if enabled_ma:
                 c.create_text(left+5, top+10, anchor="w", fill="#f2ece1",
                               text="MA: " + "  ".join(f"{hours}h" for hours, _, _ in enabled_ma),
