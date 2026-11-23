@@ -134,6 +134,7 @@ def build(app,root,directory):
     goal_entry.pack(side='left');app.expected_profit_entry=goal_entry
     goal_panel.grid(row=0,column=2,sticky='e',padx=(1,8))
     from six_model_ui_63 import SixModelUI
+    app.entry_switch_directory = directory  # B134: same per-edition local preferences folder
     app.six_model_ui=SixModelUI(app,core)
     summary_panels=ttk.Frame(core)
     summary_panels.grid(row=2,column=0,sticky='ew')
