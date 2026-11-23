@@ -12,6 +12,7 @@ from tkinter import ttk, simpledialog, messagebox
 from stock_kline_engine import StockKLine, MA_HOURS, MA_PERIODS, HANDS_PER_HOUR
 from baccarat_long_indicators import chop_color, chop_label
 from boll_double60_90 import nearest_fib_levels, fibonacci_local_reference
+from boll_mid_frame_137 import frame_levels, position_hint
 from fibonacci_wave_92 import levels_for_wave, retracement_measure, visible_wave_reference
 from auto_wave_fib_96 import nearby_levels
 from fibonacci_extensions_98 import BASE_RATIOS, ratio_levels, nearest_three
@@ -28,6 +29,9 @@ DIRECTION_UP_PURPLE = "#9d4edd"
 DIRECTION_DOWN_YELLOW = "#ffd43b"
 BOLL_OUTER_WIDTH = 2.8
 BOLL_MIDDLE_WIDTH = 3.2
+# B137: gray dashed 0.25/0.75 frame edges + gray solid 0.50 midline.
+MID_FRAME_EDGE_COLOR = "#9ca3af"
+MID_FRAME_MIDDLE_COLOR = "#cbd5e1"
 BG = "#111827"
 GRID = "#334155"
 WHITE = "#dde5f0"
@@ -136,6 +140,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.indicator_button.pack(fill="x", pady=2)
         self.show_ma = {period: tk.BooleanVar(value=False) for period in MA_PERIODS}
         self.show_boll = tk.BooleanVar(value=False)
+        self.show_sideways_frame = tk.BooleanVar(value=True)  # within BOLL; display-only
         self.boll_sideways_hands = tk.StringVar(value="5")  # B135 user-toggle: 3/4/5, default 5
         self.show_auto_wave = tk.BooleanVar(value=True)  # 5-unit major
         self.show_minor_wave = tk.BooleanVar(value=True)  # 3-unit minor
@@ -171,6 +176,10 @@ class StockKLineWindow(WaveChannelOverlay97):
                            ("庄闲强弱", self.show_strength)):
             ttk.Checkbutton(self.indicator_controls, text=title, variable=var,
                             command=self.draw).pack(anchor="w")
+        ttk.Checkbutton(self.indicator_controls,
+                        text="中轨横盘参考框（灰色0.25｜0.50｜0.75）",
+                        variable=self.show_sideways_frame,
+                        command=self.draw).pack(anchor="w")
         direction_controls = ttk.Frame(self.indicator_controls)
         direction_controls.pack(fill="x", pady=2)
         ttk.Label(direction_controls, text="方向启动：横盘口数").pack(side="left")
@@ -199,6 +208,9 @@ class StockKLineWindow(WaveChannelOverlay97):
                         "\n方向启动：先连续3/4/5口 %B 在0.25～0.75，"
                         "本口 >0.75 深紫色◆向上启动，<0.25 黄色◆向下启动。"
                         "\n菱形为中轨方向信号，与原来的庄闲红绿箭头分开。"
+                        "\nB137灰色参考框：上限%B=0.75、实线中线0.50、下限0.25；"
+                        "灰线随布林带移动，显示横盘K线在框内的位置。"
+                        "\n碰上限标深紫色↑，碰下限标黄色↓；只有越界且满足横盘口数才叫启动。"
                         "\n布林线上下轨与中轨已加粗，信号仅供观察。"
                         "这是横盘脱离标记，不是后续趋势保证。"),
                   justify="left", wraplength=165, font=("Microsoft YaHei", 9)).pack(fill="x")
@@ -454,7 +466,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             self.draw()
 
     def hide_indicators(self):
-        for var in (*self.show_ma.values(), self.show_boll, self.show_auto_wave,
+        for var in (*self.show_ma.values(), self.show_boll, self.show_sideways_frame, self.show_auto_wave,
                     self.show_minor_wave, self.show_rebound_channel, self.show_macd,
                     self.show_kdj, self.show_rsi, self.show_strength):
             var.set(False)
@@ -951,9 +963,13 @@ class StockKLineWindow(WaveChannelOverlay97):
     def _show_selected_detail(self, index):
         op, high, low, close = self.model.candle(index)
         chop_text, chop_col, lsi_text, lsi_col = self._indicator_texts(index)
+        pb = self.model.boll_percent_b[index]
+        prior_pb = self.model.boll_percent_b[index-1] if index else float("nan")
+        pb_detail = (f"｜%B={pb:.3f}｜{position_hint(pb, prior_pb)}"
+                     if math.isfinite(pb) else "")
         self.detail.set(
             f"第{index+1}口｜{'庄' if close > op else '闲'}｜"
-            f"开{op} 高{high} 低{low} 收{close}｜{chop_text}｜{lsi_text}"
+            f"开{op} 高{high} 低{low} 收{close}｜{chop_text}｜{lsi_text}{pb_detail}"
         )
         # Update both chart titles immediately even on fast cursor-only drags.
         canvas = self.canvas
@@ -1462,6 +1478,84 @@ class StockKLineWindow(WaveChannelOverlay97):
         for x,y in coords:
             c.create_oval(x-3,y-3,x+3,y+3, fill="#e8efff", outline="")
 
+    def draw_boll_mid_frame(self, first, last):
+        """B137 dynamic %B 0.25/0.50/0.75 reference frame, chart-only.
+
+        Every boundary follows the historical Bollinger band at that candle.
+        Do not mistake 0.25/0.75 for the actual outer BOLL lines (0/1).
+        """
+        tracks = {key: [] for key in ("upper", "middle", "lower")}
+        latest = {}
+        for i in range(first, last):
+            lower, middle, upper = frame_levels(
+                self.model.bb_lower[i], self.model.bb_upper[i])
+            vals = {"lower": lower, "middle": middle, "upper": upper}
+            for key, val in vals.items():
+                if math.isfinite(val):
+                    tracks[key].extend((self._x(i), self._y(val)))
+                    latest[key] = (i, val)
+                else:
+                    coords = tracks[key]
+                    if len(coords) >= 4:
+                        self._draw_mid_frame_segment(key, coords)
+                    tracks[key] = []
+        for key in ("upper", "middle", "lower"):
+            coords = tracks[key]
+            if len(coords) >= 4:
+                self._draw_mid_frame_segment(key, coords)
+        # Numeric limits on the latest visible candle; no future-data shift.
+        legend = {"upper": "上限 .75", "middle": "中线 .50", "lower": "下限 .25"}
+        for key in ("upper", "middle", "lower"):
+            if key not in latest:
+                continue
+            _, val = latest[key]
+            y = self._y(val)
+            if self.axis["top"] + 7 <= y <= self.axis["bottom"] - 7:
+                self.canvas.create_text(
+                    self.axis["right"] - 6, y - 9, text=legend[key],
+                    anchor="e", fill=MID_FRAME_MIDDLE_COLOR,
+                    font=("Microsoft YaHei", 8, "bold"),
+                    tags=("boll_mid_frame", "boll_mid_frame_label"))
+
+    def _draw_mid_frame_segment(self, key, coords):
+        attrs = dict(fill=(MID_FRAME_MIDDLE_COLOR if key == "middle"
+                           else MID_FRAME_EDGE_COLOR),
+                     width=(1.9 if key == "middle" else 1.6),
+                     tags=("boll_mid_frame", "boll_mid_frame_line"))
+        if key != "middle":
+            attrs["dash"] = (5, 4)
+        self.canvas.create_line(*coords, **attrs)
+
+    def draw_boll_mid_frame_arrows(self, first, last):
+        """The original v136 diamonds remain; arrows show frame exit levels."""
+        signs = self.model.boll_direction_signals[int(self.boll_sideways_hands.get())]
+        for i in range(first, last):
+            direction = signs[i]
+            if not direction:
+                continue
+            lower, middle, upper = frame_levels(
+                self.model.bb_lower[i], self.model.bb_upper[i])
+            edge_price = upper if direction == 1 else lower
+            if not math.isfinite(edge_price):
+                continue
+            x = self._x(i)
+            y = self._y(edge_price)
+            if direction == 1:
+                y1, y2, color, label = y + 12, y - 8, DIRECTION_UP_PURPLE, "↑"
+            else:
+                y1, y2, color, label = y - 12, y + 8, DIRECTION_DOWN_YELLOW, "↓"
+            if not (self.axis["top"] + 5 < y1 < self.axis["bottom"] - 5 and
+                    self.axis["top"] + 5 < y2 < self.axis["bottom"] - 5):
+                continue
+            self.canvas.create_line(
+                x, y1, x, y2, fill=color, width=3.2, arrow="last",
+                arrowshape=(10, 12, 5),
+                tags=("boll_mid_frame", "boll_mid_frame_arrow"))
+            self.canvas.create_text(
+                x + 6, y2, text=label, anchor="w", fill=color,
+                font=("Microsoft YaHei", 11, "bold"),
+                tags=("boll_mid_frame", "boll_mid_frame_arrow"))
+
     def draw_boll_direction_starts(self, first, last):
         """B136 purple UP / yellow DOWN diamonds, distinct from v90 arrows."""
         signs = self.model.boll_direction_signals[int(self.boll_sideways_hands.get())]
@@ -1741,8 +1835,10 @@ class StockKLineWindow(WaveChannelOverlay97):
         label = ("深紫色◆向上启动" if marker == 1 else
                  "黄色◆向下启动" if marker == -1 else "无新方向启动信号")
         shown_pb = f"{current_pb:.3f}" if math.isfinite(current_pb) else "—"
+        previous_pb = (self.model.boll_percent_b[-2] if count > 1 else float("nan"))
+        frame_state = position_hint(current_pb, previous_pb)
         self.direction_start_status.set(
-            f"BOLL方向启动（{chosen}口横盘）｜%B={shown_pb}｜{label}｜仅观察，不自动下注")
+            f"BOLL方向启动（{chosen}口横盘）｜%B={shown_pb}｜{frame_state}｜{label}｜仅观察，不自动下注")
         if not count:
             c.create_text(width/2, height/2, text="暂无有效庄闲记录", fill=WHITE,
                           font=("Microsoft YaHei", 14))
@@ -1827,12 +1923,17 @@ class StockKLineWindow(WaveChannelOverlay97):
             for _, period, color in enabled_ma:
                 self._plot_series(self.model.ma[period], first, last, color, 1.25)
             if self.show_boll.get():
+                # Inner gray %B frame is independent of bold outer BOLL lines.
+                if self.show_sideways_frame.get():
+                    self.draw_boll_mid_frame(first, last)
                 for series, color, line_width in ((self.model.bb_upper, "#8ac9ff", BOLL_OUTER_WIDTH),
                                                   (self.model.bb_mid, "#c3b3ff", BOLL_MIDDLE_WIDTH),
                                                   (self.model.bb_lower, "#8ac9ff", BOLL_OUTER_WIDTH)):
                     self._plot_series(series, first, last, color, line_width)
                 self.draw_confluence_arrows(first, last)
                 self.draw_boll_direction_starts(first, last)
+                if self.show_sideways_frame.get():
+                    self.draw_boll_mid_frame_arrows(first, last)
             if enabled_ma:
                 c.create_text(left+5, top+10, anchor="w", fill="#f2ece1",
                               text="MA: " + "  ".join(f"{hours}h" for hours, _, _ in enabled_ma),
