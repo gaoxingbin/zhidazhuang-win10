@@ -33,6 +33,10 @@ class SixModelUI:
         self.selected_source = ""
         self.selected_entry = None
         self._last_signal_signature = None
+        from entry_switches_134 import load as load_switches
+        self.switch_directory = getattr(app, "entry_switch_directory", None)
+        self.enabled = load_switches(self.switch_directory)
+        self.pat_count_label = tk.StringVar(value="拍拍连")
         self.frame = ttk.Frame(core)
         self.frame.grid(row=3, column=0, sticky="ew", pady=(0, 1))
         self.frame.columnconfigure(2, weight=1)
@@ -69,7 +73,7 @@ class SixModelUI:
         self.settings_window = w
         w.title("八式买点 · 四式共用注码 + 四式独立注码")
         w.transient(self.app.root)
-        w.geometry("920x520")
+        w.geometry("920x730")
         w.minsize(720,335)
         w.resizable(True,True)
         panel = ttk.Frame(w, padding=(12,8,12,4))
@@ -108,6 +112,43 @@ class SixModelUI:
             row=6, column=0, columnspan=3, sticky="w", padx=7, pady=(7, 1))
         ttk.Entry(panel, textvariable=full_var, width=12, justify="center").grid(
             row=6, column=3, sticky="w", pady=(7, 1))
+
+        # B134: all eight switch rows together; checkbox checked=ON,
+        # unchecked=OFF. This NEVER alters stake tiers, history or money.
+        from eight_entry_133 import EIGHT_NAMES
+        from entry_switches_134 import save as save_switches
+        switch_box = ttk.LabelFrame(w, text="八式买点独立开关（打勾开启，不勾关闭）",
+                                    padding=(12, 3, 12, 3))
+        switch_box.pack(fill="x", padx=12, pady=(0, 4))
+        self.switch_vars = {}
+        def switch_one(name, var):
+            previous = self.enabled[name]
+            updated = dict(self.enabled)
+            updated[name] = bool(var.get())
+            try:
+                self.enabled = save_switches(self.switch_directory, updated)
+            except (OSError, ValueError, TypeError) as exc:
+                var.set(previous)
+                self.app.messagebox.showerror("开关保存失败", str(exc), parent=w)
+                return
+            self._last_signal_signature = None
+            if hasattr(self.app, "view"):
+                view = self.app.view
+                self.update(view.get("six_model"), view["modification"]["current"],
+                            view.get("three_bead_road"))
+
+        for index, name in enumerate(EIGHT_NAMES):
+            label = ttk.Label(switch_box, text="{}. {}".format(index + 1, name))
+            if name == "拍拍连":
+                label.configure(textvariable=self.pat_count_label)
+                # The count lives right beside the ORIGINAL model name.
+                label.configure(text="")  # textvariable owns its final text
+            label.grid(row=index, column=0, sticky="w", pady=1)
+            var = tk.BooleanVar(w, value=self.enabled[name])
+            self.switch_vars[name] = var
+            ttk.Checkbutton(switch_box, text="开启", variable=var,
+                            command=lambda n=name, v=var: switch_one(n, v)).grid(
+                row=index, column=1, sticky="w", padx=(12, 0), pady=1)
 
         def save():
             try:
@@ -199,7 +240,7 @@ class SixModelUI:
         amounts = graph_ui.values if graph_ui else {}
         from all_board_three_133 import DEFAULT_AMOUNT as FULL_DEFAULT
         full_amount = getattr(self.app, "full_board_amount", FULL_DEFAULT)
-        selected = choose_eight_entry(state, amounts, full_amount)
+        selected = choose_eight_entry(state, amounts, full_amount, self.enabled)
         signature = (
             state.get("count") if state else None,
             tuple(state.get("models") or ()) if state else (),
@@ -208,6 +249,7 @@ class SixModelUI:
             str(state.get("stake") or "") if state else "",
             str(full_amount),
             tuple((name, amounts.get(name, "")) for name in GRAPH_NAMES),
+            tuple(self.enabled.items()),
         )
         if self._last_signal_signature != signature:
             self.app.bet.set(selected["amount"] if selected else "0")
@@ -218,6 +260,8 @@ class SixModelUI:
         return selected
 
     def update(self, state, current=None, road=None):
+        pat_count = int((state or {}).get("pat_success_count") or 0)
+        self.pat_count_label.set("5. 拍拍连" + (str(pat_count) if pat_count else ""))
         selected = self._sync_original_bet(state)
         if self.road is not None:
             self.road.accept_live(road)
@@ -246,6 +290,9 @@ class SixModelUI:
         self.text.set((" / ".join(names) + "｜" if names else "") +
                       ("下{}  {}".format(direction, stake) if stake else ""))
         self.compact_amount.set(str(stake) if stake else "")
-        self.compact_source.set(selected["name"] if selected else "")
+        source = selected["name"] if selected else ""
+        if source == "拍拍连" and pat_count:
+            source += str(pat_count)
+        self.compact_source.set(source)
         if hasattr(self, "compact_amount_label"):
             self.compact_amount_label.configure(fg=color)
