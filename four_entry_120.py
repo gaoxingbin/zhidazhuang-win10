@@ -19,6 +19,7 @@ class FourEntryTracker:
         self.different_ready = False
         from pattern_entry_121 import PatternModelTracker
         self.pattern_models = PatternModelTracker()
+        self.pat_success_count = 0  # B134: read-only consecutive winning 拍拍连 groups
         self.count = self.tier = self.bets = self.wins = self.full_losses = 0
         self.completed_wins = 0
         self.model_net = Decimal("0")
@@ -56,6 +57,7 @@ class FourEntryTracker:
         new_pattern = full_signal(self.legacy.history_tail)
         state["full_board_pattern"] = new_pattern
         state["all_eight_models"] = state["all_models"] + ((FULL_NAME,) if new_pattern else ())
+        state["pat_success_count"] = self.pat_success_count
         state.update(active=bool(modes) or state["active"], paused=not modes and state["paused"],
                      pattern=(state["pattern"] or modes[0]) if modes else "",
                      models=modes, direction="庄" if modes else "",
@@ -99,6 +101,9 @@ class FourEntryTracker:
             self.last_bet = dict(count=self.count+1, pattern=pending["pattern"],
                                  models=pending["models"], stake=str(amount), direction="庄", won=won)
         self.legacy.consume(outcome)
+        # Observe the original signal before consuming; never modify its recognizer.
+        from pat_run_count_134 import next_count
+        self.pat_success_count = next_count(self.pat_success_count, self.pattern_models, outcome)
         self.pattern_models.consume(outcome)
         self.count += 1
         if self.runs and self.runs[-1][0] == outcome:
