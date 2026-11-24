@@ -781,6 +781,16 @@ def main():
                     assert app.pattern_entry_ui.master is app.analysis_bar
                     assert not app.pattern_entry_ui.winfo_ismapped()
                     assert app.three_bead_button.cget('text')=='买点 ▾'
+                    assert app.small_round_ui.window is app.current_assets_window
+                    assert app.small_round_ui.stats.frame.winfo_toplevel() is app.current_assets_window
+                    assert app.asset_separator.cget('orient')=='vertical'
+                    app.small_round_ui.toggle()
+                    root.update_idletasks()
+                    assert app.current_assets_window.state()!='withdrawn'
+                    assert app.current_asset_panel.winfo_rootx()<app.asset_separator.winfo_rootx()<app.small_asset_panel.winfo_rootx()
+                    assert app.small_asset_panel.winfo_ismapped()
+                    app.small_round_ui.toggle()
+                    assert app.current_assets_window.state()=='withdrawn'
                     assert app.strength_panel.grid_info()['column']==0
                     assert app.strength_panel.chop_mark.master.grid_info()['column']==6
                     assert app.kline_button.master is app.grey_manual_notes.master
