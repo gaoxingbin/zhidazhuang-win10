@@ -31,7 +31,7 @@ DIRECTION_DOWN_BLUE = BLUE
 BOLL_OUTER_WIDTH = 2.8
 BOLL_MIDDLE_WIDTH = 3.2
 # B137: gray dashed 0.25/0.75 frame edges + gray solid 0.50 midline.
-MID_FRAME_EDGE_COLOR = "#35e0e8"  # B138 bright cyan for dashed 0.25/0.75 levels
+MID_FRAME_EDGE_COLOR = "#00B7C7"  # B141 deeper cyan dashed 0.25/0.75 levels
 MID_FRAME_MIDDLE_COLOR = "#cbd5e1"
 BG = "#111827"
 GRID = "#334155"
@@ -1556,7 +1556,7 @@ class StockKLineWindow(WaveChannelOverlay97):
     def _draw_mid_frame_segment(self, key, coords):
         attrs = dict(fill=(MID_FRAME_MIDDLE_COLOR if key == "middle"
                            else MID_FRAME_EDGE_COLOR),
-                     width=(1.9 if key == "middle" else 1.6),
+                     width=(1.9 if key == "middle" else 2.6),
                      tags=("boll_mid_frame", "boll_mid_frame_line"))
         if key != "middle":
             attrs["dash"] = (5, 4)
