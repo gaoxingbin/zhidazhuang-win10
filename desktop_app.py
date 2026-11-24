@@ -131,7 +131,6 @@ class Desktop:
         self.pattern_entry_ui.update(view.get('pattern_entry', ()))
         if hasattr(self,'small_round_ui'):self.small_round_ui.render(view.get('small_round'))
         stats=view.get('asset_statistics',{})
-        if hasattr(self,'current_asset_stats'):self.current_asset_stats.render(stats.get('current'))
         if hasattr(self,'history_asset_stats'):self.history_asset_stats.render(stats.get('history'))
         from edition import DIRECTION
         for side in ('current','history'):
@@ -784,6 +783,9 @@ def main():
                     assert app.small_round_ui.window is app.current_assets_window
                     assert app.small_round_ui.stats.frame.winfo_toplevel() is app.current_assets_window
                     assert app.asset_separator.cget('orient')=='vertical'
+                    assert len(app.asset_rows)==8
+                    assert not hasattr(app,'current_asset_stats')
+                    assert {int(w.grid_info()['row']) for w in app.current_asset_panel.grid_slaves()}=={0,1,2,3}
                     app.small_round_ui.toggle()
                     root.update_idletasks()
                     assert app.current_assets_window.state()!='withdrawn'
