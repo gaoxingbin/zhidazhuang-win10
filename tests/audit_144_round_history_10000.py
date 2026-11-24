@@ -16,12 +16,16 @@ def audit():
             small=[]; cash=D(1000000); restarts=0; ends=0; prior={'current':[], 'history':[]}
             closed_types={'current':{}, 'history':{}}
             for i in range(1,10001):
-                if i==1 or i%113==0:
+                if i==1 or i%113==0 or i==1614:
                     before=c.snapshot(); z=c.restart_small_round()
                     assert z['hands']==0 and D(z['initial'])==cash,(i,'restart')
                     after=c.snapshot()
-                    for k in ('state','funds','virtual','modification','display'):
+                    for k in ('state','funds','virtual','modification','display','strategy_state','tiers','asset_statistics'):
                         assert before[k]==after[k],(i,'restart isolation',k)
+                    if i==1614:
+                        assert before['state']['S']==after['state']['S']==1613
+                        assert z['hands']==0 and D(z['initial'])==D(before['funds'])
+                        print('RESTART AT 1613: main ledger unchanged, local count zero',flush=True)
                     small=[]; restarts+=1
                 # Mix fixed sequences that close rounds with seeded arbitrary B/P and actual recorded amounts.
                 j=(i-1)%100
@@ -35,7 +39,7 @@ def audit():
                 small.append((side,p))
                 v=c.record(side,bet); w=d.record(side,bet)
                 assert not v['backup_blocked'] and not w['backup_blocked'],(i,'backup')
-                for k in ('state','funds','virtual','modification','display'):
+                for k in ('state','funds','virtual','modification','display','strategy_state','tiers','asset_statistics'):
                     assert v[k]==w[k],(i,'control ledger mismatch',k)
                 s=v['state']; mod=v['modification']; r=v['small_round']
                 assert (s['S'],s['J'],s['K'],s['F'],s['G'],s['H'])==(i,banker,2*banker-i,diff,g,h),(i,'count')
@@ -44,10 +48,18 @@ def audit():
                 assert r['hands']==len(small) and r['banker']==sum(t=='B' for t,_ in small) and r['wins']==sum(p>0 for _,p in small) and r['losses']==sum(p<0 for _,p in small),(i,'small counts')
                 assert D(r['gained'])==sum((p for _,p in small if p>0),D(0)) and D(r['lost'])==-sum((p for _,p in small if p<0),D(0)),(i,'small cash')
                 assert D(r['net'])==sum((p for _,p in small),D(0)),(i,'small net')
+                if i in (1614,1615):
+                    assert s['S']==i and r['hands']==i-1613
+                    print('EXACT RESET CHECK',i,'local',r['hands'],flush=True)
+                stats=v['asset_statistics']
+                assert stats['history']['hands']==i and D(stats['history']['net'])==total
+                assert stats['current']['hands']==mod['current']['money_hands']
+                assert D(stats['current']['net'])==D(mod['current']['money_profit'])
+
                 if diff==0: assert s['Z']==i and s['W']!='' and s['Y']=='庄闲相等归零',(i,'BP end marker')
                 if i%1000==0 and mod['current']['money_hands']>0:
                     v=c.finish_money_round();w=d.finish_money_round()
-                    for k in ('state','funds','virtual','modification','display'):
+                    for k in ('state','funds','virtual','modification','display','strategy_state','tiers','asset_statistics'):
                         assert v[k]==w[k],(i,'manual close isolation',k)
                     assert D(v['funds'])==cash and v['state']['S']==i,(i,'manual close cash')
                     assert v['modification']['current']['money_hands']==0,(i,'manual archive')
