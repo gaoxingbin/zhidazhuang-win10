@@ -420,6 +420,9 @@ class SixModelUI:
         legacy_test_signal = bool(state and "models" not in state
                                   and state.get("active") and state.get("pattern"))
         if not selected and not legacy_test_signal:
+            chart = getattr(self.app, 'stock_kline_window', None)
+            if chart is not None and chart.alive():
+                chart.request_draw()
             self.text.set("")
             self.compact_amount.set("")
             self.compact_source.set(reference_text)
@@ -443,5 +446,8 @@ class SixModelUI:
                        ("下{}  {}".format(direction, stake) if stake else "")))
         self.compact_amount.set(str(stake) if stake else "")
         self.compact_source.set(reference_text)
+        chart = getattr(self.app, 'stock_kline_window', None)
+        if chart is not None and chart.alive():
+            chart.request_draw()
         if hasattr(self, "compact_amount_label"):
             self.compact_amount_label.configure(fg=color)
