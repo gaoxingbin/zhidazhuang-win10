@@ -323,6 +323,7 @@ class SixModelUI:
         full_amount = getattr(self.app, "full_board_amount", FULL_DEFAULT)
         casino_amount = getattr(self, "casino_amount", "")
         casino_enabled = getattr(self, "casino_enabled", True)
+        ratio_basis = (getattr(self, 'ratio_percent', None), getattr(self, 'ratio_average', '—'))
         from entry_ratio_154 import proposal as ratio_proposal
         selected = ratio_proposal(state, amounts, full_amount, self.enabled, road,
                                   casino_amount, casino_enabled,
@@ -351,6 +352,12 @@ class SixModelUI:
         self.selected_entry = selected
         self.selected_source = ledger_source(selected)
         self.app.direction.set("闲" if DIRECTION == "P" else "庄")
+        # A Tk wager trace may refresh the live average while this presenter
+        # is still running. Return the latest quote so an older outer render
+        # cannot overwrite the grey caption after the wager has updated.
+        if getattr(self, 'ratio_percent', None) is not None and ratio_basis != (
+                self.ratio_percent, self.ratio_average):
+            return self._sync_original_bet(state, road)
         return selected
 
     def update(self, state, current=None, road=None):

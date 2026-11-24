@@ -78,9 +78,11 @@ class RatioTests(unittest.TestCase):
         from six_model_ui_63 import SixModelUI
         from modification_ui import ModificationUI
         class Var:
-            def __init__(self,value=''):self.value=value
+            def __init__(self,value=''):self.value=value;self.callback=None
             def get(self):return self.value
-            def set(self,value):self.value=str(value)
+            def set(self,value):
+                self.value=str(value)
+                if self.callback:self.callback()
         ui=SixModelUI.__new__(SixModelUI)
         app=NS(bet=Var('40'),direction=Var('庄'))
         ui.app=app;app.six_model_ui=ui
@@ -109,6 +111,15 @@ class RatioTests(unittest.TestCase):
         self.assertIn('72',ui.compact_source.get())
         self.assertEqual(ui._ratio_inputs[0]['count'],1)
         self.assertEqual(live.data,before)
+        # Real Tk amount traces re-enter the live calculation synchronously.
+        # The grey caption must agree with the corrected input, even if an
+        # outer settings render started with a stale snapshot average.
+        app.bet.callback=live.live
+        ui.update(base(),{'average':'100'})
+        self.assertEqual(app.sides['current']['average'].get(),'120')
+        self.assertEqual(app.bet.get(),'72')
+        self.assertIn('72',ui.compact_source.get())
+
 
 
 class NativeRatioTests(unittest.TestCase):
