@@ -13,11 +13,18 @@ PATTERNS = {
 }
 FILE = "casino_road_141.json"
 
-def signal(symbols):
+def matched_patterns(symbols):
+    """B142: independently test all ten frozen patterns at every effective hand."""
     tail = "".join(c for c in (symbols or "") if c in "BP")[-8:]
-    sides = [side for side, patterns in PATTERNS.items()
-             if any(tail.endswith(p) for p in patterns)]
+    return tuple((side, p) for side, patterns in PATTERNS.items()
+                 for p in patterns if tail.endswith(p))
+
+def direction_for_matches(matches):
+    sides = tuple(dict.fromkeys(side for side, _ in matches))
     return sides[0] if len(sides) == 1 else ""
+
+def signal(symbols):
+    return direction_for_matches(matched_patterns(symbols))
 
 def load(directory):
     try:
@@ -53,7 +60,12 @@ def hint(state, graph_amounts, full_amount, enabled, road, casino_amount,
         active.add(FULL_NAME)
     road = road or {}
     # Controller supplies the newest page of the real B/P ledger.
-    side = signal(road.get("symbols")) if casino_enabled and road.get("last_group") else ""
+    side = ""
+    if casino_enabled:
+        if "casino_rolling_matches" in state:
+            side = direction_for_matches(state["casino_rolling_matches"])
+        elif road.get("last_group"):
+            side = signal(road.get("symbols"))
     if side:
         active.add(NAME)
     if "拍拍连" in active:
