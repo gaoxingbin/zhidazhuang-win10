@@ -637,7 +637,7 @@ def build(app,root,directory):
     ttk.Label(hw,text='历史统计（使用原版数据）',font=app.ui_fonts['stats']).pack(anchor='w')
     app.history_asset_stats=AssetStatsPanel(app,hw)
     app.history_asset_stats.frame.pack(fill='x',pady=(2,4))
-    for title,key in [('加权平均负','average'),('动态下注','interval')]:
+    for title,key in [('庄闲差','diff'),('加权平均负','average'),('动态下注','interval')]:
         line=ttk.Frame(hw);line.pack(fill='x',pady=1)
         ttk.Label(line,text=title+'：',width=14).pack(side='left')
         ttk.Label(line,textvariable=app.sides['history'][key],font=app.ui_fonts['stats']).pack(side='left')
