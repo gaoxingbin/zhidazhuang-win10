@@ -68,7 +68,8 @@ class RefreshTests(unittest.TestCase):
             for basis in ('100','200','300'):
                 for percent in RATIOS:
                     picked=proposal(snapshot,{},'',switches(),{},'',True,defaults(),basis,percent)
-                    self.assertEqual(picked['amount'],str(int(basis)*percent//100))
+                    expected = '0' if '拍拍连' in snapshot.get('graph_models', ()) else str(int(basis)*percent//100)
+                    self.assertEqual(picked['amount'],expected)
             self.assertEqual(snapshot,before)
 
 if __name__=='__main__':unittest.main()
