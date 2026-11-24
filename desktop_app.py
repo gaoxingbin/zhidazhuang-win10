@@ -130,6 +130,9 @@ class Desktop:
         self.suppress_live=True;self.view=view;s=view['state'];self.six_model_ui.update(view.get('six_model'),view['modification']['current'],view.get('three_bead_road'));self.notice.set(view.get('warning') or ('本口已保存，但本批归档/校验未成功；当前记录保留，已停止继续录入。请重试备份：'+view['backup'].get('error','') if view['backup_blocked'] else '记录已自动保存。开发验收版：Windows 10实机验收尚未完成。'))
         self.pattern_entry_ui.update(view.get('pattern_entry', ()))
         if hasattr(self,'small_round_ui'):self.small_round_ui.render(view.get('small_round'))
+        stats=view.get('asset_statistics',{})
+        if hasattr(self,'current_asset_stats'):self.current_asset_stats.render(stats.get('current'))
+        if hasattr(self,'history_asset_stats'):self.history_asset_stats.render(stats.get('history'))
         from edition import DIRECTION
         for side in ('current','history'):
             current=side=='current';count=s['G'] if current else s['S'];banker=s['H'] if current else s['J']
