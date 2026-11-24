@@ -4,6 +4,9 @@ from tkinter import ttk
 from baccarat_long_indicators import chop20_from_symbols, chop_color, chop_label
 
 
+from flip_rate_160 import flip_rate, HELP
+
+
 def fusion_watch_messages(state):
     """Return orange-only warnings on the 86 dashboard, sourced ONLY from 85."""
     messages = []
@@ -55,6 +58,7 @@ class StrengthPanel(ttk.Frame):
                                           value="85版", command=self.change_mode)
         self.options_menu.add_separator()
         self.options_menu.add_command(label="庄闲强弱统计 ▸", command=self.toggle_statistics)
+        self.options_menu.add_command(label="翻牌率使用说明", command=self.show_flip_help)
         self.options_menu.add_command(label="连错提醒（无）", state="disabled",
                                       command=self.show_warnings)
         self.warning_messages = []
@@ -79,6 +83,9 @@ class StrengthPanel(ttk.Frame):
         self.fusion_player_alert = ttk.Label(self, anchor="w", foreground="#B47D00")
         self.fusion_player_alert.grid(row=3, column=0, columnspan=4, sticky="ew")
         self.fusion_player_alert.grid_remove()
+
+    def show_flip_help(self):
+        messagebox.showinfo("翻牌率使用说明", HELP, parent=self)
 
     def show_options(self):
         """Keep both existing signal engines and statistics dialog accessible."""
@@ -313,6 +320,14 @@ class StrengthPanel(ttk.Frame):
 
     def render(self, state):
         self.state = state
+        marker = getattr(self, "flip_mark", None)
+        if marker is not None:
+            reading = flip_rate(state["results"])
+            if reading is None:
+                marker.configure(text="翻牌率：等待", foreground="#64748b")
+            else:
+                _, percent, shape, color = reading
+                marker.configure(text=f"翻牌率：{percent}%｜{shape}", foreground=color)
         if self.statistics_popup is not None and self.statistics_popup.winfo_exists():
             self.statistics_popup.update_state(state)
         self.draw_cycles()

@@ -774,7 +774,7 @@ def main():
                     panel=app.region_stats_panel
                     # UI-105: four columns share exactly ONE mapped analysis row.
                     assert not panel.winfo_ismapped() and not hasattr(panel, 'signal')
-                    assert not app.analysis_bar.grid_slaves(row=1)
+                    assert set(app.analysis_bar.grid_slaves(row=1)) == {app.strength_panel.flip_mark, app.grey_manual_notes.master}
                     assert app.three_bead_button.grid_info()['row']==0
                     assert app.three_bead_button.master.grid_info()['column']==2
                     assert app.pattern_entry_ui.master is app.analysis_bar
@@ -796,7 +796,7 @@ def main():
                     assert app.strength_panel.grid_info()['column']==0
                     assert app.strength_panel.chop_mark.master.grid_info()['column']==6
                     assert app.kline_button.master is app.grey_manual_notes.master
-                    assert app.kline_button.master.grid_info()['row']==4
+                    assert app.kline_button.master.grid_info()['row']==1
                     assert app.kline_button.grid_info()['row']==0
                     assert app.kline_button.grid_info()['column']==1
                     assert app.pattern_entry_ui.text.get()==''
@@ -807,6 +807,12 @@ def main():
                     app.pattern_entry_ui.update(())
                     assert app.strength_panel.signal_box.winfo_ismapped()
                     assert app.strength_panel.chop_mark.winfo_ismapped()
+                    flip = app.strength_panel.flip_mark
+                    assert flip.winfo_ismapped()
+                    assert flip.winfo_rootx() == app.strength_panel.winfo_rootx()
+                    assert flip.winfo_width() == app.strength_panel.winfo_width()
+                    assert flip.winfo_rooty() >= app.strength_panel.winfo_rooty()+app.strength_panel.winfo_height()
+                    assert flip.winfo_height() <= app.grey_manual_notes.master.winfo_height()+2
                     # B159: verify the actual native dashboard, not just mapping.
                     chop = app.strength_panel.chop_mark
                     original_chop = chop.cget('text')

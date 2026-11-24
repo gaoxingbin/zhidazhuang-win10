@@ -167,6 +167,12 @@ def build(app,root,directory):
     app.strength_panel.chop_mark.configure(width=6)
     app.chop_cell=chop_cell
     app.strength_panel.grid(row=0, column=0, sticky='ew', padx=1)
+    # Share the existing notes/K-line row without adding a grey-area row.
+    app.strength_panel.flip_mark = ttk.Label(
+        analysis_bar, text='翻牌率：等待', anchor='center',
+        font=('Microsoft YaHei', 8, 'bold'), padding=(1, 0),
+        borderwidth=1, relief='solid')
+    app.strength_panel.flip_mark.grid(row=1, column=0, sticky='ew', padx=1)
     bead_cell = ttk.Frame(analysis_bar, padding=0)
     bead_cell.grid(row=0, column=2, columnspan=3, sticky='ew', padx=1)
     bead_cell.columnconfigure(1, weight=0)
@@ -209,8 +215,8 @@ def build(app,root,directory):
     # the B/P ledger boundary. Keep all four existing analysis groups intact.
     # Its JSON persistence is completely separate from the accounting engine.
     from grey_manual_notes_112 import GreyManualNotes
-    note_row=ttk.Frame(core)
-    note_row.grid(row=4,column=0,sticky='ew',pady=(1,1))
+    note_row=ttk.Frame(analysis_bar)
+    note_row.grid(row=1,column=1,columnspan=6,sticky='ew',pady=(1,1))
     note_row.columnconfigure(0,weight=1)
     note_row.columnconfigure(1,weight=0)
     app.grey_manual_notes = GreyManualNotes(
