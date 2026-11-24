@@ -67,7 +67,24 @@ def apply_amount(chosen, state, amounts):
     return dict(chosen, name=label, amount=amount, entry_amount_override=True)
 
 
+def pat_priority(state, enabled, manual_amounts, graph_amounts=None):
+    """Presentation only: the existing enabled 拍拍连 signal owns its manual quote."""
+    if '拍拍连' not in ((state or {}).get('graph_models') or ()) or not (enabled or {}).get('拍拍连', True):
+        return None
+    raw = (manual_amounts or {}).get('拍拍连', '')
+    if raw == '':
+        raw = (graph_amounts or {}).get('拍拍连', '')
+    try:
+        raw = validate(raw)
+    except (ValueError, TypeError):
+        raw = ''
+    return dict(name='拍拍连', amount=raw or '0', direction='B', count=1,
+                entry_amount_override=True, pat_priority=True)
+
+
 def display(chosen):
+    if chosen and chosen.get('pat_priority'):
+        return '拍拍连 ' + chosen['amount']
     if chosen and chosen.get('entry_amount_override'):
         return format_hint(chosen)
     return legacy_display(chosen)
@@ -81,6 +98,9 @@ def configured_proposal(state, graph_amounts, full_amount, enabled, road,
     from all_board_three_133 import NAME as FULL, signal as full_signal
     from casino_road_141 import hint
     state = state or {}
+    priority = pat_priority(state, enabled, amounts, graph_amounts)
+    if priority is not None:
+        return priority
     old = choose_eight_entry(state, graph_amounts, full_amount, enabled)
     if any((amounts or {}).get(name, '') != '' for name in EIGHT_NAMES):
         candidates = []
