@@ -23,12 +23,12 @@ def selected(state, average='100', percent=60):
 
 
 class RatioTests(unittest.TestCase):
-    def test_six_exact_quotes_live_changes_and_small_amount_precision(self):
+    def test_six_quotes_live_changes_and_tens_rounding(self):
         self.assertEqual(tuple(amount('100',p) for p in RATIOS),('50','60','70','80','90','100'))
-        self.assertEqual(amount('120',60),'72')
-        self.assertEqual(amount('0.1',100),'0.1')
-        self.assertEqual(amount('0.1',50),'0.05')
-        self.assertEqual(amount('123.45',50),'61.73')
+        self.assertEqual(amount('120',60),'70')
+        self.assertEqual(amount('0.1',100),'0')
+        self.assertEqual(amount('0.1',50),'0')
+        self.assertEqual(amount('123.45',50),'60')
         for value in ('—',None,'wrong','-1','NaN','Infinity'):
             self.assertIsNone(amount(value,60))
 
@@ -107,8 +107,8 @@ class RatioTests(unittest.TestCase):
         before=deepcopy(live.data)
         live.live()
         self.assertEqual(app.sides['current']['average'].get(),'120')
-        self.assertEqual(app.bet.get(),'72')
-        self.assertIn('72',ui.compact_source.get())
+        self.assertEqual(app.bet.get(),'70')
+        self.assertIn('70',ui.compact_source.get())
         self.assertEqual(ui._ratio_inputs[0]['count'],1)
         self.assertEqual(live.data,before)
         # Real Tk amount traces re-enter the live calculation synchronously.
@@ -117,8 +117,8 @@ class RatioTests(unittest.TestCase):
         app.bet.callback=live.live
         ui.update(base(),{'average':'100'})
         self.assertEqual(app.sides['current']['average'].get(),'120')
-        self.assertEqual(app.bet.get(),'72')
-        self.assertIn('72',ui.compact_source.get())
+        self.assertEqual(app.bet.get(),'70')
+        self.assertIn('70',ui.compact_source.get())
 
 
 
@@ -163,8 +163,8 @@ class NativeRatioTests(unittest.TestCase):
             self.assertIn('二加一',ui.compact_source.get())
             self.assertIn('60',ui.compact_source.get())
             ui.set_weighted_average('120');self.root.update()
-            self.assertEqual(app.bet.get(),'72')
-            self.assertEqual(panel.quotes[60].get(),'72 元')
+            self.assertEqual(app.bet.get(),'70')
+            self.assertEqual(panel.quotes[60].get(),'70 元')
             panel.radios[-1].invoke()
             self.assertEqual(panel.choice.get(),'100')
             self.assertEqual(app.bet.get(),'120')
