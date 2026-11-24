@@ -14,6 +14,7 @@ class FourEntryTracker:
         self.active_stakes = tuple(v for v in self.stakes if v)
         self.legacy = SixModelTracker(self.stakes)
         self.runs = deque(maxlen=12)
+        self.rolling_road_tail = ""  # B142: latest eight effective B/P hands, independent of display pages
         # Independent historical state for 打不同, not limited by the display's 12 runs.
         self.different_chain = 0
         self.different_ready = False
@@ -57,6 +58,9 @@ class FourEntryTracker:
         new_pattern = full_signal(self.legacy.history_tail)
         state["full_board_pattern"] = new_pattern
         state["all_eight_models"] = state["all_models"] + ((FULL_NAME,) if new_pattern else ())
+        from casino_road_141 import matched_patterns
+        state["casino_rolling_tail"] = self.rolling_road_tail
+        state["casino_rolling_matches"] = matched_patterns(self.rolling_road_tail)
         state["pat_success_count"] = self.pat_success_count
         state.update(active=bool(modes) or state["active"], paused=not modes and state["paused"],
                      pattern=(state["pattern"] or modes[0]) if modes else "",
@@ -106,6 +110,7 @@ class FourEntryTracker:
         self.pat_success_count = next_count(self.pat_success_count, self.pattern_models, outcome)
         self.pattern_models.consume(outcome)
         self.count += 1
+        self.rolling_road_tail = (self.rolling_road_tail + outcome)[-8:]
         if self.runs and self.runs[-1][0] == outcome:
             self.runs[-1] = (outcome, self.runs[-1][1] + 1)
         else:
