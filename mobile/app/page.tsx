@@ -5,7 +5,7 @@ import {NAME,DIRECTION} from '../lib/edition.mjs';
 import {useEffect,useRef,useState} from 'react';
 import {BookOpen,BarChart3,History,Wallet,ChevronDown,Plus,ArrowDownToLine,ArrowUpFromLine,CloudCheck,CloudUpload,ShieldCheck,Settings2,X,ArrowRight,RotateCcw,Check,LoaderCircle,Smartphone,MoreHorizontal} from 'lucide-react';
 import {createSharedClient} from '../lib/shared-client.mjs';
-import {recordButtonsDisabled,ensureRecordAccess} from '../lib/record-recovery.mjs';
+import {ensureRecordAccess,validateRecordAmount} from '../lib/record-recovery.mjs';
 import * as store from '../lib/store.mjs';
 import {APP_VERSION,checkAppUpdate,reloadUrl} from '../lib/app-update.mjs';
 import HistoryCharts from './history-charts';
@@ -105,7 +105,13 @@ export default function Home(){
  function announce(text:string){setNotice(text);setTimeout(()=>setNotice(''),4500);}
  async function run(type:string,v:any){
   // Lock synchronously as well as through React state: two rapid taps cannot
-  // start two independent B/P mutations before React paints the disabled state.
+  // start two independent B/P mutations before React paints the saving state.
+  if(type==='record'){
+   const amountError=validateRecordAmount(v?.bet,cents);
+   if(amountError){setError(amountError);return;}
+   if(busyRef.current){announce('上一项操作正在保存，请核对完成后再登记；本次未新增记录。');return;}
+   if(!book){setError('当前账本未准备好，未登记这一口');return;}
+  }
   if(busyRef.current||!book)return;
   busyRef.current=true;setBusy(true);setError('');
   let mutationStarted=false;
@@ -209,7 +215,8 @@ export default function Home(){
       <span className="dynamic-label">{!isHistory&&h.twenty?.enabled?"二十口参考下注":"动态下注"}</span><b className="dynamic-amount">{wholeText((isHistory?historical:current).text)} 元</b>
      </div>
      {!h.modification&&!isHistory&&h.twenty?.enabled&&<div className="plan-status"><span>目标 {fmt(h.twenty.goal)} · 本口待追加 {fmt(planAdvice(h)!.addition)} · 上限 {fmt(planAdvice(h)!.cap)}</span><button disabled={busy} onClick={()=>setBet(planAdvice(h)!.stake)}>采用参考注额</button></div>}
-     <div className="compact-entry"><label htmlFor="bet">注额</label><input id="bet" inputMode="decimal" value={bet} onChange={e=>setBet(e.target.value)} aria-label="本口实际注额"/><select aria-label="预览方向" value={direction} onChange={e=>setDirection(e.target.value)}><option>庄</option><option>闲</option></select><button className="record-b" disabled={recordButtonsDisabled(busy)} onClick={()=>run('record',{result:'B',bet,manual})}>记录庄 B</button><button className="record-p" disabled={recordButtonsDisabled(busy)} onClick={()=>run('record',{result:'P',bet,manual})}>记录闲 P</button></div>
+     <div className="compact-entry"><label htmlFor="bet">注额</label><input id="bet" inputMode="decimal" value={bet} onChange={e=>{setBet(e.target.value);if(error.startsWith('注额错误：'))setError('');}} aria-label="本口实际注额"/><select aria-label="预览方向" value={direction} onChange={e=>setDirection(e.target.value)}><option>庄</option><option>闲</option></select><button className="record-b" aria-busy={busy} onClick={()=>run('record',{result:'B',bet,manual})}>记录庄 B</button><button className="record-p" aria-busy={busy} onClick={()=>run('record',{result:'P',bet,manual})}>记录闲 P</button></div>
+     {busy&&<div className="bp-sync-recovery" role="status">正在处理上一项操作；请核对保存结果，避免重复登记。</div>}
      {!cloudReady&&<div className="bp-sync-recovery" role="status">共同账本连接暂未确认。可以点庄或闲重新连接；同步核对成功才会登记。若上一口结果不明，请先查看最新口数，不要重复登记。<a href="/signin-with-chatgpt?return_to=/" target="_top">同步一直失败？重新登录</a></div>}
      <div className="compact-options"><label><input type="checkbox" checked={manual} onChange={e=>setManual(e.target.checked)}/>下一口重开</label><button onClick={()=>open('target','修改虚拟追加总额',h.target)}>修改追加</button><button onClick={()=>open('undo','撤销最近一口')}>撤销</button><button onClick={()=>isHistory?open('charts','历史统计与完整曲线'):navigateTab('history')}>{isHistory?'历史曲线':'历史 / 曲线'}</button></div>
     </section>
