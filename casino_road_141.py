@@ -68,12 +68,18 @@ def hint(state, graph_amounts, full_amount, enabled, road, casino_amount,
     chosen["count"] = len(active)
     return chosen
 
-def format_hint(proposal):
+def format_hint(proposal, legacy_selected=None):
     if not proposal:
         return ""
     n = proposal["count"]
     suffix = "②③④⑤⑥⑦⑧⑨"[n-2] if 2 <= n <= 9 else ("(%d)" % n if n > 1 else "")
     name = proposal["name"] + suffix
+    # Keep the existing compact label when the adjacent actual amount already
+    # represents this same old source; otherwise show the independent amount.
+    if (legacy_selected and proposal["name"] != NAME
+            and legacy_selected["name"] == proposal["name"]
+            and str(legacy_selected["amount"]) == str(proposal["amount"])):
+        return name
     side = "庄" if proposal["direction"] == "B" else "闲"
     amount = str(proposal.get("amount") or "")
     return name + " 买" + side + (" " + amount if amount else " 未设注码")
