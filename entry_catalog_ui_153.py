@@ -60,7 +60,7 @@ def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts):
             entry.configure(state='readonly', readonlybackground='white')
         label.grid_configure(columnspan=3)
         cells.append(cell)
-    ttk.Label(box, text='空白注码沿用原设置；09—18共用赌场图形开关，注码各自填写；19突破不打固定为0。',
+    ttk.Label(box, text='05拍拍连优先使用手填金额；其他空白沿用原设置；09—18共用赌场开关；19突破不打固定0。',
               font=('Microsoft YaHei', 9)).grid(
                   row=7, column=0, columnspan=5, sticky='w', pady=(5, 0))
     return box, variables, tuple(cells), amount_vars
