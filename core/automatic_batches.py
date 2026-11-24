@@ -41,10 +41,15 @@ class AutomaticLedger:
         if status['count']==0 or status['count']%2500:
             self.last_backup={'status':'not_due'};return self.last_backup
         count=status['count'];event_id=status['events']
-        settings=self.ledger.store.db.execute('SELECT key,value FROM configuration ORDER BY key').fetchall()
-        settings_hash=hashlib.sha256(json.dumps(settings,ensure_ascii=False).encode()).hexdigest()[:16]
-        target=self.directory/(self.identity+'_'+str(count)+'_'+str(event_id)+'_'+settings_hash+'.zip')
         try:
+            # At a batch boundary, manual closures and observed statistics can
+            # legitimately change without adding a BP event or configuration key.
+            # Key immutable backups by ALL logical contents, not only settings.
+            # Never overwrite an older snapshot or skip its restore verification.
+            from upgrade_core import logical_fingerprint
+            fingerprint=logical_fingerprint(self.path)
+            content_hash=hashlib.sha256(json.dumps(fingerprint,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+            target=self.directory/(self.identity+'_'+str(count)+'_'+str(event_id)+'_'+content_hash+'.zip')
             self.directory.mkdir(parents=True,exist_ok=True)
             if target.exists():self.verify_existing(target,count,event_id)
             else:
