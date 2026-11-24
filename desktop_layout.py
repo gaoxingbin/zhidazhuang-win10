@@ -326,10 +326,21 @@ def build(app,root,directory):
     # Asset details are in the Current Round popup; no collapsed asset title
     # occupies the three-row right-hand statistics column.
     asset_window=tk.Toplevel(root)
-    asset_window.withdraw();asset_window.title('当前回合｜本回合资产')
-    asset_window.transient(root);asset_window.geometry('510x540')
-    asset_wrapper=ttk.Frame(asset_window,padding=10)
-    asset_wrapper.pack(fill='both',expand=True)
+    asset_window.withdraw();asset_window.title('本回合资产｜小回合')
+    asset_window.transient(root)
+    asset_window.geometry(f'{min(900,sw-30)}x{min(540,sh-70)}')
+    shared_assets=ttk.Frame(asset_window,padding=10)
+    shared_assets.pack(fill='both',expand=True)
+    shared_assets.columnconfigure(0,weight=3)
+    shared_assets.columnconfigure(2,weight=2)
+    shared_assets.rowconfigure(0,weight=1)
+    asset_wrapper=ttk.Frame(shared_assets,padding=(0,0,10,0))
+    asset_wrapper.grid(row=0,column=0,sticky='nsew')
+    app.asset_separator=ttk.Separator(shared_assets,orient='vertical')
+    app.asset_separator.grid(row=0,column=1,sticky='ns')
+    app.small_asset_panel=ttk.Frame(shared_assets,padding=(12,0,0,0))
+    app.small_asset_panel.grid(row=0,column=2,sticky='nsew')
+    app.current_asset_panel=asset_wrapper
     asset_title=ttk.Frame(asset_wrapper)
     asset_title.grid(row=0,column=0,columnspan=4,sticky='w',pady=(0,4))
     ttk.Label(asset_title,text='本回合资产',font=app.ui_fonts['core_title']).pack(side='left')
@@ -351,13 +362,17 @@ def build(app,root,directory):
     def hide_current_assets():
         asset_window.withdraw()
         app.current_assets_button.configure(text='当前回合 ▸')
+        if hasattr(app,'small_round_ui'):app.small_round_ui.button.configure(text='小回合 ▸')
     def toggle_current_assets():
         if asset_window.state()=='withdrawn':
             asset_window.deiconify();asset_window.lift()
             app.current_assets_button.configure(text='当前回合 ▾')
+            if hasattr(app,'small_round_ui'):app.small_round_ui.button.configure(text='小回合 ▾')
         else:hide_current_assets()
     asset_window.protocol('WM_DELETE_WINDOW',hide_current_assets)
     app.current_assets_window=asset_window
+    app.toggle_current_assets=toggle_current_assets
+    app.hide_current_assets=hide_current_assets
     app.max_available_text=tk.StringVar(value='—')
     app.asset_rows=[]
     for i in range(8):
@@ -874,7 +889,7 @@ def build(app,root,directory):
     from feature_hubs_43 import FeatureHubs43
     app.feature_hubs = FeatureHubs43(app, header_tools, header_right)
     from small_round_ui_144 import SmallRoundUI
-    app.small_round_ui=SmallRoundUI(app,header_tools)
+    app.small_round_ui=SmallRoundUI(app,header_tools,app.current_assets_window,app.small_asset_panel)
     app.dashboard_expanded=False
     def toggle_dashboard_size():
         app.dashboard_expanded=not app.dashboard_expanded
