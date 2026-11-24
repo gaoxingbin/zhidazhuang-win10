@@ -144,7 +144,7 @@ def build(app,root,directory):
     analysis_bar = ttk.Frame(core, padding=(1, 0))
     analysis_bar.grid(row=3, column=0, sticky='ew', pady=0)
     app.analysis_bar = analysis_bar
-    for col, weight in ((0, 4), (2, 7), (4, 0), (6, 2)):
+    for col, weight in ((0, 0), (2, 1), (4, 0), (6, 0)):
         analysis_bar.columnconfigure(col, weight=weight)
     analysis_bar.rowconfigure(0, minsize=26)
     style.configure('AnalysisCompact.TButton',
@@ -157,11 +157,15 @@ def build(app,root,directory):
 
     from strength_panel import StrengthPanel
     chop_cell = ttk.Frame(analysis_bar, padding=0)
-    chop_cell.grid(row=0, column=6, sticky='ew', padx=1)
+    # Reserve CHOP at its full requested width and keep a right-hand inset.
+    chop_cell.grid(row=0, column=6, sticky='ew', padx=(1, 5))
     ttk.Label(chop_cell, text='CHOP',
               font=('Microsoft YaHei', 8, 'bold')).grid(
                   row=0, column=0, sticky='w')
     app.strength_panel = StrengthPanel(analysis_bar, chop_parent=chop_cell)
+    # Stable numeric slot: 0–100 and the warm-up counter (e.g. 19/20).
+    app.strength_panel.chop_mark.configure(width=6)
+    app.chop_cell=chop_cell
     app.strength_panel.grid(row=0, column=0, sticky='ew', padx=1)
     bead_cell = ttk.Frame(analysis_bar, padding=0)
     bead_cell.grid(row=0, column=2, columnspan=3, sticky='ew', padx=1)
@@ -175,7 +179,7 @@ def build(app,root,directory):
     app.three_bead_amount = tk.Entry(
         bead_cell, textvariable=app.bet, relief='solid', bd=1,
         bg='#ffffff', fg='#bd1935', justify='center',
-        font=('Microsoft YaHei', 10, 'bold'), width=10)
+        font=('Microsoft YaHei', 10, 'bold'), width=6)
     app.three_bead_amount.grid(row=0, column=1, sticky='ew', padx=(2, 0))
     app.edit_widgets.append((app.three_bead_amount, 'normal'))
     app.six_model_ui.compact_amount_label = app.three_bead_amount
@@ -184,7 +188,7 @@ def build(app,root,directory):
     app.four_entry_source = tk.Label(
         bead_cell, textvariable=app.six_model_ui.compact_source,
         relief='solid', bd=1, bg='#ffffff', fg='#bd1935', anchor='center',
-        font=('Microsoft YaHei', 9, 'bold'), width=23, padx=1, pady=1)
+        font=('Microsoft YaHei', 9, 'bold'), width=1, padx=1, pady=1)
     app.four_entry_source.grid(row=0, column=2, sticky='ew', padx=(2, 0))
     from pattern_entry_ui_121 import PatternEntryUI
     app.pattern_entry_ui = PatternEntryUI(
