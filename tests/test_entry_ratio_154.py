@@ -56,8 +56,12 @@ class RatioTests(unittest.TestCase):
             for percent in RATIOS:
                 picked=proposal(state,{},'',switches(),{},'999',True,manual,'100',percent)
                 self.assertIsNotNone(picked, state)
-                self.assertEqual(picked['amount'],str(percent))
-                self.assertEqual(picked['ratio_percent'],percent)
+                if '拍拍连' in state.get('graph_models', ()):
+                    self.assertEqual(picked['amount'],'999')
+                    self.assertTrue(picked['pat_priority'])
+                else:
+                    self.assertEqual(picked['amount'],str(percent))
+                    self.assertEqual(picked['ratio_percent'],percent)
             self.assertEqual(state,before)
         self.assertTrue(all(v=='999' for v in manual.values()))
 
