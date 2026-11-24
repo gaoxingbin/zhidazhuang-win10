@@ -167,7 +167,7 @@ def build(app,root,directory):
     bead_cell.grid(row=0, column=2, columnspan=3, sticky='ew', padx=1)
     bead_cell.columnconfigure(1, weight=0)
     bead_cell.columnconfigure(2, weight=1)
-    app.three_bead_button = ttk.Button(bead_cell, text='八式买点 ▾',
+    app.three_bead_button = ttk.Button(bead_cell, text='买点 ▾',
         command=app.six_model_ui.settings, style='AnalysisCompact.TButton')
     app.three_bead_button.grid(row=0, column=0, sticky='w')
     # One editable amount field: this is the EXACT real bet variable used
