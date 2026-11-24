@@ -37,6 +37,8 @@ class Controller:
         self.real_asset_usage=RealAssetUsage(self.workspace.root)
         from small_round_144 import SmallRound
         self.small_round=SmallRound(self.workspace.root)
+        from asset_stats_148 import AssetStats
+        self.asset_stats=AssetStats()
         self._strength_cache = None
         self._strength_last_id = 0
         self._six_model_cache=None
@@ -99,6 +101,7 @@ class Controller:
         strategy=dict(state,I=mod['current']['profit'],L=mod['history']['profit'])
         display=self.controls.view(strategy,preview_amount,direction)
         entry_state=self.six_model_snapshot()
+        asset_statistics=self.asset_stats.view(self.ledger.store.db,status['count'],current['money_hands'],self.ledger.initial,funds(state,self.ledger.initial),self.kline_source_revision())
         return {'modification':mod,'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,
                 'virtual':virtual,'strategy_state':strategy,
                 'tiers':{side:self.controls.tiers(side) for side in ('current','history')},
@@ -109,6 +112,7 @@ class Controller:
                 'three_bead_road':self.three_bead_page(),
                 'kline_revision':self.kline_source_revision(),
                 'asset_usage_history':asset_usage,
+                'asset_statistics':asset_statistics,
                 'small_round':self.small_round.view(self.ledger.store.db,status['count'],funds(state,self.ledger.initial),self.kline_source_revision())}
 
     def restart_small_round(self):
