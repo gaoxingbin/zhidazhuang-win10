@@ -72,8 +72,23 @@ test('mobile B/P UI preserves the safe mutation path and rapid-tap lock',async()
   assert.match(page,/setInterval\(check,15000\)/);
   assert.match(page,/const sharedSyncFlight=useRef/);
   assert.match(page,/if\(sharedSyncFlight\.current\)return sharedSyncFlight\.current/);
-  assert.match(page,/sharedSyncFlight\.current\?await sharedSyncFlight\.current:null/);
+  assert.match(page,/sharedSyncFlight\.current\?await boundedRead\(sharedSyncFlight\.current\):null/);
   assert.match(page,/if\(pending\?\.changed/);
   assert.match(page,/sync:async\(id:string\)=>\{setSync/);
   assert.match(page,/保存状态未确认，请先检查最新口数，不要重复点庄\/闲/);
+});
+
+test('refresh stays available during a stalled save, without clearing storage or replaying a write',async()=>{
+  const page=await readFile(new URL('../app/page.tsx',import.meta.url),'utf8');
+  const css=await readFile(new URL('../app/globals.css',import.meta.url),'utf8');
+  const reload=page.slice(page.indexOf('async function reloadApp()'),page.indexOf('function announce('));
+  assert.match(reload,/window\.confirm/);
+  assert.doesNotMatch(reload,/if\(busy\)return|setBusy\(true\)|localStorage\.clear|indexedDB\.deleteDatabase/);
+  assert.match(reload,/Promise\.race/);
+  assert.match(reload,/_81858_refresh/);
+  assert.match(reload,/window\.location\.reload\(\)/);
+  assert.match(page,/<button type="button" onClick=\{\(\)=>void reloadApp\(\)\}>刷新页面<\/button>/);
+  assert.match(page,/await boundedRead\(syncBook\(id\)\)/);
+  assert.match(css,/\.record-b\[aria-busy\],\.record-p\[aria-busy\]\{opacity:1\}/);
+  assert.equal((page.match(/client\(\)\.mutate\(store\.action\(type,v\)\)/g)||[]).length,1);
 });
