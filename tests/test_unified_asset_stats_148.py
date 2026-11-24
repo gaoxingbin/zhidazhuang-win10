@@ -24,6 +24,9 @@ class UnifiedAssetStats148(unittest.TestCase):
             c=Controller(folder)
             try:
                 c.set_initial('4000')
+                # Keep this fixture in one funding cycle; the original engine
+                # automatically closes a recovered loss when no goal remains.
+                c.append_virtual('1000')
                 c.restart_small_round()
                 for result,stake in [('P',10),('P',10),('B',100),('B',0)]:
                     v=c.record(result,stake)
@@ -57,6 +60,22 @@ class UnifiedAssetStats148(unittest.TestCase):
             finally:
                 c.close(False)
 
+    def test_automatic_close_resets_current_but_not_other_scopes(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            c=Controller(folder)
+            try:
+                c.restart_small_round()
+                c.record('P',10)
+                v=c.record('B',100)
+                self.assertEqual(v['modification']['current']['money_hands'],0)
+                self.assertEqual(v['asset_statistics']['current']['hands'],0)
+                self.assertEqual(v['asset_statistics']['history']['hands'],2)
+                self.assertEqual(v['small_round']['hands'],2)
+                self.assertEqual(D(v['asset_statistics']['history']['net']),D('85'))
+                self.assertEqual(D(v['small_round']['net']),D('85'))
+            finally:
+                c.close(False)
+
     def test_ui_same_fields_and_colors(self):
         import tkinter as tk
         from tkinter import ttk
@@ -69,7 +88,7 @@ class UnifiedAssetStats148(unittest.TestCase):
             for panel in panels:
                 panel.render(dict(banker=20,player=30,wins=20,losses=30,net=1))
                 self.assertEqual(panel.fields['average'].get(),'胜溢出')
-                self.assertEqual(panel.labels['average'].cget('foreground'),'#b71932')
+                self.assertEqual(str(panel.labels['average'].cget('foreground')),'#b71932')
                 panel.render(dict(banker=30,player=20,wins=30,losses=20,net=-1))
                 self.assertEqual(panel.fields['average'].get(),'负溢出')
                 self.assertEqual(panel.labels['average'].cget('foreground'),'#1767aa')
