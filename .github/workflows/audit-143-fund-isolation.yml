@@ -1,0 +1,33 @@
+name: B143 independent funds isolation audit
+on:
+  push:
+    branches: [audit-143-fund-isolation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify unchanged B143 release source
+        shell: pwsh
+        run: |
+          python -c "from edition import NAME; assert NAME=='只打庄81858-143'"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git diff --exit-code a7a1b63ad3bc3c237965e11a7250b03e4d47d57a HEAD -- . ':!tests/audit_143_fund_isolation.py' ':!.github/workflows/audit-143-fund-isolation.yml'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run 10000-hand core and 1000-hand paired real ledger comparison
+        shell: pwsh
+        run: |
+          python tests/audit_143_fund_isolation.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
