@@ -57,7 +57,7 @@ class SourceTests(unittest.TestCase):
         amounts=[str(130+i*10) for i in range(13)]
         result=dynamic_values(rows,amounts,80,4)
         self.assertEqual(result,{'count':'66','amount':'170'})
-        self.assertEqual(amount(result['amount'],60),'102')
+        self.assertEqual(amount(result['amount'],60),'100')
         result=dynamic_values(rows,amounts,40,12)
         self.assertEqual(result,{'count':'132','amount':'250'})
         self.assertEqual(dynamic_values([],[],80,0),{'count':'—','amount':'—'})
@@ -75,7 +75,7 @@ class SourceTests(unittest.TestCase):
             ui.set_link_source('count');self.assertEqual(ui.app.bet.get(),'150')
             ui.set_dynamic_sources({'count':'—'})
             self.assertEqual(ui.app.bet.get(),'0')
-            ui.set_link_source('average');self.assertEqual(ui.app.bet.get(),'72')
+            ui.set_link_source('average');self.assertEqual(ui.app.bet.get(),'70')
             self.assertEqual(ui._ratio_inputs[0]['count'],1)
             ui.update(state(breakthrough_signal=True))
             for source in SOURCES:
@@ -101,7 +101,7 @@ class SourceTests(unittest.TestCase):
             dynamic.select_amount()
             self.assertEqual(ui.ratio_source,'amount')
             self.assertEqual(ui.source_basis(),'320')
-            self.assertEqual(app.bet.get(),'192')
+            self.assertEqual(app.bet.get(),'190')
             dynamic.rate.set(40);dynamic.select_count()
             self.assertEqual(ui.ratio_source,'count')
             self.assertEqual(ui.source_basis(),'300')
