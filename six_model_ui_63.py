@@ -95,7 +95,7 @@ class SixModelUI:
             return False
         dynamic=getattr(getattr(self.app,'modification_ui',None),'dynamic_panel',None)
         if sync_dynamic and dynamic and source!='average' and dynamic.mode.get()!=source:
-            dynamic.mode.set(source);dynamic.select()
+            dynamic.mode.set(source);dynamic.select(sync_link=False)
         panel=getattr(self,'ratio_panel',None)
         if panel and panel.frame.winfo_exists():panel.refresh()
         if source!=previous and getattr(self,'ratio_percent',None) is not None:
