@@ -24,6 +24,10 @@ NAN = float("nan")
 class StockKLine:
     def __init__(self):
         self.results = bytearray()
+        # Read-only replay of the exact existing recognizer, not a new formula.
+        from pattern_entry_121 import PatternModelTracker
+        self._pat_tracker = PatternModelTracker()
+        self.pat_markers = array('b')
         self.strength = StrengthTracker()
         self.long_indicators = RollingLongIndicators()
         self.closes = array("i")
@@ -71,6 +75,8 @@ class StockKLine:
         previous = self.closes[-1] if self.closes else 0
         close = previous + (1 if symbol == "B" else -1)
         self.results.append(ord(symbol))
+        self._pat_tracker.consume(symbol)
+        self.pat_markers.append(int(self._pat_tracker.pat()))
         self.strength.consume(symbol)
         self.long_indicators.append(symbol)
         self.closes.append(close)
