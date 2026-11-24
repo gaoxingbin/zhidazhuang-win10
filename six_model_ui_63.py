@@ -38,7 +38,9 @@ class SixModelUI:
         self.enabled = load_switches(self.switch_directory)
         from casino_road_141 import load as load_casino
         self.casino_amount, self.casino_enabled = load_casino(self.switch_directory)
-        self.pat_count_label = tk.StringVar(value="拍拍连")
+        from entry_amounts_153 import load as load_entry_amounts
+        self.entry_amounts = load_entry_amounts(self.switch_directory)
+        self.pat_count_label = tk.StringVar(value="05. 拍拍连")
         self.frame = ttk.Frame(core)
         self.frame.grid(row=3, column=0, sticky="ew", pady=(0, 1))
         self.frame.columnconfigure(2, weight=1)
@@ -75,10 +77,22 @@ class SixModelUI:
         self.settings_window = w
         w.title("买点")
         w.transient(self.app.root)
-        w.geometry("920x780")
-        w.minsize(720,335)
+        w.geometry("{}x{}".format(min(1120, w.winfo_screenwidth()-40), min(820, w.winfo_screenheight()-70)))
+        w.minsize(900,600)
         w.resizable(True,True)
-        panel = ttk.Frame(w, padding=(12,8,12,4))
+        outer = ttk.Frame(w)
+        outer.pack(fill="both", expand=True)
+        canvas = tk.Canvas(outer, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+        content = ttk.Frame(canvas)
+        content_id = canvas.create_window((0, 0), window=content, anchor="nw")
+        content.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(content_id, width=e.width))
+        self.settings_canvas = canvas
+        panel = ttk.Frame(content, padding=(12,8,12,4))
         panel.pack(fill="x")
         ttk.Label(panel, textvariable=self.text, foreground="#bd1935").grid(
             row=2, column=0, columnspan=7, sticky="w", padx=7)
@@ -145,10 +159,6 @@ class SixModelUI:
         # unchecked=OFF. This NEVER alters stake tiers, history or money.
         from eight_entry_133 import EIGHT_NAMES
         from entry_switches_134 import save as save_switches
-        switch_box = ttk.LabelFrame(w, text="八式买点独立开关（打勾开启，不勾关闭）",
-                                    padding=(12, 3, 12, 3))
-        switch_box.pack(fill="x", padx=12, pady=(0, 4))
-        self.switch_vars = {}
         def switch_one(name, var):
             previous = self.enabled[name]
             updated = dict(self.enabled)
@@ -165,18 +175,26 @@ class SixModelUI:
                 self.update(view.get("six_model"), view["modification"]["current"],
                             view.get("three_bead_road"))
 
-        for index, name in enumerate(EIGHT_NAMES):
-            label = ttk.Label(switch_box, text="{}. {}".format(index + 1, name))
-            if name == "拍拍连":
-                label.configure(textvariable=self.pat_count_label)
-                # The count lives right beside the ORIGINAL model name.
-                label.configure(text="")  # textvariable owns its final text
-            label.grid(row=index, column=0, sticky="w", pady=1)
-            var = tk.BooleanVar(w, value=self.enabled[name])
-            self.switch_vars[name] = var
-            ttk.Checkbutton(switch_box, text="开启", variable=var,
-                            command=lambda n=name, v=var: switch_one(n, v)).grid(
-                row=index, column=1, sticky="w", padx=(12, 0), pady=1)
+        from entry_catalog_ui_153 import build_catalogue
+        self.entry_catalogue, self.switch_vars, self.entry_cells, self.entry_amount_vars = build_catalogue(
+            self.app, content, self.enabled, switch_one, self.pat_count_label, self.entry_amounts)
+
+        def save_entry_amounts():
+            from entry_amounts_153 import save as save_amounts
+            try:
+                self.entry_amounts = save_amounts(
+                    self.switch_directory,
+                    {name: var.get() for name, var in self.entry_amount_vars.items()})
+            except (OSError, ValueError, TypeError) as exc:
+                self.app.messagebox.showerror("注码保存失败", str(exc), parent=w)
+                return
+            self._last_signal_signature = None
+            if hasattr(self.app, "view"):
+                view = self.app.view
+                self.update(view.get("six_model"), view["modification"]["current"],
+                            view.get("three_bead_road"))
+        ttk.Button(self.entry_catalogue, text="保存19个买点注码", command=save_entry_amounts).grid(
+            row=8, column=0, columnspan=5, pady=(5, 0))
 
         def save():
             try:
@@ -209,7 +227,7 @@ class SixModelUI:
         ttk.Label(panel,text="前四式可填1～3档，按已填顺序胜进；任一注输或末档赢回首档。后三式及全盘三珠路各自独立，不推进前四式档位。",
                   font=("Microsoft YaHei",9)).grid(
             row=3,column=0,columnspan=7,sticky="w",padx=7,pady=(0,3))
-        explanation = ttk.Frame(w, padding=(12,0,12,4))
+        explanation = ttk.Frame(content, padding=(12,0,12,4))
         explanation.pack(fill="x")
         body = ttk.Frame(explanation)
         lines = (
@@ -239,10 +257,10 @@ class SixModelUI:
         help_button = ttk.Button(explanation, text="▸ 买点与注码说明", command=toggle_help)
         help_button.pack(anchor="w")
         # A read-only road in the HIDDEN stake editor, not on the main screen.
-        self.road = ThreeBeadRoad(self.app,w)
+        self.road = ThreeBeadRoad(self.app,content)
         if hasattr(self.app,"view"):
             self.road.accept_live(self.app.view.get("three_bead_road"))
-        ttk.Label(w,text="此图只读取当前主账本；删除／更正／导入／新录入均自动同步。可保持窗口打开继续记录。",
+        ttk.Label(content,text="此图只读取当前主账本；删除／更正／导入／新录入均自动同步。可保持窗口打开继续记录。",
                   font=("Microsoft YaHei",8)).pack(anchor="w",padx=14,pady=(2,5))
         def hide():
             if self.road:
@@ -272,8 +290,10 @@ class SixModelUI:
         full_amount = getattr(self.app, "full_board_amount", FULL_DEFAULT)
         casino_amount = getattr(self, "casino_amount", "")
         casino_enabled = getattr(self, "casino_enabled", True)
-        selected = proposal(state, amounts, full_amount, self.enabled, road,
-                            casino_amount, casino_enabled)
+        from entry_amounts_153 import configured_proposal
+        selected = configured_proposal(state, amounts, full_amount, self.enabled, road,
+                                       casino_amount, casino_enabled,
+                                       getattr(self, "entry_amounts", {}))
         signature = (
             state.get("count") if state else None,
             tuple(state.get("models") or ()) if state else (),
@@ -298,10 +318,11 @@ class SixModelUI:
 
     def update(self, state, current=None, road=None):
         pat_count = int((state or {}).get("pat_success_count") or 0)
-        self.pat_count_label.set("5. 拍拍连" + (str(pat_count) if pat_count else ""))
+        self.pat_count_label.set("05. 拍拍连" + (str(pat_count) if pat_count else ""))
         selected = self._sync_original_bet(state, road)
         from rolling_entry_143 import display, STOP, input_amount
-        reference_text = display(selected)
+        from entry_amounts_153 import display as entry_display
+        reference_text = entry_display(selected)
         if self.road is not None:
             self.road.accept_live(road)
         if state is not None:
