@@ -327,7 +327,7 @@ def build(app,root,directory):
     # occupies the three-row right-hand statistics column.
     asset_window=tk.Toplevel(root)
     asset_window.withdraw();asset_window.title('当前回合｜本回合资产')
-    asset_window.transient(root);asset_window.geometry('510x440')
+    asset_window.transient(root);asset_window.geometry('510x540')
     asset_wrapper=ttk.Frame(asset_window,padding=10)
     asset_wrapper.pack(fill='both',expand=True)
     asset_title=ttk.Frame(asset_wrapper)
@@ -421,6 +421,11 @@ def build(app,root,directory):
     max_row.grid(row=3,column=0,columnspan=4,sticky='w')
     ttk.Label(max_row,text='本回合最大可动用注码数：').pack(side='left')
     ttk.Label(max_row,textvariable=app.max_available_text,style='CoreValue.TLabel').pack(side='left')
+    from asset_stats_ui_148 import AssetStatsPanel
+    current_stats_box=ttk.LabelFrame(asset_wrapper,text='本回合真实统计',padding=5)
+    current_stats_box.grid(row=4,column=0,columnspan=4,sticky='ew',pady=(8,0))
+    app.current_asset_stats=AssetStatsPanel(app,current_stats_box)
+    app.current_asset_stats.frame.pack(fill='x')
     from borrowed_note import attach
     attach(app,count_line,directory,placement='pack')
     app.borrowed_note_entry.configure(width=4)
@@ -626,12 +631,13 @@ def build(app,root,directory):
     root.protocol('WM_DELETE_WINDOW',app.close);root.bind('<Control-s>',lambda e:app.save_tiers())
     for var in [app.bet,app.direction]+app.tiers['current']+app.tiers['history']:var.trace_add('write',lambda *_:app.live_calculation())
     history_popup=tk.Toplevel(root);history_popup.withdraw()
-    history_popup.title('历史统计（展开/收起）');history_popup.geometry('500x400')
+    history_popup.title('历史统计（展开/收起）');history_popup.geometry('500x460')
     history_popup.transient(root);app.history_popup=history_popup
     hw=ttk.Frame(history_popup,padding=8);hw.pack(fill='both',expand=True)
     ttk.Label(hw,text='历史统计（使用原版数据）',font=app.ui_fonts['stats']).pack(anchor='w')
-    for title,key in [('全局口数','count'),('庄/闲','bp'),('庄胜率','rate'),('庄闲差','diff'),
-                      ('真实累计盈亏','profit'),('加权平均负','average'),('动态下注','interval')]:
+    app.history_asset_stats=AssetStatsPanel(app,hw)
+    app.history_asset_stats.frame.pack(fill='x',pady=(2,4))
+    for title,key in [('加权平均负','average'),('动态下注','interval')]:
         line=ttk.Frame(hw);line.pack(fill='x',pady=1)
         ttk.Label(line,text=title+'：',width=14).pack(side='left')
         ttk.Label(line,textvariable=app.sides['history'][key],font=app.ui_fonts['stats']).pack(side='left')
@@ -656,8 +662,8 @@ def build(app,root,directory):
             hide_history();return
         root.update_idletasks()
         x=max(0,root.winfo_rootx()+root.winfo_width()-505)
-        y=root.winfo_rooty()+min(root.winfo_height()-400,max(140,int(root.winfo_height()*.42)))
-        history_popup.geometry(f'500x400+{x}+{y}')
+        y=root.winfo_rooty()+min(root.winfo_height()-460,max(140,int(root.winfo_height()*.42)))
+        history_popup.geometry(f'500x460+{x}+{y}')
         history_popup.deiconify();history_popup.lift()
         hist_btn.configure(text='收起历史 ▴')
     hist_btn.configure(command=toggle_history)
