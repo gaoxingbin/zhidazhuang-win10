@@ -1810,6 +1810,25 @@ class StockKLineWindow(WaveChannelOverlay97):
             if hi - lo >= 15:
                 self._subchart(name, lo, hi, first, last, traces, limits, hist)
 
+    def draw_pat_priority(self, first, last):
+        # The signal belongs to the just-settled candle; the hint is for the next hand.
+        ui = getattr(self.app, 'six_model_ui', None)
+        if ui is None or not getattr(ui, 'enabled', {}).get('拍拍连', True):
+            return
+        markers = getattr(self.model, 'pat_markers', ())
+        for index in range(first, min(last, len(markers))):
+            if not markers[index]:
+                continue
+            x = self._x(index)
+            y = max(self.axis['top'] + 18, self._y(self.model.highs[index]) - 12)
+            label = '拍拍连'
+            if index == self.model.count - 1:
+                selected = getattr(ui, 'selected_entry', None) or {}
+                if selected.get('pat_priority'):
+                    label += ' ' + selected['amount']
+            self.canvas.create_oval(x-4, y-4, x+4, y+4, fill='white', outline='#fff', tags=('pat_priority_158',))
+            self.canvas.create_text(x, y-6, text=label, anchor='s', fill='white', font=('Microsoft YaHei', 9, 'bold'), tags=('pat_priority_158',))
+
     def draw(self, event=None):
         if not self.alive():
             return
@@ -1946,6 +1965,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                     c.create_oval(x-3, y-3, x+3, y+3, fill="#ffffa8")
             if self.show_strength.get():
                 self.draw_strength_markers(first, last)
+            self.draw_pat_priority(first, last)
         else:
             self.axis = None
         mid_span = self._pane_spans[1]
