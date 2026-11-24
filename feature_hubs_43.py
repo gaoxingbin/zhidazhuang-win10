@@ -395,7 +395,7 @@ class FeatureHubs43:
 
     def _money_table(self):
         a=self.app
-        rows=list(a.view["modification"]["current"]["money_rounds"])
+        rows=[]
         win=a.tk.Toplevel(a.root)
         win.title("历史资金回合综合明细｜81858-56")
         win.geometry("1120x620")
@@ -411,15 +411,22 @@ class FeatureHubs43:
         for k,name in zip(keys,headers):
             tree.heading(k,text=name)
             tree.column(k,width=100,anchor="e",stretch=False)
-        for index,row in enumerate(rows):
-            values=[]
-            for key in keys:
-                value=row.get(key)
-                if key=="type":value="手动" if value=="manual" else "自动"
-                elif key in ("real_profit","virtual_goal","unrecovered_goal","max_assets","max_average"):value=whole(value)
-                elif value is None:value="未记录"
-                values.append(value)
-            tree.insert("","end",iid=str(index),values=values)
+        def render_rows():
+            selection=tree.selection()
+            top=tree.yview()[0] if tree.get_children() else 0
+            tree.delete(*tree.get_children())
+            for index,row in enumerate(rows):
+                values=[]
+                for key in keys:
+                    value=row.get(key)
+                    if key=="type":value="手动" if value=="manual" else "自动"
+                    elif key in ("real_profit","virtual_goal","unrecovered_goal","max_assets","max_average"):value=whole(value)
+                    elif value is None:value="未记录"
+                    values.append(value)
+                tree.insert("","end",iid=str(index),values=values)
+            keep=[iid for iid in selection if tree.exists(iid)]
+            if keep:tree.selection_set(keep)
+            tree.yview_moveto(top)
         tree.grid(row=0,column=0,sticky="nsew")
         scroll=ttk.Scrollbar(pane,orient="vertical",command=tree.yview)
         scroll.grid(row=0,column=1,sticky="ns")
@@ -455,7 +462,21 @@ class FeatureHubs43:
             a.messagebox.showinfo("资金回合完整指标","\n".join(lines),parent=win)
         tree.bind("<Double-1>",details)
         ttk.Button(frame,text="查看选中回合完整指标",command=details).pack(anchor="e",pady=6)
-        ttk.Label(frame,text=f"已保存{len(rows)}个历史资金回合；可动用注数按真实平均输计算，缺少总资产的时段不推算。",
-                  foreground="#5f6774").pack(anchor="w")
+        footer=ttk.Label(frame,foreground="#5f6774")
+        footer.pack(anchor="w")
+        def refresh_rows():
+            # Read the latest completed main snapshot; never create another ledger.
+            if not win.winfo_exists():return
+            latest=list(a.view["modification"]["current"]["money_rounds"])
+            # Deep copy: the projection can reuse and mutate its row dictionaries.
+            import copy
+            latest=copy.deepcopy(latest)
+            if latest!=rows or not tree.get_children() and latest:
+                rows[:]=latest
+                render_rows()
+            footer.configure(text=f"已保存{len(rows)}个历史资金回合；可动用注数按真实平均输计算，缺少总资产的时段不推算。")
+        if not hasattr(a,"summary_windows"):a.summary_windows=[]
+        a.summary_windows.append((win,refresh_rows))
+        refresh_rows()
 
 
