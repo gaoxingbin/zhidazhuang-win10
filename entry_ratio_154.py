@@ -39,6 +39,17 @@ def save(directory, value):
     return percent
 
 
+def round_linked(value):
+    """Only linked quotes: round to nearest ten, half up; leave missing values blank."""
+    try:
+        value = Decimal(str(value))
+        if not value.is_finite() or value < 0:
+            return None
+        return format(value.quantize(Decimal('1E1'), rounding=ROUND_HALF_UP), '.0f')
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+
+
 def amount(average, percent):
     percent = selection(percent)
     if percent is None:
@@ -47,8 +58,7 @@ def amount(average, percent):
         value = Decimal(str(average))
         if not value.is_finite() or value < 0:
             return None
-        value = (value * Decimal(percent) / 100).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-        return format(value, 'f').rstrip('0').rstrip('.') if value else '0'
+        return round_linked(value * Decimal(percent) / 100)
     except (InvalidOperation, ValueError, TypeError):
         return None
 
@@ -114,7 +124,7 @@ class RatioPanel:
 
     def refresh(self):
         basis=self.ui.source_basis()
-        self.average.set(str(basis))
+        self.average.set(round_linked(basis) or '—')
         self.sources.refresh()
         for percent,var in self.quotes.items():
             value=amount(basis,percent)
