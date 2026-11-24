@@ -1,5 +1,6 @@
 """B144 display-only small-round popup; never edits a wager or ledger."""
 from decimal import Decimal
+import re
 
 class SmallRoundUI:
     def __init__(self, app, parent):
@@ -7,6 +8,16 @@ class SmallRoundUI:
         tk,ttk=app.tk,app.ttk
         self.button=ttk.Button(parent,text='小回合 ▸',style='Fold.TButton',command=self.toggle)
         self.button.pack(side='left',padx=2)
+        # B146: this reminder belongs only to the UI and has no ledger binding.
+        self.profit_target=tk.StringVar(value='')
+        self.profit_target_label=ttk.Label(parent,text='目标')
+        self.profit_target_label.pack(side='left',padx=(2,0))
+        self.profit_target_entry=tk.Entry(
+            parent,textvariable=self.profit_target,width=6,justify='center',
+            bg='#ffffff',fg='#111111',relief='solid',bd=1,
+            font=app.ui_fonts['core_value'],validate='key',
+            validatecommand=(app.root.register(self.valid_profit_target),'%P'))
+        self.profit_target_entry.pack(side='left',padx=2)
         self.restart_button=ttk.Button(parent,text='重启',style='Fold.TButton',command=self.restart)
         self.restart_button.pack(side='left',padx=2)
         app.action_widgets.append(self.restart_button)
@@ -30,6 +41,10 @@ class SmallRoundUI:
             ttk.Label(panel,textvariable=var,font=app.ui_fonts['core_value']).grid(row=index,column=1,sticky='e',pady=2)
         panel.columnconfigure(1,weight=1)
         ttk.Label(panel,text='仅统计BP区已结算记录；零金额不计实际胜负率。').grid(row=len(fields)+1,column=0,columnspan=2,sticky='w',pady=(8,0))
+
+    @staticmethod
+    def valid_profit_target(value):
+        return re.fullmatch(r'[0-9]*(?:\.[0-9]*)?',value) is not None
 
     def hide(self):
         self.window.withdraw();self.button.configure(text='小回合 ▸')
