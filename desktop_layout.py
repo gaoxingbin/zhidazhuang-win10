@@ -167,7 +167,7 @@ def build(app,root,directory):
     bead_cell.grid(row=0, column=2, columnspan=3, sticky='ew', padx=1)
     bead_cell.columnconfigure(1, weight=0)
     bead_cell.columnconfigure(2, weight=1)
-    app.three_bead_button = ttk.Button(bead_cell, text='八式买点',
+    app.three_bead_button = ttk.Button(bead_cell, text='八式买点 ▾',
         command=app.six_model_ui.settings, style='AnalysisCompact.TButton')
     app.three_bead_button.grid(row=0, column=0, sticky='w')
     # One editable amount field: this is the EXACT real bet variable used
@@ -184,7 +184,7 @@ def build(app,root,directory):
     app.four_entry_source = tk.Label(
         bead_cell, textvariable=app.six_model_ui.compact_source,
         relief='solid', bd=1, bg='#ffffff', fg='#bd1935', anchor='center',
-        font=('Microsoft YaHei', 9, 'bold'), width=12, padx=1, pady=1)
+        font=('Microsoft YaHei', 9, 'bold'), width=23, padx=1, pady=1)
     app.four_entry_source.grid(row=0, column=2, sticky='ew', padx=(2, 0))
     from pattern_entry_ui_121 import PatternEntryUI
     app.pattern_entry_ui = PatternEntryUI(
