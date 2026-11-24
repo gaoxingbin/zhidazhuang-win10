@@ -223,7 +223,7 @@ class SixModelUI:
             "闲转庄：先确认单闲、多闲、单闲，再匹配后续同类模型；首次只建立参照。",
             "全盘三珠路：保留BBP/BPB/BPP/PBP/PPB/PPP六种公式，每新增一口庄或闲都用最近连续3口检查；不限一庄二庄区间、不要求三口整除；匹配后下一口买庄。原三珠路仍按旧条件。",
             "同口参考提示优先：拍拍连 ＞ 赌场图形 ＞ 其他原有买点；②③等表示不同买点总数，单一不标数字。原实际注码与结算规则不变。",
-            "赌场图形：五种买庄、五种买闲；按最近已完成庄闲牌路匹配，和牌不计。只显示方向及独立参考注码，不自动下注。",
+            "赌场图形：五种买庄、五种买闲；与原八式逐口独立检查。重复命中重复提示，和牌不计；原优先级不变，不自动下注。",
             "下注框可随时手动更改，结算按框内实际数额；和牌不新增K线。"
         )
         for line in lines:
@@ -254,7 +254,7 @@ class SixModelUI:
         # while this settings window is open for live three-bead updates.
 
     def _sync_original_bet(self, state):
-        """Recompute seven-mode suggestion for the NEXT hand only.
+        """Recompute eight-mode suggestion for the NEXT hand only.
 
         An unchanged snapshot/preview may refresh the screen, but must not
         discard a manually edited current-hand wager. A fresh B/P candle or
