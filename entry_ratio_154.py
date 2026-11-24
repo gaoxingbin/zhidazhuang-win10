@@ -1,0 +1,117 @@
+"""Six optional live ratios of the existing current-round weighted average."""
+import json
+import os
+from pathlib import Path
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from entry_amounts_153 import KEYS, configured_proposal
+from rolling_entry_143 import STOP
+
+RATIOS = (50, 60, 70, 80, 90, 100)
+FILE = 'entry_ratio_154.json'
+
+
+def selection(value):
+    if value in (None, '', 'manual'):
+        return None
+    if str(value) not in tuple(map(str, RATIOS)):
+        raise ValueError('请选择50%、60%、70%、80%、90%或100%')
+    return int(value)
+
+
+def load(directory):
+    try:
+        raw = json.loads((Path(directory)/FILE).read_text(encoding='utf-8'))
+        return selection(raw.get('percent'))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
+def save(directory, value):
+    percent = selection(value)
+    path = Path(directory)/FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix('.tmp')
+    with tmp.open('w', encoding='utf-8') as f:
+        json.dump({'percent': percent}, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+    return percent
+
+
+def amount(average, percent):
+    percent = selection(percent)
+    if percent is None:
+        return None
+    try:
+        value = Decimal(str(average))
+        if not value.is_finite() or value < 0:
+            return None
+        value = (value * Decimal(percent) / 100).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        return format(value, 'f').rstrip('0').rstrip('.') if value else '0'
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+
+
+def proposal(state, graph_amounts, full_amount, enabled, road,
+             casino_amount, casino_enabled, manual_amounts, average, percent):
+    percent = selection(percent)
+    if percent is None:
+        return configured_proposal(state, graph_amounts, full_amount, enabled,
+                                   road, casino_amount, casino_enabled, manual_amounts)
+    linked = amount(average, percent)
+    # An unavailable average must never reuse a stale or manually set wager.
+    reference = linked if linked is not None else '0'
+    amounts = {key: ('0' if key == STOP else reference) for key in KEYS}
+    chosen = configured_proposal(state, graph_amounts, reference, enabled, road,
+                                 reference, casino_enabled, amounts)
+    if chosen and chosen['name'] != STOP:
+        chosen = dict(chosen, ratio_percent=percent, ratio_average_available=linked is not None)
+    return chosen
+
+
+class RatioPanel:
+    def __init__(self, ui, parent):
+        self.ui = ui
+        tk, ttk = ui.app.tk, ui.app.ttk
+        self.frame = ttk.LabelFrame(parent, text='18个买点注码｜实时联动加权平均负', padding=(12, 6))
+        self.frame.pack(fill='x', padx=12, pady=(6, 8))
+        self.choice = tk.StringVar(parent, value=str(ui.ratio_percent) if ui.ratio_percent else 'manual')
+        self.average = tk.StringVar(parent, value=str(ui.ratio_average))
+        ttk.Label(self.frame, text='当前加权平均负', font=('Microsoft YaHei',10,'bold')).grid(row=0,column=0,sticky='w')
+        tk.Label(self.frame,textvariable=self.average,bg='white',width=12,
+                 font=('Microsoft YaHei',11,'bold'),relief='solid',bd=1).grid(row=0,column=1,padx=12,sticky='ew')
+        ttk.Radiobutton(self.frame,text='手填注码（关闭联动）',variable=self.choice,
+                        value='manual',command=self.changed).grid(row=1,column=0,columnspan=2,sticky='w',pady=3)
+        self.quotes = {}
+        self.radios = []
+        self.values = []
+        for row, percent in enumerate(RATIOS,2):
+            radio=ttk.Radiobutton(self.frame,text='{}%'.format(percent),variable=self.choice,
+                                 value=str(percent),command=self.changed)
+            radio.grid(row=row,column=0,sticky='w',pady=2)
+            var=tk.StringVar(parent,value='—')
+            label=tk.Label(self.frame,textvariable=var,bg='white',width=12,anchor='e',
+                           padx=5,font=('Microsoft YaHei',11,'bold'),relief='solid',bd=1)
+            label.grid(row=row,column=1,sticky='ew',padx=12,pady=2)
+            self.quotes[percent]=var
+            self.radios.append(radio);self.values.append(label)
+        ttk.Label(self.frame,text='只选一个比例，金额随均负立即更新。\n留在本窗口或关闭窗口都继续联动。\n突破不打始终为0；原手填金额保留。',
+                  justify='left',font=('Microsoft YaHei',10)).grid(row=2,column=2,rowspan=6,sticky='nw',padx=20)
+        self.refresh()
+
+    def changed(self):
+        previous=self.ui.ratio_percent
+        try:
+            self.ui.ratio_percent=save(self.ui.switch_directory,self.choice.get())
+        except (OSError,ValueError,TypeError) as exc:
+            self.choice.set(str(previous) if previous else 'manual')
+            self.ui.app.messagebox.showerror('比例保存失败',str(exc),parent=self.frame.winfo_toplevel())
+            return
+        self.ui.refresh_ratio_selection()
+
+    def refresh(self):
+        self.average.set(str(self.ui.ratio_average))
+        for percent,var in self.quotes.items():
+            value=amount(self.ui.ratio_average,percent)
+            var.set(value+' 元' if value is not None else '—')

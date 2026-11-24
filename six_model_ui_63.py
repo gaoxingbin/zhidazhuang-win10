@@ -40,6 +40,12 @@ class SixModelUI:
         self.casino_amount, self.casino_enabled = load_casino(self.switch_directory)
         from entry_amounts_153 import load as load_entry_amounts
         self.entry_amounts = load_entry_amounts(self.switch_directory)
+        from entry_ratio_154 import load as load_entry_ratio
+        self.ratio_percent = load_entry_ratio(self.switch_directory)
+        self.ratio_average = '—'
+        self.ratio_panel = None
+        self._ratio_inputs = None
+        self._ratio_refreshing = False
         self.pat_count_label = tk.StringVar(value="05. 拍拍连")
         self.frame = ttk.Frame(core)
         self.frame.grid(row=3, column=0, sticky="ew", pady=(0, 1))
@@ -60,6 +66,30 @@ class SixModelUI:
         self.settings_window = None
         self.road = None
         self.signal_label = None
+
+    def set_weighted_average(self, value, refresh=True):
+        value = str(value) if value is not None else '—'
+        changed = value != getattr(self, 'ratio_average', '—')
+        self.ratio_average = value
+        panel = getattr(self, 'ratio_panel', None)
+        if panel and panel.frame.winfo_exists():
+            panel.refresh()
+        if changed and refresh and getattr(self, 'ratio_percent', None) is not None:
+            self.refresh_ratio_selection()
+
+    def refresh_ratio_selection(self):
+        if getattr(self, '_ratio_refreshing', False):
+            return
+        cached = getattr(self, '_ratio_inputs', None)
+        if cached is None:
+            return
+        self._ratio_refreshing = True
+        try:
+            state, road = cached
+            self._last_signal_signature = None
+            self.update(state, None, road)
+        finally:
+            self._ratio_refreshing = False
 
     def attach_signal_label(self, parent):
         self.signal_label = self.app.tk.Label(
@@ -92,6 +122,8 @@ class SixModelUI:
         content.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.bind("<Configure>", lambda e: canvas.itemconfigure(content_id, width=e.width))
         self.settings_canvas = canvas
+        from entry_ratio_154 import RatioPanel
+        self.ratio_panel = RatioPanel(self, content)
         panel = ttk.Frame(content, padding=(12,8,12,4))
         panel.pack(fill="x")
         ttk.Label(panel, textvariable=self.text, foreground="#bd1935").grid(
@@ -267,6 +299,7 @@ class SixModelUI:
                 self.road.closed()
             self.road=None
             self.settings_window=None
+            self.ratio_panel=None
             w.destroy()
         w.protocol("WM_DELETE_WINDOW",hide)
         # Deliberately NO grab_set: the main B/P panel must remain clickable
@@ -290,11 +323,15 @@ class SixModelUI:
         full_amount = getattr(self.app, "full_board_amount", FULL_DEFAULT)
         casino_amount = getattr(self, "casino_amount", "")
         casino_enabled = getattr(self, "casino_enabled", True)
-        from entry_amounts_153 import configured_proposal
-        selected = configured_proposal(state, amounts, full_amount, self.enabled, road,
-                                       casino_amount, casino_enabled,
-                                       getattr(self, "entry_amounts", {}))
+        from entry_ratio_154 import proposal as ratio_proposal
+        selected = ratio_proposal(state, amounts, full_amount, self.enabled, road,
+                                  casino_amount, casino_enabled,
+                                  getattr(self, "entry_amounts", {}),
+                                  getattr(self, "ratio_average", '—'),
+                                  getattr(self, "ratio_percent", None))
         signature = (
+            getattr(self, "ratio_percent", None),
+            getattr(self, "ratio_average", '—') if getattr(self, "ratio_percent", None) else None,
             state.get("count") if state else None,
             tuple(state.get("models") or ()) if state else (),
             tuple(state.get("graph_models") or ()) if state else (),
@@ -309,14 +346,17 @@ class SixModelUI:
             tuple(sorted(selected.items())) if selected else (),
         )
         if self._last_signal_signature != signature:
-            self.app.bet.set(input_amount(selected))
             self._last_signal_signature = signature
+            self.app.bet.set(input_amount(selected))
         self.selected_entry = selected
         self.selected_source = ledger_source(selected)
         self.app.direction.set("闲" if DIRECTION == "P" else "庄")
         return selected
 
     def update(self, state, current=None, road=None):
+        self._ratio_inputs = (state, road)
+        if current is not None:
+            self.set_weighted_average(current.get('average'), refresh=False)
         pat_count = int((state or {}).get("pat_success_count") or 0)
         self.pat_count_label.set("05. 拍拍连" + (str(pat_count) if pat_count else ""))
         selected = self._sync_original_bet(state, road)
