@@ -35,6 +35,8 @@ class Controller:
         # Independent display-only asset peak, never a ledger or staking input.
         from real_asset_usage_112 import RealAssetUsage
         self.real_asset_usage=RealAssetUsage(self.workspace.root)
+        from small_round_144 import SmallRound
+        self.small_round=SmallRound(self.workspace.root)
         self._strength_cache = None
         self._strength_last_id = 0
         self._six_model_cache=None
@@ -106,7 +108,13 @@ class Controller:
                 'pattern_entry':entry_state['graph_models'],
                 'three_bead_road':self.three_bead_page(),
                 'kline_revision':self.kline_source_revision(),
-                'asset_usage_history':asset_usage}
+                'asset_usage_history':asset_usage,
+                'small_round':self.small_round.view(self.ledger.store.db,status['count'],funds(state,self.ledger.initial),self.kline_source_revision())}
+
+    def restart_small_round(self):
+        # Read existing funds and count; never touch any main-ledger setting.
+        status=self.ledger.store.status();state=status['state'] or zero()
+        return self.small_round.restart(self.ledger.store.db,status['count'],funds(state,self.ledger.initial),self.kline_source_revision())
 
     def record(self,result,bet=None,manual=False,cash=None,request_id=None,bet_source=None):
         if self.blocked:raise ValueError('上一批备份未完成，请先点“重试备份”或选择其他备份目录')
