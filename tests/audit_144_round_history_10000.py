@@ -65,6 +65,13 @@ def audit():
                 if i%1000==0: print('CHECKPOINT',i,'history_count',mod['history']['count'],'closed', {k:len(v) for k,v in prior.items()},'cash',cash,'restarts',restarts,flush=True)
                 if i in (2500,5000,7500):
                     c.close(False);d.close(False);c,d=Controller(a),Controller(b)
+                    for x in (c,d):
+                        assert not x.blocked,(i,'reopen backup',x.auto.last_backup)
+                        assert x.auto.last_backup['status']=='saved',(i,'reopen backup status',x.auto.last_backup)
+                        # Repeating verification must reuse identical, verified snapshot.
+                        saved=x.auto.last_backup['file']
+                        again=x.auto.ensure_due_backup()
+                        assert again['status']=='saved' and again['file']==saved,(i,'same backup identity',again)
                     assert c.snapshot()['small_round']['hands']==len(small),(i,'reopen small')
             for x in (c,d):
                 assert x.ledger.store.status()['count']==10000
