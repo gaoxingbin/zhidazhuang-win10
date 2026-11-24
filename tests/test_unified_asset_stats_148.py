@@ -91,7 +91,7 @@ class UnifiedAssetStats148(unittest.TestCase):
                 self.assertEqual(str(panel.labels['average'].cget('foreground')),'#b71932')
                 panel.render(dict(banker=30,player=20,wins=30,losses=20,net=-1))
                 self.assertEqual(panel.fields['average'].get(),'负溢出')
-                self.assertEqual(panel.labels['average'].cget('foreground'),'#1767aa')
+                self.assertEqual(str(panel.labels['average'].cget('foreground')),'#1767aa')
                 self.assertEqual(set(panel.fields),{key for _,key in FIELDS})
         finally:
             root.destroy()
