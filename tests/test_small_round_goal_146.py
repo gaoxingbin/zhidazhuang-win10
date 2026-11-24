@@ -28,7 +28,27 @@ class SmallRoundGoal146Test(unittest.TestCase):
                 ui_fonts={'core_value': ('Arial', 10, 'bold')},
                 controller=controller, busy=False, submit=Mock(),
                 bet=tk.StringVar(root, value='15'))
-            ui = SmallRoundUI(app, parent)
+            shared=tk.Toplevel(root)
+            shared.withdraw()
+            left=ttk.Frame(shared)
+            left.grid(row=0,column=0)
+            separator=ttk.Separator(shared,orient='vertical')
+            separator.grid(row=0,column=1,sticky='ns')
+            right=ttk.Frame(shared)
+            right.grid(row=0,column=2)
+            app.hide_current_assets=shared.withdraw
+            app.toggle_current_assets=lambda: shared.deiconify() if shared.state()=='withdrawn' else shared.withdraw()
+            before=[w for w in root.winfo_children() if isinstance(w,tk.Toplevel)]
+            ui = SmallRoundUI(app, parent, shared, right)
+            self.assertIs(ui.window,shared)
+            self.assertIs(ui.stats.frame.winfo_toplevel(),shared)
+            self.assertIs(ui.panel,right)
+            self.assertEqual([w for w in root.winfo_children() if isinstance(w,tk.Toplevel)],before)
+            ui.toggle()
+            root.update_idletasks()
+            self.assertNotEqual(shared.state(),'withdrawn')
+            ui.toggle()
+            self.assertEqual(shared.state(),'withdrawn')
             self.assertEqual(ui.button.cget('style'), 'SmallRound.TButton')
             self.assertEqual(ui.restart_button.cget('style'), 'SmallRound.TButton')
             self.assertEqual(ui.control_font.cget('size'), 12)
