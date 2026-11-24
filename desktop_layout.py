@@ -328,10 +328,10 @@ def build(app,root,directory):
     asset_window=tk.Toplevel(root)
     asset_window.withdraw();asset_window.title('本回合资产｜小回合')
     asset_window.transient(root)
-    asset_window.geometry(f'{min(900,sw-30)}x{min(540,sh-70)}')
+    asset_window.geometry(f'{min(900,sw-30)}x{min(440,sh-70)}')
     shared_assets=ttk.Frame(asset_window,padding=10)
     shared_assets.pack(fill='both',expand=True)
-    shared_assets.columnconfigure(0,weight=3)
+    shared_assets.columnconfigure(0,weight=3,minsize=min(490,max(320,sw-350)))
     shared_assets.columnconfigure(2,weight=2)
     shared_assets.rowconfigure(0,weight=1)
     asset_wrapper=ttk.Frame(shared_assets,padding=(0,0,10,0))
@@ -437,10 +437,6 @@ def build(app,root,directory):
     ttk.Label(max_row,text='本回合最大可动用注码数：').pack(side='left')
     ttk.Label(max_row,textvariable=app.max_available_text,style='CoreValue.TLabel').pack(side='left')
     from asset_stats_ui_148 import AssetStatsPanel
-    current_stats_box=ttk.LabelFrame(asset_wrapper,text='本回合真实统计',padding=5)
-    current_stats_box.grid(row=4,column=0,columnspan=4,sticky='ew',pady=(8,0))
-    app.current_asset_stats=AssetStatsPanel(app,current_stats_box)
-    app.current_asset_stats.frame.pack(fill='x')
     from borrowed_note import attach
     attach(app,count_line,directory,placement='pack')
     app.borrowed_note_entry.configure(width=4)
