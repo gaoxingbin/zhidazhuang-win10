@@ -803,12 +803,18 @@ def build(app,root,directory):
                 for group in summary_columns:
                     for row in range(3):group.rowconfigure(row,minsize=0)
                 root.update_idletasks()
-                # Keep the enlarged small-round group on one line. If the
-                # two toolbar groups cannot share it, move only history down.
+                # Keep both feature entrances top-aligned. On narrow windows,
+                # move the small-round controls beneath the current entrance,
+                # never move the historical entrance below the current one.
+                current_feature=app.feature_hubs.buttons['current']
+                current_feature.pack_configure(side='left',anchor='w')
+                root.update_idletasks()
                 split=header_tools.winfo_reqwidth()+header_right.winfo_reqwidth()+4>width
-                header_right.grid_configure(row=1 if split else 0)
-                app.modification_ui.banner.master.grid_configure(row=2 if split else 1)
-                core.grid_configure(row=3 if split else 2)
+                if split:current_feature.pack_configure(side='top',anchor='w')
+                header_tools.grid_configure(row=0,sticky='nw')
+                header_right.grid_configure(row=0,sticky='ne')
+                app.modification_ui.banner.master.grid_configure(row=1)
+                core.grid_configure(row=2)
                 root.update_idletasks()
                 for row in range(3):
                     needed=max(app.summary_cells[row,col].winfo_reqheight() for col in range(3))
@@ -824,7 +830,7 @@ def build(app,root,directory):
                 direction_entry=app.bet_input_group.grid_slaves(row=0,column=2)[0]
                 old_controls_width=old_caption+old_entry+direction_entry.winfo_reqwidth()+sum(b.winfo_reqwidth() for b in app.record_buttons)+goal_panel.winfo_reqwidth()+9
                 fits=top.winfo_reqheight()-(banner_height-old_banner_height)<=round(panes.winfo_height()*ratio)
-                fits=fits and (max(header_tools.winfo_reqwidth(),header_right.winfo_reqwidth())+4<=width if split else header_tools.winfo_reqwidth()+header_right.winfo_reqwidth()+4<=width)
+                fits=fits and (header_tools.winfo_reqwidth()+header_right.winfo_reqwidth()+4<=width)
                 fits=fits and old_controls_width+4<=panes.winfo_width()
                 fits=fits and all(children_fit(cell,cell) for cell in app.summary_cells.values())
 
