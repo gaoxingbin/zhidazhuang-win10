@@ -84,7 +84,7 @@ class SevenEntry132Tests(unittest.TestCase):
             first=state(graph=("拍拍连",),amount="80")
             ui.update(first)
             self.assertEqual(app.bet.get(),"200")
-            self.assertEqual(ui.compact_source.get(),"拍拍连")
+            self.assertEqual(ui.compact_source.get(),"拍拍连②")  # B141: three-bead + pat overlap
             self.assertEqual(ui.selected_source,"拍拍连")
             app.bet.set("150") # user changes actual stake for current hand
             ui.update(first)
