@@ -1,0 +1,29 @@
+"""Shared presentation of B148 asset statistics; no state writes."""
+from core.asset_stats_148 import FIELDS, display
+
+def color(text):
+    if text=='胜溢出':return '#b71932'
+    if text=='负溢出' or text.startswith('-'):return '#1767aa'
+    return '#222222'
+
+class AssetStatsPanel:
+    def __init__(self,app,parent,keys=None):
+        self.frame=app.ttk.Frame(parent)
+        self.fields={}
+        self.labels={}
+        for i,(label,key) in enumerate((f for f in FIELDS if keys is None or f[1] in keys)):
+            var=app.tk.StringVar(value='—')
+            self.fields[key]=var
+            app.ttk.Label(self.frame,text=label).grid(row=i,column=0,sticky='w',padx=(0,16),pady=1)
+            value=app.ttk.Label(self.frame,textvariable=var,font=app.ui_fonts['core_value'])
+            value.grid(row=i,column=1,sticky='e',pady=1)
+            self.labels[key]=value
+        self.frame.columnconfigure(1,weight=1)
+
+    def render(self,view):
+        if not view:return
+        values=display(view)
+        for key,var in self.fields.items():
+            value=values[key]
+            var.set(value)
+            self.labels[key].configure(foreground=color(value))
