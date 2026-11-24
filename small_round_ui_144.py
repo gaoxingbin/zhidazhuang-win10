@@ -3,7 +3,7 @@ from asset_stats_ui_148 import AssetStatsPanel
 import re
 
 class SmallRoundUI:
-    def __init__(self, app, parent):
+    def __init__(self, app, parent, shared_window, panel):
         self.app=app
         tk,ttk=app.tk,app.ttk
         # Dedicated fonts: the dashboard fitting loop must not shrink these controls.
@@ -27,15 +27,13 @@ class SmallRoundUI:
         self.restart_button=ttk.Button(parent,text='重启',style='SmallRound.TButton',command=self.restart)
         self.restart_button.pack(side='left',padx=(1,3))
         app.action_widgets.append(self.restart_button)
-        self.window=tk.Toplevel(app.root)
-        self.window.withdraw();self.window.title('小回合｜独立局部统计')
-        self.window.transient(app.root)
-        self.window.protocol('WM_DELETE_WINDOW',self.hide)
-        panel=ttk.Frame(self.window,padding=12);panel.pack(fill='both',expand=True)
+        self.window=shared_window
+        self.panel=panel
+        ttk.Label(panel,text='小回合资产',font=self.control_font).grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,6))
         self.status=tk.StringVar(value='未启动：点击重启')
-        ttk.Label(panel,textvariable=self.status).grid(row=0,column=0,columnspan=2,sticky='w')
+        ttk.Label(panel,textvariable=self.status).grid(row=1,column=0,columnspan=2,sticky='w')
         self.stats=AssetStatsPanel(app,panel)
-        self.stats.frame.grid(row=1,column=0,columnspan=2,sticky='ew',pady=(4,0))
+        self.stats.frame.grid(row=2,column=0,columnspan=2,sticky='ew',pady=(6,0))
         self.fields=self.stats.fields
         panel.columnconfigure(1,weight=1)
 
@@ -49,12 +47,10 @@ class SmallRoundUI:
         return re.fullmatch(r'[0-9]*(?:\.[0-9]*)?',value) is not None
 
     def hide(self):
-        self.window.withdraw();self.button.configure(text='小回合 ▸')
+        self.app.hide_current_assets()
 
     def toggle(self):
-        if self.window.state()=='withdrawn':
-            self.window.deiconify();self.window.lift();self.button.configure(text='小回合 ▾')
-        else:self.hide()
+        self.app.toggle_current_assets()
 
     def restart(self):
         app=self.app
