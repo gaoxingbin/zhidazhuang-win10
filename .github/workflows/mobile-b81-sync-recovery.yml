@@ -1,7 +1,7 @@
-name: 81858 Mobile B81 B/P cloud recovery regression
+name: 81858 Mobile B82 B/P input recovery regression
 on:
   push:
-    branches: [81858-B-81-mobile-sync-recovery]
+    branches: [81858-B-82-mobile-bp-unlock]
     paths:
       - 'mobile/app/page.tsx'
       - 'mobile/app/globals.css'
@@ -27,7 +27,7 @@ jobs:
           node --test mobile/tests/record-recovery.test.mjs
       - name: Verify mobile edition and unchanged player namespace
         run: |
-          node --input-type=module -e "import {DIRECTION,NAME,NAMESPACE} from './mobile/lib/edition.mjs'; if(DIRECTION!=='B'||NAME!=='只打庄81858手机版-81'||NAMESPACE!=='modification18-B')process.exit(1)"
+          node --input-type=module -e "import {DIRECTION,NAME,NAMESPACE} from './mobile/lib/edition.mjs'; if(DIRECTION!=='B'||NAME!=='只打庄81858手机版-82'||NAMESPACE!=='modification18-B')process.exit(1)"
       - name: Verify no mobile accounting code is modified
         run: |
           test -f mobile/lib/engine.mjs
