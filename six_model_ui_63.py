@@ -118,7 +118,7 @@ class SixModelUI:
         # B141: separate advisory settings; never save to a ledger or legacy tier.
         casino_var = tk.StringVar(value=self.casino_amount)
         casino_on = tk.BooleanVar(value=self.casino_enabled)
-        ttk.Label(panel, text="赌场图形（五庄五闲·独立参考注码）",
+        ttk.Label(panel, text="赌场图形（五庄五闲·独立注码提示）",
                   font=("Microsoft YaHei", 9, "bold")).grid(
                       row=7, column=0, columnspan=3, sticky="w", padx=7, pady=3)
         ttk.Entry(panel, textvariable=casino_var, width=12, justify="center").grid(
@@ -138,7 +138,7 @@ class SixModelUI:
                             view.get("three_bead_road"))
         ttk.Button(panel, text="保存赌场图形", command=save_casino).grid(
             row=7, column=6, padx=3)
-        ttk.Label(panel, text="赌场图形仅供参考，不参与资金、注码胜进或实际下注。",
+        ttk.Label(panel, text="赌场图形自动填写参考注码；突破不打显示0；不自动下注或改结算公式。",
                   foreground="#1558bb").grid(row=8, column=0, columnspan=7, sticky="w", padx=7)
 
         # B134: all eight switch rows together; checkbox checked=ON,
@@ -222,8 +222,9 @@ class SixModelUI:
             "单拍连：先确认单庄、多庄、单庄，再匹配后续同类模型；首次只建立参照。",
             "闲转庄：先确认单闲、多闲、单闲，再匹配后续同类模型；首次只建立参照。",
             "全盘三珠路：保留BBP/BPB/BPP/PBP/PPB/PPP六种公式，每新增一口庄或闲都用最近连续3口检查；不限一庄二庄区间、不要求三口整除；匹配后下一口买庄。原三珠路仍按旧条件。",
-            "同口参考提示优先：拍拍连 ＞ 赌场图形 ＞ 其他原有买点；②③等表示不同买点总数，单一不标数字。原实际注码与结算规则不变。",
-            "赌场图形：五种买庄、五种买闲；与原八式逐口独立检查。重复命中重复提示，和牌不计；原优先级不变，不自动下注。",
+            "同口参考提示优先：突破不打 ＞ 拍拍连 ＞ 赌场图形 ＞ 其他原有买点；②③等表示不同买点总数，单一不标数字。原实际注码与结算规则不变。",
+            "赌场图形：五种买庄、五种买闲；与原八式及突破不打共十九种逐口独立检查。重复命中重复提示，和牌不计；不自动下注。",
+            "突破不打：二加一失败形成三个单庄后，每个新单庄提示0，出现两连庄立即解除。此项只读取牌路。",
             "下注框可随时手动更改，结算按框内实际数额；和牌不新增K线。"
         )
         for line in lines:
@@ -253,8 +254,8 @@ class SixModelUI:
         # Deliberately NO grab_set: the main B/P panel must remain clickable
         # while this settings window is open for live three-bead updates.
 
-    def _sync_original_bet(self, state):
-        """Recompute eight-mode suggestion for the NEXT hand only.
+    def _sync_original_bet(self, state, road=None):
+        """Recompute nineteen-mode suggestion for the NEXT hand only.
 
         An unchanged snapshot/preview may refresh the screen, but must not
         discard a manually edited current-hand wager. A fresh B/P candle or
@@ -264,12 +265,15 @@ class SixModelUI:
             return None
         from edition import DIRECTION
         from pattern_entry_121 import NAMES as GRAPH_NAMES
-        from eight_entry_133 import choose_eight_entry
+        from rolling_entry_143 import proposal, input_amount, ledger_source
         graph_ui = getattr(self.app, "pattern_entry_ui", None)
         amounts = graph_ui.values if graph_ui else {}
         from all_board_three_133 import DEFAULT_AMOUNT as FULL_DEFAULT
         full_amount = getattr(self.app, "full_board_amount", FULL_DEFAULT)
-        selected = choose_eight_entry(state, amounts, full_amount, self.enabled)
+        casino_amount = getattr(self, "casino_amount", "")
+        casino_enabled = getattr(self, "casino_enabled", True)
+        selected = proposal(state, amounts, full_amount, self.enabled, road,
+                            casino_amount, casino_enabled)
         signature = (
             state.get("count") if state else None,
             tuple(state.get("models") or ()) if state else (),
@@ -279,25 +283,25 @@ class SixModelUI:
             str(full_amount),
             tuple((name, amounts.get(name, "")) for name in GRAPH_NAMES),
             tuple(self.enabled.items()),
+            tuple((state or {}).get("casino_rolling_matches") or ()),
+            bool((state or {}).get("breakthrough_signal")),
+            str(casino_amount), casino_enabled,
+            tuple(sorted(selected.items())) if selected else (),
         )
         if self._last_signal_signature != signature:
-            self.app.bet.set(selected["amount"] if selected else "0")
+            self.app.bet.set(input_amount(selected))
             self._last_signal_signature = signature
         self.selected_entry = selected
-        self.selected_source = selected["name"] if selected else ""
+        self.selected_source = ledger_source(selected)
         self.app.direction.set("闲" if DIRECTION == "P" else "庄")
         return selected
 
     def update(self, state, current=None, road=None):
         pat_count = int((state or {}).get("pat_success_count") or 0)
         self.pat_count_label.set("5. 拍拍连" + (str(pat_count) if pat_count else ""))
-        selected = self._sync_original_bet(state)
-        from casino_road_141 import hint, format_hint
-        graph_ui = getattr(self.app, "pattern_entry_ui", None)
-        proposal = hint(state, graph_ui.values if graph_ui else {},
-                        getattr(self.app, "full_board_amount", "20"), self.enabled,
-                        road, self.casino_amount, self.casino_enabled, selected)
-        reference_text = format_hint(proposal, selected)
+        selected = self._sync_original_bet(state, road)
+        from rolling_entry_143 import display, STOP, input_amount
+        reference_text = display(selected)
         if self.road is not None:
             self.road.accept_live(road)
         if state is not None:
@@ -313,17 +317,18 @@ class SixModelUI:
             if self.signal_label is not None:
                 self.signal_label.configure(text="等待信号", foreground="#586474")
             return
-        stake = selected["amount"] if selected else state.get("stake", "")
-        direction = state.get("direction", "庄") or "庄"
-        color = "#bd1935" if direction == "庄" else "#1558bb"
+        stake = input_amount(selected) if selected else state.get("stake", "")
+        direction = ("闲" if selected["direction"] == "P" else "庄") if selected else (state.get("direction", "庄") or "庄")
+        color = "#E8791A" if selected and selected["name"] == STOP else ("#bd1935" if direction == "庄" else "#1558bb")
         if self.signal_label is not None:
-            caption = "买入·庄" if direction == "庄" else "卖出·闲"
+            caption = STOP if selected and selected["name"] == STOP else ("买入·庄" if direction == "庄" else "买入·闲")
             tier = state.get("tier_index", 0) + 1
             self.signal_label.configure(text=f"{caption}｜{tier}档 {stake}", foreground=color)
         self.inline.configure(fg=color)
         names = state.get("models") or ()
-        self.text.set((" / ".join(names) + "｜" if names else "") +
-                      ("下{}  {}".format(direction, stake) if stake else ""))
+        self.text.set(STOP + " 0" if selected and selected["name"] == STOP else
+                      ((" / ".join(names) + "｜" if names else "") +
+                       ("下{}  {}".format(direction, stake) if stake else "")))
         self.compact_amount.set(str(stake) if stake else "")
         self.compact_source.set(reference_text)
         if hasattr(self, "compact_amount_label"):
