@@ -45,7 +45,11 @@ class DynamicPanel:
     def select_amount(self):self.mode.set('amount');self.select()
     def select(self):
         if self.data:self.refresh(self.data)
+        if hasattr(self.owner,'live'):self.owner.live()
         self.owner.save_setting('dynamic.choice',self.mode.get()+':'+str(self.rate.get())+':'+str(self.amount.get()))
+        linked=getattr(self.app,'six_model_ui',None)
+        if linked and hasattr(linked,'set_link_source'):
+            linked.set_link_source(self.mode.get(),sync_dynamic=False)
     def render(self,data):
         choice=data.get('settings',{}).get('dynamic.choice','count:80:0').split(':')
         self.mode.set(choice[0]);self.rate.set(int(choice[1]));self.amount.set(int(choice[2]))
@@ -74,4 +78,8 @@ class DynamicPanel:
         self.app.sides['current']['interval'].set(text);self.owner.dynamic.set(text)
         capacity=current.get('reserve',{}).get('capacity')
         self.app.reserve_text.set((str(capacity) if capacity is not None else '—')+'注')
+        linked=getattr(self.app,'six_model_ui',None)
+        if linked and hasattr(linked,'set_dynamic_sources'):
+            from entry_source_155 import dynamic_values
+            linked.set_dynamic_sources(dynamic_values(rows,amounts,self.rate.get(),self.amount.get()))
 

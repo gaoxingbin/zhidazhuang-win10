@@ -74,11 +74,11 @@ class RatioPanel:
     def __init__(self, ui, parent):
         self.ui = ui
         tk, ttk = ui.app.tk, ui.app.ttk
-        self.frame = ttk.LabelFrame(parent, text='18个买点注码｜实时联动加权平均负', padding=(12, 6))
+        self.frame = ttk.LabelFrame(parent, text='18个买点注码｜来源 × 比例实时联动', padding=(12, 6))
         self.frame.pack(fill='x', padx=12, pady=(6, 8))
         self.choice = tk.StringVar(parent, value=str(ui.ratio_percent) if ui.ratio_percent else 'manual')
         self.average = tk.StringVar(parent, value=str(ui.ratio_average))
-        ttk.Label(self.frame, text='当前加权平均负', font=('Microsoft YaHei',10,'bold')).grid(row=0,column=0,sticky='w')
+        ttk.Label(self.frame, text='当前联动金额', font=('Microsoft YaHei',10,'bold')).grid(row=0,column=0,sticky='w')
         tk.Label(self.frame,textvariable=self.average,bg='white',width=12,
                  font=('Microsoft YaHei',11,'bold'),relief='solid',bd=1).grid(row=0,column=1,padx=12,sticky='ew')
         ttk.Radiobutton(self.frame,text='手填注码（关闭联动）',variable=self.choice,
@@ -96,8 +96,10 @@ class RatioPanel:
             label.grid(row=row,column=1,sticky='ew',padx=12,pady=2)
             self.quotes[percent]=var
             self.radios.append(radio);self.values.append(label)
-        ttk.Label(self.frame,text='只选一个比例，金额随均负立即更新。\n留在本窗口或关闭窗口都继续联动。\n突破不打始终为0；原手填金额保留。',
-                  justify='left',font=('Microsoft YaHei',10)).grid(row=2,column=2,rowspan=6,sticky='nw',padx=20)
+        from entry_source_155 import SourcePanel
+        self.sources=SourcePanel(ui,self.frame)
+        ttk.Label(self.frame,text='只选一个来源和比例。买点满足条件后显示名称与金额；突破不打固定0。手填金额保留。',
+                  font=('Microsoft YaHei',10)).grid(row=8,column=0,columnspan=3,sticky='w',pady=(6,0))
         self.refresh()
 
     def changed(self):
@@ -111,7 +113,9 @@ class RatioPanel:
         self.ui.refresh_ratio_selection()
 
     def refresh(self):
-        self.average.set(str(self.ui.ratio_average))
+        basis=self.ui.source_basis()
+        self.average.set(str(basis))
+        self.sources.refresh()
         for percent,var in self.quotes.items():
-            value=amount(self.ui.ratio_average,percent)
+            value=amount(basis,percent)
             var.set(value+' 元' if value is not None else '—')

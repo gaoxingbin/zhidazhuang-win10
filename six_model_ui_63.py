@@ -43,6 +43,9 @@ class SixModelUI:
         from entry_ratio_154 import load as load_entry_ratio
         self.ratio_percent = load_entry_ratio(self.switch_directory)
         self.ratio_average = '—'
+        from entry_source_155 import load as load_source
+        self.ratio_source = load_source(self.switch_directory)
+        self.ratio_sources = {'amount':'—','count':'—'}
         self.ratio_panel = None
         self._ratio_inputs = None
         self._ratio_refreshing = False
@@ -67,6 +70,38 @@ class SixModelUI:
         self.road = None
         self.signal_label = None
 
+    def source_basis(self):
+        source=getattr(self,'ratio_source','average')
+        if source=='average':return getattr(self,'ratio_average','—')
+        return getattr(self,'ratio_sources',{}).get(source,'—')
+
+    def set_dynamic_sources(self, values, refresh=True):
+        before=self.source_basis()
+        self.ratio_sources=dict(getattr(self,'ratio_sources',{}),**values)
+        panel=getattr(self,'ratio_panel',None)
+        if panel and panel.frame.winfo_exists():panel.refresh()
+        if refresh and before!=self.source_basis() and getattr(self,'ratio_percent',None) is not None:
+            self.refresh_ratio_selection()
+
+    def set_link_source(self, source, sync_dynamic=True):
+        from entry_source_155 import save as save_source
+        previous=getattr(self,'ratio_source','average')
+        try:
+            self.ratio_source=save_source(self.switch_directory,source)
+        except (OSError,ValueError,TypeError) as exc:
+            panel=getattr(self,'ratio_panel',None)
+            if panel and panel.frame.winfo_exists():panel.refresh()
+            self.app.messagebox.showerror('联动来源保存失败',str(exc),parent=self.app.root)
+            return False
+        dynamic=getattr(getattr(self.app,'modification_ui',None),'dynamic_panel',None)
+        if sync_dynamic and dynamic and source!='average' and dynamic.mode.get()!=source:
+            dynamic.mode.set(source);dynamic.select()
+        panel=getattr(self,'ratio_panel',None)
+        if panel and panel.frame.winfo_exists():panel.refresh()
+        if source!=previous and getattr(self,'ratio_percent',None) is not None:
+            self.refresh_ratio_selection()
+        return True
+
     def set_weighted_average(self, value, refresh=True):
         value = str(value) if value is not None else '—'
         changed = value != getattr(self, 'ratio_average', '—')
@@ -74,7 +109,7 @@ class SixModelUI:
         panel = getattr(self, 'ratio_panel', None)
         if panel and panel.frame.winfo_exists():
             panel.refresh()
-        if changed and refresh and getattr(self, 'ratio_percent', None) is not None:
+        if changed and refresh and getattr(self, 'ratio_percent', None) is not None and getattr(self,'ratio_source','average')=='average':
             self.refresh_ratio_selection()
 
     def refresh_ratio_selection(self):
@@ -323,16 +358,17 @@ class SixModelUI:
         full_amount = getattr(self.app, "full_board_amount", FULL_DEFAULT)
         casino_amount = getattr(self, "casino_amount", "")
         casino_enabled = getattr(self, "casino_enabled", True)
-        ratio_basis = (getattr(self, 'ratio_percent', None), getattr(self, 'ratio_average', '—'))
+        ratio_basis = (getattr(self, 'ratio_percent', None), getattr(self, 'ratio_source', 'average'), self.source_basis())
         from entry_ratio_154 import proposal as ratio_proposal
         selected = ratio_proposal(state, amounts, full_amount, self.enabled, road,
                                   casino_amount, casino_enabled,
                                   getattr(self, "entry_amounts", {}),
-                                  getattr(self, "ratio_average", '—'),
+                                  self.source_basis(),
                                   getattr(self, "ratio_percent", None))
         signature = (
             getattr(self, "ratio_percent", None),
-            getattr(self, "ratio_average", '—') if getattr(self, "ratio_percent", None) else None,
+            getattr(self, 'ratio_source', 'average') if getattr(self, "ratio_percent", None) else None,
+            self.source_basis() if getattr(self, "ratio_percent", None) else None,
             state.get("count") if state else None,
             tuple(state.get("models") or ()) if state else (),
             tuple(state.get("graph_models") or ()) if state else (),
@@ -356,7 +392,7 @@ class SixModelUI:
         # is still running. Return the latest quote so an older outer render
         # cannot overwrite the grey caption after the wager has updated.
         if getattr(self, 'ratio_percent', None) is not None and ratio_basis != (
-                self.ratio_percent, self.ratio_average):
+                self.ratio_percent, getattr(self,'ratio_source','average'), self.source_basis()):
             return self._sync_original_bet(state, road)
         return selected
 
@@ -364,6 +400,11 @@ class SixModelUI:
         self._ratio_inputs = (state, road)
         if current is not None:
             self.set_weighted_average(current.get('average'), refresh=False)
+            from entry_source_155 import dynamic_values
+            panel=getattr(getattr(self.app,'modification_ui',None),'dynamic_panel',None)
+            if panel:
+                self.set_dynamic_sources(dynamic_values(current.get('count_dynamic',[]),
+                    current.get('dynamic',[]),panel.rate.get(),panel.amount.get()),refresh=False)
         pat_count = int((state or {}).get("pat_success_count") or 0)
         self.pat_count_label.set("05. 拍拍连" + (str(pat_count) if pat_count else ""))
         selected = self._sync_original_bet(state, road)
