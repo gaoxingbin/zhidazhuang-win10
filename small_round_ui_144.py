@@ -27,12 +27,17 @@ class SmallRoundUI:
         self.restart_button=ttk.Button(parent,text='重启',style='SmallRound.TButton',command=self.restart)
         self.restart_button.pack(side='left',padx=(1,3))
         app.action_widgets.append(self.restart_button)
+        self.stats_font=tkfont.Font(root=app.root,family='Microsoft YaHei',size=13,weight='bold')
+        self.heading_font=tkfont.Font(root=app.root,family='Microsoft YaHei',size=15,weight='bold')
         self.window=shared_window
         self.panel=panel
-        ttk.Label(panel,text='小回合资产',font=self.control_font).grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,6))
+        ttk.Label(panel,text='小回合资产',font=self.heading_font).grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,6))
         self.status=tk.StringVar(value='未启动：点击重启')
-        ttk.Label(panel,textvariable=self.status).grid(row=1,column=0,columnspan=2,sticky='w')
+        ttk.Label(panel,textvariable=self.status,font=self.stats_font).grid(row=1,column=0,columnspan=2,sticky='w')
         self.stats=AssetStatsPanel(app,panel)
+        for label in self.stats.frame.winfo_children():
+            label.configure(font=self.stats_font)
+            label.grid_configure(pady=3)
         self.stats.frame.grid(row=2,column=0,columnspan=2,sticky='ew',pady=(6,0))
         self.fields=self.stats.fields
         panel.columnconfigure(1,weight=1)

@@ -53,7 +53,13 @@ class SmallRoundGoal146Test(unittest.TestCase):
             self.assertEqual(ui.restart_button.cget('style'), 'SmallRound.TButton')
             self.assertEqual(ui.control_font.cget('size'), 12)
             self.assertEqual(ui.control_font.cget('weight'), 'bold')
+            self.assertEqual(ui.stats_font.cget('size'), 13)
+            self.assertEqual(ui.stats_font.cget('weight'), 'bold')
+            self.assertEqual(ui.heading_font.cget('size'), 15)
+            for label in ui.stats.frame.winfo_children():
+                self.assertEqual(str(label.cget('font')), str(ui.stats_font))
             ui.fit_controls(400)
+            self.assertEqual(ui.stats_font.cget('size'), 13)
             self.assertEqual(ui.control_font.cget('size'), 10)
             self.assertEqual(int(ui.profit_target_entry.cget('width')), 4)
             ui.fit_controls(700)
