@@ -4,6 +4,7 @@ import {usePnlOrganizer,alignedPnlRows,PnlOrganizerCell} from './pnl-organizer';
 import {NAME,DIRECTION} from '../lib/edition.mjs';
 import {useEffect,useRef,useState} from 'react';
 import {BookOpen,BarChart3,History,Wallet,ChevronDown,Plus,ArrowDownToLine,ArrowUpFromLine,CloudCheck,CloudUpload,ShieldCheck,Settings2,X,ArrowRight,RotateCcw,Check,LoaderCircle,Smartphone,MoreHorizontal} from 'lucide-react';
+import {ensureRecordAccess,validateRecordAmount} from '../lib/record-recovery.mjs';
 import {createSharedClient} from '../lib/shared-client.mjs';
 import * as store from '../lib/store.mjs';
 import {APP_VERSION,checkAppUpdate,reloadUrl} from '../lib/app-update.mjs';
@@ -44,6 +45,7 @@ export default function Home(){
  const [offline,setOffline]=useState('离线资源待准备');
  const [tiers,setTiers]=useState<any>({current:['30','100','200','300'],history:['30','100','200','300']});
  const selected=useRef<Book>(null),syncing=useRef(new Set<string>()),fileRef=useRef<HTMLInputElement>(null),importRef=useRef<any>(null),channel=useRef<BroadcastChannel|null>(null),viewRequest=useRef(0);
+ const sharedSyncFlight=useRef<Promise<any>|null>(null);
  async function refresh(id?:string,p=0){
   const token=++viewRequest.current,books=await store.books();if(token!==viewRequest.current)return;
   const wanted=id||selected.current?.id||localStorage.getItem('81858-active'),chosen=books.find((b:any)=>b.id===wanted&&b.status==='active')?.id||books.find((b:any)=>b.status==='active')?.id;
@@ -55,12 +57,26 @@ export default function Home(){
  async function chooseBook(id:string){if(busy)return;setBusy(true);try{const b=await store.getBook(id),stamp=client().snapshot();if(!cloudReady||!stamp)throw Error('请先联网完成同步');const chosen=b.sharedId===stamp.bookId?(await client().sync(id)).book:await client().publish(id,stamp);await refresh(chosen.id);setSync('共同账本已同步');}catch(e:any){setError(e.message);}finally{setBusy(false);}}
  function navigateTab(next:string){setTab(next);if((next==='record'||next==='history')&&selected.current)void refresh(selected.current.id);}
  async function syncBook(id?:string){
-  if(syncing.current.has('shared'))return;syncing.current.add('shared');
-  try{const result=await client().sync(id);if(result.changed||selected.current?.id!==result.book.id)await refresh(result.book.id,selected.current?.id===result.book.id?pageRef.current:0);setSyncAccount(result.account.email);setCloudReady(true);setPendingConflict(false);setSync('共同账本已同步');}
-  catch(e:any){setCloudReady(false);if(client().account()?.email)setSyncAccount(client().account().email);setPendingConflict(e.code==='PENDING_BOOK_CHANGED');setSync(e.message||'同步暂未完成，本机记录保留');}
-  finally{syncing.current.delete('shared');}
+  // A manual B/P press can safely await the current background read.
+  if(sharedSyncFlight.current)return sharedSyncFlight.current;
+  const work=(async()=>{
+   syncing.current.add('shared');
+   try{
+    const result=await client().sync(id);
+    if(result.changed||selected.current?.id!==result.book.id)await refresh(result.book.id,selected.current?.id===result.book.id?pageRef.current:0);
+    setSyncAccount(result.account.email);setCloudReady(true);setPendingConflict(false);setSync('共同账本已同步');
+    return {ok:true,changed:Boolean(result.changed),bookId:result.book.id};
+   }catch(e:any){
+    setCloudReady(false);if(client().account()?.email)setSyncAccount(client().account().email);
+    setPendingConflict(e.code==='PENDING_BOOK_CHANGED');setSync(e.message||'同步暂未完成，本机记录保留');
+    return {ok:false};
+   }finally{syncing.current.delete('shared');}
+  })();
+  sharedSyncFlight.current=work;
+  try{return await work;}finally{if(sharedSyncFlight.current===work)sharedSyncFlight.current=null;}
  }
- useEffect(()=>{const check=()=>{if(document.visibilityState!=='hidden'&&!busyRef.current)void syncBook(selected.current?.id);};const disconnected=()=>{setCloudReady(false);setSync('离线，只读；联网后自动同步');};const timer=setInterval(check,2000);window.addEventListener('focus',check);window.addEventListener('online',check);window.addEventListener('offline',disconnected);document.addEventListener('visibilitychange',check);return()=>{clearInterval(timer);window.removeEventListener('focus',check);window.removeEventListener('online',check);window.removeEventListener('offline',disconnected);document.removeEventListener('visibilitychange',check);};},[]);
+ useEffect(()=>{const check=()=>{if(document.visibilityState!=='hidden'&&!busyRef.current)void syncBook(selected.current?.id);};const disconnected=()=>{setCloudReady(false);setSync('离线，只读；联网后自动同步');};// Fewer concurrent cloud reads prevent one transient timeout from repeatedly changing the BP state.
+   const timer=setInterval(check,15000);window.addEventListener('focus',check);window.addEventListener('online',check);window.addEventListener('offline',disconnected);document.addEventListener('visibilitychange',check);return()=>{clearInterval(timer);window.removeEventListener('focus',check);window.removeEventListener('online',check);window.removeEventListener('offline',disconnected);document.removeEventListener('visibilitychange',check);};},[]);
  useEffect(()=>{let alive=true;
   async function prepareOffline(){
    if(!('serviceWorker' in navigator)||process.env.NODE_ENV!=='production')return;
@@ -87,7 +103,53 @@ export default function Home(){
  },[]);
  async function reloadApp(){if(busy)return;setBusy(true);setError('');try{if('serviceWorker'in navigator){const registration=await navigator.serviceWorker.getRegistration();if(registration)await Promise.race([registration.update().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,3000))]);}window.location.replace(reloadUrl(window.location.href,availableUpdate||APP_VERSION));}catch{setBusy(false);setError('刷新未完成，请重试');}}
  function announce(text:string){setNotice(text);setTimeout(()=>setNotice(''),4500);}
- async function run(type:string,v:any){if(busy||!book)return;setBusy(true);setError('');try{if(!cloudReady)throw Error('请先联网完成共同账本同步，再登记');const b=await client().mutate(store.action(type,v));try{await refresh(b.id);channel.current?.postMessage({book:b.id});}catch{setError('操作已保存，但界面读取失败。请重新打开核对，不要重复登记。');}setManual(false);setCloudReady(true);setSync('共同账本已同步');return b;}catch(e:any){setError(e.message||'保存未完成，请重试');setCloudReady(false);void syncBook(selected.current?.id);}finally{setBusy(false);}}
+ async function run(type:string,v:any){
+  // Lock synchronously as well as through React state: two rapid taps cannot
+  // start two independent B/P mutations before React paints the saving state.
+  if(type==='record'){
+   const amountError=validateRecordAmount(v?.bet,cents);
+   if(amountError){setError(amountError);return;}
+   if(busyRef.current){announce('上一项操作正在保存，请核对完成后再登记；本次未新增记录。');return;}
+   if(!book){setError('当前账本未准备好，未登记这一口');return;}
+  }
+  if(busyRef.current||!book)return;
+  busyRef.current=true;setBusy(true);setError('');
+  let mutationStarted=false;
+  try{
+   // A transient failed poll should not permanently disable the two buttons.
+   // When offline / unconfirmed, the click checks cloud status FIRST. Never
+   // append a local-only record or retry a potentially committed mutation.
+   const expectedBookId=book.id;
+   // If a background refresh changed the visible account, do not write into it.
+   if(selected.current?.id&&selected.current.id!==expectedBookId)
+    throw Error('账本已切换，请核对最新口数后再登记');
+   const pending=sharedSyncFlight.current?await sharedSyncFlight.current:null;
+   if(pending?.changed||(pending?.bookId&&pending.bookId!==expectedBookId))
+    throw Error('同步时账本数据已更新，请核对最新口数后重新登记');
+   const access=await ensureRecordAccess({
+    ready:cloudReady&&(!pending||pending.ok),expectedBookId,
+    sync:async(id:string)=>{setSync('正在重新连接共同账本…');return client().sync(id);}
+   });
+   if(!access.allowed){
+    if(access.book?.id)await refresh(access.book.id);
+    setCloudReady(true);setSync('账本已更新，请核对最新口数');
+    throw Error('云端账本刚发生变化，请核对最新口数后再按庄或闲；本次未新增记录。');
+   }
+   if(access.recovered){setCloudReady(true);setPendingConflict(false);setSync('共同账本已重新连接');}
+   mutationStarted=true;
+   const b=await client().mutate(store.action(type,v));
+   try{await refresh(b.id);channel.current?.postMessage({book:b.id});}
+   catch{setError('操作已保存，但界面读取失败。请重新打开核对，不要重复登记。');}
+   setManual(false);setCloudReady(true);setSync('共同账本已同步');return b;
+  }catch(e:any){
+   // A request may have reached the server before a network error. We never
+   // send the same hand again automatically. Sync reads only, for verification.
+   const detail=e?.message||'未知网络错误';
+   setError((mutationStarted?'保存状态未确认，请先检查最新口数，不要重复点庄/闲。':'本次未新增记录，可点击庄/闲重新连接。')+' '+detail);
+   setCloudReady(false);
+   void syncBook(selected.current?.id);
+  }finally{busyRef.current=false;setBusy(false);}
+ }
  function closeModal(){if(modal?.kind==='import'){importRef.current=null;setSync('本机记录已保留');}setModal(null);}
  function open(kind:string,title:string,v:any=''){setError('');setModal({kind,title});setValue(String(v));setName('');setReplace(false);setAck(false);if(kind==='tiers')setTiers(structuredClone(book.head.tiers));if(kind==='twenty-plan')setPlanEnabled(book.head.twenty?.enabled??true);}
  async function confirmModal(){if(!modal||busy)return;const kind=modal.kind;const stamp=client().snapshot();try{if(!cloudReady||!stamp)throw Error('请先联网完成共同账本同步');
@@ -153,7 +215,9 @@ export default function Home(){
       <span className="dynamic-label">{!isHistory&&h.twenty?.enabled?"二十口参考下注":"动态下注"}</span><b className="dynamic-amount">{wholeText((isHistory?historical:current).text)} 元</b>
      </div>
      {!h.modification&&!isHistory&&h.twenty?.enabled&&<div className="plan-status"><span>目标 {fmt(h.twenty.goal)} · 本口待追加 {fmt(planAdvice(h)!.addition)} · 上限 {fmt(planAdvice(h)!.cap)}</span><button disabled={busy} onClick={()=>setBet(planAdvice(h)!.stake)}>采用参考注额</button></div>}
-     <div className="compact-entry"><label htmlFor="bet">注额</label><input id="bet" inputMode="decimal" value={bet} onChange={e=>setBet(e.target.value)} aria-label="本口实际注额"/><select aria-label="预览方向" value={direction} onChange={e=>setDirection(e.target.value)}><option>庄</option><option>闲</option></select><button className="record-b" disabled={busy||!cloudReady} onClick={()=>run('record',{result:'B',bet,manual})}>记录庄 B</button><button className="record-p" disabled={busy||!cloudReady} onClick={()=>run('record',{result:'P',bet,manual})}>记录闲 P</button></div>
+     <div className="compact-entry"><label htmlFor="bet">注额</label><input id="bet" inputMode="decimal" value={bet} onChange={e=>{setBet(e.target.value);if(error.startsWith('注额错误：'))setError('');}} aria-label="本口实际注额"/><select aria-label="预览方向" value={direction} onChange={e=>setDirection(e.target.value)}><option>庄</option><option>闲</option></select><button className="record-b" aria-busy={busy} onClick={()=>run('record',{result:'B',bet,manual})}>记录庄 B</button><button className="record-p" aria-busy={busy} onClick={()=>run('record',{result:'P',bet,manual})}>记录闲 P</button></div>
+     {busy&&<div role="status">正在处理上一项操作，请核对保存结果。</div>}
+     {!cloudReady&&<div role="status">同步暂未确认。可点击 B 或 P 重新连接，核对后登记。</div>}
      <div className="compact-options"><label><input type="checkbox" checked={manual} onChange={e=>setManual(e.target.checked)}/>下一口重开</label><button onClick={()=>open('target','修改虚拟追加总额',h.target)}>修改追加</button><button onClick={()=>open('undo','撤销最近一口')}>撤销</button><button onClick={()=>isHistory?open('charts','历史统计与完整曲线'):navigateTab('history')}>{isHistory?'历史曲线':'历史 / 曲线'}</button></div>
     </section>
     {isHistory?<section className="round-record-zone" aria-label="全部历史B/P记录"><div className="round-record-heading"><strong>历史 B/P 记录</strong><span>累计 {s.S.toLocaleString()} 口 · 最新在前</span></div><div className="round-record-scroll"><RecordTable rows={rows} onEdit={r=>{setModal({kind:'edit',title:'修改第'+r.number+'口记录',value:r});setValue(r.bet);setEditResult(r.result);}}/></div><div className="round-pagination"><button disabled={page===0||busy} onClick={()=>refresh(book.id,page-1)}>较新100口</button><span>第{page+1}页</span><button disabled={(page+1)*100>=s.S||busy} onClick={()=>refresh(book.id,page+1)}>更早100口</button></div></section>:<section className="round-record-zone" aria-label="当前回合B/P记录">
