@@ -43,13 +43,13 @@ class DynamicPanel:
         self.amount_arrow.configure(text='▾' if self.amount_open else '▸')
     def select_count(self):self.mode.set('count');self.select()
     def select_amount(self):self.mode.set('amount');self.select()
-    def select(self):
+    def select(self,sync_link=True):
         if self.data:self.refresh(self.data)
         if hasattr(self.owner,'live'):self.owner.live()
-        self.owner.save_setting('dynamic.choice',self.mode.get()+':'+str(self.rate.get())+':'+str(self.amount.get()))
         linked=getattr(self.app,'six_model_ui',None)
-        if linked and hasattr(linked,'set_link_source'):
+        if sync_link and linked and hasattr(linked,'set_link_source'):
             linked.set_link_source(self.mode.get(),sync_dynamic=False)
+        self.owner.save_setting('dynamic.choice',self.mode.get()+':'+str(self.rate.get())+':'+str(self.amount.get()))
     def render(self,data):
         choice=data.get('settings',{}).get('dynamic.choice','count:80:0').split(':')
         self.mode.set(choice[0]);self.rate.set(int(choice[1]));self.amount.set(int(choice[2]))
