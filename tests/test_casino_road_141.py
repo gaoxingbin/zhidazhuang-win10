@@ -1,6 +1,10 @@
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import sys
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'core'))
 from casino_road_141 import PATTERNS, signal, hint, format_hint, load, save
 from stock_kline_ui import StockKLineWindow, MID_FRAME_EDGE_COLOR
 
