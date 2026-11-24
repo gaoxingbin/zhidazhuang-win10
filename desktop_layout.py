@@ -859,6 +859,8 @@ def build(app,root,directory):
     app.record_tools_bar.pack_forget()
     from feature_hubs_43 import FeatureHubs43
     app.feature_hubs = FeatureHubs43(app, header_tools, header_right)
+    from small_round_ui_144 import SmallRoundUI
+    app.small_round_ui=SmallRoundUI(app,header_tools)
     app.dashboard_expanded=False
     def toggle_dashboard_size():
         app.dashboard_expanded=not app.dashboard_expanded
