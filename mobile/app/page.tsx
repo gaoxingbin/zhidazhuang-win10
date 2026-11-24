@@ -21,6 +21,8 @@ import {exportStreamBackup,readStreamBackup,importStreamBackup} from '../lib/str
 
 type Book=any;type Modal={kind:string,title:string,value?:any};
 const fmt=(value:any)=>whole(value);
+// Only bound reads; a possibly committed write must never be retried automatically.
+function boundedRead<T>(work:Promise<T>,ms=12000):Promise<T>{return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('同步等待超时，本次未登记；可重新连接或刷新')),ms);work.then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});});}
 const localDay=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 function download(data:any,name:string,type='application/json'){const blob=new Blob([data],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);}
 
@@ -65,7 +67,7 @@ export default function Home(){
     const result=await client().sync(id);
     if(result.changed||selected.current?.id!==result.book.id)await refresh(result.book.id,selected.current?.id===result.book.id?pageRef.current:0);
     setSyncAccount(result.account.email);setCloudReady(true);setPendingConflict(false);setSync('共同账本已同步');
-    return {ok:true,changed:Boolean(result.changed),bookId:result.book.id};
+    return {ok:true,changed:Boolean(result.changed),bookId:result.book.id,book:result.book};
    }catch(e:any){
     setCloudReady(false);if(client().account()?.email)setSyncAccount(client().account().email);
     setPendingConflict(e.code==='PENDING_BOOK_CHANGED');setSync(e.message||'同步暂未完成，本机记录保留');
@@ -101,7 +103,14 @@ export default function Home(){
   const foreground=()=>{void check();};void check();window.addEventListener('focus',foreground);window.addEventListener('online',foreground);document.addEventListener('visibilitychange',foreground);const timer=setInterval(foreground,60000);
   return()=>{alive=false;clearInterval(timer);window.removeEventListener('focus',foreground);window.removeEventListener('online',foreground);document.removeEventListener('visibilitychange',foreground);};
  },[]);
- async function reloadApp(){if(busy)return;setBusy(true);setError('');try{if('serviceWorker'in navigator){const registration=await navigator.serviceWorker.getRegistration();if(registration)await Promise.race([registration.update().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,3000))]);}window.location.replace(reloadUrl(window.location.href,availableUpdate||APP_VERSION));}catch{setBusy(false);setError('刷新未完成，请重试');}}
+ async function reloadApp(){
+  if((busyRef.current||busy)&&!window.confirm('当前操作可能仍在保存。刷新不会清除账本；重新打开后请先核对最新口数，不要重复登记。是否继续刷新？'))return;
+  setError('');
+  try{
+   if('serviceWorker'in navigator)await Promise.race([navigator.serviceWorker.getRegistration().then(registration=>registration?.update()).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,3000))]);
+   const url=new URL(reloadUrl(window.location.href,availableUpdate||APP_VERSION),window.location.href);url.searchParams.set('_81858_refresh',String(Date.now()));window.location.replace(url.href);
+  }catch{window.location.reload();}
+ }
  function announce(text:string){setNotice(text);setTimeout(()=>setNotice(''),4500);}
  async function run(type:string,v:any){
   // Lock synchronously as well as through React state: two rapid taps cannot
@@ -123,12 +132,12 @@ export default function Home(){
    // If a background refresh changed the visible account, do not write into it.
    if(selected.current?.id&&selected.current.id!==expectedBookId)
     throw Error('账本已切换，请核对最新口数后再登记');
-   const pending=sharedSyncFlight.current?await sharedSyncFlight.current:null;
+   const pending=sharedSyncFlight.current?await boundedRead(sharedSyncFlight.current):null;
    if(pending?.changed||(pending?.bookId&&pending.bookId!==expectedBookId))
     throw Error('同步时账本数据已更新，请核对最新口数后重新登记');
    const access=await ensureRecordAccess({
     ready:cloudReady&&(!pending||pending.ok),expectedBookId,
-    sync:async(id:string)=>{setSync('正在重新连接共同账本…');return client().sync(id);}
+    sync:async(id:string)=>{setSync('正在重新连接共同账本…');const result=await boundedRead(syncBook(id));if(!result.ok)throw Error('云端同步暂未确认，本次未登记');return result;}
    });
    if(!access.allowed){
     if(access.book?.id)await refresh(access.book.id);
@@ -200,13 +209,13 @@ export default function Home(){
   <div className="main-wrap"><header className="topbar"><div className="mobile-brand"><span className="brandmark small">B<span>P</span></span><strong>{NAME}</strong></div><div className="breadcrumb">我的账本 <span>/</span> {tabs.find(t=>t.id===tab)?.name}</div><div className="top-actions"><span className="private-label"><ShieldCheck size={14}/>私有空间</span><button className="icon-btn" aria-label="更多功能" onClick={()=>open('tools','账本功能')}><Settings2 size={20}/></button></div></header>
   <main className="content"><section className="page-heading"><div><span className="eyebrow">{tab==='record'?'随手记录 · 自动保存':tab==='turnover'?'独立统计 · 按日期分期':tab==='history'?'完整留存 · 随时复盘':'同一账号 · 设备自动同步'}</span><h1>{tab==='record'?'记好每一口':tab==='turnover'?'流水，一目了然':tab==='history'?'每一笔都有记录':'你的独立账本'}</h1></div><button className="button secondary create-top" onClick={()=>{setExtra('2000');open('new','新建独立账本');}}><Plus size={16}/>新建账本</button></section>
    {error&&<div className="error-banner" role="alert">{error}<button aria-label="关闭提示" onClick={()=>setError('')}><X size={16}/></button></div>}
-   {availableUpdate&&<div className="update-banner" role="status"><span>发现新版 {availableUpdate} · 记录保留</span><button disabled={busy} onClick={()=>void reloadApp()}>{busy?"正在保存，请稍候":"更新页面"}</button></div>}
+   {availableUpdate&&<div className="update-banner" role="status"><span>发现新版 {availableUpdate} · 记录保留</span><button onClick={()=>void reloadApp()}>更新页面</button></div>}
    {notice&&<div className="toast" role="status"><Check size={16}/>{notice}</div>}
    <section className="book-strip"><div className="book-choice"><span className="book-icon"><BookOpen size={20}/></span><div><label htmlFor="book-select">当前账本</label><select id="book-select" disabled={busy} value={book?.id||''} onChange={e=>{setPeriod('active');setGoal('');void chooseBook(e.target.value);}}>{list.filter(b=>b.status==='active').map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></div></div><button className="save-state" onClick={()=>book&&syncBook(book.id)} title="点击重试云端备份">{sync==='共同账本已同步'?<CloudCheck size={16}/>:<CloudUpload size={16}/>}<span>{sync}<small className="offline-state">{offline}</small></span></button></section>
    {book&&(tab==='record'||isHistory)&&<div className="phone-workspace">
     <section className="function-zone" aria-label={isHistory?"历史统计功能区":"当前回合功能区"}><ModificationPanel book={book} run={run} busy={busy} side={isHistory?"history":"current"}/>
      <div className="function-heading"><strong>{isHistory?"历史统计 · 全部记录":`当前回合 · 第${h.virtualRound}回合`}</strong><button onClick={()=>navigateTab(isHistory?"record":"history")}>{isHistory?"返回当前回合":"历史统计"}</button><button onClick={()=>open('tools','更多功能')}>更多功能</button></div>
-     <div className="sync-line" role="status"><span>{sync}</span><button disabled={busy} onClick={()=>void syncBook(book.id)}>同步</button></div><div className="function-sheet">
+     <div className="sync-line" role="status"><span>{sync}</span><button disabled={busy} onClick={()=>void syncBook(book.id)}>同步</button><button type="button" onClick={()=>void reloadApp()}>刷新页面</button></div><div className="function-sheet">
       <span>真实资产</span><b>{fmt(v.funds)}</b><span>已开 / 庄胜</span><b>{isHistory?s.S:s.G} / {isHistory?s.J:s.H}</b>
       <span>{isHistory?"当前虚拟资产":"虚拟资产"}</span><b>{fmt(v.assets)}</b><span>庄闲差 / 胜率</span><b>{isHistory?s.K:s.F} / {(isHistory?s.S:s.G)?whole((isHistory?s.J:s.H)/(isHistory?s.S:s.G)*100):'0'}%</b>
       <span>初始资金</span><button onClick={()=>open('initial','修改初始资金',h.initial)}>{fmt(h.initial)}</button><span>{isHistory?"累计真实盈亏":"做盘盈亏"}</span><b className={Number(isHistory?s.L:v.profit)<0?'loss':'gain'}>{fmt(isHistory?s.L:v.profit)}</b>
