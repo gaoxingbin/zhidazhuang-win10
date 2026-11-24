@@ -807,6 +807,21 @@ def main():
                     app.pattern_entry_ui.update(())
                     assert app.strength_panel.signal_box.winfo_ismapped()
                     assert app.strength_panel.chop_mark.winfo_ismapped()
+                    # B159: verify the actual native dashboard, not just mapping.
+                    chop = app.strength_panel.chop_mark
+                    original_chop = chop.cget('text')
+                    original_geometry = root.geometry()
+                    for test_width in (340, 480, 640):
+                        root.geometry(f'{test_width}x{root.winfo_height()}')
+                        for sample in ('30','45','100','19/20'):
+                            chop.configure(text=sample)
+                            root.update_idletasks()
+                            assert chop.winfo_width() >= chop.winfo_reqwidth(), ('CHOP clipped', test_width, sample)
+                            assert chop.winfo_rootx()+chop.winfo_width() <= app.analysis_bar.winfo_rootx()+app.analysis_bar.winfo_width(), ('CHOP outside grey row', test_width, sample)
+                            assert chop.winfo_rootx()+chop.winfo_width() <= root.winfo_rootx()+root.winfo_width(), ('CHOP outside window', test_width, sample)
+                    chop.configure(text=original_chop)
+                    root.geometry(original_geometry)
+                    root.update_idletasks()
                     assert app.three_bead_amount.winfo_ismapped()
                     assert app.four_entry_source.winfo_ismapped()
                     assert app.four_entry_source.master is app.three_bead_amount.master
