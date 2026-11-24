@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {recordButtonsDisabled,ensureRecordAccess} from '../lib/record-recovery.mjs';
+import {validateRecordAmount,ensureRecordAccess} from '../lib/record-recovery.mjs';
 
-test('B/P buttons are not stuck grey solely because the cloud poll failed',()=>{
-  assert.equal(recordButtonsDisabled(false),false);
-  assert.equal(recordButtonsDisabled(true),true);
+test('invalid amounts never enter the save path; corrected amounts and zero are accepted',()=>{
+  const parse=(v)=>{if(!/^-?\d+(\.\d{1,2})?$/.test(String(v).trim()))throw Error('金额须为有效数字');return BigInt(Math.round(Number(v)*100));};
+  for(const v of ['', ' ', 'abc', '1.2.3', '-1', '10.123', null])assert.match(validateRecordAmount(v,parse),/^注额错误：/);
+  for(const v of ['0','0.1','80','160',' 150.25 '])assert.equal(validateRecordAmount(v,parse),'');
+  for(let i=0;i<1000;i++){assert.match(validateRecordAmount('1..2',parse),/^注额错误：/);assert.equal(validateRecordAmount('150',parse),'');}
 });
 
 test('already confirmed shared state does not need another reconnect',async()=>{
@@ -57,8 +59,13 @@ test('no cloud confirmation never authorizes a mutation',async()=>{
 
 test('mobile B/P UI preserves the safe mutation path and rapid-tap lock',async()=>{
   const page=await readFile(new URL('../app/page.tsx',import.meta.url),'utf8');
-  assert.match(page,/className="record-b" disabled=\{recordButtonsDisabled\(busy\)\}/);
-  assert.match(page,/className="record-p" disabled=\{recordButtonsDisabled\(busy\)\}/);
+  assert.match(page,/className="record-b" aria-busy=\{busy\}/);
+  assert.match(page,/className="record-p" aria-busy=\{busy\}/);
+  assert.doesNotMatch(page,/className="record-[bp]"[^>]*\bdisabled=/);
+  assert.ok(page.indexOf('const amountError=validateRecordAmount') < page.indexOf('busyRef.current=true;setBusy(true)'));
+  assert.match(page,/if\(amountError\)\{setError\(amountError\);return;\}/);
+  assert.match(page,/if\(busyRef.current\)\{announce/);
+  assert.match(page,/finally\{busyRef.current=false;setBusy\(false\);\}/);
   assert.match(page,/const access=await ensureRecordAccess/);
   assert.match(page,/if\(busyRef\.current\|\|!book\)return/);
   assert.match(page,/mutationStarted=true;\s*const b=await client\(\)\.mutate\(store\.action\(type,v\)\)/);
