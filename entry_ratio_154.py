@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-from entry_amounts_153 import KEYS, configured_proposal
+from entry_amounts_153 import KEYS, configured_proposal, pat_priority
 from rolling_entry_143 import STOP
 
 RATIOS = (50, 60, 70, 80, 90, 100)
@@ -65,6 +65,9 @@ def amount(average, percent):
 
 def proposal(state, graph_amounts, full_amount, enabled, road,
              casino_amount, casino_enabled, manual_amounts, average, percent):
+    priority = pat_priority(state, enabled, manual_amounts, graph_amounts)
+    if priority is not None:
+        return priority
     percent = selection(percent)
     if percent is None:
         return configured_proposal(state, graph_amounts, full_amount, enabled,
@@ -108,7 +111,7 @@ class RatioPanel:
             self.radios.append(radio);self.values.append(label)
         from entry_source_155 import SourcePanel
         self.sources=SourcePanel(ui,self.frame)
-        ttk.Label(self.frame,text='只选一个来源和比例。买点满足条件后显示名称与金额；突破不打固定0。手填金额保留。',
+        ttk.Label(self.frame,text='拍拍连优先采用独立手填注码，不参加比例联动。其他买点沿用原设置。',
                   font=('Microsoft YaHei',10)).grid(row=8,column=0,columnspan=3,sticky='w',pady=(6,0))
         self.refresh()
 
