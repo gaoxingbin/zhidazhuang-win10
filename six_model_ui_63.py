@@ -307,7 +307,7 @@ class SixModelUI:
             "单拍连：先确认单庄、多庄、单庄，再匹配后续同类模型；首次只建立参照。",
             "闲转庄：先确认单闲、多闲、单闲，再匹配后续同类模型；首次只建立参照。",
             "全盘三珠路：保留BBP/BPB/BPP/PBP/PPB/PPP六种公式，每新增一口庄或闲都用最近连续3口检查；不限一庄二庄区间、不要求三口整除；匹配后下一口买庄。原三珠路仍按旧条件。",
-            "同口参考提示优先：突破不打 ＞ 拍拍连 ＞ 赌场图形 ＞ 其他原有买点；②③等表示不同买点总数，单一不标数字。原实际注码与结算规则不变。",
+            "同口参考提示优先：拍拍连（独立手填）＞ 突破不打 ＞ 赌场图形 ＞ 其他原有买点；拍拍连仅显示自身名称和金额，其他情况②③等表示不同买点总数。",
             "赌场图形：五种买庄、五种买闲；与原八式及突破不打共十九种逐口独立检查。重复命中重复提示，和牌不计；不自动下注。",
             "突破不打：二加一失败形成三个单庄后，每个新单庄提示0，出现两连庄立即解除。此项只读取牌路。",
             "下注框可随时手动更改，结算按框内实际数额；和牌不新增K线。"
@@ -432,10 +432,13 @@ class SixModelUI:
         if self.signal_label is not None:
             caption = STOP if selected and selected["name"] == STOP else ("买入·庄" if direction == "庄" else "买入·闲")
             tier = state.get("tier_index", 0) + 1
-            self.signal_label.configure(text=f"{caption}｜{tier}档 {stake}", foreground=color)
+            self.signal_label.configure(text=reference_text if selected and selected.get('pat_priority') else f"{caption}｜{tier}档 {stake}", foreground=color)
         self.inline.configure(fg=color)
         names = state.get("models") or ()
-        self.text.set(STOP + " 0" if selected and selected["name"] == STOP else
+        if selected and selected.get('pat_priority'):
+            self.text.set(reference_text)
+        else:
+            self.text.set(STOP + " 0" if selected and selected["name"] == STOP else
                       ((" / ".join(names) + "｜" if names else "") +
                        ("下{}  {}".format(direction, stake) if stake else "")))
         self.compact_amount.set(str(stake) if stake else "")
