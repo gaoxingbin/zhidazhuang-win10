@@ -73,7 +73,7 @@ class SixModelUI:
             return
         w = tk.Toplevel(self.app.root)
         self.settings_window = w
-        w.title("八式买点 + 赌场图形 · 独立参考提示")
+        w.title("买点")
         w.transient(self.app.root)
         w.geometry("920x780")
         w.minsize(720,335)
