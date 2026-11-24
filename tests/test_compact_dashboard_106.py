@@ -40,7 +40,7 @@ class CompactDashboard106(unittest.TestCase):
             self.assertEqual(ui.compact_source.get(),"")
             self.assertEqual(ui.text.get(),"下庄  20")
             ui.update({**state, "models": ["三珠路", "二加一"]})
-            self.assertEqual(ui.compact_source.get(),"三珠路")
+            self.assertEqual(ui.compact_source.get(),"三珠路②")
             self.assertEqual(ui.compact_amount.get(),"20")
             ui.update({**state,"active":False})
             self.assertEqual(ui.compact_amount.get(),"")
