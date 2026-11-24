@@ -258,7 +258,8 @@ class ModificationUI:
             a.sides[side]['average'].set(whole(data[side]['average']));a.sides[side]['interval'].set(' / '.join(whole(v) for v in data[side]['dynamic'][:3]) or '—')
         self.dynamic_panel.render(data)
         a.suppress_live=False;self.live();self.clock_live()
-        self.dynamic_panel.refresh(data['current'])
+        # live() already refreshed both selected tiers with the displayed preview.
+        # Never replace those quotes with older snapshot values here.
         for widget in self.old_clock.winfo_children():widget.destroy()
         for row in data['clock'][1:]:
             self.app.ttk.Button(self.old_clock,text='第'+str(row['number'])+'回合 ▸',style='Fold.TButton',command=lambda r=row:self.app.messagebox.showinfo('本回合已结束',self.clock_label(r))).pack(anchor='w')
