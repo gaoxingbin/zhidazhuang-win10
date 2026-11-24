@@ -79,4 +79,5 @@ class SourcePanel:
         self.choice.set(self.ui.ratio_source)
         for source,var in self.quotes.items():
             value=self.ui.ratio_average if source=='average' else self.ui.ratio_sources.get(source,'—')
-            var.set(str(value))
+            from entry_ratio_154 import round_linked
+            var.set(round_linked(value) or '—')
