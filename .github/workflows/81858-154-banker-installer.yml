@@ -241,7 +241,7 @@ jobs:
       - name: Verify numbered entry layout and per-entry stakes on native Windows
         shell: pwsh
         run: |
-          python -m unittest discover -s tests -p test_entry_catalogue_154.py -v
+          python -m unittest discover -s tests -p test_entry_catalogue_153.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install build dependencies
         shell: pwsh
