@@ -6,20 +6,26 @@ class SmallRoundUI:
     def __init__(self, app, parent):
         self.app=app
         tk,ttk=app.tk,app.ttk
-        self.button=ttk.Button(parent,text='小回合 ▸',style='Fold.TButton',command=self.toggle)
-        self.button.pack(side='left',padx=2)
+        # Dedicated fonts: the dashboard fitting loop must not shrink these controls.
+        from tkinter import font as tkfont
+        self.control_font=tkfont.Font(root=app.root,family='Microsoft YaHei',size=12,weight='bold')
+        style=ttk.Style(app.root)
+        style.layout('SmallRound.TButton',[('Button.padding',{'sticky':'nswe','children':[('Button.label',{'sticky':'nswe'})]})])
+        style.configure('SmallRound.TButton',font=self.control_font,padding=(2,1),borderwidth=0,relief='flat')
+        self.button=ttk.Button(parent,text='小回合 ▸',style='SmallRound.TButton',command=self.toggle)
+        self.button.pack(side='left',padx=(3,1))
         # B146: this reminder belongs only to the UI and has no ledger binding.
         self.profit_target=tk.StringVar(value='')
-        self.profit_target_label=ttk.Label(parent,text='目标')
+        self.profit_target_label=ttk.Label(parent,text='目标',font=self.control_font)
         self.profit_target_label.pack(side='left',padx=(2,0))
         self.profit_target_entry=tk.Entry(
             parent,textvariable=self.profit_target,width=6,justify='center',
             bg='#ffffff',fg='#111111',relief='solid',bd=1,
-            font=app.ui_fonts['core_value'],validate='key',
+            font=self.control_font,validate='key',
             validatecommand=(app.root.register(self.valid_profit_target),'%P'))
-        self.profit_target_entry.pack(side='left',padx=2)
-        self.restart_button=ttk.Button(parent,text='重启',style='Fold.TButton',command=self.restart)
-        self.restart_button.pack(side='left',padx=2)
+        self.profit_target_entry.pack(side='left',padx=1)
+        self.restart_button=ttk.Button(parent,text='重启',style='SmallRound.TButton',command=self.restart)
+        self.restart_button.pack(side='left',padx=(1,3))
         app.action_widgets.append(self.restart_button)
         self.window=tk.Toplevel(app.root)
         self.window.withdraw();self.window.title('小回合｜独立局部统计')
@@ -32,6 +38,11 @@ class SmallRoundUI:
         self.stats.frame.grid(row=1,column=0,columnspan=2,sticky='ew',pady=(4,0))
         self.fields=self.stats.fields
         panel.columnconfigure(1,weight=1)
+
+    def fit_controls(self,width):
+        # Still bigger than the original 6–8pt Fold buttons at compact sizes.
+        self.control_font.configure(size=10 if width<500 else 12)
+        self.profit_target_entry.configure(width=4 if width<500 else 6)
 
     @staticmethod
     def valid_profit_target(value):
