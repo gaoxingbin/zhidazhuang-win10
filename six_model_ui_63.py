@@ -36,6 +36,8 @@ class SixModelUI:
         from entry_switches_134 import load as load_switches
         self.switch_directory = getattr(app, "entry_switch_directory", None)
         self.enabled = load_switches(self.switch_directory)
+        from casino_road_141 import load as load_casino
+        self.casino_amount, self.casino_enabled = load_casino(self.switch_directory)
         self.pat_count_label = tk.StringVar(value="拍拍连")
         self.frame = ttk.Frame(core)
         self.frame.grid(row=3, column=0, sticky="ew", pady=(0, 1))
@@ -71,9 +73,9 @@ class SixModelUI:
             return
         w = tk.Toplevel(self.app.root)
         self.settings_window = w
-        w.title("八式买点 · 四式共用注码 + 四式独立注码")
+        w.title("八式买点 + 赌场图形 · 独立参考提示")
         w.transient(self.app.root)
-        w.geometry("920x730")
+        w.geometry("920x780")
         w.minsize(720,335)
         w.resizable(True,True)
         panel = ttk.Frame(w, padding=(12,8,12,4))
@@ -112,6 +114,32 @@ class SixModelUI:
             row=6, column=0, columnspan=3, sticky="w", padx=7, pady=(7, 1))
         ttk.Entry(panel, textvariable=full_var, width=12, justify="center").grid(
             row=6, column=3, sticky="w", pady=(7, 1))
+
+        # B141: separate advisory settings; never save to a ledger or legacy tier.
+        casino_var = tk.StringVar(value=self.casino_amount)
+        casino_on = tk.BooleanVar(value=self.casino_enabled)
+        ttk.Label(panel, text="赌场图形（五庄五闲·独立参考注码）",
+                  font=("Microsoft YaHei", 9, "bold")).grid(
+                      row=7, column=0, columnspan=3, sticky="w", padx=7, pady=3)
+        ttk.Entry(panel, textvariable=casino_var, width=12, justify="center").grid(
+            row=7, column=3, sticky="w", pady=3)
+        ttk.Checkbutton(panel, text="开启", variable=casino_on).grid(row=7, column=4)
+        def save_casino():
+            from casino_road_141 import save as save_advisory
+            try:
+                self.casino_amount, self.casino_enabled = save_advisory(
+                    self.switch_directory, casino_var.get(), casino_on.get())
+            except (OSError, ValueError, TypeError) as exc:
+                self.app.messagebox.showerror("赌场图形保存失败", str(exc), parent=w)
+                return
+            if hasattr(self.app, "view"):
+                view = self.app.view
+                self.update(view.get("six_model"), view["modification"]["current"],
+                            view.get("three_bead_road"))
+        ttk.Button(panel, text="保存赌场图形", command=save_casino).grid(
+            row=7, column=6, padx=3)
+        ttk.Label(panel, text="赌场图形仅供参考，不参与资金、注码胜进或实际下注。",
+                  foreground="#1558bb").grid(row=8, column=0, columnspan=7, sticky="w", padx=7)
 
         # B134: all eight switch rows together; checkbox checked=ON,
         # unchecked=OFF. This NEVER alters stake tiers, history or money.
@@ -194,7 +222,8 @@ class SixModelUI:
             "单拍连：先确认单庄、多庄、单庄，再匹配后续同类模型；首次只建立参照。",
             "闲转庄：先确认单闲、多闲、单闲，再匹配后续同类模型；首次只建立参照。",
             "全盘三珠路：保留BBP/BPB/BPP/PBP/PPB/PPP六种公式，每新增一口庄或闲都用最近连续3口检查；不限一庄二庄区间、不要求三口整除；匹配后下一口买庄。原三珠路仍按旧条件。",
-            "每增加一根B/P K线全部八式重新识别，若同口有多信号，仅取设置金额最大的一个；金额相同时按旧七式优先，第八式在后。",
+            "同口参考提示优先：拍拍连 ＞ 赌场图形 ＞ 其他原有买点；②③等表示不同买点总数，单一不标数字。原实际注码与结算规则不变。",
+            "赌场图形：五种买庄、五种买闲；按最近已完成庄闲牌路匹配，和牌不计。只显示方向及独立参考注码，不自动下注。",
             "下注框可随时手动更改，结算按框内实际数额；和牌不新增K线。"
         )
         for line in lines:
@@ -263,6 +292,12 @@ class SixModelUI:
         pat_count = int((state or {}).get("pat_success_count") or 0)
         self.pat_count_label.set("5. 拍拍连" + (str(pat_count) if pat_count else ""))
         selected = self._sync_original_bet(state)
+        from casino_road_141 import hint, format_hint
+        graph_ui = getattr(self.app, "pattern_entry_ui", None)
+        proposal = hint(state, graph_ui.values if graph_ui else {},
+                        getattr(self.app, "full_board_amount", "20"), self.enabled,
+                        road, self.casino_amount, self.casino_enabled, selected)
+        reference_text = format_hint(proposal, selected)
         if self.road is not None:
             self.road.accept_live(road)
         if state is not None:
@@ -274,7 +309,7 @@ class SixModelUI:
         if not selected and not legacy_test_signal:
             self.text.set("")
             self.compact_amount.set("")
-            self.compact_source.set("")
+            self.compact_source.set(reference_text)
             if self.signal_label is not None:
                 self.signal_label.configure(text="等待信号", foreground="#586474")
             return
@@ -290,9 +325,6 @@ class SixModelUI:
         self.text.set((" / ".join(names) + "｜" if names else "") +
                       ("下{}  {}".format(direction, stake) if stake else ""))
         self.compact_amount.set(str(stake) if stake else "")
-        source = selected["name"] if selected else ""
-        if source == "拍拍连" and pat_count:
-            source += str(pat_count)
-        self.compact_source.set(source)
+        self.compact_source.set(reference_text)
         if hasattr(self, "compact_amount_label"):
             self.compact_amount_label.configure(fg=color)
