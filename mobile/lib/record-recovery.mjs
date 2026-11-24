@@ -3,8 +3,15 @@
  * This gate never writes locally or remotely: it checks sync before allowing
  * the *existing* server-guarded mutate to run. No offline record queue.
  */
-export function recordButtonsDisabled(busy) {
-  return Boolean(busy);
+// B/P remain clickable. Invalid input is rejected before any busy or sync state.
+export function validateRecordAmount(value, parseCents) {
+  try {
+    if (value == null || String(value).trim() === '') throw Error('请输入金额');
+    if (parseCents(value) < 0n) throw Error('下注金额不能小于0');
+    return '';
+  } catch (error) {
+    return '注额错误：' + (error?.message || '请输入有效金额');
+  }
 }
 
 export async function ensureRecordAccess({ready, expectedBookId, sync}) {
