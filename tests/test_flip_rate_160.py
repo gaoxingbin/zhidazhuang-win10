@@ -9,8 +9,8 @@ class FlipRateTest(unittest.TestCase):
             with self.subTest(flips=flips):
                 results = (b"BP" * 11)[:flips + 1]
                 results += results[-1:] * (20 - flips)
-                shape, color = (("短路", "#16803c") if flips >= 12 else
-                                ("混合", "#946200") if flips >= 9 else
+                shape, color = (("短路", "#1558bb") if flips >= 12 else
+                                ("混合", "#F5B800") if flips >= 9 else
                                 ("长路", "#b3233c"))
                 self.assertEqual(flip_rate(results), (flips, flips * 5, shape, color))
 
