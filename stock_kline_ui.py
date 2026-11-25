@@ -150,7 +150,8 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.show_minor_wave = tk.BooleanVar(value=True)  # 3-unit minor
         self.show_rebound_channel = tk.BooleanVar(value=True)  # independent support/resistance overlay
         self.wave_explanation_visible = False
-        self.show_subpanes = tk.BooleanVar(value=False)  # B162: optional CHOP / LSI panes
+        self.show_subpanes = tk.BooleanVar(value=False)  # CHOP only
+        self.show_lsi = tk.BooleanVar(value=True)
         self.show_macd = tk.BooleanVar(value=False)
         self.show_kdj = tk.BooleanVar(value=False)
         self.show_rsi = tk.BooleanVar(value=False)
@@ -179,7 +180,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                            ("BOLL(20,2)", self.show_boll), ("MACD(12,26,9)", self.show_macd),
                            ("KDJ(9,3,3)", self.show_kdj), ("RSI(14)", self.show_rsi),
                            ("庄闲强弱", self.show_strength),
-                           ("CHOP／LSI 副图", self.show_subpanes)):
+                           ("CHOP 副图", self.show_subpanes), ("LSI 副图", self.show_lsi)):
             ttk.Checkbutton(self.indicator_controls, text=title, variable=var,
                             command=self.draw).pack(anchor="w")
         ttk.Checkbutton(self.indicator_controls,
@@ -478,7 +479,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         for var in (*self.show_ma.values(), self.show_boll, self.show_sideways_frame, self.show_auto_wave,
                     self.show_minor_wave, self.show_rebound_channel, self.show_macd,
                     self.show_kdj, self.show_rsi, self.show_strength,
-                    self.show_trade_signals, self.show_subpanes):
+                    self.show_trade_signals, self.show_subpanes, self.show_lsi):
             var.set(False)
         self.minor_wave_button.configure(text="显示蓝色小浪（3格）")
         self.major_wave_button.configure(text="显示黄色大浪（5格）")
@@ -1650,18 +1651,30 @@ class StockKLineWindow(WaveChannelOverlay97):
     def _layout_panes(self, height):
         top, bottom = 24, height - 25
         size = max(1, bottom - top)
-        # B162: main candles occupy the full plot until optional subpanes are enabled.
-        subpanes = getattr(self, "show_subpanes", None)
-        if subpanes is not None and not (subpanes.get() or self.show_macd.get()
-                                          or self.show_kdj.get() or self.show_rsi.get()):
+        chop = getattr(self, "show_subpanes", None)
+        lsi = getattr(self, "show_lsi", None)
+        show_chop = chop is None or chop.get()
+        show_lower = lsi is None or lsi.get() or self.show_macd.get() or self.show_kdj.get() or self.show_rsi.get()
+        visible = [0] + ([1] if show_chop else []) + ([2] if show_lower else [])
+        if self.maximized_pane not in visible:
             self.maximized_pane = None
-            self._pane_dividers = ()
-            self._pane_spans = ((top, bottom), None, None)
-            return
         if self.maximized_pane is not None:
             self._pane_dividers = ()
             spans = [None, None, None]
             spans[self.maximized_pane] = (top, bottom)
+            self._pane_spans = tuple(spans)
+            return
+        if len(visible) == 1:
+            self._pane_dividers = ()
+            self._pane_spans = ((top, bottom), None, None)
+            return
+        if len(visible) == 2:
+            # Preserve the original visible subpane proportion and its controls.
+            sub = visible[1]
+            split = top + size * (1-self.pane_ratios[sub])
+            spans = [(top, split-3), None, None]
+            spans[sub] = (split+3, bottom)
+            self._pane_dividers = (split,)
             self._pane_spans = tuple(spans)
             return
         top_end = top + size * self.pane_ratios[0]
@@ -1694,6 +1707,14 @@ class StockKLineWindow(WaveChannelOverlay97):
         top, bottom = 24, self.canvas.winfo_height() - 25
         t = max(0, min(1, (event.y - top) / max(1, bottom - top)))
         one, two, three = self.pane_ratios
+        if len(self._pane_dividers) == 1:
+            sub = 1 if self._pane_spans[1] is not None else 2
+            other = 2 if sub == 1 else 1
+            ratio = max(.08, min(.75, 1-t))
+            self.pane_ratios[sub] = ratio
+            self.pane_ratios[0] = 1-ratio-self.pane_ratios[other]
+            self.request_draw()
+            return
         if self._drag_divider == 0:
             new_one = max(0.12, min(1 - three - 0.08, t))
             self.pane_ratios = [new_one, 1 - three - new_one, three]
@@ -1814,7 +1835,8 @@ class StockKLineWindow(WaveChannelOverlay97):
         if self.show_rsi.get():
             areas.append(("RSI 14", [(self.model.rsi, "#ffcf67")], (30, 70), None))
         if not areas:
-            self._draw_lsi_pane(first, last, top, bottom, left, right)
+            if getattr(self, "show_lsi", None) is None or self.show_lsi.get():
+                self._draw_lsi_pane(first, last, top, bottom, left, right)
             return
         # Preserve all older indicators. When enabled, legacy subcharts share
         # the third pane; the user can enlarge it by dragging its divider.
