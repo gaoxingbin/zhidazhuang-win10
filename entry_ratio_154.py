@@ -87,7 +87,7 @@ class RatioPanel:
     def __init__(self, ui, parent):
         self.ui = ui
         tk, ttk = ui.app.tk, ui.app.ttk
-        self.frame = ttk.LabelFrame(parent, text='19个买点注码｜来源 × 比例实时联动', padding=(12, 6))
+        self.frame = ttk.LabelFrame(parent, text='21个买点注码｜来源 × 比例实时联动', padding=(12, 6))
         self.frame.pack(fill='x', padx=12, pady=(6, 8))
         self.choice = tk.StringVar(parent, value=str(ui.ratio_percent) if ui.ratio_percent else 'manual')
         self.average = tk.StringVar(parent, value=str(ui.ratio_average))
