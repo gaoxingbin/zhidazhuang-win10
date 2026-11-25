@@ -1,4 +1,8 @@
-"""B176: independent reference oracle; no settlement or other pattern changes."""
+"""B176: independent reference oracle; no settlement or other pattern changes.
+
+The oracle sees only completed B/P groups and ignores ties. The current
+unfinished singleton is not counted as part of the historical reference.
+"""
 import itertools
 import random
 import re
