@@ -9,8 +9,8 @@ from casino_road_141 import PATTERNS
 
 class EntryAmountsTests(unittest.TestCase):
     def test_nineteen_existing_models_without_recognizer_changes(self):
-        self.assertEqual(len(catalogue()), 20)
-        self.assertEqual(len(set(KEYS)), 20)
+        self.assertEqual(len(catalogue()), 21)
+        self.assertEqual(len(set(KEYS)), 21)
         self.assertEqual(tuple(row[2] for row in catalogue()), KEYS)
         self.assertEqual(KEYS[:8], EIGHT_NAMES)
 
@@ -91,9 +91,9 @@ class NativeCatalogueTests(unittest.TestCase):
         for width in (900, 1120):
             self.root.geometry('{}x820'.format(width))
             self.root.update()
-            self.assertEqual(len(cells), 20)
-            self.assertEqual(len(amounts), 20)
-            self.assertEqual(len(variables), 9)
+            self.assertEqual(len(cells), 21)
+            self.assertEqual(len(amounts), 21)
+            self.assertEqual(len(variables), 11)
             self.assertEqual(len([w for w in box.winfo_children() if isinstance(w,ttk.Separator)]),2)
             for i, cell in enumerate(cells):
                 self.assertEqual(int(cell.grid_info()['row']), i%7)
@@ -124,7 +124,7 @@ class NativeCatalogueTests(unittest.TestCase):
             ui = SixModelUI(app, core)
             ui.settings()
             self.root.update()
-            self.assertEqual(len(ui.entry_amount_vars),20)
+            self.assertEqual(len(ui.entry_amount_vars),21)
             ui.entry_amount_vars['二加一'].set('100')
             save_button = next(w for w in ui.entry_catalogue.winfo_children()
                                if isinstance(w,ttk.Button))
