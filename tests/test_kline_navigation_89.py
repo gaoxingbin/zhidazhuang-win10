@@ -24,6 +24,7 @@ class KlineNavigation89Test(unittest.TestCase):
             controller=SimpleNamespace(workspace=SimpleNamespace(root=self.tmp.name)),
             submit=lambda *a, **kw: False)
         self.chart = StockKLineWindow(self.app)
+        self.chart.show_subpanes.set(True)
         self.chart.model.extend("B" * 180 + "BP" * 80 + "P" * 180)
         self.chart.canvas.configure(width=900, height=540)
         self.root.update()
