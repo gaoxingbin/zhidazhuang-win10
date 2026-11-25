@@ -140,16 +140,17 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.indicator_button = ttk.Button(left, text="▸ 指标", command=self.toggle_indicators)
         self.indicator_button.pack(fill="x", pady=2)
         self.show_ma = {period: tk.BooleanVar(value=False) for period in MA_PERIODS}
-        self.show_boll = tk.BooleanVar(value=False)
-        self.show_trade_signals = tk.BooleanVar(value=True)
+        self.show_boll = tk.BooleanVar(value=True)
+        self.show_trade_signals = tk.BooleanVar(value=False)
         ttk.Checkbutton(left, text="买卖信号", variable=self.show_trade_signals,
                         command=self.draw).pack(fill="x", pady=2)
-        self.show_sideways_frame = tk.BooleanVar(value=True)  # within BOLL; display-only
+        self.show_sideways_frame = tk.BooleanVar(value=False)  # within BOLL; display-only
         self.boll_sideways_hands = tk.StringVar(value="5")  # B135 user-toggle: 3/4/5, default 5
-        self.show_auto_wave = tk.BooleanVar(value=True)  # 5-unit major
+        self.show_auto_wave = tk.BooleanVar(value=False)  # 5-unit major
         self.show_minor_wave = tk.BooleanVar(value=True)  # 3-unit minor
-        self.show_rebound_channel = tk.BooleanVar(value=False)  # independent support/resistance overlay
+        self.show_rebound_channel = tk.BooleanVar(value=True)  # independent support/resistance overlay
         self.wave_explanation_visible = False
+        self.show_subpanes = tk.BooleanVar(value=False)  # B162: optional CHOP / LSI panes
         self.show_macd = tk.BooleanVar(value=False)
         self.show_kdj = tk.BooleanVar(value=False)
         self.show_rsi = tk.BooleanVar(value=False)
@@ -160,7 +161,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.minor_wave_button = ttk.Button(left, text="隐藏蓝色小浪（3格）",
                                             command=lambda: self.toggle_wave_line("minor"))
         self.minor_wave_button.pack(fill="x", pady=(5, 2))
-        self.major_wave_button = ttk.Button(left, text="隐藏黄色大浪（5格）",
+        self.major_wave_button = ttk.Button(left, text="显示黄色大浪（5格）",
                                             command=lambda: self.toggle_wave_line("major"))
         self.major_wave_button.pack(fill="x", pady=2)
         self.wave_explanation_button = ttk.Button(left, text="显示波浪说明",
@@ -177,7 +178,8 @@ class StockKLineWindow(WaveChannelOverlay97):
                            ("支撑／压力四线", self.show_rebound_channel),
                            ("BOLL(20,2)", self.show_boll), ("MACD(12,26,9)", self.show_macd),
                            ("KDJ(9,3,3)", self.show_kdj), ("RSI(14)", self.show_rsi),
-                           ("庄闲强弱", self.show_strength)):
+                           ("庄闲强弱", self.show_strength),
+                           ("CHOP／LSI 副图", self.show_subpanes)):
             ttk.Checkbutton(self.indicator_controls, text=title, variable=var,
                             command=self.draw).pack(anchor="w")
         ttk.Checkbutton(self.indicator_controls,
@@ -242,10 +244,11 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.status = tk.StringVar(value="正在读取历史庄闲……")
         ttk.Label(right, textvariable=self.status, padding=(8, 1)).pack(anchor="w")
         self.direction_start_status = tk.StringVar(value="BOLL方向启动：等待已完成K线")
-        ttk.Label(right, textvariable=self.direction_start_status, padding=(8, 1),
-                  font=("Microsoft YaHei", 10, "bold")).pack(anchor="w")
+        self.direction_start_label = ttk.Label(right, textvariable=self.direction_start_status, padding=(8, 1),
+                  font=("Microsoft YaHei", 10, "bold"))
         self.detail = tk.StringVar(value="庄红涨1点，闲蓝跌1点；所有指标按股票公式，绝不参与资金计算。")
-        ttk.Label(right, textvariable=self.detail, padding=(8, 0)).pack(anchor="w")
+        self.detail_label = ttk.Label(right, textvariable=self.detail, padding=(8, 0))
+        self.detail_label.pack(anchor="w")
         self.range_status = tk.StringVar(
             value="区间统计：点击左侧按钮，再用鼠标依次点击两根K线（含两端）。")
         ttk.Label(right, textvariable=self.range_status, padding=(8, 2),
@@ -474,7 +477,8 @@ class StockKLineWindow(WaveChannelOverlay97):
     def hide_indicators(self):
         for var in (*self.show_ma.values(), self.show_boll, self.show_sideways_frame, self.show_auto_wave,
                     self.show_minor_wave, self.show_rebound_channel, self.show_macd,
-                    self.show_kdj, self.show_rsi, self.show_strength):
+                    self.show_kdj, self.show_rsi, self.show_strength,
+                    self.show_trade_signals, self.show_subpanes):
             var.set(False)
         self.minor_wave_button.configure(text="显示蓝色小浪（3格）")
         self.major_wave_button.configure(text="显示黄色大浪（5格）")
@@ -1646,6 +1650,14 @@ class StockKLineWindow(WaveChannelOverlay97):
     def _layout_panes(self, height):
         top, bottom = 24, height - 25
         size = max(1, bottom - top)
+        # B162: main candles occupy the full plot until optional subpanes are enabled.
+        subpanes = getattr(self, "show_subpanes", None)
+        if subpanes is not None and not (subpanes.get() or self.show_macd.get()
+                                          or self.show_kdj.get() or self.show_rsi.get()):
+            self.maximized_pane = None
+            self._pane_dividers = ()
+            self._pane_spans = ((top, bottom), None, None)
+            return
         if self.maximized_pane is not None:
             self._pane_dividers = ()
             spans = [None, None, None]
@@ -1841,6 +1853,13 @@ class StockKLineWindow(WaveChannelOverlay97):
             text=("隐藏" if self.show_minor_wave.get() else "显示") + "蓝色小浪（3格）")
         self.major_wave_button.configure(
             text=("隐藏" if self.show_auto_wave.get() else "显示") + "黄色大浪（5格）")
+        # Toggle the direction readout together with its optional signal marks.
+        if hasattr(self, "direction_start_label"):
+            visible = self.show_trade_signals.get()
+            if visible and not self.direction_start_label.winfo_manager():
+                self.direction_start_label.pack(anchor="w", before=self.detail_label)
+            elif not visible and self.direction_start_label.winfo_manager():
+                self.direction_start_label.pack_forget()
         c = self.canvas
         width, height = c.winfo_width(), c.winfo_height()
         if width < 200 or height < 240:
@@ -1969,7 +1988,8 @@ class StockKLineWindow(WaveChannelOverlay97):
                     c.create_oval(x-3, y-3, x+3, y+3, fill="#ffffa8")
             if self.show_strength.get():
                 self.draw_strength_markers(first, last)
-            self.draw_pat_priority(first, last)
+            if getattr(self, "show_trade_signals", None) is None or self.show_trade_signals.get():
+                self.draw_pat_priority(first, last)
         else:
             self.axis = None
         mid_span = self._pane_spans[1]
