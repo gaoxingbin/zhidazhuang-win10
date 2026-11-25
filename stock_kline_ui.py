@@ -10,7 +10,7 @@ import tkinter as tk
 from tkinter import ttk, simpledialog, messagebox
 
 from stock_kline_engine import StockKLine, MA_HOURS, MA_PERIODS, HANDS_PER_HOUR
-from baccarat_long_indicators import chop_color, chop_label
+from baccarat_long_indicators import chop_color, chop_label, lsi_color, INDICATOR_RED, INDICATOR_BLUE, INDICATOR_YELLOW
 from boll_double60_90 import nearest_fib_levels, fibonacci_local_reference
 from boll_mid_frame_137 import frame_levels, position_hint
 from fibonacci_wave_92 import levels_for_wave, retracement_measure, visible_wave_reference
@@ -1001,8 +1001,8 @@ class StockKLineWindow(WaveChannelOverlay97):
         lsi_state = "庄偏强" if state == 1 else "闲偏强" if state == -1 else "中性"
         lsi_text = (f"LSI({period}) 尚未满{period}口" if not math.isfinite(lsi)
                     else f"LSI({period}) {lsi:+.1f} · {lsi_state}")
-        lsi_color = "#ff6474" if state == 1 else "#2478da" if state == -1 else WHITE
-        return (chop_text, chop_color(chop), lsi_text, lsi_color)
+        lsi_col = lsi_color(state) if math.isfinite(lsi) else WHITE
+        return (chop_text, chop_color(chop), lsi_text, lsi_col)
 
     def _show_selected_detail(self, index):
         op, high, low, close = self.model.candle(index)
@@ -1619,10 +1619,10 @@ class StockKLineWindow(WaveChannelOverlay97):
         for index, marker in enumerate(self.model.strength.double_markers[first:last], first):
             if marker == 1:
                 y = max(self.axis["top"] + 7, self._y(self.model.highs[index]) - 10)
-                text, color = "庄强", "#ff6474"
+                text, color = "庄强", INDICATOR_RED
             elif marker == -1:
                 y = min(self.axis["bottom"] - 7, self._y(self.model.lows[index]) + 10)
-                text, color = "闲强", "#66adff"
+                text, color = "闲强", INDICATOR_BLUE
             else:
                 continue
             self.canvas.create_text(self._x(index), y, text=text, fill=color,
@@ -1753,10 +1753,10 @@ class StockKLineWindow(WaveChannelOverlay97):
         y = lambda v: bottom - max(0, min(100, v)) * (bottom - top) / 100
         # Gentle two-half red/yellow shading within 30..45 is decorative.
         for lo, hi, fill in ((0, 30, "#381e2a"), (30, 37.5, "#38252b"),
-                             (37.5, 45, "#383020"), (45, 100, "#19312a")):
+                             (37.5, 45, "#383020"), (45, 100, "#192b49")):
             c.create_rectangle(left, y(hi), right, y(lo), fill=fill, outline="")
         c.create_rectangle(left, top, right, bottom, outline=GRID)
-        for level, color in ((30, "#ef4444"), (45, "#c88b00")):
+        for level, color in ((30, INDICATOR_RED), (45, INDICATOR_YELLOW)):
             c.create_line(left, y(level), right, y(level),
                           fill=color, width=1.5, dash=(5, 4))
             c.create_text(right + 6, y(level), text=str(level),
@@ -1818,7 +1818,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             p = (self._series_x(i, first, last, left, right), y(val))
             if prev is not None:
                 side = states[i]
-                col = "#ff6474" if side == 1 else "#2478da" if side == -1 else "#94a3b8"
+                col = lsi_color(side)
                 c.create_line(prev[0], prev[1], p[0], p[1], fill=col, width=2)
             prev = p
 
