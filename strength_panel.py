@@ -1,7 +1,7 @@
 """Compact indicator in the desktop dashboard."""
 from tkinter import Canvas, Menu, StringVar, Toplevel, messagebox
 from tkinter import ttk
-from baccarat_long_indicators import chop20_from_symbols, chop_color, chop_label, RollingLongIndicators
+from baccarat_long_indicators import chop20_from_symbols, chop_color, chop_label, RollingLongIndicators, lsi_color, INDICATOR_RED, INDICATOR_BLUE
 from math import isfinite
 
 
@@ -83,6 +83,8 @@ class StrengthPanel(ttk.Frame):
             self.lsi_mark.grid(row=1,column=1,sticky="ew",padx=(2,0))
             # Both numeric boxes use the same grid column and requested width.
             self.chop_mark.configure(width=6)
+            self.chop_graph = Canvas(chop_parent,width=42,height=16,background="#f3f4f6",highlightthickness=0)
+            self.chop_graph.grid(row=0,column=2,sticky="ew",padx=(2,0))
             self.lsi_graph = Canvas(chop_parent,width=42,height=16,background="#f3f4f6",highlightthickness=0)
             self.lsi_graph.grid(row=1,column=2,sticky="ew",padx=(2,0))
         self.cycles_frame = None
@@ -312,7 +314,7 @@ class StrengthPanel(ttk.Frame):
             if marker:
                 mark_y = max(8, top - 8) if marker == 1 else min(height - 20, bottom + 8)
                 canvas.create_text(center, mark_y, text="庄强" if marker == 1 else "闲强",
-                                   fill="#ca263c" if marker == 1 else "#2061b6",
+                                   fill=INDICATOR_RED if marker == 1 else INDICATOR_BLUE,
                                    font=("Microsoft YaHei", 8, "bold"))
         if self.selected is not None and self.selected < count:
             index = self.selected
@@ -342,12 +344,13 @@ class StrengthPanel(ttk.Frame):
             self._lsi_model.append(chr(symbol))
         self._lsi_history = raw
         model = self._lsi_model
+        self._render_chop_curve(model.chop)
         canvas = self.lsi_graph
         canvas.delete("all")
         if len(raw)<60:
             self.lsi_mark.configure(text=f"{len(raw)}/60",foreground="#374151")
             return
-        colors={1:"#b3233c",-1:"#1558bb",0:"#374151"}
+        colors={side:lsi_color(side) for side in (-1,0,1)}
         side=model.lsi60_states[-1]
         self.lsi_mark.configure(text=f"{model.lsi60[-1]:+.1f}",foreground=colors[side])
         values=list(model.lsi60[-32:]); states=model.lsi60_states[-32:]
@@ -365,6 +368,38 @@ class StrengthPanel(ttk.Frame):
         if previous is not None:
             x,y=previous
             canvas.create_oval(x-1,y-1,x+1,y+1,fill=colors[side],outline="",tags=("lsi60_curve",))
+
+    def _render_chop_curve(self, history):
+        canvas = getattr(self, 'chop_graph', None)
+        if canvas is None:
+            return
+        canvas.delete("all")
+        values = list(history[-32:])
+        previous = None
+        for i, v in enumerate(values):
+            if not isfinite(v):
+                previous = None
+                continue
+            x=1+i*40/max(1,len(values)-1)
+            y=15-v*14/100
+            if previous is not None:
+                px, pv = previous
+                cuts = [0.,1.]
+                if v != pv:
+                    for level in (30.,45.):
+                        t=(level-pv)/(v-pv)
+                        if 0<t<1:cuts.append(t)
+                cuts.sort()
+                for a,b in zip(cuts,cuts[1:]):
+                    va,vb=pv+(v-pv)*a,pv+(v-pv)*b
+                    canvas.create_line(px+(x-px)*a,15-va*14/100,
+                                       px+(x-px)*b,15-vb*14/100,
+                                       fill=chop_color((va+vb)/2),width=1.6,tags=("chop_curve",))
+            previous=(x,v)
+        if previous is not None:
+            x,v=previous
+            y=15-v*14/100
+            canvas.create_oval(x-1,y-1,x+1,y+1,fill=chop_color(v),outline="",tags=("chop_curve",))
 
     def render(self, state):
         self.state = state
@@ -384,7 +419,7 @@ class StrengthPanel(ttk.Frame):
         signal = state["double_signal"] if mode86 else state["fusion_signal"]
         # 86/85 underlying signals are untouched; only their presentation moves.
         self.signal_box.configure(text={1: "庄强", -1: "闲强"}.get(signal, ""),
-                                  foreground="#b3233c" if signal == 1 else "#1558bb")
+                                  foreground=INDICATOR_RED if signal == 1 else INDICATOR_BLUE)
         self.open_button.configure(text="强弱图")
         indicator = "86双六成" if mode86 else "85融合"
         if count < 20:
