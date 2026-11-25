@@ -223,7 +223,7 @@ class SixModelUI:
                             view.get("three_bead_road"))
         ttk.Button(panel, text="保存赌场图形", command=save_casino).grid(
             row=7, column=6, padx=3)
-        ttk.Label(panel, text="赌场图形自动填写参考注码；突破不打显示0；不自动下注或改结算公式。",
+        ttk.Label(panel, text="赌场图形与买闲指标显示参考注码；不自动下注或改结算公式。",
                   foreground="#1558bb").grid(row=8, column=0, columnspan=7, sticky="w", padx=7)
 
         # B134: all eight switch rows together; checkbox checked=ON,
@@ -264,7 +264,7 @@ class SixModelUI:
                 view = self.app.view
                 self.update(view.get("six_model"), view["modification"]["current"],
                             view.get("three_bead_road"))
-        ttk.Button(self.entry_catalogue, text="保存20个买点注码", command=save_entry_amounts).grid(
+        ttk.Button(self.entry_catalogue, text="保存21个买点注码", command=save_entry_amounts).grid(
             row=8, column=0, columnspan=5, pady=(5, 0))
         from player_entry_165 import settings as player_settings
         self.player_settings = player_settings(self, content, w)
@@ -314,8 +314,8 @@ class SixModelUI:
             "闲转庄：先确认单闲、多闲、单闲，再匹配后续同类模型；首次只建立参照。",
             "全盘三珠路：保留BBP/BPB/BPP/PBP/PPB/PPP六种公式，每新增一口庄或闲都用最近连续3口检查；不限一庄二庄区间、不要求三口整除；匹配后下一口买庄。原三珠路仍按旧条件。",
             "实际注码优先级保持原样；庄闲分别显示，同口双向标记庄闲冲突；买闲金额仅供参考。",
-            "赌场图形：五种买庄、五种买闲；与原八式及突破不打共十九种逐口独立检查。重复命中重复提示，和牌不计；不自动下注。",
-            "突破不打：二加一失败形成三个单庄后，每个新单庄提示0，出现两连庄立即解除。此项只读取牌路。",
+            "赌场图形及其他买点逐口独立检查。重复命中重复提示，和牌不计；不自动下注。",
+            "突破打单跳：第四个单庄起每逢新庄提示买闲；间隔闲口数不限，两连庄清零。两庄打闲：首次完整两庄建立参照，再次出现两庄提示买闲；三连庄解除。",
             "下注框可随时手动更改，结算按框内实际数额；和牌不新增K线。"
         )
         for line in lines:
@@ -369,7 +369,8 @@ class SixModelUI:
         from player_entry_165 import banker_state, quotes as player_quotes
         self._player_quotes = player_quotes(state, getattr(self, 'ratio_average', '—'),
             getattr(self, 'entry_amounts', {}), getattr(self, 'player_amounts', {}),
-            casino_enabled, self.enabled.get('布林线买点', False))
+            casino_enabled, self.enabled.get('布林线买点', False), self.enabled,
+            self.source_basis(), getattr(self, 'ratio_percent', None))
         bank_state = banker_state(state)
         selected = ratio_proposal(bank_state, amounts, full_amount, self.enabled, road,
                                   casino_amount, casino_enabled,
@@ -398,7 +399,8 @@ class SixModelUI:
             tuple((name, amounts.get(name, "")) for name in GRAPH_NAMES),
             tuple(self.enabled.items()),
             tuple((bank_state or {}).get("casino_rolling_matches") or ()),
-            bool((state or {}).get("breakthrough_signal")),
+            bool((state or {}).get("reverse_single_signal")),
+            bool((state or {}).get("reverse_double_signal")),
             str(casino_amount), casino_enabled,
             tuple(sorted(selected.items())) if selected else (),
         )
