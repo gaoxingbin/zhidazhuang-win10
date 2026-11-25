@@ -59,6 +59,8 @@ class StockKlineUi92(unittest.TestCase):
             controller=SimpleNamespace(
                 workspace=SimpleNamespace(root=self.tmp.name)),
             submit=lambda *a, **kw: False))
+        self.chart.show_subpanes.set(True)
+        self.chart.show_trade_signals.set(True)
         self.chart.model.extend("B"*120 + "P"*40 + "B"*16 + "BP"*100)
         self.chart.canvas.configure(width=960, height=600)
         self.root.update()
