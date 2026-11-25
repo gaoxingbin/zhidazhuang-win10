@@ -7,10 +7,11 @@ from casino_road_141 import PATTERNS, NAME as CASINO
 from pattern_entry_121 import validate
 from rolling_entry_143 import STOP, display as legacy_display
 from casino_road_141 import format_hint
+from boll_entry_161 import NAME as BOLL
 
 FILE = 'entry_amounts_153.json'
 KEYS = EIGHT_NAMES + tuple('{}:{}'.format(side, p)
-                          for side, patterns in PATTERNS.items() for p in patterns) + (STOP,)
+                          for side, patterns in PATTERNS.items() for p in patterns) + (STOP, BOLL)
 
 
 def defaults():
