@@ -1710,7 +1710,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         if len(self._pane_dividers) == 1:
             sub = 1 if self._pane_spans[1] is not None else 2
             other = 2 if sub == 1 else 1
-            ratio = max(.08, min(.75, 1-t))
+            ratio = max(.08, min(.75, 1-self.pane_ratios[other]-.12, 1-t))
             self.pane_ratios[sub] = ratio
             self.pane_ratios[0] = 1-ratio-self.pane_ratios[other]
             self.request_draw()
