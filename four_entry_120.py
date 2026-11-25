@@ -20,6 +20,11 @@ class FourEntryTracker:
         # Independent historical state for 打不同, not limited by the display's 12 runs.
         self.different_chain = 0
         self.different_ready = False
+        # B176: independently remember two singleton groups and the whole
+        # following multi-B block; never rely on the 12-run display tail.
+        self.two_plus_single_count = 0
+        self.two_plus_reference = False
+        self.two_plus_in_multi = False
         from pattern_entry_121 import PatternModelTracker
         self.pattern_models = PatternModelTracker()
         from boll_entry_161 import BollEntry
@@ -40,11 +45,9 @@ class FourEntryTracker:
                     and all(n == 1 for _, n in tail[1:])):
                 modes.append("单跳")
         if runs and runs[-1] == ("B", 1):
-            previous = [n for s, n in runs[:-1] if s == "B"]
             if self.different_ready:
                 modes.append("打不同")
-            if (len(previous) >= 5 and previous[-5:-3] == [1, 1]
-                    and previous[-3] >= 2 and previous[-2:] == [1, 1]):
+            if self.two_plus_reference and self.two_plus_single_count == 2:
                 modes.append("二加一")
         return modes
 
@@ -137,6 +140,16 @@ class FourEntryTracker:
         else:
             if self.runs and self.runs[-1][0] == "B":
                 length = self.runs[-1][1]
+                # Only completed Banker groups update the reference.
+                # A multi-B block can contain one or many groups.
+                if length == 1:
+                    self.two_plus_single_count = min(3, self.two_plus_single_count + 1)
+                    self.two_plus_in_multi = False
+                else:
+                    if not self.two_plus_in_multi:
+                        self.two_plus_reference = self.two_plus_single_count >= 2
+                    self.two_plus_single_count = 0
+                    self.two_plus_in_multi = True
                 if length == 1:
                     # The first singleton following a chain closes that
                     # historical reference; the next new B can be a match.
