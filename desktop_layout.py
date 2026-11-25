@@ -166,7 +166,22 @@ def build(app,root,directory):
     # Stable numeric slot: 0–100 and the warm-up counter (e.g. 19/20).
     app.strength_panel.chop_mark.configure(width=6)
     app.chop_cell=chop_cell
-    app.strength_panel.grid(row=0, column=0, sticky='ew', padx=1)
+    app.strength_panel.grid(row=0, column=0, sticky='ew', padx=(1,2))
+    # B177: keep the two mini-indicator rows equal in height and their
+    # labels, readings and graphs in three aligned columns.
+    for row in (0,1):
+        chop_cell.rowconfigure(row, weight=1, uniform='indicator_row')
+    chop_cell.columnconfigure(0, weight=0)
+    chop_cell.columnconfigure(1, weight=0)
+    chop_cell.columnconfigure(2, weight=0)
+    for widget in (app.strength_panel.chop_mark, app.strength_panel.lsi_mark):
+        widget.configure(width=6, anchor='center', padding=(2,1))
+        widget.grid_configure(sticky='nsew', padx=(3,0), pady=0)
+    for widget in (app.strength_panel.chop_graph, app.strength_panel.lsi_graph):
+        widget.grid_configure(sticky='ew', padx=(3,0), pady=0)
+    for widget in chop_cell.grid_slaves(column=0):
+        widget.configure(width=6, anchor='w')
+        widget.grid_configure(sticky='ew', pady=0)
     # Share the existing notes/K-line row without adding a grey-area row.
     app.strength_panel.flip_mark = ttk.Label(
         analysis_bar, text='翻牌率：等待', anchor='center',
@@ -177,16 +192,17 @@ def build(app,root,directory):
     bead_cell.grid(row=0, column=2, columnspan=4, sticky='ew', padx=1)
     bead_cell.columnconfigure(1, weight=0)
     bead_cell.columnconfigure(2, weight=1)
+    bead_cell.rowconfigure(0, weight=1)
     app.three_bead_button = ttk.Button(bead_cell, text='买点 ▾',
         command=app.six_model_ui.settings, style='AnalysisCompact.TButton')
-    app.three_bead_button.grid(row=0, column=0, rowspan=2, sticky='w')
+    app.three_bead_button.grid(row=0, column=0, sticky='w', padx=(2,0))
     # One editable amount field: this is the EXACT real bet variable used
     # by previews/settlements, not a second display-only proposal amount.
     app.three_bead_amount = tk.Entry(
         bead_cell, textvariable=app.bet, relief='solid', bd=1,
         bg='#ffffff', fg='#bd1935', justify='center',
         font=('Microsoft YaHei', 10, 'bold'), width=7)
-    app.three_bead_amount.grid(row=0, column=1, rowspan=2, sticky='ew', padx=(2, 0))
+    app.three_bead_amount.grid(row=0, column=1, sticky='ew', padx=(3,0))
     app.edit_widgets.append((app.three_bead_amount, 'normal'))
     app.six_model_ui.compact_amount_label = app.three_bead_amount
     # B177: remove narrow wrapping captions and the vertical popup from
