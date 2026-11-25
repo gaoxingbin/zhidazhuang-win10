@@ -428,7 +428,7 @@ class SixModelUI:
         bank, player = captions(selected, players, names, self.app.bet.get())
         from entry_details_174 import detail_rows
         details = getattr(self.app, 'entry_details', None)
-        if details is not None:
+        if details is not None and not _:
             details.update(detail_rows(state, selected, names, players),
                            (state.get('count'), tuple(state.get('casino_rolling_matches') or ()),
                             state.get('casino_rolling_tail'), state.get('full_board_pattern')))
