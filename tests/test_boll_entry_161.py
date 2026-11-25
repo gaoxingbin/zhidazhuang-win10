@@ -59,5 +59,5 @@ class BollEntryTests(unittest.TestCase):
             self.assertEqual(quote(state,flags,{NAME:'12.5'},100,None)['amount'],'12.5')
             self.assertEqual(quote(state,flags,defaults(),'—',60)['amount'],'0')
             self.assertIsNone(quote({},flags,defaults(),100,60))
-        self.assertEqual(len(catalogue()),20)
+        self.assertEqual(len(catalogue()),21)
         self.assertEqual(catalogue()[-1][2],NAME)
