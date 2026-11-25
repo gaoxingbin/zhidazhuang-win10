@@ -39,6 +39,8 @@ class Controller:
         self.small_round=SmallRound(self.workspace.root)
         from asset_stats_148 import AssetStats
         self.asset_stats=AssetStats()
+        from commission_stats_164 import CommissionStats
+        self.commission_stats=CommissionStats()
         self._strength_cache = None
         self._strength_last_id = 0
         self._six_model_cache=None
@@ -102,7 +104,11 @@ class Controller:
         display=self.controls.view(strategy,preview_amount,direction)
         entry_state=self.six_model_snapshot()
         asset_statistics=self.asset_stats.view(self.ledger.store.db,status['count'],current['money_hands'],self.ledger.initial,funds(state,self.ledger.initial),self.kline_source_revision())
-        return {'modification':mod,'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,
+        try:
+            commission=self.commission_stats.view(self.ledger.store.db,status['count'],self.kline_source_revision())
+        except (OSError,ValueError,KeyError,TypeError,ArithmeticError,sqlite3.Error) as exc:
+            commission={'error':str(exc)}
+        return {'commission':commission,'modification':mod,'status':status,'state':state,'funds':funds(state,self.ledger.initial),'display':display,
                 'virtual':virtual,'strategy_state':strategy,
                 'tiers':{side:self.controls.tiers(side) for side in ('current','history')},
                 'record_limit':self.ledger.store.limit,'input_batch':self.active_batch(),'backup':self.auto.last_backup,'backup_blocked':self.blocked,'warning':self.warning,
@@ -133,7 +139,16 @@ class Controller:
                 raise ValueError('未知八式买点来源，拒绝写入')
             event['_seven_source']=bet_source
         if cash is not None:event['u']=amount(cash)
+        # Timestamp metadata is ignored by the existing accounting engine.
+        # Reuse the saved stamp for idempotent retry of the same request.
         request_id=request_id or uuid.uuid4().hex
+        if result in ('B','P'):
+            from commission_stats_164 import STAMP, now_local
+            prior=self.ledger.store.db.execute('SELECT payload FROM events WHERE request_id=?',(request_id,)).fetchone()
+            if prior:
+                saved=json.loads(prior[0])
+                if STAMP in saved:event[STAMP]=saved[STAMP]
+            else:event[STAMP]=now_local().isoformat(timespec='microseconds')
         try:response=self.auto.record(request_id,event)
         except Exception as error:
             existing=self.ledger.store.db.execute('SELECT payload FROM events WHERE request_id=?',(request_id,)).fetchone()
