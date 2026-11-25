@@ -10,9 +10,6 @@ def proposal(state, graph_amounts, full_amount, enabled, road, casino_amount, ca
     old = choose_eight_entry(state, graph_amounts, full_amount, enabled)
     ordinary = hint(state, graph_amounts, full_amount, enabled, road,
                     casino_amount, casino_enabled, old)
-    if state.get("breakthrough_signal"):
-        return {"name": STOP, "amount": "0", "direction": "B",
-                "count": (ordinary["count"] if ordinary else 0) + 1}
     # Keep the existing display priority. If no amount is configured for
     # the winning reference signal, present zero rather than another stake.
     return ordinary
