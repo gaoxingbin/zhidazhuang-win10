@@ -16,7 +16,9 @@ class PriorityTests(unittest.TestCase):
         self.assertEqual(visible(bank,dict(boll,direction='B'),p),('布林线买庄 110',''))
         self.assertEqual(visible(None,None,p),('','闲图形1 买闲 12'))
         self.assertEqual(visible(None,None,()),('',''))
-        self.assertIn('110',visible(bank,None,p)[0])
+        self.assertEqual(visible(bank,None,p),('全盘三珠路',''))
+        # Legacy fallback keeps its numeric amount in the adjacent wager box.
+        self.assertIn('110',visible(dict(bank,entry_amount_override=True),None,p)[0])
     def test_live_priority_does_not_change_wager(self):
         with tempfile.TemporaryDirectory() as d:
             ui=presenter(d)
