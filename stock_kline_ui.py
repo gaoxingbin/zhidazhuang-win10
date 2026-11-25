@@ -141,6 +141,9 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.indicator_button.pack(fill="x", pady=2)
         self.show_ma = {period: tk.BooleanVar(value=False) for period in MA_PERIODS}
         self.show_boll = tk.BooleanVar(value=False)
+        self.show_trade_signals = tk.BooleanVar(value=True)
+        ttk.Checkbutton(left, text="买卖信号", variable=self.show_trade_signals,
+                        command=self.draw).pack(fill="x", pady=2)
         self.show_sideways_frame = tk.BooleanVar(value=True)  # within BOLL; display-only
         self.boll_sideways_hands = tk.StringVar(value="5")  # B135 user-toggle: 3/4/5, default 5
         self.show_auto_wave = tk.BooleanVar(value=True)  # 5-unit major
@@ -1951,8 +1954,9 @@ class StockKLineWindow(WaveChannelOverlay97):
                 # Overlay the gray guide AFTER BOLL: gray middle line stays visible.
                 if self.show_sideways_frame.get():
                     self.draw_boll_mid_frame(first, last)
-                self.draw_confluence_arrows(first, last)
-                self.draw_boll_direction_starts(first, last)
+                if getattr(self, 'show_trade_signals', None) is None or self.show_trade_signals.get():
+                    self.draw_confluence_arrows(first, last)
+                    self.draw_boll_direction_starts(first, last)
             if enabled_ma:
                 c.create_text(left+5, top+10, anchor="w", fill="#f2ece1",
                               text="MA: " + "  ".join(f"{hours}h" for hours, _, _ in enabled_ma),
