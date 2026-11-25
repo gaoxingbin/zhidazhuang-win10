@@ -45,7 +45,7 @@ def stake(average, manual=''):
         pass
     return '0'
 
-def quotes(state, average, manual, new_manual, casino_enabled=True, boll_enabled=False):
+def quotes(state, average, manual, new_manual, casino_enabled=True, boll_enabled=False, reverse_enabled=None, linked_basis=None, linked_percent=None):
     state = state or {}
     out = []
     if casino_enabled:
@@ -57,6 +57,11 @@ def quotes(state, average, manual, new_manual, casino_enabled=True, boll_enabled
         for key, name, pattern in NEW:
             if tail.endswith(pattern):
                 out.append((name, stake(average, new_manual.get(key, ''))))
+    from entry_ratio_154 import amount as linked_amount
+    for key, flag in (('突破打单跳', 'reverse_single_signal'), ('两庄打闲', 'reverse_double_signal')):
+        if state.get(flag) and (reverse_enabled or {}).get(key, True):
+            value = (linked_amount(linked_basis, linked_percent) or '0') if linked_percent is not None else stake(average, manual.get(key, ''))
+            out.append((key, value))
     if boll_enabled and (state.get('boll_entry_161') or (None,))[0] == 'P':
         out.append(('布林线', stake(average, manual.get(BOLL, ''))))
     return tuple(out)
