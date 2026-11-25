@@ -48,17 +48,19 @@ jobs:
         shell: pwsh
         working-directory: released
         run: |
-          python -m unittest discover -s tests -p test_modification_one.py -v
+          python ../audit-harness/tests/nightly_account_audit_20261124.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_integer_display.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -p test_player_backup_reset.py -v
+          python tests/test_player_backup_reset.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Latest banker account and source regressions
         if: matrix.side == 'B160'
         shell: pwsh
         working-directory: released
         run: |
+          python -m unittest discover -s tests -p test_modification_one.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_unified_asset_stats_148.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_real_asset_usage_112.py -v
