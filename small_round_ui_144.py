@@ -39,6 +39,9 @@ class SmallRoundUI:
             label.configure(font=self.stats_font)
             label.grid_configure(pady=3)
         self.stats.frame.grid(row=2,column=0,columnspan=2,sticky='ew',pady=(6,0))
+        self.commission_text=tk.StringVar(value='抽水：0口｜$0.00｜口均$0.00')
+        ttk.Label(panel,textvariable=self.commission_text,font=self.stats_font,
+                  foreground='#374151',wraplength=320).grid(row=3,column=0,columnspan=2,sticky='ew',pady=(8,0))
         self.fields=self.stats.fields
         panel.columnconfigure(1,weight=1)
 
@@ -64,6 +67,14 @@ class SmallRoundUI:
             self.render(value)
             app.notice.set('小回合已重启；当前回合及资金账本不变。')
         app.submit(app.controller.restart_small_round,done,'正在重启小回合……')
+
+    def render_commission(self, stats):
+        from commission_stats_164 import session_display
+        if not stats or stats.get('error'):
+            self.commission_text.set('抽水统计暂不可用')
+            return
+        v=session_display(stats)
+        self.commission_text.set(f"抽水：{v['count']}口｜${v['amount']}｜口均${v['average']}")
 
     def render(self, view):
         if not view:return
