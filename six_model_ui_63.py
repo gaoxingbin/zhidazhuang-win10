@@ -313,7 +313,7 @@ class SixModelUI:
             "单拍连：先确认单庄、多庄、单庄，再匹配后续同类模型；首次只建立参照。",
             "闲转庄：先确认单闲、多闲、单闲，再匹配后续同类模型；首次只建立参照。",
             "全盘三珠路：保留BBP/BPB/BPP/PBP/PPB/PPP六种公式，每新增一口庄或闲都用最近连续3口检查；不限一庄二庄区间、不要求三口整除；匹配后下一口买庄。原三珠路仍按旧条件。",
-            "同口参考提示优先：拍拍连（独立手填）＞ 突破不打 ＞ 赌场图形 ＞ 其他原有买点；拍拍连仅显示自身名称和金额，其他情况②③等表示不同买点总数。",
+            "实际注码优先级保持原样；庄闲分别显示，同口双向标记庄闲冲突；买闲金额仅供参考。",
             "赌场图形：五种买庄、五种买闲；与原八式及突破不打共十九种逐口独立检查。重复命中重复提示，和牌不计；不自动下注。",
             "突破不打：二加一失败形成三个单庄后，每个新单庄提示0，出现两连庄立即解除。此项只读取牌路。",
             "下注框可随时手动更改，结算按框内实际数额；和牌不新增K线。"
@@ -416,6 +416,21 @@ class SixModelUI:
             return self._sync_original_bet(state, road)
         return selected
 
+    def refresh_dual_caption(self, *_):
+        from dual_caption_173 import bank_signals, captions
+        state = getattr(self, '_caption_state', None)
+        if state is None:
+            return
+        selected = getattr(self, 'selected_entry', None) if state else None
+        boll = getattr(self, '_boll_quote', None) if state else None
+        players = getattr(self, '_player_quotes', ()) if state else ()
+        names = bank_signals(state, self.enabled, getattr(self, 'casino_enabled', True), boll)
+        bank, player = captions(selected, players, names, self.app.bet.get())
+        for key, value in (('compact_bank_caption', bank), ('compact_player_caption', player)):
+            var = getattr(self, key, None)
+            if var is not None and var.get() != value:
+                var.set(value)
+
     def update(self, state, current=None, road=None):
         self._ratio_inputs = (state, road)
         if current is not None:
@@ -438,16 +453,9 @@ class SixModelUI:
         reference_text = entry_display(selected)
         if boll_text:
             reference_text = boll_text if not selected or selected['name'] == BOLL else reference_text + ' / ' + boll_text
-        # B167: only the highest-priority caption is visible. Keep legacy
-        # compact_source and all actual wager arbitration unchanged.
-        from caption_priority_167 import visible
-        bank_text, single_player_text = visible(selected, boll, getattr(self, '_player_quotes', ()))
-        bank_caption = getattr(self, 'compact_bank_caption', None)
-        player_caption = getattr(self, 'compact_player_caption', None)
-        if bank_caption is not None:
-            bank_caption.set(bank_text)
-        if player_caption is not None:
-            player_caption.set(single_player_text)
+        # B173: show both directions without changing actual wager arbitration.
+        self._caption_state = state or {}
+        self.refresh_dual_caption()
         if player_text:
             reference_text = ' / '.join(x for x in (reference_text, player_text) if x)
         if self.road is not None:
