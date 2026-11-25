@@ -40,3 +40,45 @@ class CodeHoleTests(unittest.TestCase):
     def test_unknown_nominal_does_not_fabricate(self):
         v=summarize([(json.dumps({'a':'P'}),json.dumps({'D':-50}))],'1000')
         self.assertIsNone(value(dict(v,active=True),'100'))
+
+
+    def test_collapsed_ui_keeps_live_amount_and_edit_isolation(self):
+        import tkinter as tk
+        from tkinter import ttk
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from small_round_ui_144 import SmallRoundUI
+        try:
+            root=tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(str(exc))
+        try:
+            parent=ttk.Frame(root)
+            parent.pack()
+            panel=ttk.Frame(root)
+            panel.pack()
+            app=SimpleNamespace(tk=tk,ttk=ttk,root=root,action_widgets=[],
+                ui_fonts={'core_value':('Arial',10,'bold')},bet=tk.StringVar(value='15'),
+                controller=Mock(),submit=Mock())
+            ui=SmallRoundUI(app,parent,root,panel)
+            root.update_idletasks()
+            self.assertFalse(ui.code_hole_expanded)
+            self.assertEqual(ui.code_hole_detail.winfo_manager(),'')
+            ui.code_hole_button.invoke()
+            self.assertTrue(ui.code_hole_expanded)
+            self.assertEqual(ui.code_hole_detail.winfo_manager(),'grid')
+            ui.code_hole_entry.insert(0,'100')
+            ui.render(dict(project([('P',50,-50)]*10),status='统计中'))
+            self.assertEqual(ui.code_hole_text.get(),'-500')
+            self.assertEqual(ui.code_hole_label.cget('fg'),'#1558bb')
+            ui.code_hole_button.invoke()
+            self.assertEqual(ui.code_hole_detail.winfo_manager(),'')
+            ui.render(dict(project([('B',400,380),('P',180,-180)]),status='统计中'))
+            self.assertEqual(ui.code_hole_text.get(),'200')
+            self.assertEqual(ui.code_hole_label.cget('fg'),'#bd1935')
+            self.assertEqual(ui.code_hole_detail.winfo_manager(),'')
+            self.assertEqual(app.bet.get(),'15')
+            app.submit.assert_not_called()
+            self.assertEqual(app.controller.mock_calls,[])
+        finally:
+            root.destroy()

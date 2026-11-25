@@ -50,16 +50,27 @@ class SmallRoundUI:
         self.code_hole_text=tk.StringVar(value='—')
         row=ttk.Frame(panel)
         row.grid(row=4,column=0,columnspan=2,sticky='ew',pady=(3,0))
-        row.columnconfigure(3,weight=1)
-        ttk.Label(row,text='基础码',font=self.stats_font).grid(row=0,column=0,sticky='w')
-        self.code_hole_entry=tk.Entry(row,textvariable=self.code_hole_base,width=6,
-            justify='center',bg='#ffffff',relief='solid',bd=1,font=self.stats_font,
-            validate='key',validatecommand=(app.root.register(code_hole.valid_edit),'%P'))
-        self.code_hole_entry.grid(row=0,column=1,padx=(3,8),sticky='w')
-        ttk.Label(row,text='码洞',font=self.stats_font).grid(row=0,column=2,sticky='w')
+        row.columnconfigure(1,weight=1)
+        self.code_hole_button=ttk.Button(row,text='码洞',style='SmallRound.TButton',
+            command=self.toggle_code_hole)
+        self.code_hole_button.grid(row=0,column=0,sticky='w')
         self.code_hole_label=tk.Label(row,textvariable=self.code_hole_text,relief='solid',bd=1,
             bg='#ffffff',fg='#222222',font=self.stats_font,anchor='e',padx=4)
-        self.code_hole_label.grid(row=0,column=3,padx=(3,0),sticky='ew')
+        self.code_hole_label.grid(row=0,column=1,padx=(3,0),sticky='ew')
+        self.code_hole_label.bind('<Button-1>',lambda event:self.toggle_code_hole())
+        self.code_hole_detail=ttk.Frame(panel,padding=(2,1))
+        self.code_hole_detail.grid(row=5,column=0,columnspan=2,sticky='ew',pady=(2,0))
+        self.code_hole_detail.columnconfigure(1,weight=1)
+        ttk.Label(self.code_hole_detail,text='基础码',font=self.stats_font).grid(row=0,column=0,sticky='w')
+        self.code_hole_entry=tk.Entry(self.code_hole_detail,textvariable=self.code_hole_base,width=8,
+            justify='center',bg='#ffffff',relief='solid',bd=1,font=self.stats_font,
+            validate='key',validatecommand=(app.root.register(code_hole.valid_edit),'%P'))
+        self.code_hole_entry.grid(row=0,column=1,padx=3,sticky='w')
+        self.code_hole_detail_text=tk.StringVar(value='—')
+        ttk.Label(self.code_hole_detail,textvariable=self.code_hole_detail_text,
+            justify='left',wraplength=300).grid(row=1,column=0,columnspan=2,sticky='w')
+        self.code_hole_detail.grid_remove()
+        self.code_hole_expanded=False
         self.code_hole_base.trace_add('write',self._edit_code_hole)
         self.fields=self.stats.fields
         panel.columnconfigure(1,weight=1)
@@ -95,6 +106,13 @@ class SmallRoundUI:
         v=session_display(stats)
         self.commission_text.set(f"抽水：{v['count']}口｜${v['amount']}｜口均${v['average']}")
 
+    def toggle_code_hole(self):
+        self.code_hole_expanded=not self.code_hole_expanded
+        if self.code_hole_expanded:
+            self.code_hole_detail.grid()
+        else:
+            self.code_hole_detail.grid_remove()
+
     def _edit_code_hole(self,*_):
         raw=self.code_hole_base.get()
         try:
@@ -107,6 +125,24 @@ class SmallRoundUI:
         value,color=code_hole.present(self._code_hole_view,self.code_hole_base.get())
         self.code_hole_text.set(value)
         self.code_hole_label.configure(fg=color)
+        view=self._code_hole_view or {}
+        if not view.get('active'):
+            detail='小回合未启动或数据不可用'
+        else:
+            from decimal import Decimal
+            net=Decimal(str(view.get('net',0)))
+            base=code_hole.base_value(self.code_hole_base.get())
+            if net>0:
+                detail=f'盈利状态｜实际盈利：{net:f}'
+            elif base is None:
+                detail='请输入基础码'
+            elif not view.get('code_hole_complete'):
+                detail='注码历史不完整'
+            else:
+                count=int(view.get('code_hole_stake_hands',0))
+                nominal=Decimal(str(view.get('code_hole_stake_sum',0)))
+                detail=f'实际盈亏：{net:f}｜有效下注：{count}口\n基础码累计：{base*count:f}｜实际注码累计：{nominal:f}'
+        self.code_hole_detail_text.set(detail)
 
     def render(self, view):
         if not view:return
