@@ -260,7 +260,7 @@ class SixModelUI:
                 view = self.app.view
                 self.update(view.get("six_model"), view["modification"]["current"],
                             view.get("three_bead_road"))
-        ttk.Button(self.entry_catalogue, text="保存19个买点注码", command=save_entry_amounts).grid(
+        ttk.Button(self.entry_catalogue, text="保存20个买点注码", command=save_entry_amounts).grid(
             row=8, column=0, columnspan=5, pady=(5, 0))
 
         def save():
@@ -365,7 +365,14 @@ class SixModelUI:
                                   getattr(self, "entry_amounts", {}),
                                   self.source_basis(),
                                   getattr(self, "ratio_percent", None))
+        from boll_entry_161 import quote as boll_quote, label as boll_label
+        self._boll_quote = boll_quote(state, self.enabled, getattr(self, "entry_amounts", {}),
+                                      self.source_basis(), getattr(self, "ratio_percent", None))
+        # Keep old priority, and never insert a Player quote into a Banker-only ledger.
+        if selected is None and self._boll_quote and self._boll_quote["direction"] == DIRECTION:
+            selected = self._boll_quote
         signature = (
+            boll_label(self._boll_quote),
             getattr(self, "ratio_percent", None),
             getattr(self, 'ratio_source', 'average') if getattr(self, "ratio_percent", None) else None,
             self.source_basis() if getattr(self, "ratio_percent", None) else None,
@@ -410,7 +417,11 @@ class SixModelUI:
         selected = self._sync_original_bet(state, road)
         from rolling_entry_143 import display, STOP, input_amount
         from entry_amounts_153 import display as entry_display
+        from boll_entry_161 import label as boll_label, NAME as BOLL
+        boll_text = boll_label(getattr(self, '_boll_quote', None))
         reference_text = entry_display(selected)
+        if boll_text:
+            reference_text = boll_text if not selected or selected['name'] == BOLL else reference_text + ' / ' + boll_text
         if self.road is not None:
             self.road.accept_live(road)
         if state is not None:
@@ -427,7 +438,7 @@ class SixModelUI:
             self.compact_amount.set("")
             self.compact_source.set(reference_text)
             if self.signal_label is not None:
-                self.signal_label.configure(text="等待信号", foreground="#586474")
+                self.signal_label.configure(text=boll_text or "等待信号", foreground="#1558bb" if boll_text else "#586474")
             return
         stake = input_amount(selected) if selected else state.get("stake", "")
         direction = ("闲" if selected["direction"] == "P" else "庄") if selected else (state.get("direction", "庄") or "庄")
