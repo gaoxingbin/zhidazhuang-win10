@@ -84,6 +84,27 @@ class CodeHoleTests(unittest.TestCase):
         self.assertEqual(display(v,outcome_counts=True)['net'],'0')
         self.assertEqual(present(v,'150'),('0','#222222'))
 
+    def test_b172_average_signed_outcome_difference(self):
+        from core.asset_stats_148 import display
+        cases=[
+            (1,2,-50,'-50'),
+            (1,3,-100,'-50'),
+            (2,1,50,'50'),
+            (3,1,100,'50'),
+            (1,2,50,'胜溢出'),
+            (2,1,-50,'负溢出'),
+            (2,2,0,'0'),
+            (2,2,-10,'—'),
+            (2,2,10,'—'),
+            (2,1,0,'0'),
+            (1,2,0,'0'),
+            (1,4,-100,'-33.33'),
+        ]
+        for b,p,net,expected in cases:
+            v=dict(banker=b,player=p,wins=0,losses=0,net=net)
+            self.assertEqual(display(v,outcome_counts=True)['average'],expected)
+            self.assertEqual(display(v,outcome_counts=True)['net_hands'],str(b-p))
+
     def test_collapsed_ui_keeps_live_amount_and_edit_isolation(self):
         import tkinter as tk
         from tkinter import ttk
@@ -142,6 +163,18 @@ class CodeHoleTests(unittest.TestCase):
             self.assertEqual(ui.fields['net_hands'].get(),'1')
             self.assertEqual(ui.fields['net'].get(),'-10')
             self.assertEqual(ui.code_hole_text.get(),'负溢出')
+            self.assertEqual(ui.fields['average'].get(),'负溢出')
+            self.assertEqual(ui.stats.labels['average'].cget('foreground'),'#1767aa')
+            self.assertEqual(ui.stats.labels['net_hands'].cget('foreground'),'#b71932')
+            ui.render(dict(project([('B',100,95),('B',0,0),('P',45,-45)]),status='统计中'))
+            self.assertEqual(ui.fields['average'].get(),'50')
+            self.assertEqual(ui.stats.labels['average'].cget('foreground'),'#b71932')
+            ui.render(dict(project([('P',50,-50),('P',0,0),('B',0,0)]),status='统计中'))
+            self.assertEqual(ui.fields['average'].get(),'-50')
+            self.assertEqual(ui.stats.labels['average'].cget('foreground'),'#1767aa')
+            ui.render(dict(project([('P',45,-45),('P',0,0),('B',100,95)]),status='统计中'))
+            self.assertEqual(ui.fields['average'].get(),'胜溢出')
+            self.assertEqual(ui.stats.labels['average'].cget('foreground'),'#b71932')
             self.assertEqual(app.bet.get(),'15')
             app.submit.assert_not_called()
             self.assertEqual(app.controller.mock_calls,[])

@@ -15,6 +15,8 @@ class AssetStatsPanel:
         for i,(label,key) in enumerate((f for f in FIELDS if keys is None or f[1] in keys)):
             var=app.tk.StringVar(value='—')
             self.fields[key]=var
+            if outcome_counts and key=='average':
+                label='平均盈亏'
             app.ttk.Label(self.frame,text=label).grid(row=i,column=0,sticky='w',padx=(0,16),pady=1)
             value=app.ttk.Label(self.frame,textvariable=var,font=app.ui_fonts['core_value'])
             value.grid(row=i,column=1,sticky='e',pady=1)
@@ -27,4 +29,12 @@ class AssetStatsPanel:
         for key,var in self.fields.items():
             value=values[key]
             var.set(value)
-            self.labels[key].configure(foreground=color(value))
+            fg=color(value)
+            if self.outcome_counts and key in ('net_hands','net','average'):
+                try:
+                    from decimal import Decimal
+                    if Decimal(value)>0:
+                        fg='#b71932'
+                except ArithmeticError:
+                    pass
+            self.labels[key].configure(foreground=fg)
