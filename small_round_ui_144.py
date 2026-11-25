@@ -49,7 +49,7 @@ class SmallRoundUI:
         self.code_hole_base=tk.StringVar(value=code_hole.load(self._code_hole_directory))
         self.code_hole_text=tk.StringVar(value='—')
         row=ttk.Frame(panel)
-        row.grid(row=4,column=0,columnspan=2,sticky='ew',pady=(3,0))
+        row.grid(row=5,column=0,columnspan=2,sticky='ew',pady=(3,0))
         # B170: fixed, identical field geometry and left-aligned captions.
         # The hidden details must not change the summary row's alignment.
         bg=style.lookup('TFrame','background') or '#d9d9d9'
@@ -70,7 +70,7 @@ class SmallRoundUI:
             return 'break'
         self.code_hole_label.bind('<Button-1>',click_value)
         self.code_hole_detail=ttk.Frame(panel,padding=0)
-        self.code_hole_detail.grid(row=5,column=0,columnspan=2,sticky='ew',pady=(2,0))
+        self.code_hole_detail.grid(row=4,column=0,columnspan=2,sticky='ew',pady=(2,0))
         self.code_hole_detail.columnconfigure(2,weight=1)
         self.code_hole_base_label=tk.Label(self.code_hole_detail,text='基础码',
             font=self.stats_font,anchor='w',bg=bg,bd=0,highlightthickness=0,padx=0,pady=0)
@@ -84,8 +84,10 @@ class SmallRoundUI:
             **box_options)
         self.code_hole_entry.grid(row=0,column=1,padx=(3,0),sticky='w')
         self.code_hole_detail_text=tk.StringVar(value='—')
-        ttk.Label(self.code_hole_detail,textvariable=self.code_hole_detail_text,
-            justify='left',wraplength=300).grid(row=1,column=0,columnspan=3,sticky='w')
+        self.code_hole_calculation=ttk.Label(panel,textvariable=self.code_hole_detail_text,
+            justify='left',wraplength=300)
+        self.code_hole_calculation.grid(row=6,column=0,columnspan=2,sticky='w')
+        self.code_hole_calculation.grid_remove()
         self.code_hole_detail.grid_remove()
         self.code_hole_expanded=False
         self.code_hole_base.trace_add('write',self._edit_code_hole)
@@ -127,8 +129,10 @@ class SmallRoundUI:
         self.code_hole_expanded=not self.code_hole_expanded
         if self.code_hole_expanded:
             self.code_hole_detail.grid()
+            self.code_hole_calculation.grid()
         else:
             self.code_hole_detail.grid_remove()
+            self.code_hole_calculation.grid_remove()
 
     def _edit_code_hole(self,*_):
         raw=self.code_hole_base.get()
