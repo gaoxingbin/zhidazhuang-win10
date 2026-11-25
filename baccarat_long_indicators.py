@@ -13,13 +13,20 @@ LSI_PERIOD = 120
 CHOP_RED_MAX = 30.0
 CHOP_YELLOW_MAX = 45.0
 NAN = float("nan")
+INDICATOR_RED = "#b3233c"
+INDICATOR_BLUE = "#1558bb"
+INDICATOR_YELLOW = "#F5B800"
+
+def lsi_color(state):
+    return INDICATOR_RED if state == 1 else INDICATOR_BLUE if state == -1 else INDICATOR_YELLOW
+
 
 
 def chop_color(value):
     """Color shared by dashboard integer and chart curve."""
     if value != value:  # nan
         return "#94a3b8"
-    return "#ef4444" if value < 30 else "#F5B800" if value <= 45 else "#22c55e"
+    return INDICATOR_RED if value < 30 else INDICATOR_YELLOW if value <= 45 else INDICATOR_BLUE
 
 
 def chop_label(value):
