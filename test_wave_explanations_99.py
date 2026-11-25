@@ -73,6 +73,7 @@ class WaveToggles99(unittest.TestCase):
             controller=SimpleNamespace(workspace=SimpleNamespace(root=self.tmp.name)),
             submit=lambda *a,**k:False)
         self.chart=StockKLineWindow(app)
+        self.chart.show_auto_wave.set(True)  # Test optional major wave explicitly.
         self.chart.canvas.configure(width=950,height=620)
         self.chart.model.extend("B"*10+"P"*6)
         self.root.update()
