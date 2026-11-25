@@ -42,31 +42,47 @@ def save(directory, raw):
         os.fsync(f.fileno())
     os.replace(tmp,path)
 
-def value(view, raw):
-    base=base_value(raw)
-    if base is None or not view or not view.get('active'):
+OVERFLOW = '负溢出'
+
+def projection(view, raw):
+    """Derive the statistic from the existing settled win/loss counts and net.
+    A positive settled net is shown directly. No historical stake-gap accumulator.
+    """
+    if not view or not view.get('active'):
         return None
     try:
         net=Decimal(str(view['net']))
-        if not net.is_finite():
+        wins=int(view['wins'])
+        losses=int(view['losses'])
+        if not net.is_finite() or min(wins,losses)<0:
             return None
-        # The confirmed positive-profit example takes precedence over gap.
+        base=base_value(raw)
+        count=losses-wins
+        theoretical=base*max(0,count) if base is not None else None
         if net>0:
-            return net
-        if not view.get('code_hole_complete'):
-            return None
-        nominal=Decimal(str(view['code_hole_stake_sum']))
-        count=int(view['code_hole_stake_hands'])
-        if not nominal.is_finite() or nominal<0 or count<0:
-            return None
-        return nominal-base*count
+            result=net
+        elif net==0:
+            result=Decimal(0)
+        elif theoretical is None:
+            result=None
+        else:
+            gap=-net-theoretical
+            result=OVERFLOW if gap>0 else gap
+        return dict(net=net,wins=wins,losses=losses,net_losses=count,
+                    theoretical=theoretical,result=result)
     except (KeyError,TypeError,ValueError,ArithmeticError):
         return None
+
+def value(view, raw):
+    p=projection(view,raw)
+    return p['result'] if p is not None else None
 
 def present(view, raw):
     n=value(view,raw)
     if n is None:
         return '—','#222222'
+    if n==OVERFLOW:
+        return OVERFLOW,'#1558bb'
     if not n:
         return '0','#222222'
     text=format(n,'f')

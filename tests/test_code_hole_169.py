@@ -18,13 +18,13 @@ class CodeHoleTests(unittest.TestCase):
         rows=[('P',50,-50)]*10
         self.assertEqual(present(project(rows),'100'),('-500','#1558bb'))
         rows.append(('B',120,114))
-        self.assertEqual(present(project(rows),'100'),('-480','#1558bb'))
+        self.assertEqual(present(project(rows),'100'),('-514','#1558bb'))
         self.assertEqual(present(project([('P',80,-80)]),'100'),('-20','#1558bb'))
     def test_profit_and_zero(self):
         self.assertEqual(present(project([('B',400,380),('P',180,-180)]),'100'),('200','#bd1935'))
         self.assertEqual(present(project([]),'100'),('0','#222222'))
         self.assertEqual(present(project([('B',0,0)]),'100'),('0','#222222'))
-        self.assertIsNone(value(project([]),''))
+        self.assertEqual(value(project([]),''),Decimal(0))
         self.assertIsNone(value(dict(project([]),active=False),'100'))
     def test_change_base_replays_same_projection_and_preferences(self):
         v=project([('P',50,-50)])
@@ -37,9 +37,29 @@ class CodeHoleTests(unittest.TestCase):
             self.assertEqual(load(d),'100')
             save(d,'')
             self.assertEqual(load(d),'')
-    def test_unknown_nominal_does_not_fabricate(self):
+    def test_settled_pnl_not_nominal_stake(self):
         v=summarize([(json.dumps({'a':'P'}),json.dumps({'D':-50}))],'1000')
-        self.assertIsNone(value(dict(v,active=True),'100'))
+        self.assertEqual(value(dict(v,active=True),'100'),Decimal('-50'))
+
+    def test_user_exact_three_hands(self):
+        rows=[('P',100,-100),('P',100,-100),('B',100,95)]
+        for i,expected in enumerate(('-50','-100','-45'),1):
+            self.assertEqual(present(project(rows[:i]),'150'),(expected,'#1558bb'))
+
+    def test_overflow_boundary_and_automatic_recovery(self):
+        rows=[('P',200,-200)]
+        self.assertEqual(present(project(rows),'150'),('负溢出','#1558bb'))
+        rows.append(('P',100,-100))
+        self.assertEqual(present(project(rows),'150'),('0','#222222'))
+        rows.append(('P',100,-100))
+        self.assertEqual(present(project(rows),'150'),('-50','#1558bb'))
+        self.assertEqual(present(project([('P',100,-100),('B',100,95)]),'150'),('负溢出','#1558bb'))
+        self.assertEqual(present(project([('P',100,-100),('B',200,190),('P',100,-100)]),'150'),('-140','#1558bb'))
+        self.assertEqual(present(project([('P',100,-100),('B',100,100)]),'150'),('0','#222222'))
+        self.assertEqual(present(project([('P',100,-100),('P',100,-100),('B',500,475)]),'150'),('275','#bd1935'))
+        self.assertEqual(present(project([('B',100,95)]),''),('95','#bd1935'))
+        self.assertIsNone(value(project([('P',100,-100)]),''))
+        self.assertEqual(present(project([('P',100,-100),('B',0,0)]),'150'),('-50','#1558bb'))
 
 
     def test_collapsed_ui_keeps_live_amount_and_edit_isolation(self):
@@ -82,6 +102,12 @@ class CodeHoleTests(unittest.TestCase):
             ui.render(dict(project([('P',50,-50)]*10),status='统计中'))
             self.assertEqual(ui.code_hole_text.get(),'-500')
             self.assertEqual(ui.code_hole_label.cget('fg'),'#1558bb')
+            ui.render(dict(project([('P',200,-200)]),status='统计中'))
+            self.assertEqual(ui.code_hole_text.get(),'负溢出')
+            self.assertEqual(ui.code_hole_label.cget('fg'),'#1558bb')
+            self.assertIn('理论亏损：100',ui.code_hole_detail_text.get())
+            ui.render(dict(project([('P',50,-50)]),status='统计中'))
+            self.assertEqual(ui.code_hole_text.get(),'-50')
             ui.code_hole_button.invoke()
             self.assertEqual(ui.code_hole_detail.winfo_manager(),'')
             self.assertEqual(ui.code_hole_calculation.winfo_manager(),'')
