@@ -8,6 +8,7 @@ from collections import Counter
 from decimal import Decimal
 import json
 import random
+import re
 import sys
 
 from four_entry_120 import FourEntryTracker
@@ -103,8 +104,10 @@ def audit():
             prior = [n for s, n in groups[:-1] if s == "B"]
             if difference_ready:
                 expected_four.append(FOUR[2])
-            if (len(prior) >= 5 and prior[-5:-3] == [1,1]
-                    and prior[-3] >= 2 and prior[-2:] == [1,1]):
+            # B176: independent full-history oracle for one OR multiple
+            # consecutive multi-B groups, followed by exactly two singletons.
+            shape = "".join("S" if n == 1 else "M" for n in prior)
+            if re.search(r"SSM+SS$", shape):
                 expected_four.append(FOUR[3])
         expected_three = tuple(name for name, value in
                                ((NAMES[0], graph.pat()),
