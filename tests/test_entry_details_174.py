@@ -3,12 +3,12 @@ from entry_details_174 import detail_rows, EntryDetails
 
 class EntryDetailTests(unittest.TestCase):
     def test_unique_rows_and_both_directions(self):
-        s={'count':4,'breakthrough_signal':True}
+        s={'count':4,'reverse_single_signal':True}
         selected={'name':'庄图形1','direction':'B'}
         self.assertEqual(detail_rows(s,selected,('庄图形1','布林线买点'),
-                         (('闲图形1','80'),('闲闲庄闲','60'))),
+                         (('闲图形1','80'),('闲闲庄闲','60'),('突破打单跳','40'))),
                          (('庄','庄图形1'),('庄','布林线买点'),('闲','闲图形1'),
-                          ('闲','闲闲庄闲'),('停','突破不打')))
+                          ('闲','闲闲庄闲'),('闲','突破打单跳')))
         self.assertEqual(detail_rows({},selected,('庄图形1',),()),())
     def test_generic_casino_not_duplicate(self):
         self.assertEqual(detail_rows({'count':1},{'name':'赌场图形'},('庄图形1',),()),
