@@ -1,7 +1,8 @@
 """Compact indicator in the desktop dashboard."""
 from tkinter import Canvas, Menu, StringVar, Toplevel, messagebox
 from tkinter import ttk
-from baccarat_long_indicators import chop20_from_symbols, chop_color, chop_label
+from baccarat_long_indicators import chop20_from_symbols, chop_color, chop_label, RollingLongIndicators
+from math import isfinite
 
 
 from flip_rate_160 import flip_rate, HELP
@@ -72,6 +73,16 @@ class StrengthPanel(ttk.Frame):
         else:
             chop_parent.columnconfigure(1, weight=1)
             self.chop_mark.grid(row=0, column=1, sticky="ew", padx=(2, 0))
+        self._lsi_history = b""
+        self._lsi_model = RollingLongIndicators()
+        self.lsi_mark = None
+        if chop_parent is not None:
+            ttk.Label(chop_parent, text="LSI60", font=("Microsoft YaHei",8,"bold")).grid(row=1,column=0,sticky="w")
+            self.lsi_mark = ttk.Label(chop_parent, text="—", anchor="center", width=6,
+                                      font=("Microsoft YaHei",9,"bold"), padding=(2,1), borderwidth=1, relief="solid")
+            self.lsi_mark.grid(row=1,column=1,sticky="ew",padx=(2,0))
+            self.lsi_graph = Canvas(chop_parent,width=42,height=16,background="#f3f4f6",highlightthickness=0)
+            self.lsi_graph.grid(row=1,column=2,sticky="ew",padx=(2,0))
         self.cycles_frame = None
         self.chart_window = None
         self.state = None
@@ -318,6 +329,41 @@ class StrengthPanel(ttk.Frame):
         label = "庄强" if marker == 1 else "闲强" if marker == -1 else ""
         self.chart_status.set(f"共{count}口 · {self.mode.get()} · 红色庄强、蓝色闲强为首次出现位置" + (f"｜{label}" if label else ""))
 
+    def _render_lsi60(self, results):
+        if self.lsi_mark is None:
+            return
+        raw = results.encode("ascii") if isinstance(results,str) else bytes(results)
+        if not raw.startswith(self._lsi_history):
+            self._lsi_history = b""
+            self._lsi_model = RollingLongIndicators()
+        for symbol in raw[len(self._lsi_history):]:
+            self._lsi_model.append(chr(symbol))
+        self._lsi_history = raw
+        model = self._lsi_model
+        canvas = self.lsi_graph
+        canvas.delete("all")
+        if len(raw)<60:
+            self.lsi_mark.configure(text=f"{len(raw)}/60",foreground="#64748b")
+            return
+        colors={1:"#ff6474",-1:"#2478da",0:"#64748b"}
+        side=model.lsi60_states[-1]
+        self.lsi_mark.configure(text=f"{model.lsi60[-1]:+.1f}",foreground=colors[side])
+        values=list(model.lsi60[-32:]); states=model.lsi60_states[-32:]
+        scale=max(8.0,max((abs(v) for v in values if isfinite(v)),default=0.0))
+        canvas.create_line(0,8,42,8,fill="#cbd5e1")
+        previous=None
+        for i,v in enumerate(values):
+            if not isfinite(v):
+                previous=None
+                continue
+            x=1+i*40/max(1,len(values)-1); y=8-v*7/scale
+            if previous is not None:
+                canvas.create_line(*previous,x,y,fill=colors[states[i]],width=1.6,tags=("lsi60_curve",))
+            previous=(x,y)
+        if previous is not None:
+            x,y=previous
+            canvas.create_oval(x-1,y-1,x+1,y+1,fill=colors[side],outline="",tags=("lsi60_curve",))
+
     def render(self, state):
         self.state = state
         marker = getattr(self, "flip_mark", None)
@@ -359,6 +405,7 @@ class StrengthPanel(ttk.Frame):
             self.chop_mark.configure(
                 text=value if self.chop_compact else f"CHOP(20) {value} · {chop_label(chop)}",
                 foreground=chop_color(chop))
+        self._render_lsi60(state["results"])
         short = state["short"]
         parts = [f"近5口 {short}庄{5-short}闲"] if count >= 5 else ["近5口待满"]
         wave = state["wave"]
