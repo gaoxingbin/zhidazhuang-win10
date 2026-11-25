@@ -21,6 +21,8 @@ class FourEntryTracker:
         self.different_ready = False
         from pattern_entry_121 import PatternModelTracker
         self.pattern_models = PatternModelTracker()
+        from boll_entry_161 import BollEntry
+        self.boll_entry = BollEntry()
         self.pat_success_count = 0  # B134: read-only consecutive winning 拍拍连 groups
         self.count = self.tier = self.bets = self.wins = self.full_losses = 0
         self.completed_wins = 0
@@ -58,6 +60,7 @@ class FourEntryTracker:
         from all_board_three_133 import NAME as FULL_NAME, signal as full_signal
         new_pattern = full_signal(self.legacy.history_tail)
         state["full_board_pattern"] = new_pattern
+        state["boll_entry_161"] = self.boll_entry.signal
         state["all_eight_models"] = state["all_models"] + ((FULL_NAME,) if new_pattern else ())
         from casino_road_141 import matched_patterns
         state["casino_rolling_tail"] = self.rolling_road_tail
@@ -121,6 +124,7 @@ class FourEntryTracker:
         from pat_run_count_134 import next_count
         self.pat_success_count = next_count(self.pat_success_count, self.pattern_models, outcome)
         self.pattern_models.consume(outcome)
+        self.boll_entry.consume(outcome)
         self.count += 1
         self.rolling_road_tail = (self.rolling_road_tail + outcome)[-8:]
         if self.runs and self.runs[-1][0] == outcome:
