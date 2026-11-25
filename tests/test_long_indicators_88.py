@@ -18,8 +18,8 @@ class TestV88LongIndicators(unittest.TestCase):
                                chop20_from_symbols("BPPBP"*30 + outcomes))
 
     def test_chop_color_agrees_with_status(self):
-        for v, c, label in [(29.9, "#ef4444", "集中"), (30, "#c88b00", "一般"),
-                            (45, "#c88b00", "一般"), (45.1, "#22c55e", "曲折")]:
+        for v, c, label in [(29.9, "#ef4444", "集中"), (30, "#9a6700", "一般"),
+                            (45, "#9a6700", "一般"), (45.1, "#22c55e", "曲折")]:
             self.assertEqual(chop_color(v), c)
             self.assertEqual(chop_label(v), label)
 
