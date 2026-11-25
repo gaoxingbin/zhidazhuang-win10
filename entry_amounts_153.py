@@ -11,17 +11,16 @@ from boll_entry_161 import NAME as BOLL
 
 FILE = 'entry_amounts_153.json'
 KEYS = EIGHT_NAMES + tuple('{}:{}'.format(side, p)
-                          for side, patterns in PATTERNS.items() for p in patterns) + (STOP, BOLL)
+                          for side, patterns in PATTERNS.items() for p in patterns) + ('突破打单跳', '两庄打闲', BOLL)
 
 
 def defaults():
-    return {key: ('0' if key == STOP else '') for key in KEYS}
+    return {key: '' for key in KEYS}
 
 
 def normalized(values):
     values = values or {}
     result = {key: validate(values.get(key, '')) for key in KEYS}
-    result[STOP] = '0'  # This is the existing no-bet signal, never a new wager.
     return result
 
 
@@ -131,7 +130,4 @@ def configured_proposal(state, graph_amounts, full_amount, enabled, road,
             old = None
     ordinary = hint(state, graph_amounts, full_amount, enabled, road,
                     casino_amount, casino_enabled, old)
-    if state.get('breakthrough_signal'):
-        return dict(name=STOP, amount='0', direction='B',
-                    count=(ordinary['count'] if ordinary else 0)+1)
     return apply_amount(ordinary, state, amounts)
