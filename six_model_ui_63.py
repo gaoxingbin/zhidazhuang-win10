@@ -426,6 +426,12 @@ class SixModelUI:
         players = getattr(self, '_player_quotes', ()) if state else ()
         names = bank_signals(state, self.enabled, getattr(self, 'casino_enabled', True), boll)
         bank, player = captions(selected, players, names, self.app.bet.get())
+        from entry_details_174 import detail_rows
+        details = getattr(self.app, 'entry_details', None)
+        if details is not None:
+            details.update(detail_rows(state, selected, names, players),
+                           (state.get('count'), tuple(state.get('casino_rolling_matches') or ()),
+                            state.get('casino_rolling_tail'), state.get('full_board_pattern')))
         for key, value in (('compact_bank_caption', bank), ('compact_player_caption', player)):
             var = getattr(self, key, None)
             if var is not None and var.get() != value:
