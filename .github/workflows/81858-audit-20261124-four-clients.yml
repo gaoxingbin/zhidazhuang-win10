@@ -8,6 +8,8 @@ jobs:
   audit:
     runs-on: windows-2022
     timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
     strategy:
       fail-fast: false
       matrix:
