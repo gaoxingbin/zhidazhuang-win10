@@ -313,7 +313,7 @@ class SixModelUI:
             "单拍连：先确认单庄、多庄、单庄，再匹配后续同类模型；首次只建立参照。",
             "闲转庄：先确认单闲、多闲、单闲，再匹配后续同类模型；首次只建立参照。",
             "全盘三珠路：保留BBP/BPB/BPP/PBP/PPB/PPP六种公式，每新增一口庄或闲都用最近连续3口检查；不限一庄二庄区间、不要求三口整除；匹配后下一口买庄。原三珠路仍按旧条件。",
-            "实际注码优先级保持原样；庄闲分别显示，同口双向标记庄闲冲突；买闲金额仅供参考。",
+            "实际注码及账本保持原样；庄闲冲突时优先强弱图与翻牌率同色，否则翻牌率、CHOP、LSI60三取二；黄色不投票，无多数保留冲突；仅改变字幕，不代表胜率优势。",
             "赌场图形及其他买点逐口独立检查。重复命中重复提示，和牌不计；不自动下注。",
             "突破打单跳：第四个单庄起每逢新庄提示买闲；间隔闲口数不限，两连庄清零。两庄打闲：首次完整两庄建立参照，再次出现两庄提示买闲；三连庄解除。",
             "下注框可随时手动更改，结算按框内实际数额；和牌不新增K线。"
@@ -428,6 +428,17 @@ class SixModelUI:
         players = getattr(self, '_player_quotes', ()) if state else ()
         names = bank_signals(state, self.enabled, getattr(self, 'casino_enabled', True), boll)
         bank, player = captions(selected, players, names, self.app.bet.get())
+        # B179: resolve only the visible advice, never the actual bet/direction.
+        from conflict_vote_179 import ConflictVotes, resolved_captions, PREFIX
+        if bank.startswith(PREFIX) and player:
+            strength = (getattr(self.app, 'view', {}) or {}).get('strength')
+            if strength and strength.get('count') == state.get('count'):
+                if not hasattr(self, '_conflict_votes'):
+                    self._conflict_votes = ConflictVotes()
+                panel = getattr(self.app, 'strength_panel', None)
+                mode = panel.mode.get() if panel is not None else '86版'
+                bank, player = resolved_captions(
+                    bank, player, self._conflict_votes.read(strength, mode))
         from entry_details_174 import detail_rows
         details = getattr(self.app, 'entry_details', None)
         if details is not None and not _:
