@@ -16,8 +16,6 @@ def detail_rows(state, selected, names, players):
             side == '庄' and n.startswith('庄图形') for side,n in rows)):
         rows.append(('庄', name))
     rows.extend(('闲', name) for name, _ in players or ())
-    if state.get('breakthrough_signal') or name == STOP:
-        rows.append(('停', STOP))
     return tuple(dict.fromkeys(rows))
 
 class EntryDetails:
