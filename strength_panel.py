@@ -81,6 +81,8 @@ class StrengthPanel(ttk.Frame):
             self.lsi_mark = ttk.Label(chop_parent, text="—", anchor="center", width=6,
                                       font=("Microsoft YaHei",9,"bold"), padding=(2,1), borderwidth=1, relief="solid")
             self.lsi_mark.grid(row=1,column=1,sticky="ew",padx=(2,0))
+            # Both numeric boxes use the same grid column and requested width.
+            self.chop_mark.configure(width=6)
             self.lsi_graph = Canvas(chop_parent,width=42,height=16,background="#f3f4f6",highlightthickness=0)
             self.lsi_graph.grid(row=1,column=2,sticky="ew",padx=(2,0))
         self.cycles_frame = None
@@ -343,9 +345,9 @@ class StrengthPanel(ttk.Frame):
         canvas = self.lsi_graph
         canvas.delete("all")
         if len(raw)<60:
-            self.lsi_mark.configure(text=f"{len(raw)}/60",foreground="#64748b")
+            self.lsi_mark.configure(text=f"{len(raw)}/60",foreground="#374151")
             return
-        colors={1:"#ff6474",-1:"#2478da",0:"#64748b"}
+        colors={1:"#b3233c",-1:"#1558bb",0:"#374151"}
         side=model.lsi60_states[-1]
         self.lsi_mark.configure(text=f"{model.lsi60[-1]:+.1f}",foreground=colors[side])
         values=list(model.lsi60[-32:]); states=model.lsi60_states[-32:]
