@@ -29,6 +29,8 @@ class SixModelUI:
         self.app = app
         self.text = tk.StringVar(value="")
         self.compact_amount = tk.StringVar(value="")  # Display-only numeric stake
+        self.compact_bank_caption = tk.StringVar(value="")
+        self.compact_player_caption = tk.StringVar(value="")
         self.compact_source = tk.StringVar(value="")  # One currently selected seven-mode source
         self.selected_source = ""
         self.selected_entry = None
@@ -436,6 +438,13 @@ class SixModelUI:
         reference_text = entry_display(selected)
         if boll_text:
             reference_text = boll_text if not selected or selected['name'] == BOLL else reference_text + ' / ' + boll_text
+        # Separate the visual captions without changing either signal or stake.
+        bank_caption = getattr(self, 'compact_bank_caption', None)
+        player_caption = getattr(self, 'compact_player_caption', None)
+        if bank_caption is not None:
+            bank_caption.set(reference_text)
+        if player_caption is not None:
+            player_caption.set(player_text)
         if player_text:
             reference_text = ' / '.join(x for x in (reference_text, player_text) if x)
         if self.road is not None:

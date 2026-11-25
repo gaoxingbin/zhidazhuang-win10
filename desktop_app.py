@@ -841,7 +841,9 @@ def main():
                     assert app.four_entry_source.master is app.three_bead_amount.master
                     assert app.four_entry_source.grid_info()['column']==2
                     assert app.six_model_ui.compact_source.get() == ''
-                    assert str(app.four_entry_source.cget('textvariable')) == str(app.six_model_ui.compact_source)
+                    assert str(app.four_entry_source.cget('textvariable')) == str(app.six_model_ui.compact_bank_caption)
+                    assert str(app.player_entry_source.cget('textvariable')) == str(app.six_model_ui.compact_player_caption)
+                    assert app.player_entry_source.cget('foreground') == '#1558bb'
                     assert 'CHOP' not in str(app.strength_panel.chop_mark.cget('text'))
                     assert app.six_model_ui.compact_amount.get() == ''
                     assert str(app.three_bead_amount.cget('textvariable')) == str(app.bet)

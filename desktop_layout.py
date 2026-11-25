@@ -192,10 +192,29 @@ def build(app,root,directory):
     # This box displays ONLY the current winning source name; its amount
     # belongs exclusively to the editable app.bet field to its left.
     app.four_entry_source = tk.Label(
-        bead_cell, textvariable=app.six_model_ui.compact_source,
+        bead_cell, textvariable=app.six_model_ui.compact_bank_caption,
         relief='solid', bd=1, bg='#ffffff', fg='#bd1935', anchor='center',
         font=('Microsoft YaHei', 9, 'bold'), width=1, padx=1, pady=1)
     app.four_entry_source.grid(row=0, column=2, sticky='ew', padx=(2, 0))
+    app.player_entry_source = tk.Label(
+        bead_cell, textvariable=app.six_model_ui.compact_player_caption,
+        relief='solid', bd=1, bg='#ffffff', fg='#1558bb', anchor='w',
+        justify='left', font=('Microsoft YaHei', 9, 'bold'), width=1, padx=2, pady=1)
+    app.player_entry_source.grid(row=1, column=2, sticky='ew', padx=(2, 0))
+    def refresh_player_caption(*_):
+        if app.six_model_ui.compact_player_caption.get():
+            app.player_entry_source.grid()
+        else:
+            app.player_entry_source.grid_remove()
+    app.six_model_ui.compact_player_caption.trace_add('write', refresh_player_caption)
+    refresh_player_caption()
+    def wrap_caption(event):
+        width = max(1, event.width - 8)
+        if int(event.widget.cget('wraplength')) != width:
+            event.widget.configure(wraplength=width)
+    for label in (app.four_entry_source, app.player_entry_source):
+        label.configure(justify='left', anchor='w')
+        label.bind('<Configure>', wrap_caption, add='+')
     from pattern_entry_ui_121 import PatternEntryUI
     app.pattern_entry_ui = PatternEntryUI(
         analysis_bar, directory, root,
