@@ -11,7 +11,10 @@ class PlayerCaptionTests(unittest.TestCase):
             self.assertFalse(quotes({'casino_rolling_tail':p+'B'},100,{},{}))
             self.assertFalse(quotes({'casino_rolling_tail':p},100,{},{},False))
     def test_amounts_and_persistence(self):
-        self.assertEqual(stake('123.45'),'49.38')
+        self.assertEqual(stake('123.45'),'50')
+        for average, expected in (('155.75','60'),('159','65'),('169.5','70'),('321.5','130'),('156.25','65'),('0','0')):
+            self.assertEqual(stake(average),expected)
+        self.assertEqual(stake('159','63.6'),'63.6')
         self.assertEqual(stake(100,'0'),'0')
         self.assertEqual(stake(100,'0.1'),'0.1')
         self.assertEqual(stake('—'),'0')

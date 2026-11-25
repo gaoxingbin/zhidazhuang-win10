@@ -2,7 +2,7 @@
 import json
 import os
 from pathlib import Path
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pattern_entry_121 import validate
 from casino_road_141 import PATTERNS
 from boll_entry_161 import NAME as BOLL
@@ -39,8 +39,11 @@ def stake(average, manual=''):
     try:
         value = Decimal(str(average))
         if value.is_finite() and value >= 0:
-            raw = format(value * Decimal('0.4'), 'f')
-            return raw.rstrip('0').rstrip('.') if '.' in raw else raw
+            # B178: round automatically calculated Player references to
+            # nearest five dollars, half up. Explicit manual values stay exact.
+            rounded = (value * Decimal('0.4') / Decimal(5)).quantize(
+                Decimal(1), rounding=ROUND_HALF_UP) * Decimal(5)
+            return format(rounded, '.0f')
     except (InvalidOperation, ValueError, TypeError):
         pass
     return '0'
