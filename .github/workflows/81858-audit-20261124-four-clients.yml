@@ -1,0 +1,71 @@
+name: 81858 released desktop regression audit 2026-11-24
+on:
+  push:
+    branches: [81858-audit-20261124-four-clients]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: B160
+            ref: 3cd661be8ddbd06e6cd63cbf499aa8cbfd794b89
+          - side: P80
+            ref: 14b4f07021cedc2635a6a781ca7404c35ebf1657
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: audit-harness
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.ref }}
+          path: released
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact released source
+        shell: pwsh
+        working-directory: released
+        run: |
+          $head=git rev-parse HEAD
+          if ($head.Trim() -ne '${{ matrix.ref }}') { throw 'Unexpected source revision' }
+          python -c "from edition import NAME; print(NAME)"
+      - name: Native invalid-input, zero, precision, refresh and duplicate audit
+        shell: pwsh
+        working-directory: released
+        run: |
+          python ../audit-harness/tests/nightly_native_audit_20261124.py ../audit-harness/reports/${{ matrix.side }}-native.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Preserved real and virtual account formula regressions
+        shell: pwsh
+        working-directory: released
+        run: |
+          python -m unittest discover -s tests -p test_modification_one.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_integer_display.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_player_backup_reset.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Latest banker account and source regressions
+        if: matrix.side == 'B160'
+        shell: pwsh
+        working-directory: released
+        run: |
+          python -m unittest discover -s tests -p test_unified_asset_stats_148.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_real_asset_usage_112.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_entry_source_156.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 81858-${{ matrix.side }}-audit-20261124
+          path: audit-harness/reports/*.json
+          retention-days: 14
