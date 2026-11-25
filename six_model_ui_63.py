@@ -438,13 +438,16 @@ class SixModelUI:
         reference_text = entry_display(selected)
         if boll_text:
             reference_text = boll_text if not selected or selected['name'] == BOLL else reference_text + ' / ' + boll_text
-        # Separate the visual captions without changing either signal or stake.
+        # B167: only the highest-priority caption is visible. Keep legacy
+        # compact_source and all actual wager arbitration unchanged.
+        from caption_priority_167 import visible
+        bank_text, single_player_text = visible(selected, boll, getattr(self, '_player_quotes', ()))
         bank_caption = getattr(self, 'compact_bank_caption', None)
         player_caption = getattr(self, 'compact_player_caption', None)
         if bank_caption is not None:
-            bank_caption.set(reference_text)
+            bank_caption.set(bank_text)
         if player_caption is not None:
-            player_caption.set(player_text)
+            player_caption.set(single_player_text)
         if player_text:
             reference_text = ' / '.join(x for x in (reference_text, player_text) if x)
         if self.road is not None:

@@ -200,12 +200,14 @@ def build(app,root,directory):
         bead_cell, textvariable=app.six_model_ui.compact_player_caption,
         relief='solid', bd=1, bg='#ffffff', fg='#1558bb', anchor='w',
         justify='left', font=('Microsoft YaHei', 9, 'bold'), width=1, padx=2, pady=1)
-    app.player_entry_source.grid(row=1, column=2, sticky='ew', padx=(2, 0))
+    app.player_entry_source.grid(row=0, column=2, sticky='ew', padx=(2, 0))
     def refresh_player_caption(*_):
         if app.six_model_ui.compact_player_caption.get():
+            app.four_entry_source.grid_remove()
             app.player_entry_source.grid()
         else:
             app.player_entry_source.grid_remove()
+            app.four_entry_source.grid()
     app.six_model_ui.compact_player_caption.trace_add('write', refresh_player_caption)
     refresh_player_caption()
     def wrap_caption(event):
