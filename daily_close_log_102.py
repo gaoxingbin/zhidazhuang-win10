@@ -174,6 +174,32 @@ class DailyCloseLog:
             raise
         return self.history()[-1]
 
+    def close_automatic(self, snapshot, request, closed_at):
+        """One row per play date; later sessions replace the snapshot, keep notes."""
+        if self.load_error:
+            raise ValueError(self.load_error)
+        row=dict(snapshot, closed_at=closed_at.isoformat(timespec="seconds"),
+                 auto_close_request=request)
+        old=next((item for item in self.rows if item["day"]==row["day"]),None)
+        if old and old.get("auto_close_request")==request:
+            return False
+        # A later manual/automatic close must never be replaced by an older one.
+        if old:
+            previous=datetime.fromisoformat(old["closed_at"])
+            if previous.tzinfo is None:previous=previous.astimezone()
+            if previous>closed_at:
+                return False
+            row["note"]=old.get("note","")
+        before=self.rows
+        self.rows=sorted([item for item in before if item["day"]!=row["day"]]+[row],
+                         key=lambda item:item["day"])
+        try:
+            self._store()
+        except Exception:
+            self.rows=before
+            raise
+        return True
+
     def save_note(self, day, note):
         if self.load_error:
             raise ValueError(self.load_error)
