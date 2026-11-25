@@ -21,7 +21,8 @@ class B134Controls(unittest.TestCase):
             "拍拍连", "单拍连", "闲转庄", "全盘三珠路"))
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(load(folder), defaults())
-            self.assertTrue(all(load(folder).values()))
+            self.assertTrue(all(load(folder)[name] for name in EIGHT_NAMES))
+            self.assertFalse(load(folder)['布林线买点'])
 
     def test_individual_switch_persists_and_does_not_change_recognizers(self):
         road = tracker("PPBPBP")
