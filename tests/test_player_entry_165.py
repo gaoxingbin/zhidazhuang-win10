@@ -18,7 +18,8 @@ class PlayerCaptionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             key=NEW[0][0]
             self.assertEqual(load(d)[key],'')
-            self.assertEqual(load(d),save(d,{key:'12.5'}))
+            saved = save(d,{key:'12.5'})
+            self.assertEqual(load(d),saved)
             self.assertEqual(quotes({'casino_rolling_tail':NEW[0][2]},100,{},load(d))[0][1],'12.5')
     def test_old_player_caption_and_bank_copy(self):
         s={'casino_rolling_matches':(('P','BPB'),('B','PBP'))}
