@@ -1,6 +1,7 @@
 """B144 display-only small-round popup; never edits a wager or ledger."""
 from asset_stats_ui_148 import AssetStatsPanel
 import re
+import code_hole_169 as code_hole
 
 class SmallRoundUI:
     def __init__(self, app, parent, shared_window, panel):
@@ -31,17 +32,35 @@ class SmallRoundUI:
         self.heading_font=tkfont.Font(root=app.root,family='Microsoft YaHei',size=15,weight='bold')
         self.window=shared_window
         self.panel=panel
-        ttk.Label(panel,text='小回合资产',font=self.heading_font).grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,6))
+        ttk.Label(panel,text='小回合资产',font=self.heading_font).grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,3))
         self.status=tk.StringVar(value='未启动：点击重启')
         ttk.Label(panel,textvariable=self.status,font=self.stats_font).grid(row=1,column=0,columnspan=2,sticky='w')
         self.stats=AssetStatsPanel(app,panel)
         for label in self.stats.frame.winfo_children():
             label.configure(font=self.stats_font)
-            label.grid_configure(pady=3)
-        self.stats.frame.grid(row=2,column=0,columnspan=2,sticky='ew',pady=(6,0))
+            label.grid_configure(pady=1)
+        self.stats.frame.grid(row=2,column=0,columnspan=2,sticky='ew',pady=(3,0))
         self.commission_text=tk.StringVar(value='抽水：0口｜$0.00｜口均$0.00')
         ttk.Label(panel,textvariable=self.commission_text,font=self.stats_font,
-                  foreground='#374151',wraplength=320).grid(row=3,column=0,columnspan=2,sticky='ew',pady=(8,0))
+                  foreground='#374151',wraplength=320).grid(row=3,column=0,columnspan=2,sticky='ew',pady=(3,0))
+        # B169: separate display-only statistic and preference; never app.bet.
+        self._code_hole_view=None
+        self._code_hole_directory=getattr(app,'entry_switch_directory',None)
+        self.code_hole_base=tk.StringVar(value=code_hole.load(self._code_hole_directory))
+        self.code_hole_text=tk.StringVar(value='—')
+        row=ttk.Frame(panel)
+        row.grid(row=4,column=0,columnspan=2,sticky='ew',pady=(3,0))
+        row.columnconfigure(3,weight=1)
+        ttk.Label(row,text='基础码',font=self.stats_font).grid(row=0,column=0,sticky='w')
+        self.code_hole_entry=tk.Entry(row,textvariable=self.code_hole_base,width=6,
+            justify='center',bg='#ffffff',relief='solid',bd=1,font=self.stats_font,
+            validate='key',validatecommand=(app.root.register(code_hole.valid_edit),'%P'))
+        self.code_hole_entry.grid(row=0,column=1,padx=(3,8),sticky='w')
+        ttk.Label(row,text='码洞',font=self.stats_font).grid(row=0,column=2,sticky='w')
+        self.code_hole_label=tk.Label(row,textvariable=self.code_hole_text,relief='solid',bd=1,
+            bg='#ffffff',fg='#222222',font=self.stats_font,anchor='e',padx=4)
+        self.code_hole_label.grid(row=0,column=3,padx=(3,0),sticky='ew')
+        self.code_hole_base.trace_add('write',self._edit_code_hole)
         self.fields=self.stats.fields
         panel.columnconfigure(1,weight=1)
 
@@ -76,7 +95,22 @@ class SmallRoundUI:
         v=session_display(stats)
         self.commission_text.set(f"抽水：{v['count']}口｜${v['amount']}｜口均${v['average']}")
 
+    def _edit_code_hole(self,*_):
+        raw=self.code_hole_base.get()
+        try:
+            code_hole.save(self._code_hole_directory,raw)
+        except OSError:
+            pass
+        self._render_code_hole()
+
+    def _render_code_hole(self):
+        value,color=code_hole.present(self._code_hole_view,self.code_hole_base.get())
+        self.code_hole_text.set(value)
+        self.code_hole_label.configure(fg=color)
+
     def render(self, view):
         if not view:return
         self.status.set(view['status'])
         self.stats.render(view)
+        self._code_hole_view=view
+        self._render_code_hole()

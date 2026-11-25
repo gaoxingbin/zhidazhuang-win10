@@ -10,6 +10,9 @@ from upgrade_core import atomic_json
 def summarize(rows, initial):
     hands = banker = player = wins = losses = zero = 0
     gained = lost = Decimal(0)
+    stake_sum = Decimal(0)
+    stake_hands = 0
+    stake_complete = True
     for payload, state in rows:
         p, s = json.loads(payload), json.loads(state)
         result = p.get('a')
@@ -19,6 +22,16 @@ def summarize(rows, initial):
         banker += result == 'B'
         player += result == 'P'
         profit = Decimal(str(s['D']))
+        # B169: nominal settled stakes, solely for the independent code-hole display.
+        if profit != 0:
+            try:
+                nominal = Decimal(str(p['b']))
+                if not nominal.is_finite() or nominal <= 0:
+                    raise ValueError('invalid nominal stake')
+                stake_sum += nominal
+                stake_hands += 1
+            except (KeyError, ValueError, TypeError, ArithmeticError):
+                stake_complete = False
         if profit > 0:
             wins += 1
             gained += profit
@@ -37,7 +50,8 @@ def summarize(rows, initial):
                 player_rate=str(Decimal(player)*100/hands if hands else 0),
                 avg_net_loss=str(max(Decimal(0),-net)/hands if hands else 0),
                 avg_losing_hand=str(lost/losses if losses else 0),
-                initial=str(initial))
+                initial=str(initial), code_hole_stake_sum=str(stake_sum),
+                code_hole_stake_hands=stake_hands, code_hole_complete=stake_complete)
 
 def _anchor(db, count):
     # The stable request ID survives staged corrections and renumbering.
