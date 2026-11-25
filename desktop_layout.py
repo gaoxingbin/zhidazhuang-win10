@@ -172,7 +172,7 @@ def build(app,root,directory):
         analysis_bar, text='翻牌率：等待', anchor='center',
         font=('Microsoft YaHei', 8, 'bold'), padding=(1, 0),
         borderwidth=1, relief='solid')
-    app.strength_panel.flip_mark.grid(row=1, column=0, sticky='ew', padx=1)
+    app.strength_panel.flip_mark.grid(row=2, column=0, sticky='ew', padx=1)
     bead_cell = ttk.Frame(analysis_bar, padding=0)
     bead_cell.grid(row=0, column=2, columnspan=4, sticky='ew', padx=1)
     bead_cell.columnconfigure(1, weight=0)
@@ -189,41 +189,14 @@ def build(app,root,directory):
     app.three_bead_amount.grid(row=0, column=1, rowspan=2, sticky='ew', padx=(2, 0))
     app.edit_widgets.append((app.three_bead_amount, 'normal'))
     app.six_model_ui.compact_amount_label = app.three_bead_amount
-    # This box displays ONLY the current winning source name; its amount
-    # belongs exclusively to the editable app.bet field to its left.
-    app.four_entry_source = tk.Label(
-        bead_cell, textvariable=app.six_model_ui.compact_bank_caption,
-        relief='solid', bd=1, bg='#ffffff', fg='#bd1935', anchor='center',
-        font=('Microsoft YaHei', 9, 'bold'), width=1, padx=1, pady=1)
-    app.four_entry_source.grid(row=0, column=2, sticky='ew', padx=(2, 0))
-    app.player_entry_source = tk.Label(
-        bead_cell, textvariable=app.six_model_ui.compact_player_caption,
-        relief='solid', bd=1, bg='#ffffff', fg='#1558bb', anchor='w',
-        justify='left', font=('Microsoft YaHei', 9, 'bold'), width=1, padx=2, pady=1)
-    app.player_entry_source.grid(row=0, column=2, sticky='ew', padx=(2, 0))
-    def refresh_player_caption(*_):
-        bank = app.six_model_ui.compact_bank_caption.get()
-        player = app.six_model_ui.compact_player_caption.get()
-        if bank or not player:
-            app.four_entry_source.grid(row=0, column=2, sticky='ew', padx=(2, 0))
-        else:
-            app.four_entry_source.grid_remove()
-        if player:
-            app.player_entry_source.grid(row=1 if bank else 0, column=2,
-                                         sticky='ew', padx=(2, 0))
-        else:
-            app.player_entry_source.grid_remove()
-    app.six_model_ui.compact_bank_caption.trace_add('write', refresh_player_caption)
-    app.six_model_ui.compact_player_caption.trace_add('write', refresh_player_caption)
+    # B177: remove narrow wrapping captions and the vertical popup from
+    # the dashboard. The original caption variables remain the live sources.
     app.bet.trace_add('write', app.six_model_ui.refresh_dual_caption)
-    refresh_player_caption()
-    def wrap_caption(event):
-        width = max(1, event.width - 8)
-        if int(event.widget.cget('wraplength')) != width:
-            event.widget.configure(wraplength=width)
-    for label in (app.four_entry_source, app.player_entry_source):
-        label.configure(justify='left', anchor='w')
-        label.bind('<Configure>', wrap_caption, add='+')
+    from entry_strip_177 import EntryStrip
+    app.entry_strip = EntryStrip(analysis_bar,
+        app.six_model_ui.compact_bank_caption,
+        app.six_model_ui.compact_player_caption)
+    app.entry_strip.frame.grid(row=1,column=0,columnspan=7,sticky='ew',padx=(1,5),pady=(1,0))
     from pattern_entry_ui_121 import PatternEntryUI
     app.pattern_entry_ui = PatternEntryUI(
         analysis_bar, directory, root,
@@ -244,7 +217,7 @@ def build(app,root,directory):
     # Its JSON persistence is completely separate from the accounting engine.
     from grey_manual_notes_112 import GreyManualNotes
     note_row=ttk.Frame(analysis_bar)
-    note_row.grid(row=1,column=1,columnspan=6,sticky='ew',pady=(1,1))
+    note_row.grid(row=2,column=1,columnspan=6,sticky='ew',pady=(1,1))
     note_row.columnconfigure(0,weight=1)
     note_row.columnconfigure(1,weight=0)
     app.grey_manual_notes = GreyManualNotes(
@@ -255,10 +228,6 @@ def build(app,root,directory):
     app.kline_button.grid(row=0,column=1,sticky='e',padx=(2,1))
     app.action_widgets.append(app.kline_button)
     app.save_grey_manual_notes = app.grey_manual_notes.save_now
-    from entry_details_174 import EntryDetails
-    app.entry_details = EntryDetails(root, bead_cell, analysis_bar)
-    app.entry_details.button.grid(row=0,column=3,rowspan=2,sticky='e')
-    app.entry_details.update((),None)
     app.summary_panels=summary_panels
     app.summary_cells={}
     summary_columns=[]

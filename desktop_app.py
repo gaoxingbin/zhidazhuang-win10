@@ -782,7 +782,8 @@ def main():
                     panel=app.region_stats_panel
                     # UI-105: four columns share exactly ONE mapped analysis row.
                     assert not panel.winfo_ismapped() and not hasattr(panel, 'signal')
-                    assert set(app.analysis_bar.grid_slaves(row=1)) == {app.strength_panel.flip_mark, app.grey_manual_notes.master}
+                    assert set(app.analysis_bar.grid_slaves(row=1)) == {app.entry_strip.frame}
+                    assert set(app.analysis_bar.grid_slaves(row=2)) == {app.strength_panel.flip_mark, app.grey_manual_notes.master}
                     assert app.three_bead_button.grid_info()['row']==0
                     assert app.three_bead_button.master.grid_info()['column']==2
                     assert app.pattern_entry_ui.master is app.analysis_bar
@@ -804,7 +805,7 @@ def main():
                     assert app.strength_panel.grid_info()['column']==0
                     assert app.strength_panel.chop_mark.master.grid_info()['column']==6
                     assert app.kline_button.master is app.grey_manual_notes.master
-                    assert app.kline_button.master.grid_info()['row']==1
+                    assert app.kline_button.master.grid_info()['row']==2
                     assert app.kline_button.grid_info()['row']==0
                     assert app.kline_button.grid_info()['column']==1
                     assert app.pattern_entry_ui.text.get()==''
@@ -837,30 +838,26 @@ def main():
                     root.geometry(original_geometry)
                     root.update_idletasks()
                     assert app.three_bead_amount.winfo_ismapped()
-                    assert app.four_entry_source.winfo_ismapped()
-                    assert app.four_entry_source.master is app.three_bead_amount.master
-                    assert app.four_entry_source.grid_info()['column']==2
+                    # B177: one aligned, horizontally scrollable native line.
+                    strip=app.entry_strip
+                    assert strip.frame.winfo_ismapped()
+                    assert strip.frame.grid_info()['row']==1
+                    assert strip.frame.grid_info()['columnspan']==7
+                    assert not hasattr(app,'entry_details')
+                    assert int(strip.text.cget('height'))==1
+                    assert strip.text.cget('wrap')=='none'
                     assert app.six_model_ui.compact_source.get() == ''
-                    assert str(app.four_entry_source.cget('textvariable')) == str(app.six_model_ui.compact_bank_caption)
-                    assert str(app.player_entry_source.cget('textvariable')) == str(app.six_model_ui.compact_player_caption)
-                    assert app.player_entry_source.cget('foreground') == '#1558bb'
-                    app.six_model_ui.compact_bank_caption.set('庄闲冲突｜买庄 200')
-                    app.six_model_ui.compact_player_caption.set('闲图形1 买闲 80')
+                    original_height=strip.frame.winfo_height()
+                    app.six_model_ui.compact_bank_caption.set('庄闲冲突｜买庄 二加一 200｜庄信号：打不同 / 全盘三珠路')
+                    app.six_model_ui.compact_player_caption.set('闲图形1 买闲 80 / 两庄打闲 买闲 60')
                     root.update_idletasks()
-                    assert app.four_entry_source.winfo_ismapped() and app.player_entry_source.winfo_ismapped()
-                    assert app.four_entry_source.grid_info()['row']==0
-                    assert app.player_entry_source.grid_info()['row']==1
-                    # B174 overlay is part of the main window, never modal.
-                    popup=app.entry_details
-                    popup.update((('庄','二加一'),('闲','闲图形1'),('闲','闲闲庄闲')),1)
-                    root.update_idletasks()
-                    assert popup.panel.winfo_ismapped() and popup.listbox.size()==3
+                    content=strip.text.get('1.0','end-1c')
+                    assert '二加一' in content and '打不同' in content and '两庄打闲' in content
+                    assert '\\n' not in content
+                    assert strip.frame.winfo_height()==original_height
+                    assert strip.text.tag_ranges('bank') and strip.text.tag_ranges('player')
                     assert root.grab_current() is None
-                    assert popup.panel.winfo_rooty() >= app.analysis_bar.winfo_rooty()+app.analysis_bar.winfo_height()
-                    popup.toggle()
-                    root.update_idletasks()
-                    assert not popup.panel.winfo_ismapped()
-                    popup.update((),None)
+                    assert strip.frame.winfo_rooty() >= app.three_bead_amount.winfo_rooty()+app.three_bead_amount.winfo_height()
 
                     app.six_model_ui.compact_bank_caption.set('')
                     app.six_model_ui.compact_player_caption.set('')
