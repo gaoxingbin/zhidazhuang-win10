@@ -50,25 +50,42 @@ class SmallRoundUI:
         self.code_hole_text=tk.StringVar(value='—')
         row=ttk.Frame(panel)
         row.grid(row=4,column=0,columnspan=2,sticky='ew',pady=(3,0))
-        row.columnconfigure(1,weight=1)
-        self.code_hole_button=ttk.Button(row,text='码洞',style='SmallRound.TButton',
-            command=self.toggle_code_hole)
+        # B170: fixed, identical field geometry and left-aligned captions.
+        # The hidden details must not change the summary row's alignment.
+        bg=style.lookup('TFrame','background') or '#d9d9d9'
+        row.columnconfigure(2,weight=1)
+        self.code_hole_button=tk.Button(row,text='码洞',font=self.stats_font,
+            command=self.toggle_code_hole,anchor='w',relief='flat',overrelief='flat',
+            bd=0,highlightthickness=0,padx=0,pady=0,bg=bg,activebackground=bg,
+            cursor='hand2')
         self.code_hole_button.grid(row=0,column=0,sticky='w')
-        self.code_hole_label=tk.Label(row,textvariable=self.code_hole_text,relief='solid',bd=1,
-            bg='#ffffff',fg='#222222',font=self.stats_font,anchor='e',padx=4)
-        self.code_hole_label.grid(row=0,column=1,padx=(3,0),sticky='ew')
-        self.code_hole_label.bind('<Button-1>',lambda event:self.toggle_code_hole())
-        self.code_hole_detail=ttk.Frame(panel,padding=(2,1))
+        box_options=dict(width=8,justify='center',bg='#ffffff',relief='solid',
+                         bd=1,highlightthickness=0,font=self.stats_font)
+        self.code_hole_label=tk.Entry(row,textvariable=self.code_hole_text,
+            fg='#222222',readonlybackground='#ffffff',state='readonly',
+            takefocus=False,**box_options)
+        self.code_hole_label.grid(row=0,column=1,padx=(3,0),sticky='w')
+        def click_value(event):
+            self.toggle_code_hole()
+            return 'break'
+        self.code_hole_label.bind('<Button-1>',click_value)
+        self.code_hole_detail=ttk.Frame(panel,padding=0)
         self.code_hole_detail.grid(row=5,column=0,columnspan=2,sticky='ew',pady=(2,0))
-        self.code_hole_detail.columnconfigure(1,weight=1)
-        ttk.Label(self.code_hole_detail,text='基础码',font=self.stats_font).grid(row=0,column=0,sticky='w')
-        self.code_hole_entry=tk.Entry(self.code_hole_detail,textvariable=self.code_hole_base,width=8,
-            justify='center',bg='#ffffff',relief='solid',bd=1,font=self.stats_font,
-            validate='key',validatecommand=(app.root.register(code_hole.valid_edit),'%P'))
-        self.code_hole_entry.grid(row=0,column=1,padx=3,sticky='w')
+        self.code_hole_detail.columnconfigure(2,weight=1)
+        self.code_hole_base_label=tk.Label(self.code_hole_detail,text='基础码',
+            font=self.stats_font,anchor='w',bg=bg,bd=0,highlightthickness=0,padx=0,pady=0)
+        self.code_hole_base_label.grid(row=0,column=0,sticky='w')
+        label_width=max(self.code_hole_button.winfo_reqwidth(),
+                        self.code_hole_base_label.winfo_reqwidth())
+        row.columnconfigure(0,minsize=label_width)
+        self.code_hole_detail.columnconfigure(0,minsize=label_width)
+        self.code_hole_entry=tk.Entry(self.code_hole_detail,textvariable=self.code_hole_base,
+            validate='key',validatecommand=(app.root.register(code_hole.valid_edit),'%P'),
+            **box_options)
+        self.code_hole_entry.grid(row=0,column=1,padx=(3,0),sticky='w')
         self.code_hole_detail_text=tk.StringVar(value='—')
         ttk.Label(self.code_hole_detail,textvariable=self.code_hole_detail_text,
-            justify='left',wraplength=300).grid(row=1,column=0,columnspan=2,sticky='w')
+            justify='left',wraplength=300).grid(row=1,column=0,columnspan=3,sticky='w')
         self.code_hole_detail.grid_remove()
         self.code_hole_expanded=False
         self.code_hole_base.trace_add('write',self._edit_code_hole)
