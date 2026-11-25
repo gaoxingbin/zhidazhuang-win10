@@ -151,14 +151,14 @@ def build(app,root,directory):
                     font=('Microsoft YaHei', 9, 'bold'), padding=(1, 0))
     style.configure('AnalysisWarning.TButton', font=('Microsoft YaHei', 9, 'bold'),
                     foreground='#E8791A', padding=(1, 0))
-    for col in (1, 5):
+    for col in (1,):
         ttk.Separator(analysis_bar, orient='vertical').grid(
             row=0, column=col, sticky='ns', padx=1)
 
     from strength_panel import StrengthPanel
     chop_cell = ttk.Frame(analysis_bar, padding=0)
     # Reserve CHOP at its full requested width and keep a right-hand inset.
-    chop_cell.grid(row=0, column=6, rowspan=2, sticky='nsew', padx=(1, 5))
+    chop_cell.grid(row=0, column=6, sticky='nsew', padx=(1, 5))
     ttk.Label(chop_cell, text='CHOP',
               font=('Microsoft YaHei', 8, 'bold')).grid(
                   row=0, column=0, sticky='w')
@@ -174,19 +174,19 @@ def build(app,root,directory):
         borderwidth=1, relief='solid')
     app.strength_panel.flip_mark.grid(row=1, column=0, sticky='ew', padx=1)
     bead_cell = ttk.Frame(analysis_bar, padding=0)
-    bead_cell.grid(row=0, column=2, columnspan=3, sticky='ew', padx=1)
+    bead_cell.grid(row=0, column=2, columnspan=4, sticky='ew', padx=1)
     bead_cell.columnconfigure(1, weight=0)
     bead_cell.columnconfigure(2, weight=1)
     app.three_bead_button = ttk.Button(bead_cell, text='买点 ▾',
         command=app.six_model_ui.settings, style='AnalysisCompact.TButton')
-    app.three_bead_button.grid(row=0, column=0, sticky='w')
+    app.three_bead_button.grid(row=0, column=0, rowspan=2, sticky='w')
     # One editable amount field: this is the EXACT real bet variable used
     # by previews/settlements, not a second display-only proposal amount.
     app.three_bead_amount = tk.Entry(
         bead_cell, textvariable=app.bet, relief='solid', bd=1,
         bg='#ffffff', fg='#bd1935', justify='center',
-        font=('Microsoft YaHei', 10, 'bold'), width=6)
-    app.three_bead_amount.grid(row=0, column=1, sticky='ew', padx=(2, 0))
+        font=('Microsoft YaHei', 10, 'bold'), width=7)
+    app.three_bead_amount.grid(row=0, column=1, rowspan=2, sticky='ew', padx=(2, 0))
     app.edit_widgets.append((app.three_bead_amount, 'normal'))
     app.six_model_ui.compact_amount_label = app.three_bead_amount
     # This box displays ONLY the current winning source name; its amount
@@ -202,13 +202,20 @@ def build(app,root,directory):
         justify='left', font=('Microsoft YaHei', 9, 'bold'), width=1, padx=2, pady=1)
     app.player_entry_source.grid(row=0, column=2, sticky='ew', padx=(2, 0))
     def refresh_player_caption(*_):
-        if app.six_model_ui.compact_player_caption.get():
+        bank = app.six_model_ui.compact_bank_caption.get()
+        player = app.six_model_ui.compact_player_caption.get()
+        if bank or not player:
+            app.four_entry_source.grid(row=0, column=2, sticky='ew', padx=(2, 0))
+        else:
             app.four_entry_source.grid_remove()
-            app.player_entry_source.grid()
+        if player:
+            app.player_entry_source.grid(row=1 if bank else 0, column=2,
+                                         sticky='ew', padx=(2, 0))
         else:
             app.player_entry_source.grid_remove()
-            app.four_entry_source.grid()
+    app.six_model_ui.compact_bank_caption.trace_add('write', refresh_player_caption)
     app.six_model_ui.compact_player_caption.trace_add('write', refresh_player_caption)
+    app.bet.trace_add('write', app.six_model_ui.refresh_dual_caption)
     refresh_player_caption()
     def wrap_caption(event):
         width = max(1, event.width - 8)
@@ -237,7 +244,7 @@ def build(app,root,directory):
     # Its JSON persistence is completely separate from the accounting engine.
     from grey_manual_notes_112 import GreyManualNotes
     note_row=ttk.Frame(analysis_bar)
-    note_row.grid(row=1,column=1,columnspan=5,sticky='ew',pady=(1,1))
+    note_row.grid(row=1,column=1,columnspan=6,sticky='ew',pady=(1,1))
     note_row.columnconfigure(0,weight=1)
     note_row.columnconfigure(1,weight=0)
     app.grey_manual_notes = GreyManualNotes(
