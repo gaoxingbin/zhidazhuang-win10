@@ -67,8 +67,8 @@ class RatioTests(unittest.TestCase):
 
     def test_stop_zero_unknown_clears_stale_and_manual_fallback(self):
         for p in RATIOS:
-            picked=selected(base(breakthrough_signal=True),'100',p)
-            self.assertEqual((picked['name'],picked['amount']),(STOP,'0'))
+            picked=selected(base(reverse_single_signal=True),'100',p)
+            self.assertEqual((picked['name'],picked['amount']),('二加一',str(p)))
         picked=selected(base(),'—',60)
         self.assertEqual(picked['amount'],'0')
         self.assertFalse(picked['ratio_average_available'])
@@ -179,8 +179,9 @@ class NativeRatioTests(unittest.TestCase):
             ui.set_weighted_average('150')
             self.assertEqual(app.bet.get(),'150')
             self.assertIn('150',ui.compact_source.get())
-            ui.update(base(breakthrough_signal=True),{'average':'150'})
-            self.assertEqual(app.bet.get(),'0')
+            ui.update(base(reverse_single_signal=True),{'average':'150'})
+            self.assertEqual(app.bet.get(),'150')
+            self.assertIn('突破打单跳',ui.compact_source.get())
             ui.update(base(),{'average':'—'})
             self.assertEqual(app.bet.get(),'0')
             self.assertEqual(load_manual(folder),saved)
