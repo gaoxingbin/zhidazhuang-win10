@@ -59,8 +59,30 @@ class CodeHoleTests(unittest.TestCase):
         self.assertEqual(present(project([('P',100,-100),('P',100,-100),('B',500,475)]),'150'),('275','#bd1935'))
         self.assertEqual(present(project([('B',100,95)]),''),('95','#bd1935'))
         self.assertIsNone(value(project([('P',100,-100)]),''))
-        self.assertEqual(present(project([('P',100,-100),('B',0,0)]),'150'),('-50','#1558bb'))
+        self.assertEqual(present(project([('P',100,-100),('B',0,0)]),'150'),('负溢出','#1558bb'))
 
+    def test_b172_outcome_count_includes_zero_stakes_and_keeps_money_separate(self):
+        from core.asset_stats_148 import display
+        rows=[('P',100,-100),('P',100,-100),('B',100,95),('B',100,95),('B',0,0)]
+        v=project(rows)
+        before=dict(v)
+        self.assertEqual(display(v,outcome_counts=True)['net_hands'],'1')
+        self.assertEqual(display(v)['net_hands'],'0')
+        self.assertEqual(display(v,outcome_counts=True)['net'],'-10')
+        self.assertEqual(display(v,outcome_counts=True)['average'],'负溢出')
+        self.assertEqual(present(v,'150'),('负溢出','#1558bb'))
+        self.assertEqual(v,before)
+        v=project([('P',100,-100),('P',0,0),('B',0.1,0.095)])
+        self.assertEqual(display(v,outcome_counts=True)['net_hands'],'-1')
+        self.assertEqual(v['net'],'-99.905')
+        self.assertEqual(present(v,'150'),('-50.095','#1558bb'))
+        v=project([('P',100,-100),('P',0,0)])
+        self.assertEqual(display(v,outcome_counts=True)['net_hands'],'-2')
+        self.assertEqual(present(v,'150'),('-200','#1558bb'))
+        v=project([('B',0,0),('P',0,0),('B',0,0)])
+        self.assertEqual(display(v,outcome_counts=True)['net_hands'],'1')
+        self.assertEqual(display(v,outcome_counts=True)['net'],'0')
+        self.assertEqual(present(v,'150'),('0','#222222'))
 
     def test_collapsed_ui_keeps_live_amount_and_edit_isolation(self):
         import tkinter as tk
@@ -116,6 +138,10 @@ class CodeHoleTests(unittest.TestCase):
             self.assertEqual(ui.code_hole_label.cget('fg'),'#bd1935')
             self.assertEqual(ui.code_hole_detail.winfo_manager(),'')
             self.assertEqual(ui.code_hole_calculation.winfo_manager(),'')
+            ui.render(dict(project([('P',100,-100),('P',100,-100),('B',100,95),('B',100,95),('B',0,0)]),status='统计中'))
+            self.assertEqual(ui.fields['net_hands'].get(),'1')
+            self.assertEqual(ui.fields['net'].get(),'-10')
+            self.assertEqual(ui.code_hole_text.get(),'负溢出')
             self.assertEqual(app.bet.get(),'15')
             app.submit.assert_not_called()
             self.assertEqual(app.controller.mock_calls,[])

@@ -45,15 +45,15 @@ def save(directory, raw):
 OVERFLOW = '负溢出'
 
 def projection(view, raw):
-    """Derive the statistic from the existing settled win/loss counts and net.
+    """Derive the statistic from the all valid B/P outcomes (including zero stakes) and settled net.
     A positive settled net is shown directly. No historical stake-gap accumulator.
     """
     if not view or not view.get('active'):
         return None
     try:
         net=Decimal(str(view['net']))
-        wins=int(view['wins'])
-        losses=int(view['losses'])
+        wins=int(view['banker'])
+        losses=int(view['player'])
         if not net.is_finite() or min(wins,losses)<0:
             return None
         base=base_value(raw)

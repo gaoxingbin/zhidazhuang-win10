@@ -35,7 +35,7 @@ class SmallRoundUI:
         ttk.Label(panel,text='小回合资产',font=self.heading_font).grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,3))
         self.status=tk.StringVar(value='未启动：点击重启')
         ttk.Label(panel,textvariable=self.status,font=self.stats_font).grid(row=1,column=0,columnspan=2,sticky='w')
-        self.stats=AssetStatsPanel(app,panel)
+        self.stats=AssetStatsPanel(app,panel,outcome_counts=True)
         for label in self.stats.frame.winfo_children():
             label.configure(font=self.stats_font)
             label.grid_configure(pady=1)

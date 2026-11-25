@@ -14,10 +14,10 @@ def average(net_hands, net):
     if not net_hands:return '0' if not net else '—'
     return number(net/abs(net_hands))
 
-def display(view):
+def display(view, *, outcome_counts=False):
     b,p=int(view.get('banker',0)),int(view.get('player',0))
     w,l=int(view.get('wins',0)),int(view.get('losses',0))
-    net_hands=w-l
+    net_hands=b-p if outcome_counts else w-l
     net=D(str(view.get('net',0)))
     hands=b+p
     rate=('-' if p>b else '')+str(int((D(b)*100/hands).quantize(D('1'),rounding=ROUND_HALF_UP)))+'%' if hands else '—'

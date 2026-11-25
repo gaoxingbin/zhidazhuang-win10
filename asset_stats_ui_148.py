@@ -7,7 +7,8 @@ def color(text):
     return '#222222'
 
 class AssetStatsPanel:
-    def __init__(self,app,parent,keys=None):
+    def __init__(self,app,parent,keys=None,*,outcome_counts=False):
+        self.outcome_counts=outcome_counts
         self.frame=app.ttk.Frame(parent)
         self.fields={}
         self.labels={}
@@ -22,7 +23,7 @@ class AssetStatsPanel:
 
     def render(self,view):
         if not view:return
-        values=display(view)
+        values=display(view,outcome_counts=self.outcome_counts)
         for key,var in self.fields.items():
             value=values[key]
             var.set(value)
