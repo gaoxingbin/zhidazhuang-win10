@@ -1,5 +1,6 @@
 """Read-only description of the last 21 effective B/P results."""
 from itertools import islice
+from baccarat_long_indicators import INDICATOR_RED, INDICATOR_BLUE, INDICATOR_YELLOW
 
 HELP = (
     "翻牌率用于描述近期牌路的长短结构，庄闲强弱用于描述近期庄闲方向。"
@@ -17,9 +18,9 @@ def flip_rate(results):
         return None
     flips = sum(left != right for left, right in zip(recent, recent[1:]))
     if flips >= 12:
-        shape, color = "短路", "#16803c"
+        shape, color = "短路", INDICATOR_BLUE
     elif flips >= 9:
-        shape, color = "混合", "#946200"
+        shape, color = "混合", INDICATOR_YELLOW
     else:
-        shape, color = "长路", "#b3233c"
+        shape, color = "长路", INDICATOR_RED
     return flips, flips * 5, shape, color
