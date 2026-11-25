@@ -1,0 +1,44 @@
+import unittest
+import tempfile
+from player_entry_165 import NEW, quotes, stake, save, load, banker_state
+from test_entry_source_155 import presenter, state
+
+class PlayerCaptionTests(unittest.TestCase):
+    def test_exact_patterns(self):
+        for key, name, p in NEW:
+            self.assertIn((name,'40'), quotes({'casino_rolling_tail':p},100,{},{}))
+            self.assertNotIn((name,'40'), quotes({'casino_rolling_tail':p[1:]},100,{},{}))
+            self.assertFalse(quotes({'casino_rolling_tail':p+'B'},100,{},{}))
+            self.assertFalse(quotes({'casino_rolling_tail':p},100,{},{},False))
+    def test_amounts_and_persistence(self):
+        self.assertEqual(stake('123.45'),'49.38')
+        self.assertEqual(stake(100,'0'),'0')
+        self.assertEqual(stake(100,'0.1'),'0.1')
+        self.assertEqual(stake('—'),'0')
+        with tempfile.TemporaryDirectory() as d:
+            key=NEW[0][0]
+            self.assertEqual(load(d)[key],'')
+            self.assertEqual(load(d),save(d,{key:'12.5'}))
+            self.assertEqual(quotes({'casino_rolling_tail':NEW[0][2]},100,{},load(d))[0][1],'12.5')
+    def test_old_player_caption_and_bank_copy(self):
+        s={'casino_rolling_matches':(('P','BPB'),('B','PBP'))}
+        self.assertEqual(quotes(s,100,{'P:BPB':'0'},{}),(('闲图形1','0'),))
+        self.assertEqual(banker_state(s)['casino_rolling_matches'],(('B','PBP'),))
+        self.assertEqual(len(s['casino_rolling_matches']),2)
+    def test_ui_does_not_change_bank_amount_or_direction(self):
+        with tempfile.TemporaryDirectory() as d:
+            ui=presenter(d)
+            base=state()
+            ui.update(base)
+            self.assertEqual(ui.app.bet.get(),'60')
+            ui.app.bet.set('33')
+            ui.update(dict(base,casino_rolling_tail=NEW[0][2]))
+            self.assertEqual(ui.app.bet.get(),'33')
+            self.assertEqual(ui.app.direction.get(),'庄')
+            self.assertIn('买闲 40',ui.compact_source.get())
+            ui.player_amounts={NEW[0][0]:'0.1'}
+            ui.update(dict(base,casino_rolling_tail=NEW[0][2]))
+            self.assertEqual(ui.app.bet.get(),'33')
+            self.assertIn('买闲 0.1',ui.compact_source.get())
+            ui.update(base)
+            self.assertNotIn('买闲',ui.compact_source.get())

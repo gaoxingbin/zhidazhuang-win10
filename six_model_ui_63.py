@@ -40,6 +40,8 @@ class SixModelUI:
         self.casino_amount, self.casino_enabled = load_casino(self.switch_directory)
         from entry_amounts_153 import load as load_entry_amounts
         self.entry_amounts = load_entry_amounts(self.switch_directory)
+        from player_entry_165 import load as load_player_amounts
+        self.player_amounts = load_player_amounts(self.switch_directory)
         from entry_ratio_154 import load as load_entry_ratio
         self.ratio_percent = load_entry_ratio(self.switch_directory)
         self.ratio_average = '—'
@@ -262,6 +264,8 @@ class SixModelUI:
                             view.get("three_bead_road"))
         ttk.Button(self.entry_catalogue, text="保存20个买点注码", command=save_entry_amounts).grid(
             row=8, column=0, columnspan=5, pady=(5, 0))
+        from player_entry_165 import settings as player_settings
+        self.player_settings = player_settings(self, content, w)
 
         def save():
             try:
@@ -360,7 +364,12 @@ class SixModelUI:
         casino_enabled = getattr(self, "casino_enabled", True)
         ratio_basis = (getattr(self, 'ratio_percent', None), getattr(self, 'ratio_source', 'average'), self.source_basis())
         from entry_ratio_154 import proposal as ratio_proposal
-        selected = ratio_proposal(state, amounts, full_amount, self.enabled, road,
+        from player_entry_165 import banker_state, quotes as player_quotes
+        self._player_quotes = player_quotes(state, getattr(self, 'ratio_average', '—'),
+            getattr(self, 'entry_amounts', {}), getattr(self, 'player_amounts', {}),
+            casino_enabled, self.enabled.get('布林线买点', False))
+        bank_state = banker_state(state)
+        selected = ratio_proposal(bank_state, amounts, full_amount, self.enabled, road,
                                   casino_amount, casino_enabled,
                                   getattr(self, "entry_amounts", {}),
                                   self.source_basis(),
@@ -368,11 +377,13 @@ class SixModelUI:
         from boll_entry_161 import quote as boll_quote, label as boll_label
         self._boll_quote = boll_quote(state, self.enabled, getattr(self, "entry_amounts", {}),
                                       self.source_basis(), getattr(self, "ratio_percent", None))
+        if selected and selected.get("direction") == "P":
+            selected = None
         # Keep old priority, and never insert a Player quote into a Banker-only ledger.
         if selected is None and self._boll_quote and self._boll_quote["direction"] == DIRECTION:
             selected = self._boll_quote
         signature = (
-            boll_label(self._boll_quote),
+            boll_label(self._boll_quote) if self._boll_quote and self._boll_quote["direction"] == "B" else "",
             getattr(self, "ratio_percent", None),
             getattr(self, 'ratio_source', 'average') if getattr(self, "ratio_percent", None) else None,
             self.source_basis() if getattr(self, "ratio_percent", None) else None,
@@ -384,7 +395,7 @@ class SixModelUI:
             str(full_amount),
             tuple((name, amounts.get(name, "")) for name in GRAPH_NAMES),
             tuple(self.enabled.items()),
-            tuple((state or {}).get("casino_rolling_matches") or ()),
+            tuple((bank_state or {}).get("casino_rolling_matches") or ()),
             bool((state or {}).get("breakthrough_signal")),
             str(casino_amount), casino_enabled,
             tuple(sorted(selected.items())) if selected else (),
@@ -418,10 +429,15 @@ class SixModelUI:
         from rolling_entry_143 import display, STOP, input_amount
         from entry_amounts_153 import display as entry_display
         from boll_entry_161 import label as boll_label, NAME as BOLL
-        boll_text = boll_label(getattr(self, '_boll_quote', None))
+        from player_entry_165 import label as player_label
+        player_text = player_label(getattr(self, '_player_quotes', ()))
+        boll = getattr(self, '_boll_quote', None)
+        boll_text = boll_label(boll) if boll and boll['direction'] == 'B' else ''
         reference_text = entry_display(selected)
         if boll_text:
             reference_text = boll_text if not selected or selected['name'] == BOLL else reference_text + ' / ' + boll_text
+        if player_text:
+            reference_text = ' / '.join(x for x in (reference_text, player_text) if x)
         if self.road is not None:
             self.road.accept_live(road)
         if state is not None:
@@ -438,7 +454,7 @@ class SixModelUI:
             self.compact_amount.set("")
             self.compact_source.set(reference_text)
             if self.signal_label is not None:
-                self.signal_label.configure(text=boll_text or "等待信号", foreground="#1558bb" if boll_text else "#586474")
+                self.signal_label.configure(text=reference_text or "等待信号", foreground="#1558bb" if reference_text else "#586474")
             return
         stake = input_amount(selected) if selected else state.get("stake", "")
         direction = ("闲" if selected["direction"] == "P" else "庄") if selected else (state.get("direction", "庄") or "庄")

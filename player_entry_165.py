@@ -1,0 +1,97 @@
+"""B165: read-only Player captions, independent of actual Banker wagers."""
+import json
+import os
+from pathlib import Path
+from decimal import Decimal, InvalidOperation
+from pattern_entry_121 import validate
+from casino_road_141 import PATTERNS
+from boll_entry_161 import NAME as BOLL
+
+NEW = (
+    ('P:BPPBP', '闲闲庄闲', 'BPPBP'),
+    ('P:PBBPPBP', '庄庄闲闲庄闲', 'PBBPPBP'),
+    ('P:PBPPBPP', '庄闲闲庄闲闲', 'PBPPBPP'),
+)
+FILE = 'player_entry_165.json'
+
+def load(directory):
+    try:
+        raw = json.loads((Path(directory)/FILE).read_text(encoding='utf-8'))
+        return {key: validate(raw.get(key, '')) for key, _, _ in NEW}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {key: '' for key, _, _ in NEW}
+
+def save(directory, values):
+    out = {key: validate(values.get(key, '')) for key, _, _ in NEW}
+    path = Path(directory)/FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix('.tmp')
+    with tmp.open('w', encoding='utf-8') as f:
+        json.dump(out, f, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+    return out
+
+def stake(average, manual=''):
+    if manual != '':
+        return validate(manual)
+    try:
+        value = Decimal(str(average))
+        if value.is_finite() and value >= 0:
+            raw = format(value * Decimal('0.4'), 'f')
+            return raw.rstrip('0').rstrip('.') if '.' in raw else raw
+    except (InvalidOperation, ValueError, TypeError):
+        pass
+    return '0'
+
+def quotes(state, average, manual, new_manual, casino_enabled=True, boll_enabled=False):
+    state = state or {}
+    out = []
+    if casino_enabled:
+        matches = state.get('casino_rolling_matches') or ()
+        for i, pattern in enumerate(PATTERNS['P'], 1):
+            if ('P', pattern) in matches:
+                out.append(('闲图形'+str(i), stake(average, manual.get('P:'+pattern, ''))))
+        tail = ''.join(c for c in (state.get('casino_rolling_tail') or '') if c in ('B','P'))
+        for key, name, pattern in NEW:
+            if tail.endswith(pattern):
+                out.append((name, stake(average, new_manual.get(key, ''))))
+    if boll_enabled and (state.get('boll_entry_161') or (None,))[0] == 'P':
+        out.append(('布林线', stake(average, manual.get(BOLL, ''))))
+    return tuple(out)
+
+def label(items):
+    return ' / '.join(name + ' 买闲 ' + amount for name, amount in items)
+
+def banker_state(state):
+    """Copy presentation input, keeping Player hints out of Banker arbitration."""
+    if state is None:
+        return None
+    result = dict(state)
+    if 'casino_rolling_matches' in result:
+        result['casino_rolling_matches'] = tuple(
+            pair for pair in result['casino_rolling_matches'] or () if pair[0] == 'B')
+    return result
+
+def settings(ui, parent, window):
+    tk, ttk = ui.app.tk, ui.app.ttk
+    box = ttk.LabelFrame(parent, text='新增三种买闲图形｜空白=均负40%，手填优先｜仅字幕', padding=(8,6))
+    box.pack(fill='x', padx=12, pady=(0,4))
+    fields = {}
+    for i, (key, name, _) in enumerate(NEW):
+        ttk.Label(box, text=str(21+i)+'. '+name).grid(row=i, column=0, sticky='w')
+        var = tk.StringVar(parent, value=ui.player_amounts.get(key,''))
+        fields[key] = var
+        ttk.Entry(box, textvariable=var, width=12).grid(row=i, column=1, padx=8)
+    def store():
+        try:
+            ui.player_amounts = save(ui.switch_directory, {k:v.get() for k,v in fields.items()})
+        except (OSError, ValueError, TypeError) as exc:
+            ui.app.messagebox.showerror('买闲注码保存失败', str(exc), parent=window)
+            return
+        if hasattr(ui.app, 'view'):
+            view = ui.app.view
+            ui.update(view.get('six_model'), view['modification']['current'], view.get('three_bead_road'))
+    ttk.Button(box, text='保存买闲注码', command=store).grid(row=0,column=2,rowspan=3,padx=8)
+    return box
