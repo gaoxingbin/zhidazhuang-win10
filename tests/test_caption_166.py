@@ -26,7 +26,7 @@ class CaptionTests(unittest.TestCase):
             ui.update(s)
             self.assertEqual(ui.app.bet.get(),'60')
             self.assertEqual(ui.app.direction.get(),'庄')
-            self.assertEqual(ui.compact_bank_caption.get(),'')  # B167: Bollinger caption wins
+            self.assertIn('买庄 二加一 60',ui.compact_bank_caption.get())  # B173: simultaneous captions
             self.assertNotIn('买闲',ui.compact_bank_caption.get())
             self.assertEqual(ui.compact_player_caption.get(),'布林线 买闲 40')
             ui.app.bet.set('33')
