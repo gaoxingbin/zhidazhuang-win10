@@ -19,7 +19,7 @@ def chop_color(value):
     """Color shared by dashboard integer and chart curve."""
     if value != value:  # nan
         return "#94a3b8"
-    return "#ef4444" if value < 30 else "#9a6700" if value <= 45 else "#22c55e"
+    return "#ef4444" if value < 30 else "#DAA520" if value <= 45 else "#22c55e"
 
 
 def chop_label(value):
