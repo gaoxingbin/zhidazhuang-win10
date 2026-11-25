@@ -330,7 +330,7 @@ class StrengthPanel(ttk.Frame):
         self.chart_status.set(f"共{count}口 · {self.mode.get()} · 红色庄强、蓝色闲强为首次出现位置" + (f"｜{label}" if label else ""))
 
     def _render_lsi60(self, results):
-        if self.lsi_mark is None:
+        if getattr(self,'lsi_mark',None) is None:
             return
         raw = results.encode("ascii") if isinstance(results,str) else bytes(results)
         if not raw.startswith(self._lsi_history):
