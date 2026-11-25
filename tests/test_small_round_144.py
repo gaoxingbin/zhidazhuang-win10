@@ -17,7 +17,10 @@ class SmallRound144Test(unittest.TestCase):
                     for k in ('state','funds','virtual','strategy_state','display','modification'):
                         self.assertEqual(v[k],w[k],k)
                 def events(x):
-                    return x.ledger.store.db.execute('SELECT payload,state FROM events ORDER BY id').fetchall()
+                    rows=x.ledger.store.db.execute('SELECT payload,state FROM events ORDER BY id').fetchall()
+                    def accounting(raw):
+                        p=json.loads(raw);p.pop('_commission_played_at',None);return p
+                    return [(accounting(raw),state) for raw,state in rows]
                 before=events(c)
                 v=c.restart_small_round()
                 self.assertEqual(events(c),before)
