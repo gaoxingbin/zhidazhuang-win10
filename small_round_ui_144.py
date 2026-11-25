@@ -149,14 +149,13 @@ class SmallRoundUI:
         p=code_hole.projection(self._code_hole_view,self.code_hole_base.get())
         if p is None:
             detail='小回合未启动或数据不可用'
-        elif p['net']>0:
-            detail=f"盈利状态｜实际盈利：{p['net']:f}"
-        elif p['net']==0:
-            detail='实际盈亏平衡：0'
+        elif p['net_losses']<=0:
+            detail=(f"盈亏口数：{-p['net_losses']}｜实际盈亏：{p['net']:f}\n"
+                    f"码洞：{value}")
         elif p['theoretical'] is None:
             detail='请输入基础码'
         else:
-            detail=(f"净输口数：{p['net_losses']}｜实际净亏损：{-p['net']:f}\n"
+            detail=(f"净输口数：{p['net_losses']}｜实际盈亏：{p['net']:f}\n"
                     f"理论亏损：{p['theoretical']:f}｜码洞：{value}")
         self.code_hole_detail_text.set(detail)
 

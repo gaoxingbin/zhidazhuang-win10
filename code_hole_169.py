@@ -43,10 +43,11 @@ def save(directory, raw):
     os.replace(tmp,path)
 
 OVERFLOW = '负溢出'
+WIN_OVERFLOW = '胜溢出'
 
 def projection(view, raw):
-    """Derive the statistic from the all valid B/P outcomes (including zero stakes) and settled net.
-    A positive settled net is shown directly. No historical stake-gap accumulator.
+    """Compare signed settled net against the baseline implied by all B/P outcomes.
+    This is a descriptive statistic, not a cash balance or wagering input.
     """
     if not view or not view.get('active'):
         return None
@@ -59,10 +60,10 @@ def projection(view, raw):
         base=base_value(raw)
         count=losses-wins
         theoretical=base*max(0,count) if base is not None else None
-        if net>0:
-            result=net
-        elif net==0:
-            result=Decimal(0)
+        if count<0:
+            result=WIN_OVERFLOW if net<0 else net
+        elif count==0:
+            result=OVERFLOW if net<0 else net
         elif theoretical is None:
             result=None
         else:
@@ -83,6 +84,8 @@ def present(view, raw):
         return '—','#222222'
     if n==OVERFLOW:
         return OVERFLOW,'#1558bb'
+    if n==WIN_OVERFLOW:
+        return WIN_OVERFLOW,'#bd1935'
     if not n:
         return '0','#222222'
     text=format(n,'f')

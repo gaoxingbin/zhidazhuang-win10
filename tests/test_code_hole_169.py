@@ -56,7 +56,7 @@ class CodeHoleTests(unittest.TestCase):
         self.assertEqual(present(project([('P',100,-100),('B',100,95)]),'150'),('负溢出','#1558bb'))
         self.assertEqual(present(project([('P',100,-100),('B',200,190),('P',100,-100)]),'150'),('-140','#1558bb'))
         self.assertEqual(present(project([('P',100,-100),('B',100,100)]),'150'),('0','#222222'))
-        self.assertEqual(present(project([('P',100,-100),('P',100,-100),('B',500,475)]),'150'),('275','#bd1935'))
+        self.assertEqual(present(project([('P',100,-100),('P',100,-100),('B',500,475)]),'150'),('-425','#1558bb'))
         self.assertEqual(present(project([('B',100,95)]),''),('95','#bd1935'))
         self.assertIsNone(value(project([('P',100,-100)]),''))
         self.assertEqual(present(project([('P',100,-100),('B',0,0)]),'150'),('负溢出','#1558bb'))
@@ -70,7 +70,7 @@ class CodeHoleTests(unittest.TestCase):
         self.assertEqual(display(v)['net_hands'],'0')
         self.assertEqual(display(v,outcome_counts=True)['net'],'-10')
         self.assertEqual(display(v,outcome_counts=True)['average'],'负溢出')
-        self.assertEqual(present(v,'150'),('负溢出','#1558bb'))
+        self.assertEqual(present(v,'150'),('胜溢出','#bd1935'))
         self.assertEqual(v,before)
         v=project([('P',100,-100),('P',0,0),('B',0.1,0.095)])
         self.assertEqual(display(v,outcome_counts=True)['net_hands'],'-1')
@@ -83,6 +83,28 @@ class CodeHoleTests(unittest.TestCase):
         self.assertEqual(display(v,outcome_counts=True)['net_hands'],'1')
         self.assertEqual(display(v,outcome_counts=True)['net'],'0')
         self.assertEqual(present(v,'150'),('0','#222222'))
+
+    def test_b172_code_hole_signed_baseline(self):
+        cases=[
+            (0,2,100,'-400','#1558bb'),
+            (0,2,0,'-300','#1558bb'),
+            (0,2,-200,'-100','#1558bb'),
+            (0,10,-1200,'-300','#1558bb'),
+            (0,10,-1500,'0','#222222'),
+            (0,10,-1800,'负溢出','#1558bb'),
+            (2,0,-200,'胜溢出','#bd1935'),
+            (1,0,180,'180','#bd1935'),
+            (1,1,10,'10','#bd1935'),
+            (1,1,-10,'负溢出','#1558bb'),
+            (1,1,0,'0','#222222'),
+            (2,0,0,'0','#222222'),
+        ]
+        for b,p,net,expected,fg in cases:
+            v=dict(active=True,banker=b,player=p,net=net)
+            before=dict(v)
+            self.assertEqual(present(v,'150'),(expected,fg))
+            self.assertEqual(v,before)
+        self.assertEqual(present(project([('P',45,-45),('P',0,0),('P',0,0),('B',100,145)]),'150'),('-400','#1558bb'))
 
     def test_b172_average_signed_outcome_difference(self):
         from core.asset_stats_148 import display
@@ -162,19 +184,20 @@ class CodeHoleTests(unittest.TestCase):
             ui.render(dict(project([('P',100,-100),('P',100,-100),('B',100,95),('B',100,95),('B',0,0)]),status='统计中'))
             self.assertEqual(ui.fields['net_hands'].get(),'1')
             self.assertEqual(ui.fields['net'].get(),'-10')
-            self.assertEqual(ui.code_hole_text.get(),'负溢出')
+            self.assertEqual(ui.code_hole_text.get(),'胜溢出')
+            self.assertEqual(ui.code_hole_label.cget('fg'),'#bd1935')
             self.assertEqual(ui.fields['average'].get(),'负溢出')
-            self.assertEqual(ui.stats.labels['average'].cget('foreground'),'#1767aa')
-            self.assertEqual(ui.stats.labels['net_hands'].cget('foreground'),'#b71932')
+            self.assertEqual(str(ui.stats.labels['average'].cget('foreground')),'#1767aa')
+            self.assertEqual(str(ui.stats.labels['net_hands'].cget('foreground')),'#b71932')
             ui.render(dict(project([('B',100,95),('B',0,0),('P',45,-45)]),status='统计中'))
             self.assertEqual(ui.fields['average'].get(),'50')
-            self.assertEqual(ui.stats.labels['average'].cget('foreground'),'#b71932')
+            self.assertEqual(str(ui.stats.labels['average'].cget('foreground')),'#b71932')
             ui.render(dict(project([('P',50,-50),('P',0,0),('B',0,0)]),status='统计中'))
             self.assertEqual(ui.fields['average'].get(),'-50')
-            self.assertEqual(ui.stats.labels['average'].cget('foreground'),'#1767aa')
+            self.assertEqual(str(ui.stats.labels['average'].cget('foreground')),'#1767aa')
             ui.render(dict(project([('P',45,-45),('P',0,0),('B',100,95)]),status='统计中'))
             self.assertEqual(ui.fields['average'].get(),'胜溢出')
-            self.assertEqual(ui.stats.labels['average'].cget('foreground'),'#b71932')
+            self.assertEqual(str(ui.stats.labels['average'].cget('foreground')),'#b71932')
             self.assertEqual(app.bet.get(),'15')
             app.submit.assert_not_called()
             self.assertEqual(app.controller.mock_calls,[])
