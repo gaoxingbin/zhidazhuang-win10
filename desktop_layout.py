@@ -926,7 +926,9 @@ def build(app,root,directory):
     # button is pressed; it is independent of account writes/backup timing.
     def poll_idle_asset():
         if getattr(app,'ui_closed',False) or not root.winfo_exists():return
-        if hasattr(app,'view'):app.refresh_idle_asset()
+        if hasattr(app,'view'):
+            app.refresh_idle_asset()
+            app.refresh_commission()
         root.after(5000,poll_idle_asset)
     root.after(5000,poll_idle_asset)
     from desktop_app import boot
