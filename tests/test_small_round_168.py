@@ -3,7 +3,10 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
-from core.small_round_144 import SmallRound
+import sys
+ROOT=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(ROOT),str(ROOT/'core')]
+from small_round_144 import SmallRound
 
 def db_at(path, rows):
     db=sqlite3.connect(path)
