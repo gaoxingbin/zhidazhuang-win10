@@ -850,6 +850,18 @@ def main():
                     assert app.four_entry_source.winfo_ismapped() and app.player_entry_source.winfo_ismapped()
                     assert app.four_entry_source.grid_info()['row']==0
                     assert app.player_entry_source.grid_info()['row']==1
+                    # B174 overlay is part of the main window, never modal.
+                    popup=app.entry_details
+                    popup.update((('庄','二加一'),('闲','闲图形1'),('闲','闲闲庄闲')),1)
+                    root.update_idletasks()
+                    assert popup.panel.winfo_ismapped() and popup.listbox.size()==3
+                    assert root.grab_current() is None
+                    assert popup.panel.winfo_rooty() >= app.analysis_bar.winfo_rooty()+app.analysis_bar.winfo_height()
+                    popup.toggle()
+                    root.update_idletasks()
+                    assert not popup.panel.winfo_ismapped()
+                    popup.update((),None)
+
                     app.six_model_ui.compact_bank_caption.set('')
                     app.six_model_ui.compact_player_caption.set('')
                     root.update_idletasks()
