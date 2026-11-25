@@ -8,6 +8,8 @@ class DailyCloseUI:
         self.app = app
         self.store = DailyCloseLog(directory)
         self.window = None
+        from auto_close_164 import AutoClose164
+        self.auto_close=AutoClose164(directory,self.store)
 
     def open(self):
         a = self.app
@@ -23,7 +25,7 @@ class DailyCloseUI:
         body = ttk.Frame(w, padding=10)
         body.pack(fill="both", expand=True)
         ttk.Label(body, text="收盘日志", font=("Microsoft YaHei", 14, "bold")).pack(anchor="w")
-        ttk.Label(body, text="每天工作结束后手动点一次“已收盘”；只读取赌场真实账户余额，不计入虚拟资产、不影响任何原有计算。",
+        ttk.Label(body, text="连续两小时未新增有效牌局自动收盘，也可手动记录；只读取赌场真实账户余额，不计入虚拟资产、不影响任何原有计算。",
                   wraplength=1080, foreground="#475569").pack(anchor="w", pady=(2, 7))
         line = ttk.Frame(body); line.pack(fill="x", pady=4)
         ttk.Button(line, text="已收盘", command=self.record).pack(side="left")
@@ -61,10 +63,79 @@ class DailyCloseUI:
         ttk.Button(notes,text="保存备注",command=self.save_note).pack(side="left",padx=8)
         ttk.Label(body,text="注意：存取款也会改变真实账户余额。本日志是资金差额与口差的记录，不自动判断下注纯利润。",
                   foreground="#606a75",wraplength=1080).pack(anchor="w",pady=(6,0))
+        self.commission_summary=ttk.Frame(body)
+        self.commission_summary.pack(fill="x",pady=(8,0))
+        self.commission_today=tk.StringVar(value="当天抽水：—")
+        self.commission_total=tk.StringVar(value="历史累计抽水：—")
+        self.commission_status=tk.StringVar(value="")
+        for var in (self.commission_today,self.commission_total,self.commission_status):
+            ttk.Label(self.commission_summary,textvariable=var,anchor="w").pack(fill="x")
+        self.commission_details=ttk.Frame(body)
+        self.commission_toggle=ttk.Button(body,text="抽水日期明细 ▸",command=self.toggle_commission_details)
+        self.commission_toggle.pack(anchor="w")
+        columns=("day","count","amount","average")
+        self.commission_table=ttk.Treeview(self.commission_details,columns=columns,show="headings",height=5)
+        for key,title in zip(columns,("日期","实际抽水口数","累计抽水","平均每口抽水")):
+            self.commission_table.heading(key,text=title)
+            self.commission_table.column(key,width=135,anchor="center")
+        scroll=ttk.Scrollbar(self.commission_details,orient="vertical",command=self.commission_table.yview)
+        self.commission_table.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right",fill="y")
+        self.commission_table.pack(fill="both",expand=True)
         self.refresh()
+
+    def toggle_commission_details(self):
+        if self.commission_details.winfo_manager():
+            self.commission_details.pack_forget()
+            self.commission_toggle.configure(text="抽水日期明细 ▸")
+        else:
+            self.commission_details.pack(fill="x")
+            self.commission_toggle.configure(text="抽水日期明细 ▾")
+            self.refresh_commission()
+
+    def observe_commission(self):
+        a=self.app
+        if not getattr(a,"view",None) or a.busy:
+            return
+        try:
+            changed=self.auto_close.observe(a.view)
+            self.auto_close_error=""
+            if changed:
+                self.refresh()
+        except (OSError,ValueError,KeyError,TypeError,ArithmeticError) as exc:
+            self.auto_close_error="自动收盘未保存："+str(exc)
+        self.refresh_commission()
+
+    def refresh_commission(self):
+        if self.window is None or not self.window.winfo_exists() or not hasattr(self,"commission_today"):
+            return
+        from commission_stats_164 import now_local, Totals
+        stats=getattr(self.app,"view",{}).get("commission",{})
+        if not stats or stats.get("error"):
+            self.commission_status.set("抽水统计暂不可用")
+            return
+        day=now_local().date().isoformat()
+        today=stats["days"].get(day,Totals().view())
+        def line(title,v):
+            return f"{title}｜{v['count']}口｜抽水 ${v['amount']}｜口均 ${v['average']}"
+        self.commission_today.set(line("当天抽水 "+day,today))
+        self.commission_total.set(line("历史累计抽水",stats["total"]))
+        unknown=stats["undated"]
+        self.commission_status.set(getattr(self,"auto_close_error","") or
+            (line("旧记录日期未核实（已计入历史总额）",unknown) if unknown["count"] else ""))
+        if self.commission_details.winfo_manager():
+            rows=list(stats["days"].items())
+            if unknown["count"]:rows.append(("日期未记录",unknown))
+            signature=repr(rows)
+            if getattr(self,"_commission_signature",None)!=signature:
+                self.commission_table.delete(*self.commission_table.get_children())
+                for date,v in rows:
+                    self.commission_table.insert("","end",values=(date,v["count"],v["amount"],v["average"]))
+                self._commission_signature=signature
 
     def refresh(self):
         if self.window is None or not self.window.winfo_exists():return
+        self.refresh_commission()
         if self.store.load_error:
             self.current.set(self.store.load_error)
             self.summary.set("读取有误，原文件不会被覆盖。")
