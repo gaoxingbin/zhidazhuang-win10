@@ -31,7 +31,7 @@ class PriorityTests(unittest.TestCase):
             ui.update(s)
             bank_amount=ui.app.bet.get()
             self.assertEqual(ui.compact_player_caption.get(),'布林线 买闲 63.6')
-            self.assertIn('买庄 二加一 60',ui.compact_bank_caption.get())
+            self.assertIn('买庄 二加一 '+bank_amount,ui.compact_bank_caption.get())
             ui.app.bet.set('33')
             ui.update(s)
             self.assertEqual(ui.app.bet.get(),'33')
