@@ -23,6 +23,8 @@ class B134Controls(unittest.TestCase):
             self.assertEqual(load(folder), defaults())
             self.assertTrue(all(load(folder)[name] for name in EIGHT_NAMES))
             self.assertFalse(load(folder)['布林线买点'])
+            self.assertTrue(load(folder)['突破打单跳'])
+            self.assertTrue(load(folder)['两庄打闲'])
 
     def test_individual_switch_persists_and_does_not_change_recognizers(self):
         road = tracker("PPBPBP")
@@ -41,7 +43,7 @@ class B134Controls(unittest.TestCase):
             self.assertEqual(before, road.preview())  # recognizers untouched
             self.assertEqual(choose_eight_entry(before, amounts, "1000"),
                              preferred)  # B133 API backward compatible
-            none = {name: False for name in EIGHT_NAMES}
+            none = {name: False for name in defaults()}
             self.assertIsNone(choose_eight_entry(before, amounts, "1000", none))
             save(folder, none)
             self.assertTrue(all(not v for v in load(folder).values()))
