@@ -52,6 +52,8 @@ class HistoricalFibTk91(unittest.TestCase):
                 workspace=SimpleNamespace(root=self.tmp.name)),
             submit=lambda *a, **kw: False)
         self.chart = StockKLineWindow(app)
+        self.chart.show_subpanes.set(True)
+        self.chart.show_trade_signals.set(True)
         self.chart.model.extend("B"*180 + "P"*140 + "BP"*80)
         self.chart.canvas.configure(width=950, height=600)
         self.root.update()
