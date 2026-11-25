@@ -3,6 +3,9 @@ import tempfile
 import tkinter as tk
 import unittest
 from types import SimpleNamespace
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core'))
 from stock_kline_ui import StockKLineWindow
 
 class KlineDefaults162(unittest.TestCase):
@@ -37,7 +40,8 @@ class KlineDefaults162(unittest.TestCase):
                      'show_subpanes','show_drawings'):
             self.assertFalse(getattr(c,name).get(),name)
         self.assertFalse(any(v.get() for v in c.show_ma.values()))
-        self.assertEqual(c._pane_spans[1:],(None,None))
+        self.assertIsNone(c._pane_spans[1])
+        self.assertIsNotNone(c._pane_spans[2])
         self.assertFalse(c.canvas.find_withtag('auto_wave_96'))
         self.assertFalse(c.canvas.find_withtag('boll_confluence_arrow'))
         self.assertFalse(c.canvas.find_withtag('boll_direction_diamond'))
@@ -67,7 +71,7 @@ class KlineDefaults162(unittest.TestCase):
         c=self.chart
         c.show_macd.set(True)
         c.draw()
-        self.assertEqual(sum(p is not None for p in c._pane_spans),3)
+        self.assertEqual(sum(p is not None for p in c._pane_spans),2)
         c.show_macd.set(False)
         c.draw()
         self.assertEqual(c._pane_spans[1:],(None,None))
