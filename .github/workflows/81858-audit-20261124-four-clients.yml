@@ -54,6 +54,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_player_backup_reset.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_latest35_count_dynamic.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Latest banker account and source regressions
         if: matrix.side == 'B160'
         shell: pwsh
