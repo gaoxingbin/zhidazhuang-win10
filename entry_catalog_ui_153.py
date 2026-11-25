@@ -12,7 +12,7 @@ def catalogue():
             text = ''.join('庄' if c == 'B' else '闲' for c in pattern)
             rows.append(('买{}：{}'.format('庄' if side == 'B' else '闲', text),
                          'casino', '{}:{}'.format(side, pattern)))
-    rows.append((STOP, 'automatic', STOP))
+    rows.extend((name, 'original', name) for name in ('突破打单跳', '两庄打闲'))
     rows.append((BOLL, 'original', BOLL))
     return tuple(rows)
 
@@ -20,7 +20,7 @@ def catalogue():
 def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts):
     """Reuse the eight persisted switches and the ONE shared casino switch."""
     tk, ttk = app.tk, app.ttk
-    box = ttk.LabelFrame(parent, text='20个买点｜1—20编号对照', padding=(8, 6))
+    box = ttk.LabelFrame(parent, text='21个买点｜1—21编号对照', padding=(8, 6))
     box.pack(fill='x', padx=12, pady=(0, 4))
     for col in (0, 2, 4):
         box.columnconfigure(col, weight=1, uniform='entry-catalogue')
@@ -62,7 +62,7 @@ def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts):
             entry.configure(state='readonly', readonlybackground='white')
         label.grid_configure(columnspan=3)
         cells.append(cell)
-    ttk.Label(box, text='05拍拍连优先使用手填金额；其他空白沿用原设置；09—18共用赌场开关；19突破不打固定0；20布林线独立开关。',
+    ttk.Label(box, text='05拍拍连优先使用手填金额；其他空白沿用原设置；09—18共用赌场开关；19—21独立开关；两个新增买闲指标可独立设置注码。',
               font=('Microsoft YaHei', 9)).grid(
                   row=7, column=0, columnspan=5, sticky='w', pady=(5, 0))
     return box, variables, tuple(cells), amount_vars
