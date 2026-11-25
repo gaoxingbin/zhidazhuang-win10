@@ -23,6 +23,7 @@ class AutoWaveUI96(unittest.TestCase):
             controller=SimpleNamespace(workspace=SimpleNamespace(root=self.folder.name)),
             submit=lambda *args, **kwargs: False)
         self.chart = StockKLineWindow(app)
+        self.chart.show_auto_wave.set(True)  # Explicitly enable the optional major wave.
         self.chart.canvas.configure(width=950, height=620)
         self.chart.model.extend("B"*10 + "P"*10 + "B"*5)
         self.root.update()
