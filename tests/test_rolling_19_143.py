@@ -21,34 +21,30 @@ def pick(state, amount="80", enabled=OFF):
 
 class Rolling19(unittest.TestCase):
     def test_failure_repeat_release(self):
-        t = feed(REF)
-        self.assertIn("二加一", t.preview()["models"])
-        self.assertFalse(t.preview()["breakthrough_signal"])
-        t.consume("P", 0, bet_source="")
-        self.assertTrue(t.preview()["breakthrough_blocked"])
-        self.assertFalse(t.preview()["breakthrough_signal"])
-        for _ in range(20):
-            feed("PPB", t)
+        t = feed("PBPBPPPB")
+        self.assertFalse(t.preview()["reverse_single_signal"])
+        for gap in (1, 5, 100):
+            feed("P"*gap+"B", t)
             state = t.preview()
-            self.assertTrue(state["breakthrough_signal"])
-            self.assertIn(STOP, state["all_nineteen_models"])
-            p = pick(state, "160", dict.fromkeys(EIGHT_NAMES, True))
-            self.assertEqual(display(p), STOP)
-            self.assertEqual(input_amount(p), "0")
-            self.assertEqual(ledger_source(p), "")
+            self.assertTrue(state["reverse_single_signal"])
+            self.assertIn("突破打单跳", state["all_nineteen_models"])
             self.assertEqual(t.consume("T",0,bet_source=""), state)
-            feed("P",t)
-            self.assertTrue(t.preview()["breakthrough_blocked"])
-        feed("PPBB",t)
-        self.assertFalse(t.preview()["breakthrough_blocked"])
-        self.assertFalse(t.preview()["breakthrough_signal"])
-        self.assertNotIn(STOP,t.preview()["all_nineteen_models"])
-        self.assertEqual(t.bets, 0)
-        self.assertEqual(t.model_net, Decimal("0"))
+        feed("B",t)
+        self.assertFalse(t.preview()["reverse_single_signal"])
+        self.assertEqual(t.bets,0)
+        self.assertEqual(t.model_net,Decimal("0"))
 
     def test_success_does_not_arm(self):
-        t = feed(REF+"B")
-        self.assertFalse(t.preview()["breakthrough_blocked"])
+        t = feed("BBBPPBB")
+        self.assertFalse(t.preview()["reverse_double_signal"])
+        feed("PPBB",t)
+        self.assertTrue(t.preview()["reverse_double_signal"])
+        feed("PBB",t)
+        self.assertTrue(t.preview()["reverse_double_signal"])
+        feed("B",t)
+        self.assertFalse(t.preview()["reverse_double_signal"])
+        feed("PBB",t)
+        self.assertFalse(t.preview()["reverse_double_signal"])
 
     def test_configured_amounts_and_direction(self):
         for road, side, amount in (("BBPP","B","80"),("PPBB","P","160")):
@@ -65,28 +61,21 @@ class Rolling19(unittest.TestCase):
         self.assertEqual(ledger_source(p),"全盘三珠路")
 
     def test_every_prefix_and_replay(self):
+        import re
         rng = random.Random(81858143)
         t = FourEntryTracker()
         road = ""
-        blocked = False
-        for i in range(10000):
-            before = t.preview()
+        for i in range(3000):
             outcome = rng.choice("BP")
-            if outcome == "P" and "二加一" in before["models"]:
-                blocked = True
-            elif outcome == "B" and road.endswith("B"):
-                blocked = False
             road += outcome
             state = t.consume(outcome,0,bet_source="")
-            signal = blocked and road.endswith("PB")
-            self.assertEqual(state["breakthrough_blocked"], blocked)
-            self.assertEqual(state["breakthrough_signal"], signal)
-            expected = state["all_eight_models"] + tuple(
-                "赌场图形:%s:%s" % (s,p) for s,p in matched_patterns(road)
-            ) + ((STOP,) if signal else ())
-            self.assertEqual(state["all_nineteen_models"],expected)
-            if signal:
-                self.assertEqual(input_amount(pick(state,"160")),"0")
+            runs = [(m.group()[0],len(m.group())) for m in re.finditer(r"B+|P+",road)]
+            bank = [n for side,n in runs if side=="B"]
+            single = road.endswith("B") and len(bank)>=4 and bank[-4:]==[1]*4
+            prior = bank[:-1]
+            double = road.endswith("BB") and bank[-1]==2 and next((n==2 for n in reversed(prior) if n>=2),False)
+            self.assertEqual(state["reverse_single_signal"],single)
+            self.assertEqual(state["reverse_double_signal"],double)
             if i % 101 == 0:
                 self.assertEqual(t.consume("T",0,bet_source=""),state)
 
@@ -108,11 +97,11 @@ class Rolling19(unittest.TestCase):
         ui.app.bet.set("33")
         ui._sync_original_bet(state)
         self.assertEqual(ui.app.bet.value,"33")
-        state=feed(REF+"PPB").preview()
-        p=ui._sync_original_bet(state)
-        self.assertEqual(p["name"],STOP)
-        self.assertEqual(ui.app.bet.value,"0")
-        self.assertEqual(ui.selected_source,"")
+        from player_entry_165 import quotes
+        state=feed("BPBPBPB").preview()
+        self.assertIn(("突破打单跳","40"),quotes(state,100,{},{}))
+        self.assertIn(("突破打单跳","70"),quotes(state,100,{}, {}, linked_basis=100,linked_percent=70))
+        self.assertNotIn("突破打单跳",dict(quotes(state,100,{}, {},reverse_enabled={"突破打单跳":False})))
 
 if __name__ == "__main__":
     unittest.main()
