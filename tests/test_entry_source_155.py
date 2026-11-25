@@ -77,9 +77,10 @@ class SourceTests(unittest.TestCase):
             self.assertEqual(ui.app.bet.get(),'0')
             ui.set_link_source('average');self.assertEqual(ui.app.bet.get(),'70')
             self.assertEqual(ui._ratio_inputs[0]['count'],1)
-            ui.update(state(breakthrough_signal=True))
+            ui.update(state(reverse_single_signal=True))
             for source in SOURCES:
-                ui.set_link_source(source);self.assertEqual(ui.app.bet.get(),'0')
+                ui.set_link_source(source)
+                self.assertIn('突破打单跳',ui.compact_source.get())
             ui.update(state(models=()))
             self.assertEqual(ui.compact_source.get(),'')
 
