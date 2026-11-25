@@ -8,6 +8,7 @@ from edition import NAME,DIRECTION
 loss='P' if DIRECTION=='B' else 'B'
 with tempfile.TemporaryDirectory(prefix='81858-account-audit-',ignore_cleanup_errors=True) as folder:
     c=boot(folder)
+    c.modification.set_b9(False,'15') # explicitly exercise the retained legacy fixture
     c.modification.set('current.goal','2000')
     for _ in range(10):c.record(loss,'50')
     v=c.snapshot();m=v['modification']['current']
