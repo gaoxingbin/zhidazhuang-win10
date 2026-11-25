@@ -158,7 +158,7 @@ def build(app,root,directory):
     from strength_panel import StrengthPanel
     chop_cell = ttk.Frame(analysis_bar, padding=0)
     # Reserve CHOP at its full requested width and keep a right-hand inset.
-    chop_cell.grid(row=0, column=6, sticky='ew', padx=(1, 5))
+    chop_cell.grid(row=0, column=6, rowspan=2, sticky='nsew', padx=(1, 5))
     ttk.Label(chop_cell, text='CHOP',
               font=('Microsoft YaHei', 8, 'bold')).grid(
                   row=0, column=0, sticky='w')
@@ -216,7 +216,7 @@ def build(app,root,directory):
     # Its JSON persistence is completely separate from the accounting engine.
     from grey_manual_notes_112 import GreyManualNotes
     note_row=ttk.Frame(analysis_bar)
-    note_row.grid(row=1,column=1,columnspan=6,sticky='ew',pady=(1,1))
+    note_row.grid(row=1,column=1,columnspan=5,sticky='ew',pady=(1,1))
     note_row.columnconfigure(0,weight=1)
     note_row.columnconfigure(1,weight=0)
     app.grey_manual_notes = GreyManualNotes(
