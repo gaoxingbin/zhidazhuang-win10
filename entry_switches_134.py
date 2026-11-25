@@ -8,12 +8,14 @@ import os
 from pathlib import Path
 
 from eight_entry_133 import EIGHT_NAMES
+from boll_entry_161 import NAME as BOLL
+SWITCH_NAMES = EIGHT_NAMES + (BOLL,)
 
 FILE = "eight_entry_switches_134.json"
 
 
 def defaults():
-    return {name: True for name in EIGHT_NAMES}
+    return {**{name: True for name in EIGHT_NAMES}, BOLL: False}
 
 
 def load(directory):
@@ -23,7 +25,7 @@ def load(directory):
     try:
         raw = json.loads((Path(directory) / FILE).read_text(encoding="utf-8"))
         if isinstance(raw, dict):
-            for name in EIGHT_NAMES:
+            for name in SWITCH_NAMES:
                 if type(raw.get(name)) is bool:
                     enabled[name] = raw[name]
     except (OSError, ValueError, TypeError):
@@ -33,8 +35,8 @@ def load(directory):
 
 def save(directory, values):
     enabled = defaults()
-    for name in EIGHT_NAMES:
-        val = values.get(name, True)
+    for name in SWITCH_NAMES:
+        val = values.get(name, enabled[name])
         if type(val) is not bool:
             raise ValueError("买点开关必须是开启或关闭")
         enabled[name] = val
