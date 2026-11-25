@@ -255,6 +255,10 @@ def build(app,root,directory):
     app.kline_button.grid(row=0,column=1,sticky='e',padx=(2,1))
     app.action_widgets.append(app.kline_button)
     app.save_grey_manual_notes = app.grey_manual_notes.save_now
+    from entry_details_174 import EntryDetails
+    app.entry_details = EntryDetails(root, bead_cell, analysis_bar)
+    app.entry_details.button.grid(row=0,column=3,rowspan=2,sticky='e')
+    app.entry_details.update((),None)
     app.summary_panels=summary_panels
     app.summary_cells={}
     summary_columns=[]
