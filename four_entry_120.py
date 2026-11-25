@@ -14,7 +14,8 @@ class FourEntryTracker:
         self.active_stakes = tuple(v for v in self.stakes if v)
         self.legacy = SixModelTracker(self.stakes)
         self.runs = deque(maxlen=12)
-        self.breakthrough_blocked = False  # B143: road-only state, no accounting input
+        self.single_count = 0
+        self.double_ready = False
         self.rolling_road_tail = ""  # B142: latest eight effective B/P hands, independent of display pages
         # Independent historical state for 打不同, not limited by the display's 12 runs.
         self.different_chain = 0
@@ -65,11 +66,11 @@ class FourEntryTracker:
         from casino_road_141 import matched_patterns
         state["casino_rolling_tail"] = self.rolling_road_tail
         state["casino_rolling_matches"] = matched_patterns(self.rolling_road_tail)
-        state["breakthrough_blocked"] = self.breakthrough_blocked
-        state["breakthrough_signal"] = self.breakthrough_blocked and bool(self.runs and self.runs[-1] == ("B", 1))
+        state["reverse_single_signal"] = self.single_count >= 4 and bool(self.runs and self.runs[-1] == ("B", 1))
+        state["reverse_double_signal"] = self.double_ready and bool(self.runs and self.runs[-1] == ("B", 2))
         state["all_nineteen_models"] = state["all_eight_models"] + tuple(
             "赌场图形:%s:%s" % (side, pattern) for side, pattern in state["casino_rolling_matches"]
-        ) + (("突破不打",) if state["breakthrough_signal"] else ())
+        ) + (("突破打单跳",) if state["reverse_single_signal"] else ()) + (("两庄打闲",) if state["reverse_double_signal"] else ())
         state["pat_success_count"] = self.pat_success_count
         state.update(active=bool(modes) or state["active"], paused=not modes and state["paused"],
                      pattern=(state["pattern"] or modes[0]) if modes else "",
@@ -113,12 +114,16 @@ class FourEntryTracker:
                 self.tier = 0
             self.last_bet = dict(count=self.count+1, pattern=pending["pattern"],
                                  models=pending["models"], stake=str(amount), direction="庄", won=won)
-        # A failed 二加一 road prediction establishes the stop even with a zero
-        # stake, an unselected source, or another overlapping signal.
-        if outcome == "P" and "二加一" in pending["models"]:
-            self.breakthrough_blocked = True
-        elif outcome == "B" and self.runs and self.runs[-1][0] == "B":
-            self.breakthrough_blocked = False
+        last_side, last_size = self.runs[-1] if self.runs else (None, 0)
+        if outcome == "B":
+            if last_side != "B":
+                self.single_count += 1
+            else:
+                self.single_count = 0
+                if last_size >= 2:
+                    self.double_ready = False
+        elif last_side == "B" and last_size == 2:
+            self.double_ready = True
         self.legacy.consume(outcome)
         # Observe the original signal before consuming; never modify its recognizer.
         from pat_run_count_134 import next_count
