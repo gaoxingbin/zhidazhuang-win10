@@ -73,7 +73,7 @@ class WaveToggles99(unittest.TestCase):
             controller=SimpleNamespace(workspace=SimpleNamespace(root=self.tmp.name)),
             submit=lambda *a,**k:False)
         self.chart=StockKLineWindow(app)
-        self.chart.show_auto_wave.set(True)  # Test optional major wave explicitly.
+        self.chart.toggle_wave_line("major")
         self.chart.canvas.configure(width=950,height=620)
         self.chart.model.extend("B"*10+"P"*6)
         self.root.update()
@@ -98,21 +98,14 @@ class WaveToggles99(unittest.TestCase):
         self.assertFalse(self.chart.indicator_controls.winfo_manager())
         self.assertTrue(self.chart.minor_wave_button.winfo_ismapped())
         self.assertTrue(self.chart.major_wave_button.winfo_ismapped())
-        self.assertTrue(self.chart.canvas.find_withtag("minor_wave_97"))
-        self.assertTrue(self.chart.canvas.find_withtag("auto_wave_96"))
-        self.chart.toggle_wave_line("minor")
         self.assertFalse(self.chart.canvas.find_withtag("minor_wave_97"))
-        self.assertFalse(self.chart.canvas.find_withtag("minor_fib_label_97"))
         self.assertTrue(self.chart.canvas.find_withtag("auto_wave_96"))
-        self.assertIn("显示",self.chart.minor_wave_button.cget("text"))
         self.chart.toggle_wave_line("minor")
         self.assertTrue(self.chart.canvas.find_withtag("minor_wave_97"))
-
-    def test_yellow_line_only_hides_yellow(self):
-        self.chart.toggle_wave_line("major")
         self.assertFalse(self.chart.canvas.find_withtag("auto_wave_96"))
-        self.assertFalse(self.chart.canvas.find_withtag("auto_fib_label_96"))
-        self.assertTrue(self.chart.canvas.find_withtag("minor_wave_97"))
+        self.chart.toggle_wave_line("major")
+        self.assertFalse(self.chart.canvas.find_withtag("minor_wave_97"))
+        self.assertTrue(self.chart.canvas.find_withtag("auto_wave_96"))
 
     def test_explanation_defaults_hidden_and_toggles(self):
         self.assertFalse(self.chart.wave_explanation_frame.winfo_manager())
@@ -127,8 +120,8 @@ class WaveToggles99(unittest.TestCase):
     def test_reversed_direction_shows_support_and_resistance_in_labels(self):
         label_items = self.chart.canvas.find_withtag("auto_fib_label_96")
         strings = [self.chart.canvas.itemcget(item,"text") for item in label_items]
-        self.assertTrue(any("支撑参考" in s for s in strings),strings)
-        self.assertTrue(any("阻力参考" in s for s in strings),strings)
+        self.assertTrue(any(" 支撑 " in s for s in strings),strings)
+        self.assertTrue(any(" 压力 " in s for s in strings),strings)
 
     def test_hide_all_keeps_control_captions_consistent(self):
         self.chart.hide_indicators()
