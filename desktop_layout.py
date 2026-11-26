@@ -189,7 +189,7 @@ def build(app,root,directory):
         analysis_bar, text='翻牌率：等待', anchor='center',
         font=('Microsoft YaHei', 8, 'bold'), padding=(1, 0),
         borderwidth=1, relief='solid')
-    app.strength_panel.flip_mark.grid(row=1, column=0, sticky='new', padx=1)
+    app.strength_panel.flip_mark.grid(row=1, column=0, sticky='new', padx=(1,2))
     bead_cell = ttk.Frame(analysis_bar, padding=0)
     bead_cell.grid(row=0, column=2, columnspan=3, sticky='ew', padx=1)
     bead_cell.columnconfigure(1, weight=0)
@@ -792,6 +792,9 @@ def build(app,root,directory):
         generation=app.dashboard_font_generation
         app.dashboard_font_fitting=True
         app.dashboard_layout='nine-cells'
+        for col, group in enumerate(summary_columns):
+            summary_panels.columnconfigure(col, weight=1, uniform='summary')
+            group.grid_configure(row=0, column=col, columnspan=1)
         small=width<700
         for key in ('core_value','preview_value','stats'):
             app.ui_fonts[key].configure(size=(9 if width<700 else 11) if expanded else (7 if height<950 else 10))
@@ -869,11 +872,10 @@ def build(app,root,directory):
                 old_entry=bet_entry.winfo_reqwidth()+app.ui_fonts['base'].measure('0')*((4 if width<600 else 6)-int(bet_entry.cget('width')))
                 direction_entry=app.bet_input_group.grid_slaves(row=0,column=2)[0]
                 old_controls_width=old_caption+old_entry+direction_entry.winfo_reqwidth()+sum(b.winfo_reqwidth() for b in app.record_group.grid_slaves())+goal_panel.winfo_reqwidth()+9
-                fits=top.winfo_reqheight()-(banner_height-old_banner_height)<=round(panes.winfo_height()*ratio)
+                fits=top.winfo_reqheight()-(banner_height-old_banner_height)<=height-70
                 fits=fits and max(header_tools.winfo_reqwidth(),header_right.winfo_reqwidth())<=width
                 fits=fits and old_controls_width+4<=panes.winfo_width()
-                fits=fits and all(sum(w.winfo_reqwidth()+4 for w in cell.winfo_children())<=cell.winfo_width()
-                                  for cell in app.summary_cells.values())
+                fits=fits and all(children_fit(cell,cell) for cell in app.summary_cells.values())
 
                 app.dashboard_font_diagnostics=(extra,baseline,top.winfo_reqheight(),round(panes.winfo_height()*ratio),app.ui_fonts['core_value'].cget('size'))
                 if fits:break
@@ -885,6 +887,18 @@ def build(app,root,directory):
                 root.update_idletasks()
                 if all(children_fit(cell,cell) for cell in app.summary_cells.values()):break
             app.dashboard_heading_increase=boost
+            required = [group.winfo_reqwidth() for group in summary_columns]
+            if sum(required) > width - 4:
+                # The narrow dock still shows each title beside its number.
+                # Stack the groups only when their combined widths cannot fit.
+                for col, group in enumerate(summary_columns):
+                    summary_panels.columnconfigure(col, weight=0, uniform='')
+                    group.grid_configure(row=col, column=0, columnspan=3)
+                summary_panels.columnconfigure(0, weight=1)
+            else:
+                for col, group in enumerate(summary_columns):
+                    summary_panels.columnconfigure(col, weight=max(required[col], 1), uniform='')
+                    group.grid_configure(row=0, column=col, columnspan=1)
             for row in range(3):
                 needed=max(app.summary_cells[row,col].winfo_reqheight() for col in range(3))
                 for group in summary_columns:group.rowconfigure(row,minsize=needed)
