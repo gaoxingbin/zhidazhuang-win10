@@ -76,7 +76,7 @@ class StrengthPanel(ttk.Frame):
         if chop_parent is not None:
             from upgrade_ui_181 import IndicatorDescriptions
             self.indicator_descriptions = IndicatorDescriptions(chop_parent)
-        self._lsi_history = b
+        self._lsi_history = b''
         self._lsi_model = RollingLongIndicators()
         self.lsi_mark = None
         if chop_parent is not None:
