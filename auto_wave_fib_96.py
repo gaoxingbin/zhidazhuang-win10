@@ -116,3 +116,21 @@ def nearby_levels(segment, current, show_all=False, ratios=None):
     else:
         selected = ratio_levels(position) if show_all else nearest_two(position, negative_wave=(span < 0))
     return [(r, end.price + span*r) for r in selected]
+
+
+def rolling_three_levels(segment, current):
+    """Return three consecutive levels around the closest Fibonacci level."""
+    start, end = segment
+    span = start.price - end.price
+    if not span:
+        return []
+    position = (current - end.price) / span
+    positive = ratio_levels(abs(position) + 2)
+    ratios = tuple(-ratio for ratio in reversed(positive[1:])) + positive
+    index = bisect_right(ratios, position)
+    middle = index - 1
+    if position - ratios[middle] > ratios[index] - position:
+        middle = index
+    levels = [(ratio, end.price + span * ratio)
+              for ratio in ratios[middle - 1:middle + 2]]
+    return sorted(levels, key=lambda level: level[1])

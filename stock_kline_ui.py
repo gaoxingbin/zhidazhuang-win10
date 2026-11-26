@@ -14,7 +14,7 @@ from baccarat_long_indicators import chop_color, chop_label, lsi_color, INDICATO
 from boll_double60_90 import nearest_fib_levels, fibonacci_local_reference
 from boll_mid_frame_137 import frame_levels, position_hint
 from fibonacci_wave_92 import levels_for_wave, retracement_measure, visible_wave_reference
-from auto_wave_fib_96 import nearby_levels
+from auto_wave_fib_96 import rolling_three_levels
 from fibonacci_extensions_98 import BASE_RATIOS, ratio_levels, nearest_three
 from wave_channel_ui_97 import WaveChannelOverlay97
 from wave_explanations_99 import wave_detail, level_side
@@ -1366,18 +1366,29 @@ class StockKLineWindow(WaveChannelOverlay97):
     def _auto_wave_levels(self, segment, last):
         if segment is None or last <= 0:
             return []
-        # The latest completed hand in the *visible* history is the reference,
-        # not a white crosshair selection or a future hand outside this view.
-        # All ratios retain their original calculation; the old 'show all'
-        # button now filters them to the three neighboring display levels.
-        if self.show_all_fib.get():
-            start, end = segment
-            span = start.price - end.price
-            if not span:
-                return []
-            position = (self.model.closes[last - 1] - end.price) / span
-            return [(r, end.price + span*r) for r in nearest_three(position)]
-        return nearby_levels(segment, self.model.closes[last - 1], show_all=False)
+        return rolling_three_levels(segment, self.model.closes[last - 1])
+
+    def _draw_wave_pivot_label(self, pivot, x, y, color, wave):
+        name = "高点" if pivot.kind == "high" else "低点"
+        self.canvas.create_text(
+            x, y + (-8 if pivot.kind == "high" else 8),
+            text=f"{wave}{name} {pivot.price:g}",
+            anchor="s" if pivot.kind == "high" else "n",
+            fill=color, font=("Microsoft YaHei", 9, "bold"))
+
+    def _draw_wave_fibonacci(self, segment, levels, wave):
+        right = self.axis["right"]
+        left = max(self.axis["left"], min(right - 1, self._x(segment[1].index)))
+        styles = (("支撑", "#2dd4bf", ()), ("参考", "#ff9c62", (2, 4)),
+                  ("压力", "#d6a2ff", (9, 4)))
+        for (ratio, price), (name, color, dash) in zip(levels, styles):
+            y = self._y(price)
+            self.canvas.create_line(left, y, right, y, width=3, fill=color, dash=dash,
+                                    tags=("auto_fib_level_96",))
+            self.canvas.create_text(
+                right - 5, y - 4, text=f"{wave} {name} {price:.2f}（{ratio:g}）",
+                anchor="se", fill=color, font=("Microsoft YaHei", 9, "bold"),
+                tags=("auto_fib_label_96",))
 
     def _draw_auto_wave(self, first, last, segment, levels):
         """One straight peak-to-trough line, ignoring all interim choppy bars."""
@@ -1402,23 +1413,8 @@ class StockKLineWindow(WaveChannelOverlay97):
                 x, y = self._x(pivot.index), self._y(pivot.price)
                 c.create_oval(x-4, y-4, x+4, y+4, fill="#f0c66e",
                               outline="#111827", tags=("auto_wave_pivot_96",))
-        current = self.model.closes[last - 1]
-        from_x = max(left, min(right - 1, self._x(end.index)))
-        if end.index < first:
-            from_x = left
-        for ratio, price in levels:
-            y = self._y(price)
-            if not self.axis["top"] <= y <= self.axis["bottom"]:
-                continue
-            # This is a positional reference, not a betting instruction.
-            color = "#e57777" if price > current else (
-                "#55c99b" if price < current else "#f0c66e")
-            c.create_line(from_x, y, right, y, fill=color, width=1.6,
-                          dash=(5, 4), tags=("auto_fib_level_96",))
-            c.create_text(right - 4, y - 4, text=f"{ratio:g}  {price:.1f} {level_side(current, price)}",
-                          anchor="se", fill=color,
-                          font=("Microsoft YaHei", 9, "bold"),
-                          tags=("auto_fib_label_96",))
+                self._draw_wave_pivot_label(pivot, x, y, "#f0c66e", "大浪")
+        self._draw_wave_fibonacci(segment, levels, "大浪")
 
     def _fibonacci_values(self, entry):
         """Keep the stock Fibonacci math; filter only the displayed levels."""
@@ -1940,7 +1936,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         auto_segment = self._auto_wave_segment(last)
         auto_levels = self._auto_wave_levels(auto_segment, last)
         minor_segment = self._minor_wave_segment(last)
-        minor_levels = self._auto_wave_levels(minor_segment, last)
+        minor_levels = self._auto_wave_levels(minor_segment, last) if not auto_levels else []
         rebound_levels = (self.model.rebound_channel.levels_at(last-1)
                           if self.show_rebound_channel.get() else None)
         main_span = self._pane_spans[0]

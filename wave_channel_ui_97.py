@@ -1,5 +1,4 @@
 """Mixin for v97 chart-only minor Fibonacci and historic rebound overlays."""
-from wave_explanations_99 import level_side
 
 
 class WaveChannelOverlay97:
@@ -30,20 +29,8 @@ class WaveChannelOverlay97:
                 x, y = self._x(pivot.index), self._y(pivot.price)
                 c.create_oval(x-3, y-3, x+3, y+3, fill="#5aaff4",
                               outline="#111827", tags=("minor_pivot_97",))
-        current = self.model.closes[last-1]
-        from_x = max(left, min(right-1, self._x(end.index)))
-        if end.index < first:
-            from_x = left
-        for ratio, price in levels:
-            y = self._y(price)
-            if not self.axis["top"] <= y <= self.axis["bottom"]:
-                continue
-            color = "#7acaff" if price > current else "#458de1"
-            c.create_line(from_x, y, right, y, fill=color, width=1.2,
-                          dash=(3, 3), tags=("minor_fib_level_97",))
-            c.create_text(right-4, y+11, text=f"小{ratio:g} {price:.1f} {level_side(current, price)}",
-                          anchor="se", fill=color, font=("Microsoft YaHei", 8),
-                          tags=("minor_fib_label_97",))
+                self._draw_wave_pivot_label(pivot, x, y, "#5aaff4", "小浪")
+        self._draw_wave_fibonacci(segment, levels, "小浪")
 
     def _draw_rebound_channel(self, first, last, levels):
         """Fourth indicator: up to four confirmed support/resistance levels."""
