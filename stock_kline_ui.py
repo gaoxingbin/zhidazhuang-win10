@@ -1379,7 +1379,7 @@ class StockKLineWindow(WaveChannelOverlay97):
     def _draw_wave_fibonacci(self, segment, levels, wave):
         right = self.axis["right"]
         left = max(self.axis["left"], min(right - 1, self._x(segment[1].index)))
-        styles = (("支撑", "#2dd4bf", ()), ("参考", "#ff9c62", (2, 4)),
+        styles = (("支撑", "#2dd4bf", (5, 4)), ("参考", "#ff9c62", (3, 5)),
                   ("压力", "#d6a2ff", (9, 4)))
         for (ratio, price), (name, color, dash) in zip(levels, styles):
             y = self._y(price)
