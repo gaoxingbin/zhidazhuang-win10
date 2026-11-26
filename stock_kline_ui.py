@@ -98,7 +98,9 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.window.title("百家乐K线图｜独立股票技术分析（只读）")
         screen_w = self.window.winfo_screenwidth()
         screen_h = self.window.winfo_screenheight()
-        self.window.geometry(f"{min(1380, screen_w - 30)}x{min(880, screen_h - 75)}+10+10")
+        self.window.geometry(f"{screen_w - 30}x{screen_h - 75}+10+10")
+        if self.window.tk.call("tk", "windowingsystem") == "win32":
+            self.window.state("zoomed")
         self.window.minsize(740, 540)
         self.window.protocol("WM_DELETE_WINDOW", self.close)
 

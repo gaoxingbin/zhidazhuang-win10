@@ -48,7 +48,7 @@ def build(app,root,directory):
     style.configure('PreviewLabel.TLabel',foreground='#111111')
     app.ui_fonts['dashboard_title']=tkfont.Font(root,family='Microsoft YaHei',size=11,weight='bold')
     style.configure('DashboardTitle.TLabel',font=app.ui_fonts['dashboard_title'],foreground='#111111')
-    dashboard_value=tkfont.Font(root,family='Microsoft YaHei',size=5,weight='bold')
+    dashboard_value=tkfont.Font(root,family='Microsoft YaHei',size=sizes['core_value']+2,weight='bold')
     style.configure('DashboardValue.TLabel',font=dashboard_value,foreground='#b71932')
     style.configure('CoreLabel.TLabel',foreground='#111111')
     app.notice=tk.StringVar(value='正在检查和打开数据库……')
@@ -826,7 +826,7 @@ def build(app,root,directory):
             for extra in (3,2,1,0):
                 for key,size in baseline.items():app.ui_fonts[key].configure(size=size+extra)
                 app.ui_fonts['dashboard_title'].configure(size=baseline['preview_label']+extra)
-                dashboard_value.configure(size=max(4, (baseline['preview_label']+extra)//2))
+                dashboard_value.configure(size=baseline['core_value']+extra+2)
                 style.configure('Fold.TButton',font=('Microsoft YaHei',(6 if height<950 else 8)+extra,'bold'))
                 style.configure('Feature43.TButton',font=('Microsoft YaHei',(7 if small else 9)+extra,'bold'))
                 style.configure('DashboardZoom.TButton',font=('Microsoft YaHei',7+extra,'bold'))
