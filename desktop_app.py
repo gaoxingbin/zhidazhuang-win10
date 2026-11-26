@@ -799,7 +799,8 @@ def main():
                     assert app.asset_separator.cget('orient')=='vertical'
                     assert len(app.asset_rows)==8
                     assert not hasattr(app,'current_asset_stats')
-                    assert {int(w.grid_info()['row']) for w in app.current_asset_panel.grid_slaves()}=={0,1,2,3}
+                    assert {int(w.grid_info()['row']) for w in app.current_asset_panel.grid_slaves()}=={0,1,2,3,4}
+                    assert app.current_code_hole.base.get()=='150'
                     app.small_round_ui.toggle()
                     root.update_idletasks()
                     assert app.current_assets_window.state()!='withdrawn'
@@ -883,9 +884,13 @@ def main():
                     app.strength_panel.render(app.view['strength'])
                     panel.show_manual(panel.manual_counts((4, 2)))
                     assert panel.manual_text.get()=='赢4口 输2口' and panel.manual_counts()==(4, 2)
-                    app.bet.set('100');app.record_buttons[0].invoke()
+                    app.bet.set('100')
+                    app.quick_result_fields[0].set('100')
+                    app.record_buttons[2].invoke()
                 elif stage[0]==1:
-                    assert app.view['state']['S']==1;app.record_buttons[1].invoke()
+                    assert app.view['state']['S']==1 and not app.quick_result_fields[0].get()
+                    app.quick_result_fields[1].set('100')
+                    app.record_buttons[2].invoke()
                 elif stage[0]==2:
                     assert app.view['state']['S']==2 and app.view['funds']==('1995.00' if __import__('edition').DIRECTION=='B' else '2000.00')
                     regional=app.view['strength']['short_banker_region']
@@ -913,7 +918,11 @@ def main():
                     from unittest.mock import patch
                     with patch('tkinter.filedialog.askopenfilename',return_value=backup_path[0]),patch('tkinter.messagebox.askyesno',return_value=True):app.restore_backup()
                 elif stage[0]==8:
-                    assert app.view['funds']==('2140.00' if __import__('edition').DIRECTION=='B' else '2150.00') and len(app.tree.get_children())==3;app.graph()
+                    assert app.view['funds']==('2140.00' if __import__('edition').DIRECTION=='B' else '2150.00') and len(app.tree.get_children())==3
+                    app.daily_close_ui.record_now()
+                    assert app.daily_close_ui.store.history()[-1]['balance'] in ('2140','2150')
+                    assert app.view['state']['S']==3
+                    app.graph()
                 else:
                     canvases=[child for window in root.winfo_children() for child in window.winfo_children() if child.winfo_class()=='Canvas']
                     assert canvases and any(canvas.find_all() for canvas in canvases)
