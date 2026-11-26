@@ -811,10 +811,11 @@ def main():
                     assert app.current_assets_window.state()=='withdrawn'
                     assert app.strength_panel.grid_info()['column']==0
                     assert app.strength_panel.chop_mark.master.grid_info()['column']==6
-                    assert app.kline_button.master is app.grey_manual_notes.master
-                    assert app.kline_button.master.grid_info()['row']==3
+                    assert app.kline_button.master is app.strength_panel.flip_mark.master
+                    assert app.quick_result_panel.master is app.kline_button.master
+                    assert app.kline_button.master.grid_info()['row']==1
                     assert app.kline_button.grid_info()['row']==0
-                    assert app.kline_button.grid_info()['column']==1
+                    assert app.kline_button.grid_info()['column']==2
                     assert app.pattern_entry_ui.text.get()==''
                     assert not app.pattern_entry_ui.label.winfo_ismapped()
                     old_bet=app.bet.get()
@@ -826,9 +827,9 @@ def main():
                     flip = app.strength_panel.flip_mark
                     assert flip.winfo_ismapped()
                     assert flip.winfo_rootx() == app.strength_panel.winfo_rootx()
-                    assert flip.winfo_width() == app.strength_panel.winfo_width()
                     assert flip.winfo_rooty() >= app.strength_panel.winfo_rooty()+app.strength_panel.winfo_height()
-                    assert flip.winfo_height() <= app.grey_manual_notes.master.winfo_height()+2
+                    assert flip.winfo_rootx()+flip.winfo_width() <= app.quick_result_panel.winfo_rootx()
+                    assert app.quick_result_panel.winfo_rootx()+app.quick_result_panel.winfo_width() <= app.kline_button.winfo_rootx()
                     # B159: verify the actual native dashboard, not just mapping.
                     chop = app.strength_panel.chop_mark
                     original_chop = chop.cget('text')

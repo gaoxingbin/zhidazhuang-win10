@@ -48,7 +48,7 @@ def build(app,root,directory):
     style.configure('PreviewLabel.TLabel',foreground='#111111')
     app.ui_fonts['dashboard_title']=tkfont.Font(root,family='Microsoft YaHei',size=11,weight='bold')
     style.configure('DashboardTitle.TLabel',font=app.ui_fonts['dashboard_title'],foreground='#111111')
-    dashboard_value=tkfont.Font(root,family='Microsoft YaHei',size=sizes['core_value']+2,weight='bold')
+    dashboard_value=tkfont.Font(root,family='Microsoft YaHei',size=5,weight='bold')
     style.configure('DashboardValue.TLabel',font=dashboard_value,foreground='#b71932')
     style.configure('CoreLabel.TLabel',foreground='#111111')
     app.notice=tk.StringVar(value='正在检查和打开数据库……')
@@ -184,12 +184,14 @@ def build(app,root,directory):
     for widget in chop_cell.grid_slaves(column=0):
         widget.configure(width=6, anchor='w')
         widget.grid_configure(sticky='ew', pady=0)
-    # Keep the flip reading directly below its strength controls.
+    flip_row = ttk.Frame(analysis_bar)
+    flip_row.grid(row=1, column=0, columnspan=7, sticky='ew', padx=(1, 5))
+    flip_row.columnconfigure(1, weight=1)
     app.strength_panel.flip_mark = ttk.Label(
-        analysis_bar, text='翻牌率：等待', anchor='center',
+        flip_row, text='翻牌率：等待', anchor='center',
         font=('Microsoft YaHei', 8, 'bold'), padding=(1, 0),
         borderwidth=1, relief='solid')
-    app.strength_panel.flip_mark.grid(row=1, column=0, sticky='new', padx=(1,2))
+    app.strength_panel.flip_mark.grid(row=0, column=0, sticky='w', padx=(1,2))
     bead_cell = ttk.Frame(analysis_bar, padding=0)
     bead_cell.grid(row=0, column=2, columnspan=3, sticky='ew', padx=1)
     bead_cell.columnconfigure(1, weight=0)
@@ -230,24 +232,12 @@ def build(app,root,directory):
     from region_stats_panel import RegionStatsPanel
     app.region_stats_panel = RegionStatsPanel(analysis_bar, directory)
     app.action_widgets.append(app.three_bead_button)
-    # B112 proposed extension: compact, conspicuous manual-only memo row at
-    # the B/P ledger boundary. Keep all four existing analysis groups intact.
-    # Its JSON persistence is completely separate from the accounting engine.
-    from grey_manual_notes_112 import GreyManualNotes
-    note_row=ttk.Frame(analysis_bar)
-    note_row.grid(row=3,column=0,columnspan=7,sticky='ew',pady=(1,1))
-    note_row.columnconfigure(0,weight=1)
-    note_row.columnconfigure(1,weight=0)
-    app.grey_manual_notes = GreyManualNotes(
-        note_row, directory, on_error=lambda message: app.notice.set(message))
-    app.grey_manual_notes.entry.configure(width=6)
-    app.grey_manual_notes.grid(row=0,column=0,sticky='ew')
-    app.kline_button=ttk.Button(note_row,text='百家乐K线图',command=app.open_kline,style='AnalysisCompact.TButton')
-    app.kline_button.grid(row=0,column=1,sticky='e',padx=(2,1))
-    app.action_widgets.append(app.kline_button)
     from upgrade_ui_181 import add_quick_results, CurrentCodeHole
-    add_quick_results(app,analysis_bar)
-    app.save_grey_manual_notes = app.grey_manual_notes.save_now
+    add_quick_results(app, flip_row, compact=True)
+    app.kline_button = ttk.Button(
+        flip_row, text='百家乐K线图', command=app.open_kline, style='AnalysisCompact.TButton')
+    app.kline_button.grid(row=0, column=2, sticky='e', padx=(2, 0))
+    app.action_widgets.append(app.kline_button)
     app.summary_panels=summary_panels
     app.summary_cells={}
     summary_columns=[]
@@ -836,7 +826,7 @@ def build(app,root,directory):
             for extra in (3,2,1,0):
                 for key,size in baseline.items():app.ui_fonts[key].configure(size=size+extra)
                 app.ui_fonts['dashboard_title'].configure(size=baseline['preview_label']+extra)
-                dashboard_value.configure(size=baseline['core_value']+extra+2)
+                dashboard_value.configure(size=max(4, (baseline['preview_label']+extra)//2))
                 style.configure('Fold.TButton',font=('Microsoft YaHei',(6 if height<950 else 8)+extra,'bold'))
                 style.configure('Feature43.TButton',font=('Microsoft YaHei',(7 if small else 9)+extra,'bold'))
                 style.configure('DashboardZoom.TButton',font=('Microsoft YaHei',7+extra,'bold'))
