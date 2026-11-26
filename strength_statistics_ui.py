@@ -1,4 +1,4 @@
-"""Version 86: independent double-60 primary statistics and 85 fusion auxiliary statistics."""
+"""Version 86: independent 55%/60% primary statistics and 85 fusion auxiliary statistics."""
 import math
 import tkinter as tk
 from tkinter import ttk
@@ -32,7 +32,7 @@ class StrengthStatisticsWindow(tk.Toplevel):
     def __init__(self, parent, on_close):
         super().__init__(parent)
         self.on_close = on_close
-        self.title("只打庄81858-86｜双六成主统计与85融合辅助统计")
+        self.title("只打庄81858-86｜主强弱主统计与85融合辅助统计")
         self.geometry("900x670")
         self.minsize(690, 490)
         self.transient(parent.winfo_toplevel())
@@ -51,7 +51,7 @@ class StrengthStatisticsWindow(tk.Toplevel):
                   padding=(10, 8)).pack(anchor="w")
         model_tabs = ttk.Notebook(self)
         model_tabs.pack(fill="both", expand=True, padx=10, pady=8)
-        for model, title in (("double", "86双六成｜主统计"),
+        for model, title in (("double", "86主强弱｜主统计"),
                              ("fusion", "85融合版｜辅助统计")):
             root = ttk.Frame(model_tabs, padding=6)
             model_tabs.add(root, text=title)
