@@ -243,6 +243,8 @@ def build(app,root,directory):
     app.kline_button=ttk.Button(note_row,text='百家乐K线图',command=app.open_kline,style='AnalysisCompact.TButton')
     app.kline_button.grid(row=0,column=1,sticky='e',padx=(2,1))
     app.action_widgets.append(app.kline_button)
+    from upgrade_ui_181 import add_quick_results, CurrentCodeHole
+    add_quick_results(app,note_row)
     app.save_grey_manual_notes = app.grey_manual_notes.save_now
     app.summary_panels=summary_panels
     app.summary_cells={}
@@ -374,6 +376,10 @@ def build(app,root,directory):
     app.daily_close_button=ttk.Button(asset_title,text='收盘日志 ▸',command=app.daily_close_ui.open,style='RecordTools.TButton')
     app.daily_close_button.pack(side='left',padx=(14,0))
     app.action_widgets.append(app.daily_close_button)
+    manual_close=ttk.Button(asset_title,text='手动收盘',style='RecordTools.TButton',
+                            command=app.daily_close_ui.record_now)
+    manual_close.pack(side='left',padx=(5,0))
+    app.action_widgets.append(manual_close)
     # B119: daily-close capital charts are read-only and have independent manual grouping.
     from daily_capital_curves_119 import DailyCapitalCurves
     app.daily_capital_curves=DailyCapitalCurves(app, app.daily_close_ui.store, directory)
@@ -463,6 +469,8 @@ def build(app,root,directory):
     max_row.grid(row=3,column=0,columnspan=4,sticky='w')
     ttk.Label(max_row,text='本回合最大可动用注码数：').pack(side='left')
     ttk.Label(max_row,textvariable=app.max_available_text,style='CoreValue.TLabel').pack(side='left')
+    app.current_code_hole=CurrentCodeHole(app,asset_wrapper,directory)
+    app.current_code_hole.frame.grid(row=4,column=0,columnspan=4,sticky='w')
     from asset_stats_ui_148 import AssetStatsPanel
     from borrowed_note import attach
     attach(app,count_line,directory,placement='pack')

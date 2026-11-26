@@ -42,6 +42,9 @@ class SixModelUI:
         self.casino_amount, self.casino_enabled = load_casino(self.switch_directory)
         from entry_amounts_153 import load as load_entry_amounts
         self.entry_amounts = load_entry_amounts(self.switch_directory)
+        from upgrade_ui_181 import Preferences
+        self.upgrade_preferences = Preferences(self.switch_directory)
+        self.unified_amounts = self.upgrade_preferences.data.get("unified_amounts", {})
         from player_entry_165 import load as load_player_amounts
         self.player_amounts = load_player_amounts(self.switch_directory)
         from entry_ratio_154 import load as load_entry_ratio
@@ -163,6 +166,8 @@ class SixModelUI:
         self.settings_canvas = canvas
         from entry_ratio_154 import RatioPanel
         self.ratio_panel = RatioPanel(self, content)
+        from upgrade_ui_181 import add_unified_amounts
+        add_unified_amounts(self, content)
         panel = ttk.Frame(content, padding=(12,8,12,4))
         panel.pack(fill="x")
         ttk.Label(panel, textvariable=self.text, foreground="#bd1935").grid(
@@ -385,6 +390,10 @@ class SixModelUI:
         # Keep old priority, and never insert a Player quote into a Banker-only ledger.
         if selected is None and self._boll_quote and self._boll_quote["direction"] == DIRECTION:
             selected = self._boll_quote
+        from upgrade_ui_181 import apply_unified
+        selected, self._player_quotes, self._boll_quote = apply_unified(
+            selected, self._player_quotes, self._boll_quote,
+            getattr(self, "unified_amounts", {}))
         signature = (
             boll_label(self._boll_quote) if self._boll_quote and self._boll_quote["direction"] == "B" else "",
             getattr(self, "ratio_percent", None),

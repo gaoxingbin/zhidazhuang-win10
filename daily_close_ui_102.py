@@ -200,6 +200,18 @@ class DailyCloseUI:
         self.selected()
         messagebox.showinfo("收盘成功","日期："+saved["day"]+"\n"+saved["explanation"],parent=self.window)
 
+    def record_now(self):
+        a=self.app
+        if a.busy or not getattr(a,"view",None):
+            return
+        try:
+            saved=self.store.close(a.view)
+        except (OSError,ValueError) as exc:
+            messagebox.showerror("收盘失败",str(exc),parent=a.root)
+            return
+        self.refresh()
+        a.notice.set("已保存收盘日志 " + saved["day"])
+
     def save_note(self):
         selected=self.table.selection() if self.table else ()
         if not selected:

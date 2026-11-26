@@ -139,6 +139,7 @@ class Desktop:
         if hasattr(self,'small_round_ui'):self.small_round_ui.render(view.get('small_round'))
         self.refresh_commission()
         stats=view.get('asset_statistics',{})
+        self.current_code_hole.render(stats.get('current'))
         if hasattr(self,'history_asset_stats'):self.history_asset_stats.render(stats.get('history'))
         from edition import DIRECTION
         for side in ('current','history'):
@@ -314,10 +315,11 @@ class Desktop:
         if hasattr(self,'pnl_organizer'):
             self.pnl_organizer.schedule_draw()
 
-    def record(self,result):
+    def record(self,result,*,quick_amount=None):
         if not self.controller:return
-        bet=self.bet.get();manual=self.manual.get();goal=self.expected_profit.get()
-        bet_source=self.six_model_ui.selected_source
+        bet=self.bet.get() if quick_amount is None else quick_amount
+        manual=self.manual.get();goal=self.expected_profit.get()
+        bet_source=self.six_model_ui.selected_source if quick_amount is None else ''
         current=[v.get() for v in self.tiers['current']];history=[v.get() for v in self.tiers['history']]
         from edition import DIRECTION
         from result_symbols import actual_result
@@ -329,7 +331,10 @@ class Desktop:
         def done(data):
             if result in ('B','P'):self.manual.set(False)
             self.render(data[0]);self.render_rows(data[1])
-        self.submit(task,done,'正在保存该口，并检查批次备份……')
+            if quick_amount is not None:
+                for field in self.quick_result_fields:
+                    field.set('')
+        return self.submit(task,done,'正在保存该口，并检查批次备份……')
 
     def preview(self):
         if not self.controller:return

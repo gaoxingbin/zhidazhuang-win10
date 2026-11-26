@@ -73,7 +73,10 @@ class StrengthPanel(ttk.Frame):
         else:
             chop_parent.columnconfigure(1, weight=1)
             self.chop_mark.grid(row=0, column=1, sticky="ew", padx=(2, 0))
-        self._lsi_history = b""
+        if chop_parent is not None:
+            from upgrade_ui_181 import IndicatorDescriptions
+            self.indicator_descriptions = IndicatorDescriptions(chop_parent)
+        self._lsi_history = b
         self._lsi_model = RollingLongIndicators()
         self.lsi_mark = None
         if chop_parent is not None:
@@ -443,6 +446,8 @@ class StrengthPanel(ttk.Frame):
                 text=value if self.chop_compact else f"CHOP(20) {value} · {chop_label(chop)}",
                 foreground=chop_color(chop))
         self._render_lsi60(state["results"])
+        if hasattr(self,"indicator_descriptions"):
+            self.indicator_descriptions.render(chop,self._lsi_model,len(state["results"]))
         short = state["short"]
         parts = [f"近5口 {short}庄{5-short}闲"] if count >= 5 else ["近5口待满"]
         wave = state["wave"]
