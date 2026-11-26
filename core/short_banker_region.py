@@ -12,11 +12,11 @@ def rolling_strength(recent, previous):
     return 0
 
 def double_sixty_strength(recent, previous):
-    """Two 60% gates: last 10 and last 20, mirrored for Player; no trend gate."""
+    """Last 10 >= 60%, last 20 >= 55%, mirrored for Player; no trend gate."""
     total = recent + previous
-    if recent >= 6 and total >= 12:
+    if recent >= 6 and total >= 11:
         return 1
-    if recent <= 4 and total <= 8:
+    if recent <= 4 and total <= 9:
         return -1
     return 0
 
