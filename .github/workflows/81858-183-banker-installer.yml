@@ -377,9 +377,9 @@ jobs:
         run: |
           $head=gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-B-183 --jq .object.sha
           if ($LASTEXITCODE -ne 0 -or $head.Trim() -ne $env:GITHUB_SHA) { throw 'Build superseded' }
-          $tag='81858-B-183'
+          $tag='81858-B-183-r2'
           gh release view $tag --repo gaoxingbin/zhidazhuang-win10 --json tagName *> $null
           if ($LASTEXITCODE -eq 0) { throw 'Release exists; do not overwrite' }
           $f=Get-ChildItem installer183 -Filter '*Setup.exe'
-          gh release create $tag "$($f[0].FullName)" --repo gaoxingbin/zhidazhuang-win10 --target $env:GITHUB_SHA --prerelease --title '只打庄81858-183' --notes 'K线图顶部统计和左侧工具栏默认折叠，保留庄闲计划输入行。'
+          gh release create $tag "$($f[0].FullName)" --repo gaoxingbin/zhidazhuang-win10 --target $env:GITHUB_SHA --prerelease --title '只打庄81858-183（排版更新）' --notes '翻牌率、输赢和K线图入口同排，缩小灰区红字并上移BP明细。K线图顶部统计和左侧工具栏默认折叠，保留庄闲计划输入行。'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
