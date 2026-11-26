@@ -17,7 +17,7 @@ class StrengthTracker:
         self.openings = array("b")
         self.trend_side = 0
         self.statistics = StrengthStatistics()  # 85 fusion independent statistics.
-        self.double_statistics = StrengthStatistics()  # 86 double-60 independent statistics.
+        self.double_statistics = StrengthStatistics()  # Primary 10/20 independent statistics.
         self.double_signal = 0
         self.signal = self.wave = self.peak = self.side = self.remaining = 0
 
@@ -42,7 +42,7 @@ class StrengthTracker:
         # Enter on all three fusion gates; exit with 20-hand hysteresis.
         # Mark only the entry candle, never a prior or future candle.
         total = sum(window)
-        # 86 primary: both 10- and 20-hand proportions >= 60%; no third gate.
+        # Primary: last 10 >= 60%, last 20 >= 55%; no third gate.
         # Exit immediately when the gates fail; enter on each fresh signal only.
         double_candidate = double_sixty_strength(recent, total - recent)
         if double_candidate != self.double_signal:
