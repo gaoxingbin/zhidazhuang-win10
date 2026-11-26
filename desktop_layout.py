@@ -48,7 +48,7 @@ def build(app,root,directory):
     style.configure('PreviewLabel.TLabel',foreground='#111111')
     app.ui_fonts['dashboard_title']=tkfont.Font(root,family='Microsoft YaHei',size=11,weight='bold')
     style.configure('DashboardTitle.TLabel',font=app.ui_fonts['dashboard_title'],foreground='#111111')
-    dashboard_value=tkfont.Font(root,family='Microsoft YaHei',size=sizes['core_value']+2,weight='bold')
+    dashboard_value=tkfont.Font(root,family='Microsoft YaHei',size=round((sizes['core_value']+2)*2/3),weight='bold')
     style.configure('DashboardValue.TLabel',font=dashboard_value,foreground='#b71932')
     style.configure('CoreLabel.TLabel',foreground='#111111')
     app.notice=tk.StringVar(value='正在检查和打开数据库……')
@@ -885,6 +885,8 @@ def build(app,root,directory):
                 root.update_idletasks()
                 if all(children_fit(cell,cell) for cell in app.summary_cells.values()):break
             app.dashboard_heading_increase=boost
+            dashboard_value.configure(size=round((baseline['core_value']+extra+2)*2/3))
+            root.update_idletasks()
             required = [group.winfo_reqwidth() for group in summary_columns]
             if sum(required) > width - 4:
                 # The narrow dock still shows each title beside its number.
