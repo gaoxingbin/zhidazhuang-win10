@@ -138,7 +138,7 @@ class IndicatorDescriptions:
 
     def render(self, chop, model, count):
         label = chop_label(chop)
-        description = {'集中': '偏长路', '一般': '拉锯', '曲折': '偏短路'}.get(label, label)
+        description = {'集中': '集中，偏长路', '一般': '拉锯，不长不短', '曲折': '不集中，偏短路'}.get(label, label)
         self.labels[0].configure(text='CHOP：'+description, foreground=chop_color(chop))
         for label, period, states in ((self.labels[1], 60, model.lsi60_states),
                                       (self.labels[2], 120, model.lsi_states)):
