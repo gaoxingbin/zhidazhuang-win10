@@ -298,7 +298,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                   foreground="#626a75", justify="left", wraplength=155).pack(anchor="w", pady=(5, 0))
         self.scrollbar = ttk.Scrollbar(right, orient="horizontal", command=self.scroll)
         self.scrollbar.pack(fill="x", side="bottom")
-        self.window.after(60, self.refresh)
+        self._queue_refresh()
 
     def toggle_tools_panel(self):
         if self.tools_panel.winfo_manager():

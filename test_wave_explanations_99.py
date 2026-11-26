@@ -90,7 +90,11 @@ class WaveToggles99(unittest.TestCase):
         finally:
             self.tmp.cleanup()
 
-    def test_always_visible_toggle_when_indicator_menu_collapsed(self):
+    def test_wave_toggles_visible_in_expanded_tools_with_indicator_menu_collapsed(self):
+        self.assertFalse(self.chart.tools_panel.winfo_ismapped())
+        self.assertFalse(self.chart.minor_wave_button.winfo_ismapped())
+        self.chart.tools_toggle.invoke()
+        self.root.update_idletasks()
         self.assertFalse(self.chart.indicator_controls.winfo_manager())
         self.assertTrue(self.chart.minor_wave_button.winfo_ismapped())
         self.assertTrue(self.chart.major_wave_button.winfo_ismapped())
