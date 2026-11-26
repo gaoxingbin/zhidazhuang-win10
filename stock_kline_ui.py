@@ -181,8 +181,13 @@ class StockKLineWindow(WaveChannelOverlay97):
                            ("KDJ(9,3,3)", self.show_kdj), ("RSI(14)", self.show_rsi),
                            ("庄闲强弱", self.show_strength),
                            ("CHOP 副图", self.show_subpanes), ("LSI 副图", self.show_lsi)):
+            command = self.draw
+            if var is self.show_minor_wave:
+                command = lambda: self._apply_wave_choice("minor", self.show_minor_wave.get())
+            elif var is self.show_auto_wave:
+                command = lambda: self._apply_wave_choice("major", self.show_auto_wave.get())
             ttk.Checkbutton(self.indicator_controls, text=title, variable=var,
-                            command=self.draw).pack(anchor="w")
+                            command=command).pack(anchor="w")
         ttk.Checkbutton(self.indicator_controls,
                         text="中轨参考框（青虚线.25/.75，灰实线.50）",
                         variable=self.show_sideways_frame,
@@ -418,7 +423,9 @@ class StockKLineWindow(WaveChannelOverlay97):
             var = self.show_auto_wave
         else:
             raise ValueError("unknown wave line")
-        enable = not var.get()
+        self._apply_wave_choice(which, not var.get())
+
+    def _apply_wave_choice(self, which, enable):
         self.show_minor_wave.set(enable and which == "minor")
         self.show_auto_wave.set(enable and which == "major")
         self.draw()
@@ -1381,16 +1388,20 @@ class StockKLineWindow(WaveChannelOverlay97):
     def _draw_wave_fibonacci(self, segment, levels, wave):
         right = self.axis["right"]
         left = max(self.axis["left"], min(right - 1, self._x(segment[1].index)))
+        if wave == "小浪":
+            level_tag, label_tag = "minor_fib_level_97", "minor_fib_label_97"
+        else:
+            level_tag, label_tag = "auto_fib_level_96", "auto_fib_label_96"
         styles = (("支撑", "#2dd4bf", (5, 4)), ("参考", "#ff9c62", (3, 5)),
                   ("压力", "#d6a2ff", (9, 4)))
         for (ratio, price), (name, color, dash) in zip(levels, styles):
             y = self._y(price)
             self.canvas.create_line(left, y, right, y, width=3, fill=color, dash=dash,
-                                    tags=("auto_fib_level_96",))
+                                    tags=(level_tag,))
             self.canvas.create_text(
                 right - 5, y - 4, text=f"{wave} {name} {price:.2f}（{ratio:g}）",
                 anchor="se", fill=color, font=("Microsoft YaHei", 9, "bold"),
-                tags=("auto_fib_label_96",))
+                tags=(label_tag,))
 
     def _draw_auto_wave(self, first, last, segment, levels):
         """One straight peak-to-trough line, ignoring all interim choppy bars."""
