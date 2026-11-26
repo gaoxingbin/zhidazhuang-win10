@@ -1,7 +1,7 @@
 #ifndef BuildRoot
   #error BuildRoot is required for the isolated 81858-B-186 installer
 #endif
-#define AppVersion "186.0"
+#define AppVersion "186.1"
 [Setup]
 AppId={{81858186-0186-4186-8186-202618680186
 AppName=只打庄81858-186
@@ -14,7 +14,7 @@ PrivilegesRequired=lowest
 MinVersion=10.0
 ArchitecturesAllowed=x64
 OutputDir={#BuildRoot}\installer186
-OutputBaseFilename=ZhiDaZhuang81858-B-186-Setup
+OutputBaseFilename=ZhiDaZhuang81858-B-186.1-Setup
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=no

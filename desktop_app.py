@@ -100,7 +100,7 @@ class Desktop:
     def started(self,controller):
         self.controller=controller
         self.load_preferences(controller)
-        self.refresh()
+        self.refresh(show_latest=True)
 
     def load_preferences(self,controller):
         preferences=getattr(controller,'desktop_preferences',{})
@@ -270,18 +270,18 @@ class Desktop:
                     for group in (self.preview_totals,self.preview_averages,self.history_totals,self.history_averages):
                         group[kind].set('—')
 
-    def refresh(self):
+    def refresh(self, *, show_latest=False):
         if not self.controller:return
         def task():return self.controller.snapshot(),self.controller.batch_rows()
         def done(result):
-            self.render(result[0]);self.render_rows(result[1])
+            self.render(result[0]);self.render_rows(result[1], show_latest=show_latest)
             info=getattr(self.controller,'startup_import_result',None)
             if info and not getattr(self,'startup_import_shown',False):
                 self.notice.set('已自动接续旧版账本：'+info['source']+'；有效口数 '+str(info['count']))
                 self.startup_import_shown=True
         self.submit(task,done,'正在读取已保存统计……')
 
-    def render_rows(self,data):
+    def render_rows(self,data, *, show_latest=False):
         # Preserve the first visible row instead of automatically jumping
         # to the last recorded B/P hand after every save or refresh.
         old_ids=self.tree.get_children()
@@ -306,9 +306,12 @@ class Desktop:
         if hasattr(self.tree,'update_scroll_padding'):self.tree.update_scroll_padding()
         new_ids=self.tree.get_children()
         if new_ids:
-            # Never auto-jump to the latest result, even with only one entry.
-            total=len(self.tree.physical_children()) if hasattr(self.tree,'physical_children') else len(new_ids)
-            self.tree.yview_moveto(min(old_top,total-1)/total)
+            if show_latest:
+                # Reveal the final real hand without scrolling into the trailing blanks.
+                self.tree.see(new_ids[-1])
+            else:
+                total=len(self.tree.physical_children()) if hasattr(self.tree,'physical_children') else len(new_ids)
+                self.tree.yview_moveto(min(old_top,total-1)/total)
             keep=[iid for iid in new_ids if iid in old_selected]
             if keep:self.tree.selection_set(keep)
 
@@ -898,6 +901,20 @@ def main():
                     app.record_buttons[0].invoke()
                 elif stage[0]==1:
                     assert app.view['state']['S']==1
+                    saved_rows = app.controller.batch_rows()
+                    prototype = saved_rows['rows'][0]
+                    startup_rows = dict(saved_rows, rows=[
+                        dict(prototype, id=index, count=index) for index in range(1, 1761)
+                    ])
+                    app.render_rows(startup_rows, show_latest=True)
+                    root.update_idletasks()
+                    assert app.tree.bbox('1760'), 'Startup must show the last real B/P hand'
+                    assert not app.tree.bbox('1'), 'Startup must scroll past the first hand'
+                    app.tree.yview_moveto(0)
+                    app.render_rows(startup_rows)
+                    root.update_idletasks()
+                    assert app.tree.bbox('1'), 'A regular refresh must preserve the scroll position'
+                    app.render_rows(saved_rows)
                     app.record_buttons[1].invoke()
                 elif stage[0]==2:
                     assert app.view['state']['S']==2 and app.view['funds']==('1995.00' if __import__('edition').DIRECTION=='B' else '2000.00')
