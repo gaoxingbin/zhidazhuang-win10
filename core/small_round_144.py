@@ -75,6 +75,10 @@ class SmallRound:
     def restart(self, db, count, funds, revision):
         marker = dict(count=int(count), initial=str(funds), revision=list(revision),
                       anchor=_anchor(db,int(count)))
+        last_adjustment = db.execute(
+            "SELECT request_id FROM events WHERE valid=0 AND json_extract(payload,'$._quick_result')=1 ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        marker['last_adjustment'] = last_adjustment[0] if last_adjustment else None
         atomic_json(self.path, marker)
         return self.view(db, count, funds, revision)
 
@@ -137,7 +141,17 @@ class SmallRound:
             rows = db.execute(
                 'SELECT payload,state FROM events WHERE valid=1 AND global_count>? AND global_count<=? ORDER BY global_count,id',
                 (start,count))
-            return dict(summarize(rows, initial), status='统计中', active=True,
+            stats = summarize(rows, initial)
+            last_adjustment = marker.get('last_adjustment')
+            anchor = db.execute('SELECT id FROM events WHERE request_id=?', (last_adjustment,)).fetchone()
+            adjustments = db.execute(
+                "SELECT payload FROM events WHERE id>? AND valid=0 AND global_count>=? AND json_extract(payload,'$._quick_result')=1",
+                (anchor[0] if anchor else 0, start))
+            net = Decimal(stats['net']) + sum(
+                (Decimal(str(json.loads(raw)['u'])) for raw, in adjustments), Decimal(0))
+            stats['net'] = str(net)
+            stats['avg_net_loss'] = str(max(Decimal(0), -net)/stats['hands'] if stats['hands'] else 0)
+            return dict(stats, status='统计中', active=True,
                         start_count=start, account_assets=str(funds))
         except (OSError, ValueError, KeyError, TypeError, ArithmeticError, sqlite3.Error):
             return dict(summarize((), funds), account_assets=str(funds), status='小回合读取失败，请核对历史或重启', active=False)

@@ -1,5 +1,5 @@
 """Thread-confined desktop operations reusing the original accounting engine."""
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 import json,sqlite3,tempfile,uuid
 from application_core import Ledger
@@ -126,7 +126,17 @@ class Controller:
         status=self.ledger.store.status();state=status['state'] or zero()
         return self.small_round.restart(self.ledger.store.db,status['count'],funds(state,self.ledger.initial),self.kline_source_revision())
 
-    def record(self,result,bet=None,manual=False,cash=None,request_id=None,bet_source=None):
+    def adjust_quick_result(self, won, value):
+        stake=Decimal(str(amount(value)))
+        if stake<0:raise ValueError('请输入非负金额')
+        if won:
+            factor=Decimal('.95') if self.modification.settings()['direction']=='B' else Decimal(1)
+            delta=(stake*factor).quantize(Decimal('.01'),rounding=ROUND_HALF_UP)
+        else:
+            delta=-stake
+        return self.record(None,cash=delta,quick_result=True)
+
+    def record(self,result,bet=None,manual=False,cash=None,request_id=None,bet_source=None,*,quick_result=False):
         if self.blocked:raise ValueError('上一批备份未完成，请先点“重试备份”或选择其他备份目录')
         if result=='T':return self.snapshot()
         if result not in ('B','P',None):raise ValueError('结果只能为B或P')
@@ -139,6 +149,7 @@ class Controller:
                 raise ValueError('未知八式买点来源，拒绝写入')
             event['_seven_source']=bet_source
         if cash is not None:event['u']=amount(cash)
+        if quick_result:event['_quick_result']=True
         # Timestamp metadata is ignored by the existing accounting engine.
         # Reuse the saved stamp for idempotent retry of the same request.
         request_id=request_id or uuid.uuid4().hex

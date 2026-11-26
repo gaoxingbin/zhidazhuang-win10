@@ -315,11 +315,20 @@ class Desktop:
         if hasattr(self,'pnl_organizer'):
             self.pnl_organizer.schedule_draw()
 
-    def record(self,result,*,quick_amount=None):
+    def adjust_quick_result(self, won, value):
         if not self.controller:return
-        bet=self.bet.get() if quick_amount is None else quick_amount
+        def done(view):
+            self.render(view)
+            for field in self.quick_result_fields:
+                field.set('')
+        return self.submit(lambda:self.controller.adjust_quick_result(won,value),
+                           done,'正在保存盈亏调整……')
+
+    def record(self,result):
+        if not self.controller:return
+        bet=self.bet.get()
         manual=self.manual.get();goal=self.expected_profit.get()
-        bet_source=self.six_model_ui.selected_source if quick_amount is None else ''
+        bet_source=self.six_model_ui.selected_source
         current=[v.get() for v in self.tiers['current']];history=[v.get() for v in self.tiers['history']]
         from edition import DIRECTION
         from result_symbols import actual_result
@@ -331,9 +340,6 @@ class Desktop:
         def done(data):
             if result in ('B','P'):self.manual.set(False)
             self.render(data[0]);self.render_rows(data[1])
-            if quick_amount is not None:
-                for field in self.quick_result_fields:
-                    field.set('')
         return self.submit(task,done,'正在保存该口，并检查批次备份……')
 
     def preview(self):
@@ -776,6 +782,7 @@ def main():
             finished[0]=True
             output.write_text(json.dumps({'status':status,'reason':reason,'application_name':APP_NAME,'window_title':root.title(),'platform':sys.platform,'tk_version':str(root.tk.call('info','patchlevel')),'isolated_data_directory':data,'automatic_steps':['启动升级','点击B/P录入','注码独立修改','手动下一口重开','预览不记账','资金存取','完整备份','错口修改','恢复备份','曲线实际绘制','表格行数核对','正常关闭前验证备份'],'windows_verified':sys.platform=='win32' and status=='passed','scope':'原生Tk功能烟雾测试；不代替完整Windows10交付验收'},ensure_ascii=False,indent=2),encoding='utf-8')
             exitcode[0]=0 if status=='passed' else 1;app.ui_closed=True;app.executor.shutdown(wait=False);original_destroy()
+        quick_baseline=[]
         def drive():
             if errors:finish('failed','; '.join(errors));return
             if time.monotonic()>deadline:finish('failed','UI smoke deadline exceeded');return
@@ -888,12 +895,10 @@ def main():
                     panel.show_manual(panel.manual_counts((4, 2)))
                     assert panel.manual_text.get()=='赢4口 输2口' and panel.manual_counts()==(4, 2)
                     app.bet.set('100')
-                    app.quick_result_fields[0].set('100')
-                    app.record_buttons[2].invoke()
+                    app.record_buttons[0].invoke()
                 elif stage[0]==1:
-                    assert app.view['state']['S']==1 and not app.quick_result_fields[0].get()
-                    app.quick_result_fields[1].set('100')
-                    app.record_buttons[2].invoke()
+                    assert app.view['state']['S']==1
+                    app.record_buttons[1].invoke()
                 elif stage[0]==2:
                     assert app.view['state']['S']==2 and app.view['funds']==('1995.00' if __import__('edition').DIRECTION=='B' else '2000.00')
                     regional=app.view['strength']['short_banker_region']
@@ -951,7 +956,24 @@ def main():
                 else:
                     canvases=[child for window in root.winfo_children() for child in window.winfo_children() if child.winfo_class()=='Canvas']
                     assert canvases and any(canvas.find_all() for canvas in canvases)
-                    root.destroy=lambda:finish('passed');app.close();return
+                    if stage[0]==9:
+                        assert app.controller
+                        app.submit(app.controller.restart_small_round,
+                                   lambda view:app.small_round_ui.render(view),'')
+                    elif stage[0]==10:
+                        quick_before=(app.view['funds'], tuple(app.tree.get_children()),
+                                      app.view['modification']['current']['money_profit'])
+                        quick_baseline[:] = quick_before
+                        app.quick_result_fields[1].set('100')
+                        app.record_buttons[2].invoke()
+                    else:
+                        funds_before, rows_before, profit_before=quick_baseline
+                        assert Decimal(app.view['funds'])==Decimal(funds_before)-100
+                        assert tuple(app.tree.get_children())==rows_before and app.view['state']['S']==3
+                        assert Decimal(app.view['modification']['current']['money_profit'])==Decimal(profit_before)-100
+                        assert Decimal(app.view['small_round']['net'])==-100
+                        root.destroy=lambda:finish('passed');app.close();return
+                    stage[0]+=1;root.after(100,drive);return
                 stage[0]+=1;root.after(100,drive)
             except Exception as error:finish('failed',repr(error))
         root.after(100,drive);root.mainloop();return exitcode[0]

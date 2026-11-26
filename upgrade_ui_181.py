@@ -182,7 +182,7 @@ def add_quick_results(app, parent):
         except ValueError as error:
             app.notice.set(str(error))
             return
-        app.record(side, quick_amount=raw)
+        app.adjust_quick_result(side == 'B', raw)
 
     button = app.ttk.Button(panel, text='确定', command=confirm, style='AnalysisCompact.TButton')
     button.grid(row=0, column=2, sticky='e', padx=(2, 5))

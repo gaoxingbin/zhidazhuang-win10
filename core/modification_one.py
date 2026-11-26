@@ -141,6 +141,12 @@ class Summary:
         self.money_virtual_resets=0;self.money_ordinary_returns=0
         self.money_peak=D(0);self.money_active=False;self.money_max_average=0
 
+    def adjust_real(self, profit):
+        self.real+=profit
+        self.real_for_average+=profit
+        self.money_real+=profit
+        self.money_peak=max(self.money_peak,-self.money_real)
+
     def observe_capacity(self):
         """Observe real-asset capacity using the unrounded real-loss average.
 
@@ -444,6 +450,9 @@ class Rules:
                 if wages:
                     index=max((i for i,w in enumerate(wages) if eid>w['after']),default=None)
                     if index is not None:wages[index]['count']+=1;wages[index]['profit']+=profit
+            elif p.get('_quick_result'):
+                for summary in summaries.values():
+                    summary.adjust_real(D(str(p['u'])))
             anchored(eid)
         self.replay={'signature':signature,'last':latest,'last_state':self.db.execute('SELECT state FROM events WHERE id=?',(latest,)).fetchone()[0] if latest else None,'summaries':summaries,'recovery':recovery,'current_round':current_round,'wages':wages}
         wages=[dict(w) for w in wages]
