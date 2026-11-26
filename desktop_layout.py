@@ -184,12 +184,6 @@ def build(app,root,directory):
     for widget in chop_cell.grid_slaves(column=0):
         widget.configure(width=6, anchor='w')
         widget.grid_configure(sticky='ew', pady=0)
-    # Keep the flip reading directly below its strength controls.
-    app.strength_panel.flip_mark = ttk.Label(
-        analysis_bar, text='翻牌率：等待', anchor='center',
-        font=('Microsoft YaHei', 8, 'bold'), padding=(1, 0),
-        borderwidth=1, relief='solid')
-    app.strength_panel.flip_mark.grid(row=1, column=0, sticky='new', padx=(1,2))
     bead_cell = ttk.Frame(analysis_bar, padding=0)
     bead_cell.grid(row=0, column=2, columnspan=3, sticky='ew', padx=1)
     bead_cell.columnconfigure(1, weight=0)
@@ -230,23 +224,27 @@ def build(app,root,directory):
     from region_stats_panel import RegionStatsPanel
     app.region_stats_panel = RegionStatsPanel(analysis_bar, directory)
     app.action_widgets.append(app.three_bead_button)
-    # B112 proposed extension: compact, conspicuous manual-only memo row at
-    # the B/P ledger boundary. Keep all four existing analysis groups intact.
-    # Its JSON persistence is completely separate from the accounting engine.
+    # One shared row above the buy-point details and the B/P ledger.
     from grey_manual_notes_112 import GreyManualNotes
-    note_row=ttk.Frame(analysis_bar)
-    note_row.grid(row=3,column=0,columnspan=7,sticky='ew',pady=(1,1))
-    note_row.columnconfigure(0,weight=1)
-    note_row.columnconfigure(1,weight=0)
-    app.grey_manual_notes = GreyManualNotes(
-        note_row, directory, on_error=lambda message: app.notice.set(message))
-    app.grey_manual_notes.entry.configure(width=6)
-    app.grey_manual_notes.grid(row=0,column=0,sticky='ew')
-    app.kline_button=ttk.Button(note_row,text='百家乐K线图',command=app.open_kline,style='AnalysisCompact.TButton')
-    app.kline_button.grid(row=0,column=1,sticky='e',padx=(2,1))
-    app.action_widgets.append(app.kline_button)
     from upgrade_ui_181 import add_quick_results, CurrentCodeHole
-    add_quick_results(app,analysis_bar)
+    action_row = ttk.Frame(analysis_bar)
+    action_row.grid(row=1, column=0, columnspan=7, sticky='ew', pady=(1, 1))
+    action_row.columnconfigure(1, weight=1)
+    app.dashboard_action_row = action_row
+    app.strength_panel.flip_mark = ttk.Label(
+        action_row, text='翻牌率：等待', anchor='center',
+        font=('Microsoft YaHei', 8, 'bold'), padding=(1, 0),
+        borderwidth=1, relief='solid')
+    app.strength_panel.flip_mark.grid(row=0, column=0, sticky='ew', padx=(1, 3))
+    app.grey_manual_notes = GreyManualNotes(
+        action_row, directory, on_error=lambda message: app.notice.set(message))
+    app.grey_manual_notes.entry.configure(width=2)
+    app.grey_manual_notes.grid(row=0, column=1, sticky='ew')
+    add_quick_results(app, action_row)
+    app.kline_button = ttk.Button(action_row, text='百家乐K线图',
+        command=app.open_kline, style='AnalysisCompact.TButton')
+    app.kline_button.grid(row=0, column=3, sticky='e', padx=(2, 5))
+    app.action_widgets.append(app.kline_button)
     app.save_grey_manual_notes = app.grey_manual_notes.save_now
     app.summary_panels=summary_panels
     app.summary_cells={}
@@ -903,7 +901,7 @@ def build(app,root,directory):
                 needed=max(app.summary_cells[row,col].winfo_reqheight() for col in range(3))
                 for group in summary_columns:group.rowconfigure(row,minsize=needed)
             root.update_idletasks()
-            app.dashboard_target_height=max(round(panes.winfo_height()*ratio),top.winfo_reqheight()+2)
+            app.dashboard_target_height=max(round(height*ratio)-2*action_row.winfo_reqheight(),top.winfo_reqheight()+2)
             panes.sashpos(0,app.dashboard_target_height)
             root.update_idletasks()
             app.modification_ui.draw_banner()

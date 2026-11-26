@@ -152,7 +152,7 @@ class IndicatorDescriptions:
 
 def add_quick_results(app, parent):
     panel = app.ttk.Frame(parent)
-    panel.grid(row=4, column=0, columnspan=7, sticky='ew', pady=(1, 2))
+    panel.grid(row=0, column=2, sticky='ew')
     app.quick_result_panel = panel
     fields = []
     for index, (caption, color) in enumerate((('赢：', '#bd1935'), ('输：', '#1558bb'))):
@@ -161,7 +161,7 @@ def add_quick_results(app, parent):
         frame.grid(row=0, column=index, sticky='ew', padx=(1, 4))
         app.tk.Label(frame, text=caption, foreground=color).pack(side='left')
         value = app.tk.StringVar(frame)
-        entry = app.tk.Entry(frame, textvariable=value, foreground=color, width=8, relief='flat')
+        entry = app.tk.Entry(frame, textvariable=value, foreground=color, width=4, relief='flat')
         entry.pack(side='left', fill='x', expand=True)
         app.edit_widgets.append((entry, 'normal'))
         fields.append(value)
