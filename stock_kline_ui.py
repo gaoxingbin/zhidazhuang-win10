@@ -1371,9 +1371,10 @@ class StockKLineWindow(WaveChannelOverlay97):
 
     def _draw_wave_pivot_label(self, pivot, x, y, color, wave):
         name = "高点" if pivot.kind == "high" else "低点"
+        hand = f"第{pivot.index + 1}口" if pivot.index >= 0 else "起始点"
         self.canvas.create_text(
             x, y + (-8 if pivot.kind == "high" else 8),
-            text=f"{wave}{name} {pivot.price:g}",
+            text=f"{wave}{name} {pivot.price:g}点 · {hand}",
             anchor="s" if pivot.kind == "high" else "n",
             fill=color, font=("Microsoft YaHei", 9, "bold"))
 
@@ -1998,7 +1999,12 @@ class StockKLineWindow(WaveChannelOverlay97):
                 segment = auto_segment or minor_segment
                 support, resistance = ranked_fibonacci_levels(segment, self.model.closes[last - 1])
                 wave = "大浪（5格）" if auto_segment else "小浪（3格）"
-                rows = [wave]
+                high = next(pivot for pivot in segment if pivot.kind == "high")
+                low = next(pivot for pivot in segment if pivot.kind == "low")
+                def endpoint(pivot):
+                    hand = f"第{pivot.index + 1}口" if pivot.index >= 0 else "起始点"
+                    return f"{pivot.price:g}点（{hand}）"
+                rows = [wave, f"高点 {endpoint(high)}  低点 {endpoint(low)}"]
                 for name, levels in (("支撑", support), ("压力", resistance)):
                     rows.append("  ".join(f"{name}{rank} {price:.2f}点"
                                          for rank, (price, _) in enumerate(levels, 1)))
