@@ -53,7 +53,7 @@ class StrengthPanel(ttk.Frame):
                                          style="AnalysisCompact.TButton")
         self.options_button.grid(row=0, column=2, sticky="e", padx=(1, 0))
         self.options_menu = Menu(self, tearoff=False)
-        self.options_menu.add_radiobutton(label="86版双六成", variable=self.mode,
+        self.options_menu.add_radiobutton(label="86版主强弱", variable=self.mode,
                                           value="86版", command=self.change_mode)
         self.options_menu.add_radiobutton(label="85版融合", variable=self.mode,
                                           value="85版", command=self.change_mode)
@@ -222,7 +222,7 @@ class StrengthPanel(ttk.Frame):
         ttk.Label(window, textvariable=self.context, padding=(12, 0)).pack(anchor="w")
         ttk.Label(window, textvariable=self.chart_status, padding=(12, 6)).pack(anchor="w")
         self.details = ttk.Label(window, justify="left", wraplength=480,
-            text="双六成：最近10口至少6庄、最近20口至少12庄，同时达标显示庄强；"
+            text="主强弱：最近10口至少6庄、最近20口至少11庄，同时达标显示庄强；"
                  "闲强对称。条件失效即退出，重新满足才算新信号。"
                  "85融合版保持原三道条件及延迟退出，只在主界面显示橙色错5次提醒。和牌不计。")
         navigation = ttk.Frame(window)
@@ -421,7 +421,7 @@ class StrengthPanel(ttk.Frame):
         self.signal_box.configure(text={1: "庄强", -1: "闲强"}.get(signal, ""),
                                   foreground=INDICATOR_RED if signal == 1 else INDICATOR_BLUE)
         self.open_button.configure(text="强弱图")
-        indicator = "86双六成" if mode86 else "85融合"
+        indicator = "86主强弱" if mode86 else "85融合"
         if count < 20:
             self.status.set(f"{indicator}强弱｜有效口 {count}/20")
         else:
