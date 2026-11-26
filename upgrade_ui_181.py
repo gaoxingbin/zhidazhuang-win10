@@ -137,7 +137,10 @@ class IndicatorDescriptions:
             self.details.grid_remove()
 
     def render(self, chop, model, count):
-        self.labels[0].configure(text='CHOP：'+chop_label(chop), foreground=chop_color(chop))
+        description = chop_label(chop)
+        if description == '曲折':
+            description = '不集中'
+        self.labels[0].configure(text='CHOP：'+description, foreground=chop_color(chop))
         for label, period, states in ((self.labels[1], 60, model.lsi60_states),
                                       (self.labels[2], 120, model.lsi_states)):
             if count < period:
@@ -150,15 +153,17 @@ class IndicatorDescriptions:
 
 def add_quick_results(app, parent):
     panel = app.ttk.Frame(parent)
-    panel.grid(row=1, column=0, columnspan=2, sticky='w')
+    panel.grid(row=4, column=0, columnspan=7, sticky='ew', pady=(1, 2))
+    app.quick_result_panel = panel
     fields = []
-    for caption, color in (('赢：', '#bd1935'), ('输：', '#1558bb')):
+    for index, (caption, color) in enumerate((('赢：', '#bd1935'), ('输：', '#1558bb'))):
+        panel.columnconfigure(index, weight=1, uniform='quick-result')
         frame = app.tk.Frame(panel, highlightbackground=color, highlightthickness=1)
-        frame.pack(side='left', padx=(1, 3))
+        frame.grid(row=0, column=index, sticky='ew', padx=(1, 4))
         app.tk.Label(frame, text=caption, foreground=color).pack(side='left')
         value = app.tk.StringVar(frame)
         entry = app.tk.Entry(frame, textvariable=value, foreground=color, width=8, relief='flat')
-        entry.pack(side='left')
+        entry.pack(side='left', fill='x', expand=True)
         app.edit_widgets.append((entry, 'normal'))
         fields.append(value)
     app.quick_result_fields = fields
@@ -181,5 +186,5 @@ def add_quick_results(app, parent):
         app.record(side, quick_amount=raw)
 
     button = app.ttk.Button(panel, text='确定', command=confirm, style='AnalysisCompact.TButton')
-    button.pack(side='left')
+    button.grid(row=0, column=2, sticky='e', padx=(2, 5))
     app.record_buttons.append(button)

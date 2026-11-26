@@ -48,6 +48,8 @@ def build(app,root,directory):
     style.configure('PreviewLabel.TLabel',foreground='#111111')
     app.ui_fonts['dashboard_title']=tkfont.Font(root,family='Microsoft YaHei',size=11,weight='bold')
     style.configure('DashboardTitle.TLabel',font=app.ui_fonts['dashboard_title'],foreground='#111111')
+    dashboard_value=tkfont.Font(root,family='Microsoft YaHei',size=sizes['core_value']+2,weight='bold')
+    style.configure('DashboardValue.TLabel',font=dashboard_value,foreground='#b71932')
     style.configure('CoreLabel.TLabel',foreground='#111111')
     app.notice=tk.StringVar(value='正在检查和打开数据库……')
     # Status remains accessible in full on click, but no longer consumes a
@@ -151,7 +153,7 @@ def build(app,root,directory):
                     font=('Microsoft YaHei', 9, 'bold'), padding=(1, 0))
     style.configure('AnalysisWarning.TButton', font=('Microsoft YaHei', 9, 'bold'),
                     foreground='#E8791A', padding=(1, 0))
-    for col in (1,):
+    for col in (1,5):
         ttk.Separator(analysis_bar, orient='vertical').grid(
             row=0, column=col, sticky='ns', padx=1)
 
@@ -182,14 +184,14 @@ def build(app,root,directory):
     for widget in chop_cell.grid_slaves(column=0):
         widget.configure(width=6, anchor='w')
         widget.grid_configure(sticky='ew', pady=0)
-    # Share the existing notes/K-line row without adding a grey-area row.
+    # Keep the flip reading directly below its strength controls.
     app.strength_panel.flip_mark = ttk.Label(
         analysis_bar, text='翻牌率：等待', anchor='center',
         font=('Microsoft YaHei', 8, 'bold'), padding=(1, 0),
         borderwidth=1, relief='solid')
-    app.strength_panel.flip_mark.grid(row=2, column=0, sticky='ew', padx=1)
+    app.strength_panel.flip_mark.grid(row=1, column=0, sticky='new', padx=1)
     bead_cell = ttk.Frame(analysis_bar, padding=0)
-    bead_cell.grid(row=0, column=2, columnspan=4, sticky='ew', padx=1)
+    bead_cell.grid(row=0, column=2, columnspan=3, sticky='ew', padx=1)
     bead_cell.columnconfigure(1, weight=0)
     bead_cell.columnconfigure(2, weight=1)
     bead_cell.rowconfigure(0, weight=1)
@@ -212,7 +214,7 @@ def build(app,root,directory):
     app.entry_strip = EntryStrip(analysis_bar,
         app.six_model_ui.compact_bank_caption,
         app.six_model_ui.compact_player_caption)
-    app.entry_strip.frame.grid(row=1,column=0,columnspan=7,sticky='ew',padx=(1,5),pady=(1,0))
+    app.entry_strip.frame.grid(row=2,column=0,columnspan=7,sticky='ew',padx=(1,5),pady=(1,0))
     from pattern_entry_ui_121 import PatternEntryUI
     app.pattern_entry_ui = PatternEntryUI(
         analysis_bar, directory, root,
@@ -233,7 +235,7 @@ def build(app,root,directory):
     # Its JSON persistence is completely separate from the accounting engine.
     from grey_manual_notes_112 import GreyManualNotes
     note_row=ttk.Frame(analysis_bar)
-    note_row.grid(row=2,column=1,columnspan=6,sticky='ew',pady=(1,1))
+    note_row.grid(row=3,column=0,columnspan=7,sticky='ew',pady=(1,1))
     note_row.columnconfigure(0,weight=1)
     note_row.columnconfigure(1,weight=0)
     app.grey_manual_notes = GreyManualNotes(
@@ -244,7 +246,7 @@ def build(app,root,directory):
     app.kline_button.grid(row=0,column=1,sticky='e',padx=(2,1))
     app.action_widgets.append(app.kline_button)
     from upgrade_ui_181 import add_quick_results, CurrentCodeHole
-    add_quick_results(app,note_row)
+    add_quick_results(app,analysis_bar)
     app.save_grey_manual_notes = app.grey_manual_notes.save_now
     app.summary_panels=summary_panels
     app.summary_cells={}
@@ -289,11 +291,11 @@ def build(app,root,directory):
     app.win_history_preview=tk.StringVar(value='历史盈亏 —');app.loss_history_preview=tk.StringVar(value='历史盈亏 —')
     app.virtual_added_text=tk.StringVar(value='—')
     def heading(cell,text=None,variable=None):
-        line=ttk.Frame(cell);line.pack(anchor='w')
+        line=ttk.Frame(cell);line.pack(side='left',anchor='w')
         ttk.Label(line,text=text or '',textvariable=variable or '',style='DashboardTitle.TLabel').pack(side='left')
         return line
     def value(cell,variable):
-        label=ttk.Label(cell,textvariable=variable,style='CoreValue.TLabel');label.pack(anchor='w')
+        label=ttk.Label(cell,textvariable=variable,style='DashboardValue.TLabel');label.pack(side='left',padx=(4,0))
         return label
     compact=app.summary_cells[1,0];app.core_current=ttk.Frame(compact)
     average_head=heading(app.summary_cells[0,0],'加权平均负')
@@ -331,8 +333,8 @@ def build(app,root,directory):
         value(cell,combined)
     count_cell=app.summary_cells[0,2]
     heading(count_cell,'有效口数')
-    count_line=ttk.Frame(count_cell);count_line.pack(anchor='w')
-    ttk.Label(count_line,textvariable=app.sides['current']['count'],style='CoreValue.TLabel').pack(side='left')
+    count_line=ttk.Frame(count_cell);count_line.pack(side='left',padx=(4,0))
+    ttk.Label(count_line,textvariable=app.sides['current']['count'],style='DashboardValue.TLabel').pack(side='left')
     heading(app.summary_cells[1,2],'庄/闲' if not p_view else '赢/输')
     value(app.summary_cells[1,2],app.sides['current']['bp'])
     difference_head=heading(app.summary_cells[2,2],'庄闲差 / 胜率' if not p_view else '赢输差 / 胜率')
@@ -799,8 +801,8 @@ def build(app,root,directory):
         style.configure('Feature43.TButton',font=('Microsoft YaHei',7 if small else 9,'bold'),padding=(1,0))
         app.modification_ui.dynamic_panel.frame.grid_remove()
         header_tools.place_forget();header_right.place_forget()
-        app.modification_ui.banner.master.grid_configure(row=1)
-        core.grid_configure(row=2)
+        app.modification_ui.banner.master.grid_configure(row=2)
+        core.grid_configure(row=3)
         header_tools.grid(row=0,column=0,sticky='w');header_right.grid(row=0,column=0,sticky='e')
         if hasattr(app,'small_round_ui'):app.small_round_ui.fit_controls(width)
         banner_height=52 if expanded else (34 if height<800 else (42 if height<950 else 52))
@@ -814,7 +816,6 @@ def build(app,root,directory):
         app.bet_input_group.grid_slaves(row=0,column=1)[0].configure(width=3 if width<400 else (4 if width<600 else 6))
         goal_entry.configure(width=4 if width<600 else 5)
         goal_panel.grid_configure(row=0,column=2,columnspan=1,sticky='e',padx=(1,8 if width>=650 else 5))
-        for index,button in enumerate(app.record_buttons):button.grid_configure(row=0,column=index,columnspan=1)
         font_keys=('core_value','preview_value','stats','preview_label','core_label','record_button','base')
         baseline={key:int(app.ui_fonts[key].cget('size')) for key in font_keys}
         baseline['base']=8 if laptop else 9
@@ -824,6 +825,7 @@ def build(app,root,directory):
             for child in parent.winfo_children():
                 if child.winfo_ismapped():
                     if child.winfo_rootx()+child.winfo_width()>cell.winfo_rootx()+cell.winfo_width()+1:return False
+                    if child.winfo_width()+1<child.winfo_reqwidth():return False
                     if not children_fit(child,cell):return False
             return True
         app.dashboard_font_busy=True
@@ -831,6 +833,7 @@ def build(app,root,directory):
             for extra in (3,2,1,0):
                 for key,size in baseline.items():app.ui_fonts[key].configure(size=size+extra)
                 app.ui_fonts['dashboard_title'].configure(size=baseline['preview_label']+extra)
+                dashboard_value.configure(size=baseline['core_value']+extra+2)
                 style.configure('Fold.TButton',font=('Microsoft YaHei',(6 if height<950 else 8)+extra,'bold'))
                 style.configure('Feature43.TButton',font=('Microsoft YaHei',(7 if small else 9)+extra,'bold'))
                 style.configure('DashboardZoom.TButton',font=('Microsoft YaHei',7+extra,'bold'))
@@ -847,9 +850,11 @@ def build(app,root,directory):
                 split=header_tools.winfo_reqwidth()+header_right.winfo_reqwidth()+4>width
                 if split:current_feature.pack_configure(side='top',anchor='w')
                 header_tools.grid_configure(row=0,sticky='nw')
-                header_right.grid_configure(row=0,sticky='ne')
-                app.modification_ui.banner.master.grid_configure(row=1)
-                core.grid_configure(row=2)
+                root.update_idletasks()
+                split=header_tools.winfo_reqwidth()+header_right.winfo_reqwidth()+4>width
+                header_right.grid_configure(row=1 if split else 0,sticky='ne')
+                app.modification_ui.banner.master.grid_configure(row=2)
+                core.grid_configure(row=3)
                 root.update_idletasks()
                 for row in range(3):
                     needed=max(app.summary_cells[row,col].winfo_reqheight() for col in range(3))
@@ -863,11 +868,12 @@ def build(app,root,directory):
                 bet_entry=app.bet_input_group.grid_slaves(row=0,column=1)[0]
                 old_entry=bet_entry.winfo_reqwidth()+app.ui_fonts['base'].measure('0')*((4 if width<600 else 6)-int(bet_entry.cget('width')))
                 direction_entry=app.bet_input_group.grid_slaves(row=0,column=2)[0]
-                old_controls_width=old_caption+old_entry+direction_entry.winfo_reqwidth()+sum(b.winfo_reqwidth() for b in app.record_buttons)+goal_panel.winfo_reqwidth()+9
+                old_controls_width=old_caption+old_entry+direction_entry.winfo_reqwidth()+sum(b.winfo_reqwidth() for b in app.record_group.grid_slaves())+goal_panel.winfo_reqwidth()+9
                 fits=top.winfo_reqheight()-(banner_height-old_banner_height)<=round(panes.winfo_height()*ratio)
-                fits=fits and (header_tools.winfo_reqwidth()+header_right.winfo_reqwidth()+4<=width)
+                fits=fits and max(header_tools.winfo_reqwidth(),header_right.winfo_reqwidth())<=width
                 fits=fits and old_controls_width+4<=panes.winfo_width()
-                fits=fits and all(children_fit(cell,cell) for cell in app.summary_cells.values())
+                fits=fits and all(sum(w.winfo_reqwidth()+4 for w in cell.winfo_children())<=cell.winfo_width()
+                                  for cell in app.summary_cells.values())
 
                 app.dashboard_font_diagnostics=(extra,baseline,top.winfo_reqheight(),round(panes.winfo_height()*ratio),app.ui_fonts['core_value'].cget('size'))
                 if fits:break
