@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-from pattern_entry_121 import validate
+from pattern_entry_121 import PLAYER_PAT, validate
 from casino_road_141 import PATTERNS
 from boll_entry_161 import NAME as BOLL
 
@@ -11,6 +11,7 @@ NEW = (
     ('P:BPPBP', '闲闲庄闲', 'BPPBP'),
     ('P:PBBPPBP', '庄庄闲闲庄闲', 'PBBPPBP'),
     ('P:PBPPBPP', '庄闲闲庄闲闲', 'PBPPBPP'),
+    ('P:pat', PLAYER_PAT, None),
 )
 FILE = 'player_entry_165.json'
 
@@ -58,8 +59,10 @@ def quotes(state, average, manual, new_manual, casino_enabled=True, boll_enabled
                 out.append(('闲图形'+str(i), stake(average, manual.get('P:'+pattern, ''))))
         tail = ''.join(c for c in (state.get('casino_rolling_tail') or '') if c in ('B','P'))
         for key, name, pattern in NEW:
-            if tail.endswith(pattern):
+            if pattern is not None and tail.endswith(pattern):
                 out.append((name, stake(average, new_manual.get(key, ''))))
+    if state.get("player_pat_signal"):
+        out.append((PLAYER_PAT, stake(average, new_manual.get("P:pat", ""))))
     from entry_ratio_154 import amount as linked_amount
     for key, flag in (('突破打单跳', 'reverse_single_signal'), ('两庄打闲', 'reverse_double_signal')):
         if state.get(flag) and (reverse_enabled or {}).get(key, True):
@@ -84,7 +87,7 @@ def banker_state(state):
 
 def settings(ui, parent, window):
     tk, ttk = ui.app.tk, ui.app.ttk
-    box = ttk.LabelFrame(parent, text='新增三种买闲图形｜空白=均负40%，手填优先｜仅字幕', padding=(8,6))
+    box = ttk.LabelFrame(parent, text='买闲图形｜空白=均负40%，手填优先｜仅字幕', padding=(8,6))
     box.pack(fill='x', padx=12, pady=(0,4))
     fields = {}
     for i, (key, name, _) in enumerate(NEW):
@@ -101,5 +104,5 @@ def settings(ui, parent, window):
         if hasattr(ui.app, 'view'):
             view = ui.app.view
             ui.update(view.get('six_model'), view['modification']['current'], view.get('three_bead_road'))
-    ttk.Button(box, text='保存买闲注码', command=store).grid(row=0,column=2,rowspan=3,padx=8)
+    ttk.Button(box, text='保存买闲注码', command=store).grid(row=0,column=2,rowspan=len(NEW),padx=8)
     return box

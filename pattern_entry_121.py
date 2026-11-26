@@ -5,6 +5,7 @@ from pathlib import Path
 from decimal import Decimal, InvalidOperation
 
 NAMES = ("拍拍连", "单拍连", "闲转庄")
+PLAYER_PAT = "拍拍闲"
 FILE = "pattern_entry_121.json"
 
 class PatternModelTracker:
@@ -14,6 +15,9 @@ class PatternModelTracker:
         self.length = 0
         self.pat_multi = 0
         self.pat_armed = False
+        self.player_pat_reference = 0
+        self.player_pat_ready = False
+        self.player_pat_active = False
         self.player_phase = 0
         self.player_armed = False
         self.player_overlap = False
@@ -56,6 +60,20 @@ class PatternModelTracker:
                 self.pat_armed = self.pat_multi >= 2
                 self.pat_multi = 0
         elif symbol == "P":
+            if self.player_pat_active:
+                if length == 1:
+                    self.player_pat_active = False
+                    self.player_pat_ready = False
+                    self.player_pat_reference = 0
+            elif self.player_pat_ready:
+                if length >= 2:
+                    self.player_pat_active = True
+            elif length >= 2:
+                self.player_pat_reference = min(2, self.player_pat_reference + 1)
+            else:
+                self.player_pat_ready = self.player_pat_reference == 2
+                self.player_pat_reference = 0
+
             single = length == 1
             if self.player_phase == 0 and single:
                 self.player_phase = 1
@@ -89,6 +107,9 @@ class PatternModelTracker:
     def pat(self):
         return (self.pat_armed and self.pat_multi >= 1
                 and self.symbol == "B" and self.length == 1)
+
+    def player_pat(self):
+        return self.player_pat_active and self.symbol == "P" and self.length == 1
 
     def single_pat(self):
         return (self.single_armed and self.single_phase == 2

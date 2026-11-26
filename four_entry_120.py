@@ -54,7 +54,7 @@ class FourEntryTracker:
     def preview(self):
         state = self.legacy.preview()
         modes = self.modes()
-        from pattern_entry_121 import signals
+        from pattern_entry_121 import PLAYER_PAT, signals
         graph_modes = signals(self.runs, self.pattern_models)
         # Compute both display groups from the same settled hand, never from
         # a selected mode. Keep four-mode stake/statistics logic unchanged.
@@ -74,6 +74,9 @@ class FourEntryTracker:
         state["all_nineteen_models"] = state["all_eight_models"] + tuple(
             "赌场图形:%s:%s" % (side, pattern) for side, pattern in state["casino_rolling_matches"]
         ) + (("突破打单跳",) if state["reverse_single_signal"] else ()) + (("两庄打闲",) if state["reverse_double_signal"] else ())
+        state["player_pat_signal"] = self.pattern_models.player_pat()
+        if state["player_pat_signal"]:
+            state["all_nineteen_models"] += (PLAYER_PAT,)
         state["pat_success_count"] = self.pat_success_count
         state.update(active=bool(modes) or state["active"], paused=not modes and state["paused"],
                      pattern=(state["pattern"] or modes[0]) if modes else "",
