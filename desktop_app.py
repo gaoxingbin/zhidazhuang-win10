@@ -923,6 +923,28 @@ def main():
                     app.daily_close_ui.record_now()
                     assert app.daily_close_ui.store.history()[-1]['balance'] in ('2140','2150')
                     assert app.view['state']['S']==3
+                    app.open_kline()
+                    chart = app.stock_kline_window
+                    root.update_idletasks()
+                    assert chart.manual_stake_board.winfo_ismapped()
+                    assert not chart.tools_panel.winfo_ismapped()
+                    assert not chart.stats_panel.winfo_ismapped()
+                    full_width = chart.canvas.winfo_width()
+                    full_height = chart.canvas.winfo_height()
+                    chart.stats_toggle.invoke()
+                    root.update_idletasks()
+                    assert chart.stats_panel.winfo_ismapped()
+                    assert chart.canvas.winfo_height() < full_height
+                    chart.stats_toggle.invoke()
+                    chart.tools_toggle.invoke()
+                    root.update_idletasks()
+                    assert chart.tools_panel.winfo_ismapped()
+                    assert chart.canvas.winfo_width() < full_width
+                    chart.tools_toggle.invoke()
+                    root.update_idletasks()
+                    assert chart.canvas.winfo_width() == full_width
+                    assert chart.canvas.winfo_height() == full_height
+                    chart.close()
                     app.graph()
                 else:
                     canvases=[child for window in root.winfo_children() for child in window.winfo_children() if child.winfo_class()=='Canvas']

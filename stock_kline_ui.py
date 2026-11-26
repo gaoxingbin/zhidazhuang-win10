@@ -103,7 +103,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.window.protocol("WM_DELETE_WINDOW", self.close)
 
         left = ttk.Frame(self.window, padding=5)
-        left.pack(side="left", fill="y")
+        self.tools_panel = left
         ttk.Label(left, text="百家乐K线图", font=("Microsoft YaHei", 13, "bold")).pack(pady=(5, 8))
         self.mode = tk.StringVar(value=MODES[0])
         self.show_drawings = tk.BooleanVar(value=False)
@@ -242,24 +242,32 @@ class StockKLineWindow(WaveChannelOverlay97):
 
         right = ttk.Frame(self.window)
         right.pack(side="left", fill="both", expand=True)
+        header = ttk.Frame(right)
+        header.pack(fill="x")
+        self.tools_toggle = ttk.Button(header, text="工具 ▸", width=7,
+                                       command=self.toggle_tools_panel)
+        self.tools_toggle.pack(side="left", padx=(4, 2))
+        self.stats_toggle = ttk.Button(header, text="统计 ▸", width=7,
+                                       command=self.toggle_stats_panel)
+        self.stats_toggle.pack(side="left", padx=(2, 4))
+        self.manual_stake_board = ManualStakeBoard(header, app.controller.workspace.root)
+        self.manual_stake_board.pack(side="left", fill="x", expand=True)
+
+        self.stats_panel = ttk.Frame(right)
         self.status = tk.StringVar(value="正在读取历史庄闲……")
-        ttk.Label(right, textvariable=self.status, padding=(8, 1)).pack(anchor="w")
+        ttk.Label(self.stats_panel, textvariable=self.status, padding=(8, 1)).pack(anchor="w")
         self.direction_start_status = tk.StringVar(value="BOLL方向启动：等待已完成K线")
-        self.direction_start_label = ttk.Label(right, textvariable=self.direction_start_status, padding=(8, 1),
+        self.direction_start_label = ttk.Label(self.stats_panel, textvariable=self.direction_start_status, padding=(8, 1),
                   font=("Microsoft YaHei", 10, "bold"))
         self.detail = tk.StringVar(value="庄红涨1点，闲蓝跌1点；所有指标按股票公式，绝不参与资金计算。")
-        self.detail_label = ttk.Label(right, textvariable=self.detail, padding=(8, 0))
+        self.detail_label = ttk.Label(self.stats_panel, textvariable=self.detail, padding=(8, 0))
         self.detail_label.pack(anchor="w")
         self.range_status = tk.StringVar(
             value="区间统计：点击左侧按钮，再用鼠标依次点击两根K线（含两端）。")
-        ttk.Label(right, textvariable=self.range_status, padding=(8, 2),
+        ttk.Label(self.stats_panel, textvariable=self.range_status, padding=(8, 2),
                   font=("Microsoft YaHei", 11, "bold")).pack(anchor="w")
         self.drawing_status = tk.StringVar()
-        ttk.Label(right, textvariable=self.drawing_status, padding=(8, 0)).pack(anchor="w")
-        # Manual-only note board, centered above the plot and outside its canvas.
-        self.manual_stake_board = ManualStakeBoard(
-            right, app.controller.workspace.root)
-        self.manual_stake_board.pack(fill="x")
+        ttk.Label(self.stats_panel, textvariable=self.drawing_status, padding=(8, 0)).pack(anchor="w")
         self.wave_explanation_frame = ttk.Frame(right, padding=(8, 4))
         self.wave_explanation_text = tk.StringVar(value="尚未加载波浪计算。")
         ttk.Label(self.wave_explanation_frame, textvariable=self.wave_explanation_text,
@@ -291,6 +299,22 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.scrollbar = ttk.Scrollbar(right, orient="horizontal", command=self.scroll)
         self.scrollbar.pack(fill="x", side="bottom")
         self.window.after(60, self.refresh)
+
+    def toggle_tools_panel(self):
+        if self.tools_panel.winfo_manager():
+            self.tools_panel.pack_forget()
+            self.tools_toggle.configure(text="工具 ▸")
+        else:
+            self.tools_panel.pack(side="left", fill="y", before=self.canvas.master)
+            self.tools_toggle.configure(text="工具 ▾")
+
+    def toggle_stats_panel(self):
+        if self.stats_panel.winfo_manager():
+            self.stats_panel.pack_forget()
+            self.stats_toggle.configure(text="统计 ▸")
+        else:
+            self.stats_panel.pack(fill="x", after=self.manual_stake_board.master)
+            self.stats_toggle.configure(text="统计 ▾")
 
     def begin_range_selection(self):
         """Start a new independent two-click interval; no bet data is changed."""
