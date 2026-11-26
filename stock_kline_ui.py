@@ -14,7 +14,7 @@ from baccarat_long_indicators import chop_color, chop_label, lsi_color, INDICATO
 from boll_double60_90 import nearest_fib_levels, fibonacci_local_reference
 from boll_mid_frame_137 import frame_levels, position_hint
 from fibonacci_wave_92 import levels_for_wave, retracement_measure, visible_wave_reference
-from auto_wave_fib_96 import rolling_three_levels
+from auto_wave_fib_96 import ranked_fibonacci_levels, rolling_three_levels
 from fibonacci_extensions_98 import BASE_RATIOS, ratio_levels, nearest_three
 from wave_channel_ui_97 import WaveChannelOverlay97
 from wave_explanations_99 import wave_detail, level_side
@@ -411,15 +411,16 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.draw()
 
     def toggle_wave_line(self, which):
-        """One click hides the line AND its Fibonacci levels and endpoints."""
+        """Show one wave model and its corresponding Fibonacci levels."""
         if which == "minor":
-            var, button, title = self.show_minor_wave, self.minor_wave_button, "蓝色小浪（3格）"
+            var = self.show_minor_wave
         elif which == "major":
-            var, button, title = self.show_auto_wave, self.major_wave_button, "黄色大浪（5格）"
+            var = self.show_auto_wave
         else:
             raise ValueError("unknown wave line")
-        var.set(not var.get())
-        button.configure(text=("隐藏" if var.get() else "显示") + title)
+        enable = not var.get()
+        self.show_minor_wave.set(enable and which == "minor")
+        self.show_auto_wave.set(enable and which == "major")
         self.draw()
 
     def toggle_wave_explanation(self):
@@ -1994,12 +1995,20 @@ class StockKLineWindow(WaveChannelOverlay97):
             if minor_segment is not None:
                 self._draw_minor_wave(first, last, minor_segment, minor_levels)
             if auto_segment is not None or minor_segment is not None:
-                c.create_text(right - 7, top + 12,
-                              text=("蓝虚线：3格小浪  " if minor_segment else "") +
-                                   ("黄虚线：5格大浪" if auto_segment else ""),
-                              anchor="ne", fill="#e5e7eb",
-                              font=("Microsoft YaHei", 9, "bold"),
-                              tags=("wave_legend_99",))
+                segment = auto_segment or minor_segment
+                support, resistance = ranked_fibonacci_levels(segment, self.model.closes[last - 1])
+                wave = "大浪（5格）" if auto_segment else "小浪（3格）"
+                rows = [wave]
+                for name, levels in (("支撑", support), ("压力", resistance)):
+                    rows.append("  ".join(f"{name}{rank} {price:.2f}点"
+                                         for rank, (price, _) in enumerate(levels, 1)))
+                label = c.create_text(left + 10, top + 10, text="\n".join(rows),
+                                      anchor="nw", fill="#f3f4f6",
+                                      font=("Microsoft YaHei", 9, "bold"))
+                x1, y1, x2, y2 = c.bbox(label)
+                backdrop = c.create_rectangle(x1 - 4, y1 - 3, x2 + 4, y2 + 3,
+                                              fill=BG, outline=GRID)
+                c.tag_lower(backdrop, label)
             if rebound_levels is not None:
                 self._draw_rebound_channel(first, last, rebound_levels)
             enabled_ma = [(hours, period, color) for hours, period, color
