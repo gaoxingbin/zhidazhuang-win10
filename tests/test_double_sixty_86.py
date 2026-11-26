@@ -16,7 +16,12 @@ class DoubleSixty86Tests(unittest.TestCase):
     def test_two_gate_entry_mirrors_banker_and_player(self):
         self.assertEqual(double_sixty_strength(6, 6), 1)
         self.assertEqual(double_sixty_strength(4, 4), -1)
-        self.assertEqual(double_sixty_strength(6, 5), 0)
+        self.assertEqual(double_sixty_strength(6, 5), 1)
+        self.assertEqual(double_sixty_strength(4, 5), -1)
+        self.assertEqual(double_sixty_strength(6, 4), 0)
+        self.assertEqual(double_sixty_strength(4, 6), 0)
+        self.assertEqual(fusion_strength(6, 5), 0)
+        self.assertEqual(fusion_strength(4, 5), 0)
         self.assertEqual(double_sixty_strength(5, 7), 0)
         self.assertEqual(fusion_strength(6, 6), 0)
         for current in range(11):
