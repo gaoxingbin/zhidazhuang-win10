@@ -140,6 +140,7 @@ class SixModelUI:
         self.signal_label.grid(row=0, column=1, padx=(3, 0))
 
     def settings(self):
+        from edition import DIRECTION
         tk, ttk = self.app.tk, self.app.ttk
         if self.settings_window is not None and self.settings_window.winfo_exists():
             self.settings_window.deiconify()
@@ -224,7 +225,7 @@ class SixModelUI:
         # B141: separate advisory settings; never save to a ledger or legacy tier.
         casino_var = tk.StringVar(value=self.casino_amount)
         casino_on = tk.BooleanVar(value=self.casino_enabled)
-        ttk.Label(panel, text="赌场图形（五庄五闲·独立注码提示）",
+        ttk.Label(panel, text="赌场图形（五个买庄图形·独立注码提示）",
                   font=("Microsoft YaHei", 9, "bold")).grid(
                       row=7, column=0, columnspan=3, sticky="w", padx=7, pady=3)
         ttk.Entry(panel, textvariable=casino_var, width=12, justify="center").grid(
@@ -244,7 +245,7 @@ class SixModelUI:
                             view.get("three_bead_road"))
         ttk.Button(panel, text="保存赌场图形", command=save_casino).grid(
             row=7, column=6, padx=3)
-        ttk.Label(panel, text="赌场图形与买闲指标显示参考注码；不自动下注或改结算公式。",
+        ttk.Label(panel, text="图形显示参考注码，买闲只提示拍拍闲。",
                   foreground="#1558bb", wraplength=340, justify="left").grid(row=8, column=0, columnspan=7, sticky="w", padx=7)
 
         # B134: all eight switch rows together; checkbox checked=ON,
@@ -269,14 +270,15 @@ class SixModelUI:
 
         from entry_catalog_ui_153 import build_catalogue
         self.entry_catalogue, self.switch_vars, self.entry_cells, self.entry_amount_vars = build_catalogue(
-            self.app, content, self.enabled, switch_one, self.pat_count_label, self.entry_amounts)
+            self.app, content, self.enabled, switch_one, self.pat_count_label, self.entry_amounts,
+            banker_only=DIRECTION == 'B')
 
         def save_entry_amounts():
             from entry_amounts_153 import save as save_amounts
             try:
                 self.entry_amounts = save_amounts(
                     self.switch_directory,
-                    {name: var.get() for name, var in self.entry_amount_vars.items()})
+                    {**self.entry_amounts, **{name: var.get() for name, var in self.entry_amount_vars.items()}})
             except (OSError, ValueError, TypeError) as exc:
                 self.app.messagebox.showerror("注码保存失败", str(exc), parent=w)
                 return
@@ -286,12 +288,12 @@ class SixModelUI:
                 self.update(view.get("six_model"), view["modification"]["current"],
                             view.get("three_bead_road"))
         from player_entry_165 import settings as player_settings
-        player_row = 1 + max(int(cell.grid_info()['row']) for cell in self.entry_cells
-                             if int(cell.grid_info()['column']) == 2)
+        player_row = 1 + max((int(cell.grid_info()['row']) for cell in self.entry_cells
+                              if int(cell.grid_info()['column']) == 2), default=0)
         player_slot = ttk.Frame(self.entry_catalogue)
         player_slot.grid(row=player_row, column=2, sticky='ew')
-        self.player_settings = player_settings(self, player_slot, w)
-        ttk.Button(self.entry_catalogue, text="保存21个买点注码", command=save_entry_amounts).grid(
+        self.player_settings = player_settings(self, player_slot, w, pat_only=DIRECTION == 'B')
+        ttk.Button(self.entry_catalogue, text="保存买点注码", command=save_entry_amounts).grid(
             row=self.entry_catalogue.grid_size()[1], column=0, columnspan=3, pady=(5, 0))
         self.entry_catalogue.pack_configure(before=panel)
         from entry_ratio_154 import RatioPanel
@@ -354,7 +356,6 @@ class SixModelUI:
             "全盘三珠路：保留BBP/BPB/BPP/PBP/PPB/PPP六种公式，每新增一口庄或闲都用最近连续3口检查；不限一庄二庄区间、不要求三口整除；匹配后下一口买庄。原三珠路仍按旧条件。",
             "实际注码及账本保持原样；庄闲冲突时优先强弱图与翻牌率同色，否则翻牌率、CHOP、LSI60三取二；黄色不投票，无多数保留冲突；仅改变字幕，不代表胜率优势。",
             "赌场图形及其他买点逐口独立检查。重复命中重复提示，和牌不计；不自动下注。",
-            "突破打单跳：第四个单庄起每逢新庄提示买闲；间隔闲口数不限，两连庄清零。两庄打闲：首次完整两庄建立参照，再次出现两庄提示买闲；三连庄解除。",
             "下注框可随时手动更改，结算按框内实际数额；和牌不新增K线。"
         )
         for line in lines:
@@ -405,11 +406,16 @@ class SixModelUI:
         casino_enabled = getattr(self, "casino_enabled", True)
         ratio_basis = (getattr(self, 'ratio_percent', None), getattr(self, 'ratio_source', 'average'), self.source_basis())
         from entry_ratio_154 import proposal as ratio_proposal
-        from player_entry_165 import banker_state, quotes as player_quotes
-        self._player_quotes = player_quotes(state, getattr(self, 'ratio_average', '—'),
-            getattr(self, 'entry_amounts', {}), getattr(self, 'player_amounts', {}),
-            casino_enabled, self.enabled.get('布林线买点', False), self.enabled,
-            self.source_basis(), getattr(self, 'ratio_percent', None))
+        from player_entry_165 import banker_state, pat_quotes, quotes as player_quotes
+        average = getattr(self, 'ratio_average', '—')
+        player_amounts = getattr(self, 'player_amounts', {})
+        if DIRECTION == 'B':
+            self._player_quotes = pat_quotes(state, average, player_amounts)
+        else:
+            self._player_quotes = player_quotes(
+                state, average, getattr(self, 'entry_amounts', {}), player_amounts,
+                casino_enabled, self.enabled.get('布林线买点', False), self.enabled,
+                self.source_basis(), getattr(self, 'ratio_percent', None))
         bank_state = banker_state(state)
         selected = ratio_proposal(bank_state, amounts, full_amount, self.enabled, road,
                                   casino_amount, casino_enabled,
@@ -419,6 +425,8 @@ class SixModelUI:
         from boll_entry_161 import quote as boll_quote, label as boll_label
         self._boll_quote = boll_quote(state, self.enabled, getattr(self, "entry_amounts", {}),
                                       self.source_basis(), getattr(self, "ratio_percent", None))
+        if DIRECTION == 'B' and self._boll_quote and self._boll_quote["direction"] == "P":
+            self._boll_quote = None
         if selected and selected.get("direction") == "P":
             selected = None
         # Keep old priority, and never insert a Player quote into a Banker-only ledger.

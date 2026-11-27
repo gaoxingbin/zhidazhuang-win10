@@ -24,7 +24,7 @@ def buy_side(key):
     return 'B'
 
 
-def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts):
+def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts, *, banker_only=False):
     """Reuse the eight persisted switches and the ONE shared casino switch."""
     tk, ttk = app.tk, app.ttk
     box = ttk.LabelFrame(parent, text='买点设置', padding=(8, 6))
@@ -38,7 +38,8 @@ def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts):
                   font=('Microsoft YaHei', 10, 'bold')).grid(
                       row=0, column=column, sticky='w', padx=3)
     variables, cells, amount_vars = {}, [], {}
-    for index, (title, kind, key) in enumerate(catalogue()):
+    rows = tuple(row for row in catalogue() if not banker_only or buy_side(row[2]) != 'P')
+    for index, (title, kind, key) in enumerate(rows):
         side = buy_side(key)
         cell = ttk.Frame(box, padding=(3, 3))
         if side is None:

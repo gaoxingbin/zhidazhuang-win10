@@ -78,6 +78,12 @@ def quotes(state, average, manual, new_manual, casino_enabled=True, boll_enabled
         out.append(('布林线', stake(average, manual.get(BOLL, ''))))
     return tuple(out)
 
+def pat_quotes(state, average, amounts):
+    if not (state or {}).get('player_pat_signal'):
+        return ()
+    return ((PLAYER_PAT, stake(average, amounts.get('P:pat', ''))),)
+
+
 def label(items):
     return ' / '.join((name if name.endswith('买闲') else name + ' 买闲') + ' ' + amount
                       for name, amount in items)
@@ -92,25 +98,26 @@ def banker_state(state):
             pair for pair in result['casino_rolling_matches'] or () if pair[0] == 'B')
     return result
 
-def settings(ui, parent, window):
+def settings(ui, parent, window, *, pat_only=False):
     tk, ttk = ui.app.tk, ui.app.ttk
     box = ttk.LabelFrame(parent, text='买闲图形｜空白=均负40%，手填优先｜仅字幕', padding=(8,6))
     box.pack(fill='x', pady=(0,4))
     box.columnconfigure(0, weight=1)
     fields = {}
-    for i, (key, name, _) in enumerate(NEW):
+    rows = tuple(row for row in NEW if row[1] == PLAYER_PAT) if pat_only else NEW
+    for i, (key, name, _) in enumerate(rows):
         ttk.Label(box, text=name, foreground='#1558bb').grid(row=i, column=0, sticky='w')
         var = tk.StringVar(parent, value=ui.player_amounts.get(key,''))
         fields[key] = var
         ttk.Entry(box, textvariable=var, width=12).grid(row=i, column=1, padx=8)
     def store():
         try:
-            ui.player_amounts = save(ui.switch_directory, {k:v.get() for k,v in fields.items()})
+            ui.player_amounts = save(ui.switch_directory, {**ui.player_amounts, **{k:v.get() for k,v in fields.items()}})
         except (OSError, ValueError, TypeError) as exc:
             ui.app.messagebox.showerror('买闲注码保存失败', str(exc), parent=window)
             return
         if hasattr(ui.app, 'view'):
             view = ui.app.view
             ui.update(view.get('six_model'), view['modification']['current'], view.get('three_bead_road'))
-    ttk.Button(box, text='保存买闲注码', command=store).grid(row=len(NEW),column=0,columnspan=2,sticky='e',padx=8)
+    ttk.Button(box, text='保存买闲注码', command=store).grid(row=len(rows),column=0,columnspan=2,sticky='e',padx=8)
     return box
