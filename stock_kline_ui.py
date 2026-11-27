@@ -1626,11 +1626,11 @@ class StockKLineWindow(WaveChannelOverlay97):
                 fill=color, outline="#101827", width=1.5,
                 tags=("boll_direction_start", "boll_direction_diamond"))
 
-    def draw_confluence_arrows(self, first, last, *, banker_only=False):
+    def draw_confluence_arrows(self, first, last):
         """BOLL is ON: draw only fixed red↑ / blue↓ markers without text."""
         for i in range(first, last):
             side = self.model.confluence_markers[i]
-            if not side or (banker_only and side == -1):
+            if not side or (DIRECTION == 'B' and side == -1):
                 continue
             x = self._x(i)
             if side == 1:
@@ -2029,7 +2029,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                 if self.show_sideways_frame.get():
                     self.draw_boll_mid_frame(first, last)
                 if getattr(self, 'show_trade_signals', None) is None or self.show_trade_signals.get():
-                    self.draw_confluence_arrows(first, last, banker_only=DIRECTION == 'B')
+                    self.draw_confluence_arrows(first, last)
                     self.draw_boll_direction_starts(first, last)
             if enabled_ma:
                 c.create_text(left+5, top+10, anchor="w", fill="#f2ece1",
