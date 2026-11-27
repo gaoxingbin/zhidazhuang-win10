@@ -657,9 +657,8 @@ class StockKLineWindow(WaveChannelOverlay97):
                     else:
                         if at_latest and self.model.count > previous_count:
                             self.start = None
-                            if self.selected is None or self.selected == previous_count - 1:
-                                self.selected = self.model.count - 1
-                                self._cursor_level = None
+                            self.selected = self.model.count - 1
+                            self._cursor_level = None
                         self.request_draw()
                 except (KeyError, ValueError, IndexError, TypeError) as error:
                     self.status.set("K线处理失败，点击刷新庄闲历史重试：" + str(error))

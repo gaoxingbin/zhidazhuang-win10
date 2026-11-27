@@ -114,6 +114,7 @@ class KLineHistoryRevision110Test(unittest.TestCase):
     def test_refresh_follows_live_edge_and_preserves_history(self):
         for start, selected, expected_window, expected_selected in (
                 (4, 11, (5, 13), 12),
+                (4, 9, (5, 13), 12),
                 (None, None, (5, 13), 12),
                 (1, 5, (1, 9), 5)):
             with self.subTest(start=start, selected=selected):
