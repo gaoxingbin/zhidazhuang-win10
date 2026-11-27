@@ -1963,9 +1963,8 @@ class StockKLineWindow(WaveChannelOverlay97):
             if minor_segment is not None:
                 values.extend((minor_segment[0].price, minor_segment[1].price))
                 values.extend(price for _, price in minor_levels)
-            if rebound_levels is not None:
-                for kind in ("support", "resistance"):
-                    values.extend(price for price, _ in rebound_levels[kind])
+            # Historical support/resistance levels are clipped when drawn.
+            # Including distant levels here compresses the visible candles.
             if self.show_boll.get():
                 for series in (self.model.bb_upper, self.model.bb_lower):
                     values.extend(v for v in series[first:last] if math.isfinite(v))
