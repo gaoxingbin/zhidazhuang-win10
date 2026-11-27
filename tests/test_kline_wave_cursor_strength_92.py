@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "core"))
 
 from fibonacci_wave_92 import neighboring_levels, retracement_measure, levels_for_wave
 from boll_double60_90 import nearest_fib_levels
-from stock_kline_ui import StockKLineWindow, CONFLUENCE_PURPLE, CONFLUENCE_GREEN
+from stock_kline_ui import StockKLineWindow, CONFLUENCE_PURPLE
 from strength_panel import StrengthPanel
 from core.strength_tracker import StrengthTracker
 
@@ -146,7 +146,7 @@ class StockKlineUi92(unittest.TestCase):
                          [[119, 120.], [159, 80.]])
         self.assertNotEqual(ch.annotations[0]["points"][2], [175, 96.])
 
-    def test_deep_red_banker_and_green_player_arrows(self):
+    def test_deep_red_banker_arrow_with_player_arrow_hidden(self):
         ch = self.chart
         ch.model = ch.model.__class__()
         ch.model.extend("B"*80+"P"*80)
@@ -156,11 +156,9 @@ class StockKlineUi92(unittest.TestCase):
         r = ch.canvas.find_withtag("confluence_banker")
         g = ch.canvas.find_withtag("confluence_player")
         self.assertTrue(r)
-        self.assertTrue(g)
+        self.assertFalse(g)
         self.assertEqual(ch.canvas.itemcget(r[0], "fill"), "#b3233c")
-        self.assertEqual(ch.canvas.itemcget(g[0], "fill"), "#16b96b")
         self.assertEqual(ch.canvas.itemcget(r[0], "fill"), CONFLUENCE_PURPLE)
-        self.assertEqual(ch.canvas.itemcget(g[0], "fill"), CONFLUENCE_GREEN)
 
 
 class StrengthPanel92(unittest.TestCase):

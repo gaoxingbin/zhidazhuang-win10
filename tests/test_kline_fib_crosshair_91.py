@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "core"))
 
 from boll_double60_90 import fibonacci_local_reference, nearest_fib_levels
-from stock_kline_ui import StockKLineWindow, CONFLUENCE_PURPLE, CONFLUENCE_GREEN
+from stock_kline_ui import StockKLineWindow, CONFLUENCE_PURPLE
 
 
 class HistoricalFibPure91(unittest.TestCase):
@@ -121,7 +121,7 @@ class HistoricalFibTk91(unittest.TestCase):
         self.assertAlmostEqual(chart.canvas.coords(handle)[0],
                                chart._x(chart.selected))
 
-    def test_purple_green_arrows_are_independent_from_red_blue_candles(self):
+    def test_chart_shows_banker_arrow_and_hides_player_arrow(self):
         chart = self.chart
         chart.model = chart.model.__class__()
         chart.model.extend("B"*80 + "P"*80)
@@ -131,11 +131,9 @@ class HistoricalFibTk91(unittest.TestCase):
         banker = chart.canvas.find_withtag("confluence_banker")
         player = chart.canvas.find_withtag("confluence_player")
         self.assertTrue(banker)
-        self.assertTrue(player)
+        self.assertFalse(player)
         self.assertEqual(chart.canvas.itemcget(banker[0], "fill"),
                          CONFLUENCE_PURPLE)
-        self.assertEqual(chart.canvas.itemcget(player[0], "fill"),
-                         CONFLUENCE_GREEN)
 
 
 if __name__ == "__main__":
