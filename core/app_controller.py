@@ -431,7 +431,8 @@ class Controller:
 
         if start is None:start=0 if series=='funds' else 1
         if start<(0 if series=='funds' else 1) or not 1<=buckets<=2000:raise ValueError('走势图查询无效')
-        end=self.ledger.store.status()['count'] if end is None else end
+        status=self.ledger.store.status()
+        end=status['count'] if end is None else end
         if end<start:return []
         width=max(1,(end-start+1+buckets-1)//buckets)
         output=[];bucket=None;selected=[]
@@ -457,6 +458,10 @@ class Controller:
             else:
                 first=selected[0];minimum=min(selected+[point],key=lambda x:x[1]);maximum=max(selected+[point],key=lambda x:x[1]);selected=[first,minimum,maximum,point]
         finish()
+        if series == 'funds' and end == status['count']:
+            live = (end, Decimal(str(funds(status['state'] or zero(), self.ledger.initial))))
+            if not output or output[-1] != live:
+                output.append(live)
         return [(x,str(y)) for x,y in output]
 
     def backup_now(self,directory=None):

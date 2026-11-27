@@ -19,6 +19,16 @@ class CapitalCurveTest(unittest.TestCase):
             self.assertEqual([v for _,v in hist],[0,100,50,75,200])
             self.assertEqual([v for _,v in archives[0][2]],[0,100,50,75])
             self.assertEqual(len(archives),1)
+    def test_live_endpoint_preserves_saved_points(self):
+        from daily_capital_curves_119 import with_live_balance
+        stamp = datetime.fromisoformat("2026-11-26T19:48:00-05:00")
+        points = [("2026-11-26T18:00:00-05:00", Decimal("3749.75"))]
+        view = {"funds": "3711.50", "virtual": {"initial": "13000"}}
+        live = with_live_balance(points, view, stamp)
+        self.assertEqual(live[-1], (stamp.isoformat(), Decimal("3711.50")))
+        self.assertEqual(points, live[:-1])
+        self.assertEqual(with_live_balance([], view, stamp)[-1][1], Decimal("3711.50"))
+
     def test_no_data_or_duplicate(self):
         with tempfile.TemporaryDirectory() as d:
             r=CurveRounds(d)

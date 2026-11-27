@@ -158,6 +158,8 @@ class Desktop:
         self.pattern_entry_ui.update(view.get('pattern_entry', ()))
         if hasattr(self,'small_round_ui'):self.small_round_ui.render(view.get('small_round'))
         self.refresh_commission()
+        if hasattr(self, 'daily_capital_curves'):
+            self.daily_capital_curves.refresh_open_windows()
         stats=view.get('asset_statistics',{})
         self.current_code_hole.render(stats.get('current'))
         if hasattr(self,'history_asset_stats'):self.history_asset_stats.render(stats.get('history'))

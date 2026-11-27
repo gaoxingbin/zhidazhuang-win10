@@ -102,6 +102,7 @@ class DailyCloseUI:
             self.auto_close_error=""
             if changed:
                 self.refresh()
+                self.refresh_capital_curves()
         except (OSError,ValueError,KeyError,TypeError,ArithmeticError) as exc:
             self.auto_close_error="自动收盘未保存："+str(exc)
         self.refresh_commission()
@@ -195,6 +196,7 @@ class DailyCloseUI:
         except (OSError,ValueError) as exc:
             messagebox.showerror("收盘失败",str(exc),parent=self.window);return
         self.refresh()
+        self.refresh_capital_curves()
         self.table.selection_set(saved["day"])
         self.table.see(saved["day"])
         self.selected()
@@ -210,7 +212,13 @@ class DailyCloseUI:
             messagebox.showerror("收盘失败",str(exc),parent=a.root)
             return
         self.refresh()
+        self.refresh_capital_curves()
         a.notice.set("已保存收盘日志 " + saved["day"])
+
+    def refresh_capital_curves(self):
+        curves = getattr(self.app, "daily_capital_curves", None)
+        if curves is not None:
+            curves.refresh_open_windows()
 
     def save_note(self):
         selected=self.table.selection() if self.table else ()

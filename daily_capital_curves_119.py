@@ -1,5 +1,5 @@
 """B119: daily-close real-balance curves, independent of the wagering ledger."""
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from decimal import Decimal
 import math
@@ -87,12 +87,39 @@ class CurveRounds:
                 tmp.unlink()
         self.ends = candidate
 
+def with_live_balance(points, view, now=None):
+    """Return display points with the authoritative live balance at the end."""
+    if view is None:
+        return points
+    stamp = now or datetime.now().astimezone()
+    balance = number(view["funds"])
+    if not points:
+        initial = number(view["virtual"]["initial"])
+        if initial == balance:
+            return [(stamp.isoformat(), balance)]
+        return [((stamp - timedelta(microseconds=1)).isoformat(), initial),
+                (stamp.isoformat(), balance)]
+    if points[-1][1] == balance:
+        return points
+    latest = datetime.fromisoformat(points[-1][0])
+    if stamp.timestamp() <= latest.timestamp():
+        stamp = datetime.fromtimestamp(latest.timestamp(), stamp.tzinfo) + timedelta(microseconds=1)
+    return [*points, (stamp.isoformat(), balance)]
+
+
 class DailyCapitalCurves:
     def __init__(self, app, daily, directory):
         self.app=app
         self.daily=daily
         self.directory=directory
         self.windows={}
+
+    def refresh_open_windows(self):
+        for historical, (window, refresh) in list(self.windows.items()):
+            if window.winfo_exists():
+                refresh()
+            else:
+                del self.windows[historical]
 
     def open(self, historical=False):
         title = "历史资金曲线图" if historical else "当前回合资金曲线图"
@@ -122,7 +149,7 @@ class DailyCapitalCurves:
         start_var = tk.StringVar()
         current_var = tk.StringVar()
         start_label = "历史起始资金" if historical else "本回合起始资金"
-        end_label = "历史最新资金" if historical else "本回合现在资金"
+        end_label = "曲线记录修正金额"
         ttk.Label(balance_bar, text=start_label).pack(side="left")
         start_entry = ttk.Entry(balance_bar, width=16, textvariable=start_var)
         start_entry.pack(side="left", padx=(4, 16))
@@ -132,8 +159,8 @@ class DailyCapitalCurves:
 
         ttk.Label(
             body, text="输入实际金额，点「保存金额修正」即可重新绘图；"
-                       "每日新收盘记录自动延续增减。修改只影响本资金曲线，"
-                       "原始每日收盘日志、下注账本、真实资产和结算均不改变。",
+                       "修正金额用于曲线已保存的记录。当前回合及全部历史的末端取实时账户资产。"
+                       "单独查看已归档回合时，保留该回合结束金额。",
             wraplength=980, foreground="#475569",
         ).pack(anchor="w", pady=(1, 6))
         info = tk.StringVar(value="")
@@ -156,8 +183,10 @@ class DailyCapitalCurves:
                 if not segments:
                     selected_data["start_segment"] = None
                     selected_data["end_segment"] = None
-                    draw_curve(canvas, [], absolute=True)
-                    info.set("尚无每日收盘记录；首次收盘后可填写起始资金与现在资金。")
+                    points = with_live_balance([], getattr(self.app, "view", None))
+                    draw_curve(canvas, points, absolute=True)
+                    info.set(f"实时账户资产：{shown(points[-1][1])}｜尚无收盘记录"
+                             if points else "尚无收盘记录")
                     return
                 if historical:
                     options = ["全部历史（实际资金连续曲线）"] + [
@@ -187,12 +216,16 @@ class DailyCapitalCurves:
                 selected_data["start_segment"] = first_seg
                 selected_data["end_segment"] = last_seg
                 first = points[0][1]
+                saved_end = points[-1][1]
+                live = not historical or archived.current() == 0
+                if live:
+                    points = with_live_balance(points, getattr(self.app, "view", None))
                 last = points[-1][1]
                 delta = last - first
                 draw_curve(canvas, points, absolute=True)
                 info.set(
                     f"{display_label}｜起始资金：{shown(first)}｜"
-                    f"现在/结束资金：{shown(last)}｜"
+                    f"{'实时账户资产' if live else '结束资金'}：{shown(last)}｜"
                     f"累计资金变化：{shown(delta, sign=True)}｜"
                     f"记录点：{len(points)}｜已归档回合：{len(segments)-1}"
                 )
@@ -205,7 +238,7 @@ class DailyCapitalCurves:
                 if force_fields or selection != shown_values["selection"] or (
                         not user_editing and unchanged):
                     start_var.set(shown(first))
-                    current_var.set(shown(last))
+                    current_var.set(shown(saved_end))
                     shown_values.update(selection=selection,
                                         start=start_var.get(), now=current_var.get())
             except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
@@ -290,8 +323,7 @@ def draw_curve(canvas, points, absolute=False):
 
     All numbers are drawn from the supplied immutable chart points (including
     B139 display-only corrections). This changes no underlying transactions.
-    The latest plotted point is the last AVAILABLE close/manual correction,
-    not a claimed real-time balance when no new close was recorded.
+    Open series may include an unpersisted live account endpoint.
     """
     canvas.delete("all")
     width = max(200, canvas.winfo_width())
