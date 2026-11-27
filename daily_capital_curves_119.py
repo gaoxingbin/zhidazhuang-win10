@@ -223,11 +223,14 @@ class DailyCapitalCurves:
                 last = points[-1][1]
                 delta = last - first
                 draw_curve(canvas, points, absolute=True)
+                view = getattr(self.app, "view", None)
+                live_summary = (f"｜当前账户资产：{shown(view['funds'])}"
+                                if not live and view is not None else "")
                 info.set(
                     f"{display_label}｜起始资金：{shown(first)}｜"
                     f"{'实时账户资产' if live else '结束资金'}：{shown(last)}｜"
                     f"累计资金变化：{shown(delta, sign=True)}｜"
-                    f"记录点：{len(points)}｜已归档回合：{len(segments)-1}"
+                    f"记录点：{len(points)}｜已归档回合：{len(segments)-1}{live_summary}"
                 )
                 selection = (historical, archived.current() if historical else 0,
                              first_seg["key"], last_seg["key"])

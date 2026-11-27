@@ -737,7 +737,12 @@ class Desktop:
         self.ttk.Combobox(bar,textvariable=selected,values=list(choices),state='readonly',width=24).pack(side='left')
         canvas=self.tk.Canvas(window,bg='white',width=1020,height=540);canvas.pack(fill='both',expand=True,padx=10)
         self.ttk.Label(window,text='使用实际口号；资金存取在同一口号处显示资金跳变，不增加庄闲口数。较多数据保留区间首尾与极值；空白和预览不入账。',wraplength=1000).pack()
+        live_funds=self.tk.StringVar(window)
+        self.ttk.Label(bar,textvariable=live_funds).pack(side='left',padx=8)
         def draw(data,title):
+            series=choices[title]
+            live_funds.set('当前账户资产：' + format(Decimal(str(self.view['funds'])), ',.2f')
+                           if series in ('funds','settled_funds') else '')
             points,comparison=data if isinstance(data,tuple) else (data,None)
             if not window.winfo_exists():return
             from chart_render import draw as render_chart

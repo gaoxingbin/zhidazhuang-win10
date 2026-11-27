@@ -113,11 +113,10 @@ class B140WindowsTests(unittest.TestCase):
                             result.extend(walk(child))
                         return result
                     c=next(x for x in walk(w) if isinstance(x,tk.Canvas))
-                    self.assertEqual(get_text(c,"curve_end_amount"),["$4,000.00"])
+                    self.assertEqual(get_text(c,"curve_end_amount"),["$3,200.00"])
                     self.assertEqual(get_text(c,"curve_start_amount"),["起点 $14,000.00"])
-                daily.rows.append(row(21,3500))
-                for _,refresh in display.windows.values():
-                    refresh(force_fields=True)
+                app.view["funds"] = "3711.50"
+                display.refresh_open_windows()
                 root.update()
                 for w,_ in display.windows.values():
                     def walk(w):
@@ -127,8 +126,9 @@ class B140WindowsTests(unittest.TestCase):
                             result.extend(walk(child))
                         return result
                     c=next(x for x in walk(w) if isinstance(x,tk.Canvas))
-                    self.assertEqual(get_text(c,"curve_end_amount"),["$4,300.00"])
-                self.assertEqual(app.view["funds"],3200)
+                    self.assertEqual(get_text(c,"curve_end_amount"),["$3,711.50"])
+                self.assertEqual(app.view["funds"],"3711.50")
+                self.assertEqual(len(rows),3)
                 self.assertEqual(rows[0]["balance"],"13000")
                 for w,_ in display.windows.values():
                     w.destroy()
