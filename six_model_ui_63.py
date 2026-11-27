@@ -163,6 +163,24 @@ class SixModelUI:
         content_id = canvas.create_window((0, 0), window=content, anchor="nw")
         content.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.bind("<Configure>", lambda e: canvas.itemconfigure(content_id, width=e.width))
+        canvas.configure(yscrollincrement=20)
+
+        def scroll_settings(event):
+            if getattr(event, 'num', None) in (4, 5):
+                units = -3 if event.num == 4 else 3
+            elif event.delta:
+                magnitude = max(1, abs(event.delta) // 120) * 3
+                units = -magnitude if event.delta > 0 else magnitude
+            else:
+                return
+            canvas.yview_scroll(units, 'units')
+            return 'break'
+
+        # The window binding also receives wheel events over its controls.
+        w.bind('<MouseWheel>', scroll_settings, add='+')
+        if w.tk.call('tk', 'windowingsystem') == 'x11':
+            w.bind('<Button-4>', scroll_settings, add='+')
+            w.bind('<Button-5>', scroll_settings, add='+')
         self.settings_canvas = canvas
         from upgrade_ui_181 import add_unified_amounts
         add_unified_amounts(self, content)
