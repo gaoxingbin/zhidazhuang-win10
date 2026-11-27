@@ -1,7 +1,6 @@
 """Display-only numbered catalogue of the nineteen existing entry models."""
 from eight_entry_133 import EIGHT_NAMES
 from casino_road_141 import PATTERNS
-from rolling_entry_143 import STOP
 from boll_entry_161 import NAME as BOLL
 
 
@@ -17,24 +16,41 @@ def catalogue():
     return tuple(rows)
 
 
+def buy_side(key):
+    if key == BOLL:
+        return None
+    if key.startswith('P:') or key in ('突破打单跳', '两庄打闲'):
+        return 'P'
+    return 'B'
+
+
 def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts):
     """Reuse the eight persisted switches and the ONE shared casino switch."""
     tk, ttk = app.tk, app.ttk
-    box = ttk.LabelFrame(parent, text='21个买点｜1—21编号对照', padding=(8, 6))
+    box = ttk.LabelFrame(parent, text='买点设置', padding=(8, 6))
     box.pack(fill='x', padx=12, pady=(0, 4))
-    for col in (0, 2, 4):
-        box.columnconfigure(col, weight=1, uniform='entry-catalogue')
-    for col in (1, 3):
-        ttk.Separator(box, orient='vertical').grid(
-            row=0, column=col, rowspan=7, sticky='ns', padx=8)
+    for column in (0, 2):
+        box.columnconfigure(column, weight=1, uniform='entry-catalogue')
+    colors = {'B': '#bd1935', 'P': '#1558bb', None: '#586474'}
+    next_row = {'B': 1, 'P': 1}
+    for side, column, heading in (('B', 0, '买庄'), ('P', 2, '买闲')):
+        ttk.Label(box, text=heading, foreground=colors[side],
+                  font=('Microsoft YaHei', 10, 'bold')).grid(
+                      row=0, column=column, sticky='w', padx=3)
     variables, cells, amount_vars = {}, [], {}
     for index, (title, kind, key) in enumerate(catalogue()):
-        column, row = divmod(index, 7)
+        side = buy_side(key)
         cell = ttk.Frame(box, padding=(3, 3))
-        cell.grid(row=row, column=column*2, sticky='nsew', pady=1)
+        if side is None:
+            cell.grid(row=max(next_row.values()) + 1, column=0,
+                      columnspan=3, sticky='ew', pady=(5, 1))
+        else:
+            cell.grid(row=next_row[side], column=0 if side == 'B' else 2,
+                      sticky='ew', pady=1)
+            next_row[side] += 1
         cell.columnconfigure(0, weight=1)
         caption = '{:02d}. {}'.format(index+1, title)
-        label = ttk.Label(cell, text=caption, font=('Microsoft YaHei', 10, 'bold'))
+        label = ttk.Label(cell, text=caption, foreground=colors[side], font=('Microsoft YaHei', 10, 'bold'))
         label.grid(row=0, column=0, sticky='w', padx=(0, 6))
         if kind == 'original':
             if key == '拍拍连':
@@ -62,7 +78,6 @@ def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts):
             entry.configure(state='readonly', readonlybackground='white')
         label.grid_configure(columnspan=3)
         cells.append(cell)
-    ttk.Label(box, text='05拍拍连优先使用手填金额；其他空白沿用原设置；09—18共用赌场开关；19—21独立开关；两个新增买闲指标可独立设置注码。',
-              font=('Microsoft YaHei', 9)).grid(
-                  row=7, column=0, columnspan=5, sticky='w', pady=(5, 0))
+    ttk.Separator(box, orient='vertical').grid(
+        row=0, column=1, rowspan=max(next_row.values()), sticky='ns', padx=8)
     return box, variables, tuple(cells), amount_vars

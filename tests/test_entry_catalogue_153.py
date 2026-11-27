@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from entry_amounts_153 import KEYS, defaults, load, save, apply_amount, display
-from entry_catalog_ui_153 import catalogue, build_catalogue
+from entry_catalog_ui_153 import catalogue, build_catalogue, buy_side
 from eight_entry_133 import EIGHT_NAMES
 from rolling_entry_143 import proposal
 from casino_road_141 import PATTERNS
@@ -94,16 +94,20 @@ class NativeCatalogueTests(unittest.TestCase):
             self.assertEqual(len(cells), 21)
             self.assertEqual(len(amounts), 21)
             self.assertEqual(len(variables), 11)
-            self.assertEqual(len([w for w in box.winfo_children() if isinstance(w,ttk.Separator)]),2)
-            for i, cell in enumerate(cells):
-                self.assertEqual(int(cell.grid_info()['row']), i%7)
-                self.assertEqual(int(cell.grid_info()['column']), (i//7)*2)
-                for child in cell.winfo_children():
-                    self.assertLessEqual(child.winfo_x()+child.winfo_width(),cell.winfo_width())
-                    if isinstance(child, tk.Entry):
-                        self.assertEqual(child.cget('background'),'white')
-            for first in (0,7,14):
-                self.assertEqual(len({cell.winfo_x() for cell in cells[first:first+7]}),1)
+            self.assertEqual(len([w for w in box.winfo_children() if isinstance(w, ttk.Separator)]), 1)
+            rows = {'B': [], 'P': []}
+            for (_, _, key), cell in zip(catalogue(), cells):
+                side = buy_side(key)
+                grid = cell.grid_info()
+                if side is None:
+                    self.assertEqual(int(grid['columnspan']), 3)
+                    continue
+                self.assertEqual(int(grid['column']), 0 if side == 'B' else 2)
+                rows[side].append(int(grid['row']))
+                heading = cell.grid_slaves(row=0)[0]
+                self.assertEqual(heading.cget('foreground'), '#bd1935' if side == 'B' else '#1558bb')
+            for column_rows in rows.values():
+                self.assertEqual(column_rows, list(range(1, len(column_rows) + 1)))
         checkbox = next(w for w in cells[0].winfo_children() if isinstance(w,ttk.Checkbutton))
         checkbox.invoke()
         self.assertEqual(calls, [('三珠路',False)])

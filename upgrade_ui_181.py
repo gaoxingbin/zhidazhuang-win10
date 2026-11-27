@@ -49,16 +49,20 @@ def apply_unified(banker, players, bollinger, amounts):
 
 def add_unified_amounts(ui, parent):
     app = ui.app
-    box = app.ttk.Frame(parent, padding=(12, 4))
+    box = app.ttk.Frame(parent, padding=(20, 4))
     box.pack(fill='x')
+    box.columnconfigure((0, 2), weight=1, uniform='entry-catalogue')
+    app.ttk.Separator(box, orient='vertical').grid(row=0, column=1, sticky='ns', padx=8)
     fields = {}
     saved_fields = ui.upgrade_preferences.data.get('unified_fields', {})
-    for side, caption in (('B', '买庄统一注码'), ('P', '买闲统一注码')):
+    for side, column, caption in (('B', 0, '买庄统一注码'), ('P', 2, '买闲统一注码')):
+        group = app.ttk.Frame(box)
+        group.grid(row=0, column=column, sticky='ew')
         enabled = app.tk.BooleanVar(box, value=side in ui.unified_amounts)
         raw = app.tk.StringVar(box, value=saved_fields.get(side, ui.unified_amounts.get(side, '')))
         fields[side] = enabled, raw
-        app.ttk.Checkbutton(box, text=caption, variable=enabled).pack(side='left')
-        app.ttk.Entry(box, textvariable=raw, width=16).pack(side='left', padx=(2, 10))
+        app.ttk.Checkbutton(group, text=caption, variable=enabled).pack(side='left')
+        app.ttk.Entry(group, textvariable=raw, width=12).pack(side='left', padx=(2, 10))
 
     def save():
         entries = {side: raw.get().strip() for side, (_, raw) in fields.items()}
@@ -77,7 +81,7 @@ def add_unified_amounts(ui, parent):
             ui.update(app.view.get('six_model'), app.view['modification']['current'],
                       app.view.get('three_bead_road'))
 
-    app.ttk.Button(box, text='应用', command=save).pack(side='left')
+    app.ttk.Button(box, text='应用', command=save).pack(in_=group, side='right')
 
 
 class CurrentCodeHole:

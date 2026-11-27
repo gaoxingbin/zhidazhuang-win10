@@ -164,14 +164,12 @@ class SixModelUI:
         content.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.bind("<Configure>", lambda e: canvas.itemconfigure(content_id, width=e.width))
         self.settings_canvas = canvas
-        from entry_ratio_154 import RatioPanel
-        self.ratio_panel = RatioPanel(self, content)
         from upgrade_ui_181 import add_unified_amounts
         add_unified_amounts(self, content)
         panel = ttk.Frame(content, padding=(12,8,12,4))
         panel.pack(fill="x")
         ttk.Label(panel, textvariable=self.text, foreground="#bd1935").grid(
-            row=2, column=0, columnspan=7, sticky="w", padx=7)
+            row=2, column=0, columnspan=6, sticky="w", padx=7)
         ttk.Label(panel, text='前四式：共用胜进注码', font=('Microsoft YaHei', 9, 'bold')).grid(
             row=0, column=0, columnspan=6, sticky='w', padx=7)
         inputs = []
@@ -179,7 +177,7 @@ class SixModelUI:
             ttk.Label(panel, text="第{}档".format(i+1)).grid(
                 row=1, column=i*2, padx=(7,1), pady=4)
             var = tk.StringVar(value=amount)
-            ttk.Entry(panel, textvariable=var, width=9,justify="center").grid(
+            ttk.Entry(panel, textvariable=var, width=5,justify="center").grid(
                 row=1, column=i*2+1,padx=(0,8),pady=4)
             inputs.append(var)
         from pattern_entry_121 import NAMES as GRAPH_NAMES, validate as graph_validate
@@ -190,7 +188,7 @@ class SixModelUI:
         for i, name in enumerate(GRAPH_NAMES):
             ttk.Label(panel, text=name).grid(row=5, column=2*i, sticky="w", padx=(7,1), pady=3)
             var = tk.StringVar(value=(graph_ui.values.get(name, "") if graph_ui else ""))
-            ttk.Entry(panel, textvariable=var, width=12, justify="center").grid(
+            ttk.Entry(panel, textvariable=var, width=7, justify="center").grid(
                 row=5, column=2*i+1, sticky="ew", padx=(0,8), pady=3)
             graph_inputs[name] = var
 
@@ -229,7 +227,7 @@ class SixModelUI:
         ttk.Button(panel, text="保存赌场图形", command=save_casino).grid(
             row=7, column=6, padx=3)
         ttk.Label(panel, text="赌场图形与买闲指标显示参考注码；不自动下注或改结算公式。",
-                  foreground="#1558bb").grid(row=8, column=0, columnspan=7, sticky="w", padx=7)
+                  foreground="#1558bb", wraplength=340, justify="left").grid(row=8, column=0, columnspan=7, sticky="w", padx=7)
 
         # B134: all eight switch rows together; checkbox checked=ON,
         # unchecked=OFF. This NEVER alters stake tiers, history or money.
@@ -269,10 +267,28 @@ class SixModelUI:
                 view = self.app.view
                 self.update(view.get("six_model"), view["modification"]["current"],
                             view.get("three_bead_road"))
-        ttk.Button(self.entry_catalogue, text="保存21个买点注码", command=save_entry_amounts).grid(
-            row=8, column=0, columnspan=5, pady=(5, 0))
         from player_entry_165 import settings as player_settings
-        self.player_settings = player_settings(self, content, w)
+        player_row = 1 + max(int(cell.grid_info()['row']) for cell in self.entry_cells
+                             if int(cell.grid_info()['column']) == 2)
+        player_slot = ttk.Frame(self.entry_catalogue)
+        player_slot.grid(row=player_row, column=2, sticky='ew')
+        self.player_settings = player_settings(self, player_slot, w)
+        ttk.Button(self.entry_catalogue, text="保存21个买点注码", command=save_entry_amounts).grid(
+            row=self.entry_catalogue.grid_size()[1], column=0, columnspan=3, pady=(5, 0))
+        self.entry_catalogue.pack_configure(before=panel)
+        from entry_ratio_154 import RatioPanel
+        shared = ttk.LabelFrame(content, text="共用设置", padding=(8, 6))
+        shared.pack(fill="x", padx=12, pady=(4, 4))
+        shared.columnconfigure(0, weight=1)
+        shared.columnconfigure(2, weight=1)
+        stake_group = ttk.Frame(shared)
+        stake_group.grid(row=0, column=0, sticky="new")
+        ttk.Separator(shared, orient="vertical").grid(row=0, column=1, sticky="ns", padx=8)
+        ratio_group = ttk.Frame(shared)
+        ratio_group.grid(row=0, column=2, sticky="new")
+        self.ratio_panel = RatioPanel(self, ratio_group)
+        panel.pack_configure(in_=stake_group, fill="x")
+
 
         def save():
             try:
@@ -301,9 +317,9 @@ class SixModelUI:
                     self.app.render(result[2])
                 self.app.submit(task, done, "正在分别保存八式买点注码……")
         ttk.Button(panel, text="保存八式注码",command=save).grid(
-            row=1,column=6,padx=(14,3))
+            row=2,column=6,padx=(4,3))
         ttk.Label(panel,text="前四式可填1～3档，按已填顺序胜进；任一注输或末档赢回首档。后三式及全盘三珠路各自独立，不推进前四式档位。",
-                  font=("Microsoft YaHei",9)).grid(
+                  font=("Microsoft YaHei",9), wraplength=340, justify="left").grid(
             row=3,column=0,columnspan=7,sticky="w",padx=7,pady=(0,3))
         explanation = ttk.Frame(content, padding=(12,0,12,4))
         explanation.pack(fill="x")

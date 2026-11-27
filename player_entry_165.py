@@ -88,10 +88,11 @@ def banker_state(state):
 def settings(ui, parent, window):
     tk, ttk = ui.app.tk, ui.app.ttk
     box = ttk.LabelFrame(parent, text='买闲图形｜空白=均负40%，手填优先｜仅字幕', padding=(8,6))
-    box.pack(fill='x', padx=12, pady=(0,4))
+    box.pack(fill='x', pady=(0,4))
+    box.columnconfigure(0, weight=1)
     fields = {}
     for i, (key, name, _) in enumerate(NEW):
-        ttk.Label(box, text=str(21+i)+'. '+name).grid(row=i, column=0, sticky='w')
+        ttk.Label(box, text=name, foreground='#1558bb').grid(row=i, column=0, sticky='w')
         var = tk.StringVar(parent, value=ui.player_amounts.get(key,''))
         fields[key] = var
         ttk.Entry(box, textvariable=var, width=12).grid(row=i, column=1, padx=8)
@@ -104,5 +105,5 @@ def settings(ui, parent, window):
         if hasattr(ui.app, 'view'):
             view = ui.app.view
             ui.update(view.get('six_model'), view['modification']['current'], view.get('three_bead_road'))
-    ttk.Button(box, text='保存买闲注码', command=store).grid(row=0,column=2,rowspan=len(NEW),padx=8)
+    ttk.Button(box, text='保存买闲注码', command=store).grid(row=len(NEW),column=0,columnspan=2,sticky='e',padx=8)
     return box
