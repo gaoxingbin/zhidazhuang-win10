@@ -6,12 +6,15 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pattern_entry_121 import PLAYER_PAT, validate
 from casino_road_141 import PATTERNS
 from boll_entry_161 import NAME as BOLL
+from player_entry_188 import THREE_OVER_EIGHT, PLAYER_STRENGTH
 
 NEW = (
     ('P:BPPBP', '闲闲庄闲', 'BPPBP'),
     ('P:PBBPPBP', '庄庄闲闲庄闲', 'PBBPPBP'),
     ('P:PBPPBPP', '庄闲闲庄闲闲', 'PBPPBPP'),
     ('P:pat', PLAYER_PAT, None),
+    ('P:three_over_eight', THREE_OVER_EIGHT, None),
+    ('P:strength', PLAYER_STRENGTH, None),
 )
 FILE = 'player_entry_165.json'
 
@@ -61,8 +64,11 @@ def quotes(state, average, manual, new_manual, casino_enabled=True, boll_enabled
         for key, name, pattern in NEW:
             if pattern is not None and tail.endswith(pattern):
                 out.append((name, stake(average, new_manual.get(key, ''))))
-    if state.get("player_pat_signal"):
-        out.append((PLAYER_PAT, stake(average, new_manual.get("P:pat", ""))))
+    indicators = state.get('player_indicator_signals', ())
+    for key, name, pattern in NEW:
+        if pattern is None and (name in indicators or
+                                (name == PLAYER_PAT and state.get('player_pat_signal'))):
+            out.append((name, stake(average, new_manual.get(key, ''))))
     from entry_ratio_154 import amount as linked_amount
     for key, flag in (('突破打单跳', 'reverse_single_signal'), ('两庄打闲', 'reverse_double_signal')):
         if state.get(flag) and (reverse_enabled or {}).get(key, True):
@@ -73,7 +79,8 @@ def quotes(state, average, manual, new_manual, casino_enabled=True, boll_enabled
     return tuple(out)
 
 def label(items):
-    return ' / '.join(name + ' 买闲 ' + amount for name, amount in items)
+    return ' / '.join((name if name.endswith('买闲') else name + ' 买闲') + ' ' + amount
+                      for name, amount in items)
 
 def banker_state(state):
     """Copy presentation input, keeping Player hints out of Banker arbitration."""

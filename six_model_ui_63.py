@@ -56,7 +56,7 @@ class SixModelUI:
         self.ratio_panel = None
         self._ratio_inputs = None
         self._ratio_refreshing = False
-        self.pat_count_label = tk.StringVar(value="05. 拍拍连")
+        self.pat_count_label = tk.StringVar(value="05. 拍拍庄")
         self.frame = ttk.Frame(core)
         self.frame.grid(row=3, column=0, sticky="ew", pady=(0, 1))
         self.frame.columnconfigure(2, weight=1)
@@ -204,7 +204,7 @@ class SixModelUI:
         ttk.Label(panel, text="后三式：各自独立注码", font=("Microsoft YaHei", 9, "bold")).grid(
             row=4, column=0, columnspan=7, sticky="w", padx=7, pady=(6, 0))
         for i, name in enumerate(GRAPH_NAMES):
-            ttk.Label(panel, text=name).grid(row=5, column=2*i, sticky="w", padx=(7,1), pady=3)
+            ttk.Label(panel, text=name.replace("拍拍连", "拍拍庄")).grid(row=5, column=2*i, sticky="w", padx=(7,1), pady=3)
             var = tk.StringVar(value=(graph_ui.values.get(name, "") if graph_ui else ""))
             ttk.Entry(panel, textvariable=var, width=7, justify="center").grid(
                 row=5, column=2*i+1, sticky="ew", padx=(0,8), pady=3)
@@ -344,11 +344,11 @@ class SixModelUI:
         body = ttk.Frame(explanation)
         lines = (
             "单跳：闲闲、庄、闲、庄、闲后买下一口庄；只要庄闲交替，遇闲继续提示；两连庄或两连闲结束。",
-            "打不同：单庄＋一组或多组至少两连庄建立参照（可跨越拍拍连）；随后单庄＋新庄，提示该新庄的第二口；每组一次。",
+            "打不同：单庄＋一组或多组至少两连庄建立参照（可跨越拍拍庄）；随后单庄＋新庄，提示该新庄的第二口；每组一次。",
             "二加一：两个单庄＋一组或多组至少两连庄建立参照；随后两个单庄＋新庄，买该新庄的第二口；每组一次。",
             "打不同、二加一的庄组间至少一口闲，数量不限；相同组合可重复，三个新模式自动切换。",
             "四式共用胜进注码：四式买点实际被选中并下注时，赢升档；输或末档赢回首档。",
-            "拍拍连：先确认至少两组连续庄，随后单庄后出闲确认历史参照；之后按原模型滚动识别。",
+            "拍拍庄：先确认至少两组连续庄，随后单庄后出闲确认历史参照；之后按原模型滚动识别。",
             "单拍连：先确认单庄、多庄、单庄，再匹配后续同类模型；首次只建立参照。",
             "闲转庄：先确认单闲、多闲、单闲，再匹配后续同类模型；首次只建立参照。",
             "全盘三珠路：保留BBP/BPB/BPP/PBP/PPB/PPP六种公式，每新增一口庄或闲都用最近连续3口检查；不限一庄二庄区间、不要求三口整除；匹配后下一口买庄。原三珠路仍按旧条件。",
@@ -490,6 +490,7 @@ class SixModelUI:
                             state.get('casino_rolling_tail'), state.get('full_board_pattern')))
         for key, value in (('compact_bank_caption', bank), ('compact_player_caption', player)):
             var = getattr(self, key, None)
+            value = value.replace('拍拍连', '拍拍庄')
             if var is not None and var.get() != value:
                 var.set(value)
 
@@ -503,7 +504,7 @@ class SixModelUI:
                 self.set_dynamic_sources(dynamic_values(current.get('count_dynamic',[]),
                     current.get('dynamic',[]),panel.rate.get(),panel.amount.get()),refresh=False)
         pat_count = int((state or {}).get("pat_success_count") or 0)
-        self.pat_count_label.set("05. 拍拍连" + (str(pat_count) if pat_count else ""))
+        self.pat_count_label.set("05. 拍拍庄" + (str(pat_count) if pat_count else ""))
         selected = self._sync_original_bet(state, road)
         from rolling_entry_143 import display, STOP, input_amount
         from entry_amounts_153 import display as entry_display
