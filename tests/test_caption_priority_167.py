@@ -30,7 +30,7 @@ class PriorityTests(unittest.TestCase):
             s=state(boll_entry_161=('P',('上轨',)))
             ui.update(s)
             bank_amount=ui.app.bet.get()
-            self.assertEqual(ui.compact_player_caption.get(),'布林线 买闲 65')
+            self.assertEqual(ui.compact_player_caption.get(), '')
             self.assertIn('买庄 二加一 '+bank_amount,ui.compact_bank_caption.get())
             ui.app.bet.set('33')
             ui.update(s)
@@ -39,5 +39,5 @@ class PriorityTests(unittest.TestCase):
             ui.entry_amounts['拍拍连']='30'
             ui.update(dict(s,graph_models=('拍拍连',)))
             self.assertIn('买庄 拍拍庄 30',ui.compact_bank_caption.get())
-            self.assertEqual(ui.compact_player_caption.get(),'布林线 买闲 65')
+            self.assertEqual(ui.compact_player_caption.get(), '')
             self.assertEqual(ui.app.bet.get(),'30')

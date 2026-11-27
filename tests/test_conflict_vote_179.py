@@ -56,7 +56,7 @@ class ConflictVote179Tests(unittest.TestCase):
             # Long all-P history makes flip & CHOP red; the user's color
             # heuristic therefore selects Banker despite P directional bias.
             ui.app.view={"strength":dict(count=60,results=b"P"*60,double_signal=-1)}
-            s=state(count=60,casino_rolling_matches=(("P","BPB"),))
+            s=state(count=60,player_pat_signal=True,casino_rolling_matches=(("P","BPB"),))
             ui.update(s)
             self.assertIn("选择买庄",ui.compact_bank_caption.get())
             self.assertEqual(ui.compact_player_caption.get(),"")
