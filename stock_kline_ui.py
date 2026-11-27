@@ -644,6 +644,8 @@ class StockKLineWindow(WaveChannelOverlay97):
                 self.status.set("K线历史读取失败，可点刷新庄闲历史重试：" + data["read_error"])
             else:
                 try:
+                    previous_count = self.model.count
+                    at_latest = self.visible()[1] == previous_count
                     if "rebuilt" in data:
                         self.model = data["rebuilt"]
                     else:
@@ -653,6 +655,11 @@ class StockKLineWindow(WaveChannelOverlay97):
                     if self.model.count != data["total"]:
                         self.status.set("记录数校验不一致，请重新载入（原账本未修改）")
                     else:
+                        if at_latest and self.model.count > previous_count:
+                            self.start = None
+                            if self.selected is None or self.selected == previous_count - 1:
+                                self.selected = self.model.count - 1
+                                self._cursor_level = None
                         self.request_draw()
                 except (KeyError, ValueError, IndexError, TypeError) as error:
                     self.status.set("K线处理失败，点击刷新庄闲历史重试：" + str(error))
@@ -681,6 +688,9 @@ class StockKLineWindow(WaveChannelOverlay97):
 
     def latest(self):
         self.start = None
+        if self.model.count:
+            self.selected = self.model.count - 1
+            self._cursor_level = None
         self.request_draw()
 
     def zoom(self, factor):
@@ -2049,6 +2059,8 @@ class StockKLineWindow(WaveChannelOverlay97):
                           font=("Microsoft YaHei", 8, "bold"))
         self._draw_range_overlay(first, last)
         self._draw_crosshair_only()
+        if self.selected is not None and first <= self.selected < last:
+            self._show_selected_detail(self.selected)
         c.create_text(left, height-5, anchor="sw",
                       text=f"第{first+1:,}口  /  第{last:,}口", fill="#becbd9")
         c.create_text(right, height-5, anchor="se",

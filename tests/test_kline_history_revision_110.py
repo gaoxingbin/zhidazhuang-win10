@@ -111,6 +111,36 @@ class KLineHistoryRevision110Test(unittest.TestCase):
             self.assertEqual(c.ledger.store.status()["count"], 4)
             c.close(False)
 
+    def test_refresh_follows_live_edge_and_preserves_history(self):
+        for start, selected, expected_window, expected_selected in (
+                (4, 11, (5, 13), 12),
+                (None, None, (5, 13), 12),
+                (1, 5, (1, 9), 5)):
+            with self.subTest(start=start, selected=selected):
+                chart = StockKLineWindow.__new__(StockKLineWindow)
+                chart.model = StockKLine()
+                chart.model.extend("BP" * 6)
+                chart.bars = 8
+                chart.start = start
+                chart.selected = selected
+                chart.last_id = 12
+                chart.loading = False
+                chart._refresh_requested = False
+                chart.alive = lambda: True
+                chart.request_draw = lambda: None
+                data = {"start": 12, "total": 13, "last_id": 13, "symbols": "B"}
+
+                def submit(task, done, message):
+                    done(task())
+                    return True
+
+                chart.app = SimpleNamespace(
+                    busy=False, submit=submit,
+                    controller=SimpleNamespace(kline_read=lambda **kwargs: data))
+                chart.refresh()
+                self.assertEqual(chart.visible(), expected_window)
+                self.assertEqual(chart.selected, expected_selected)
+
     def test_same_count_same_last_id_requires_full_replay(self):
         class Window:
             def __init__(self):
