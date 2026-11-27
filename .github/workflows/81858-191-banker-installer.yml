@@ -34,6 +34,9 @@ jobs:
         run: |
           python -c "from edition import DIRECTION,NAME,PROFILE; assert DIRECTION=='B' and NAME=='只打庄81858-191' and PROFILE=='ZhiDaZhuang81858-B-77'; print(NAME,PROFILE)"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify K-line display code compiles
+        shell: pwsh
+        run: python -m py_compile stock_kline_ui.py wave_channel_ui_97.py
       - name: Verify startup BB viewport on Windows with 1760 recorded hands
         shell: pwsh
         run: |
