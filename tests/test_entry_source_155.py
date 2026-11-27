@@ -80,7 +80,7 @@ class SourceTests(unittest.TestCase):
             ui.update(state(reverse_single_signal=True))
             for source in SOURCES:
                 ui.set_link_source(source)
-                self.assertIn('突破打单跳',ui.compact_source.get())
+                self.assertNotIn('突破打单跳',ui.compact_source.get())
             ui.update(state(models=()))
             self.assertEqual(ui.compact_source.get(),'')
 

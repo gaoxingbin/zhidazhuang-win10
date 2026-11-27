@@ -59,9 +59,11 @@ class PlayerCaptionTests(unittest.TestCase):
             ui.update(dict(base,casino_rolling_tail=NEW[0][2]))
             self.assertEqual(ui.app.bet.get(),'33')
             self.assertEqual(ui.app.direction.get(),'庄')
-            self.assertIn('买闲 40',ui.compact_source.get())
-            ui.player_amounts={NEW[0][0]:'0.1'}
-            ui.update(dict(base,casino_rolling_tail=NEW[0][2]))
+            self.assertNotIn('买闲',ui.compact_source.get())
+            ui.update(dict(base, player_pat_signal=True))
+            self.assertIn('拍拍闲 买闲 40',ui.compact_source.get())
+            ui.player_amounts={'P:pat':'0.1'}
+            ui.update(dict(base, player_pat_signal=True))
             self.assertEqual(ui.app.bet.get(),'33')
             self.assertIn('买闲 0.1',ui.compact_source.get())
             ui.update(base)
