@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT))
@@ -55,23 +56,34 @@ class TestWaveChannel97(unittest.TestCase):
         self.chart.draw()
         self.assertFalse(self.tags("minor_wave_97"))
 
-    def test_rebound_four_lines_when_historic_levels_exist(self):
-        ch=self.chart.model.rebound_channel
-        ch._counts["support"].update({-10:2,-5:3})
-        ch._counts["resistance"].update({10:3,15:2})
+    def test_rebound_channel_draws_all_four_in_range_lines(self):
+        levels = {"support": [(1, 3), (2, 2)], "resistance": [(8, 3), (9, 2)]}
         self.chart.show_rebound_channel.set(True)
-        self.chart.draw()
+        channel = self.chart.model.rebound_channel
+        with patch.object(channel, "levels_at", return_value=levels):
+            with patch.object(self.chart, "_plot_series") as plot:
+                self.chart.draw()
+                plot.assert_not_called()
         self.assertEqual(len(self.tags("rebound_support_97")), 2)
         self.assertEqual(len(self.tags("rebound_resistance_97")), 2)
         self.assertFalse(self.tags("rebound_status_97"))
-        from unittest.mock import patch
-        with patch.object(self.chart, "_plot_series") as plot:
-            self.chart.draw()
-            plot.assert_not_called()
         self.chart.show_rebound_channel.set(False)
         self.chart.draw()
         self.assertFalse(self.tags("rebound_support_97"))
         self.assertFalse(self.tags("rebound_resistance_97"))
+
+    def test_outlying_rebound_levels_do_not_change_candle_scale(self):
+        self.chart.show_rebound_channel.set(False)
+        self.chart.draw()
+        baseline = self.chart.axis.copy()
+        self.chart.show_rebound_channel.set(True)
+        channel = self.chart.model.rebound_channel
+        levels = {"support": [(1, 3), (-137, 2)], "resistance": [(8, 3), (150, 2)]}
+        with patch.object(channel, "levels_at", return_value=levels):
+            self.chart.draw()
+        self.assertEqual(self.chart.axis, baseline)
+        self.assertEqual(len(self.tags("rebound_support_97")), 1)
+        self.assertEqual(len(self.tags("rebound_resistance_97")), 1)
 
     def test_hide_all_switches_every_overlay_off(self):
         self.chart.show_rebound_channel.set(True)
