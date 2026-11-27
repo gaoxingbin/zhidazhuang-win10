@@ -976,5 +976,5 @@ def build(app,root,directory):
             app.refresh_commission()
         root.after(5000,poll_idle_asset)
     root.after(5000,poll_idle_asset)
-    from desktop_app import boot
-    app.submit(lambda:boot(directory),app.started,'正在检查数据库与安全升级……')
+    from desktop_app import boot_with_snapshot
+    app.submit(lambda:boot_with_snapshot(directory),app.started,'正在检查数据库与安全升级……')

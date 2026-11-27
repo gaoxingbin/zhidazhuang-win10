@@ -1,10 +1,14 @@
 """Read-only audit of the released B144 implementation using disposable accounts."""
-import json, random, tempfile, sys
+import json, random, tempfile, sys, time
+from collections import deque
 from decimal import Decimal as D, ROUND_HALF_UP
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(root),str(root/'core')]
 from app_controller import Controller
+from desktop_app import startup_snapshot
+from casino_road_141 import PATTERNS
+from player_entry_188 import THREE_OVER_EIGHT, PLAYER_STRENGTH
 
 def audit():
     rng=random.Random(14420261123)
@@ -15,6 +19,8 @@ def audit():
             total=D(0); banker=0; diff=0; g=h=0; current=D(0)
             small=[]; cash=D(1000000); restarts=0; ends=0; prior={'current':[], 'history':[]}
             closed_types={'current':{}, 'history':{}}
+            tail=deque(maxlen=21)
+            buy_counts={THREE_OVER_EIGHT:0, PLAYER_STRENGTH:0}
             for i in range(1,10001):
                 if i==1 or i%113==0 or i==1614:
                     before=c.snapshot(); z=c.restart_small_round()
@@ -41,6 +47,24 @@ def audit():
                 assert not v['backup_blocked'] and not w['backup_blocked'],(i,'backup')
                 for k in ('state','funds','virtual','modification','display','strategy_state','tiers','asset_statistics'):
                     assert v[k]==w[k],(i,'control ledger mismatch',k)
+                tail.append(side)
+                road=''.join(tail)
+                previous=road[:-1]
+                expected=[]
+                if side=='P':
+                    if len(previous)>=8 and (road[-3:].count('P')/3 > road[-8:].count('P')/8
+                            and previous[-3:].count('P')/3 <= previous[-8:].count('P')/8):
+                        expected.append(THREE_OVER_EIGHT)
+                    if len(road)>=20 and road[-20:].count('P')>=11 and road[-10:].count('P')>=6:
+                        if len(previous)<20 or previous[-20:].count('P')<11 or previous[-10:].count('P')<6:
+                            expected.append(PLAYER_STRENGTH)
+                entry=v['six_model']
+                assert entry==w['six_model'],(i,'parallel buy-point snapshots')
+                assert tuple(expected)==entry['player_indicator_signals'],(i,'Player indicators',road)
+                casino=tuple((direction, pattern) for direction, patterns in PATTERNS.items()
+                             for pattern in patterns if road.endswith(pattern))
+                assert casino==entry['casino_rolling_matches'],(i,'casino buy points')
+                for name in expected:buy_counts[name]+=1
                 s=v['state']; mod=v['modification']; r=v['small_round']
                 assert (s['S'],s['J'],s['K'],s['F'],s['G'],s['H'])==(i,banker,2*banker-i,diff,g,h),(i,'count')
                 assert D(s['L'])==total and D(v['funds'])==cash and D(s['I'])==current,(i,'cash')
@@ -75,6 +99,16 @@ def audit():
                     assert sum(row['hands'] for row in rows)+z['money_hands']==i,(i,name,'round count reconciliation')
                     assert sum((D(row['real_profit']) for row in rows),D(0))+D(z['money_profit'])==total,(i,name,'round profit reconciliation')
                 if i%1000==0: print('CHECKPOINT',i,'history_count',mod['history']['count'],'closed', {k:len(v) for k,v in prior.items()},'cash',cash,'restarts',restarts,flush=True)
+                if i in (1760,10000):
+                    c.close(False)
+                    started=time.perf_counter()
+                    c=Controller(a)
+                    opened=time.perf_counter()
+                    startup_view,startup_rows=startup_snapshot(c)
+                    ready=time.perf_counter()
+                    assert startup_view['state']['S']==i and startup_rows['rows'][-1]['count']==i
+                    print('STARTUP',i,'open_ms',round((opened-started)*1000),
+                          'snapshot_rows_ms',round((ready-opened)*1000),flush=True)
                 if i in (2500,5000,7500):
                     c.close(False);d.close(False);c,d=Controller(a),Controller(b)
                     for x in (c,d):
@@ -87,6 +121,8 @@ def audit():
                     assert c.snapshot()['small_round']['hands']==len(small),(i,'reopen small')
             for x in (c,d):
                 assert x.ledger.store.status()['count']==10000
+            assert all(buy_counts.values()),buy_counts
+            print('BUY POINT AUDIT',buy_counts,flush=True)
             print('AUDIT PASS',json.dumps(dict(hands=10000,small_restarts=restarts,bp_end_markers=ends,closed_types=closed_types,net=str(total),cash=str(cash)),ensure_ascii=False),flush=True)
         finally:
             c.close(False);d.close(False)

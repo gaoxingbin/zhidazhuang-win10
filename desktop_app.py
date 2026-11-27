@@ -48,6 +48,23 @@ def boot(directory,auto_import=None):
         controller=automatically_continue(controller,first_launch,desktop_controller)
     return controller
 
+def startup_snapshot(controller):
+    view = controller.snapshot()
+    rows = controller.batch_rows()
+    if not rows['rows'] and rows['batch'] > 1:
+        rows = controller.batch_rows(rows['batch'] - 1)
+    return view, rows
+
+
+def boot_with_snapshot(directory):
+    controller = boot(directory)
+    try:
+        return controller, *startup_snapshot(controller)
+    except Exception:
+        controller.close(False)
+        raise
+
+
 def replace_history_controller(old,operation):
     error=None
     try:old.close(False);operation()
@@ -97,10 +114,13 @@ class Desktop:
         self.root.after(80,poll)
         return True
 
-    def started(self,controller):
+    def started(self,data):
+        controller, view, rows = data
         self.controller=controller
         self.load_preferences(controller)
-        self.refresh()
+        self.render(view)
+        self.render_rows(rows, startup=True)
+        self.show_startup_import()
 
     def load_preferences(self,controller):
         preferences=getattr(controller,'desktop_preferences',{})
@@ -275,13 +295,16 @@ class Desktop:
         def task():return self.controller.snapshot(),self.controller.batch_rows()
         def done(result):
             self.render(result[0]);self.render_rows(result[1])
-            info=getattr(self.controller,'startup_import_result',None)
-            if info and not getattr(self,'startup_import_shown',False):
-                self.notice.set('已自动接续旧版账本：'+info['source']+'；有效口数 '+str(info['count']))
-                self.startup_import_shown=True
+            self.show_startup_import()
         self.submit(task,done,'正在读取已保存统计……')
 
-    def render_rows(self,data):
+    def show_startup_import(self):
+        info=getattr(self.controller,'startup_import_result',None)
+        if info and not getattr(self,'startup_import_shown',False):
+            self.notice.set('已自动接续旧版账本：'+info['source']+'；有效口数 '+str(info['count']))
+            self.startup_import_shown=True
+
+    def render_rows(self,data,*,startup=False):
         # Preserve the first visible row instead of automatically jumping
         # to the last recorded B/P hand after every save or refresh.
         old_ids=self.tree.get_children()
@@ -306,9 +329,15 @@ class Desktop:
         if hasattr(self.tree,'update_scroll_padding'):self.tree.update_scroll_padding()
         new_ids=self.tree.get_children()
         if new_ids:
-            # Never auto-jump to the latest result, even with only one entry.
             total=len(self.tree.physical_children()) if hasattr(self.tree,'physical_children') else len(new_ids)
-            self.tree.yview_moveto(min(old_top,total-1)/total)
+            if startup:
+                self.tree.yview_moveto(0)
+                first, last = self.tree.yview()
+                visible = max(1, round((last - first) * total))
+                self.tree.yview_moveto(max(0, len(new_ids) - visible) / total)
+                self.tree.see(new_ids[-1])
+            else:
+                self.tree.yview_moveto(min(old_top,total-1)/total)
             keep=[iid for iid in new_ids if iid in old_selected]
             if keep:self.tree.selection_set(keep)
 
