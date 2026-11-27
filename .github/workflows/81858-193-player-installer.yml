@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -37,7 +37,7 @@ jobs:
       - name: Verify Player settlement before shared Banker regression fixtures
         shell: pwsh
         run: |
-          python -c "from decimal import Decimal as D; from edition import DIRECTION; from core.modification_one import net; assert net('P',D('100'),DIRECTION)==D('100'); assert net('B',D('100'),DIRECTION)==D('-100')"
+          python -c "from decimal import Decimal as D; from edition import DIRECTION; import sys; sys.path.insert(0,'core'); from modification_one import net; assert net('P',D('100'),DIRECTION)==D('100'); assert net('B',D('100'),DIRECTION)==D('-100')"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item edition.py edition.player
           git show f580400621233e3da53535e0c57a6ad2db4a62f7:edition.py | Set-Content -Encoding utf8 edition.py
