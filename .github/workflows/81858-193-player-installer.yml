@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 1
+          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -33,6 +33,14 @@ jobs:
         shell: pwsh
         run: |
           python -c "from edition import DIRECTION,NAME,PROFILE; assert DIRECTION=='P' and NAME=='只打闲81858-193' and PROFILE=='ZhiDaXian81858-P-64'; print(NAME,PROFILE)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify Player settlement before shared Banker regression fixtures
+        shell: pwsh
+        run: |
+          python -c "from decimal import Decimal as D; from edition import DIRECTION; from core.modification_one import net; assert net('P',D('100'),DIRECTION)==D('100'); assert net('B',D('100'),DIRECTION)==D('-100')"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item edition.py edition.player
+          git show f580400621233e3da53535e0c57a6ad2db4a62f7:edition.py | Set-Content -Encoding utf8 edition.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify startup BB viewport on Windows with 1760 recorded hands
         shell: pwsh
@@ -350,6 +358,12 @@ jobs:
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_entry_catalogue_153.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Restore Player edition for packaging and native smoke test
+        shell: pwsh
+        run: |
+          Move-Item -Force edition.player edition.py
+          python -c "from edition import DIRECTION,NAME,PROFILE; assert (DIRECTION,NAME,PROFILE)==('P','只打闲81858-193','ZhiDaXian81858-P-64')"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install build dependencies
         shell: pwsh
