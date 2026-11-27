@@ -38,6 +38,6 @@ class PriorityTests(unittest.TestCase):
             self.assertEqual(ui.app.direction.get(),'庄')
             ui.entry_amounts['拍拍连']='30'
             ui.update(dict(s,graph_models=('拍拍连',)))
-            self.assertIn('买庄 拍拍连 30',ui.compact_bank_caption.get())
+            self.assertIn('买庄 拍拍庄 30',ui.compact_bank_caption.get())
             self.assertEqual(ui.compact_player_caption.get(),'布林线 买闲 65')
             self.assertEqual(ui.app.bet.get(),'30')
