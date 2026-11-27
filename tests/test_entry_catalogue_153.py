@@ -105,7 +105,7 @@ class NativeCatalogueTests(unittest.TestCase):
                 self.assertEqual(int(grid['column']), 0 if side == 'B' else 2)
                 rows[side].append(int(grid['row']))
                 heading = cell.grid_slaves(row=0)[0]
-                self.assertEqual(heading.cget('foreground'), '#bd1935' if side == 'B' else '#1558bb')
+                self.assertEqual(str(heading.cget('foreground')), '#bd1935' if side == 'B' else '#1558bb')
             for column_rows in rows.values():
                 self.assertEqual(column_rows, list(range(1, len(column_rows) + 1)))
         checkbox = next(w for w in cells[0].winfo_children() if isinstance(w,ttk.Checkbutton))
