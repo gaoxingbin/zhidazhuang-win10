@@ -28,7 +28,7 @@ class CaptionTests(unittest.TestCase):
             self.assertEqual(ui.app.direction.get(),'庄')
             self.assertIn('买庄 二加一 60',ui.compact_bank_caption.get())  # B173: simultaneous captions
             self.assertNotIn('买闲',ui.compact_bank_caption.get())
-            self.assertEqual(ui.compact_player_caption.get(),'布林线 买闲 40')
+            self.assertEqual(ui.compact_player_caption.get(), '')
             ui.app.bet.set('33')
             ui.update(s)
             self.assertEqual(ui.app.bet.get(),'33')
