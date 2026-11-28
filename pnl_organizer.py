@@ -234,10 +234,12 @@ class PnlOrganizer:
             else:
                 entries = sort_organizer_entries(entries, mode)
             self.display_entries.extend(entries)
-            if mode == 'original' or (mode == 'normal' and (natural or not self.order)):
-                self.cells.update((entry[0], entry) for entry in entries)
-            else:
-                self.cells.update(zip(rows[len(rows) - len(entries):], entries))
+        # Keep every amount, identity and group ordering unchanged. Only the
+        # visual row slots are packed against the latest real B/P row.
+        # Empty/hidden entries leave space at the top, never at the bottom.
+        ids = [str(row['id']) for row in self.source_rows]
+        self.cells.update(zip(ids[len(ids) - len(self.display_entries):],
+                              self.display_entries))
 
     def set_round_sort(self, count, mode):
         if count not in self.round_modes or mode not in SORT_MODES:
