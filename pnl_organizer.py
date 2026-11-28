@@ -110,7 +110,6 @@ class PnlOrganizer:
         # Retain 79 standalone marks/order: upgrading will not silently restore erased items.
         self.path = Path(profile) / 'pnl_organizer_state79.json'
         self.round_modes = {}
-        self.global_round_modes = {}
         self.controls = []
         self.hidden, self.order, self.overrides = self._load()
         self.source_rows = []
@@ -132,6 +131,13 @@ class PnlOrganizer:
         self.canvas = app.tk.Canvas(self.tree, bg=PANEL_BG, highlightthickness=0,
                                     bd=0, relief='flat', cursor='fleur',
                                     takefocus=0)
+        self.sort_controls = app.tk.Frame(self.tree, bg=PANEL_BG, bd=0)
+        for icon, color, mode in (
+                ('↑', RED_WIN, 'win_top'), ('↑', BLUE_LOSS, 'loss_top'),
+                ('↕', '#333333', 'normal')):
+            app.tk.Button(self.sort_controls, text=icon, fg=color, width=1,
+                          padx=0, pady=0, bd=1, font=('Microsoft YaHei', 10, 'bold'),
+                          command=lambda chosen=mode: self.set_sort(chosen)).pack(side='left')
         self.canvas.bind('<ButtonPress-1>', self._press)
         self.canvas.bind('<B1-Motion>', self._motion)
         self.canvas.bind('<ButtonRelease-1>', self._release)
@@ -209,16 +215,9 @@ class PnlOrganizer:
             entries_by_group.setdefault(positions[entry[0]], []).append(entry)
         self.cells = {}
         if self.sort_mode != 'normal':
-            entries = sorted(self.entries, key=lambda item: (item[1] <= 0, item[1] if item[1] > 0 else 0))
-            if self.sort_mode == 'loss_top':
-                entries = sort_organizer_entries(entries, 'win_top')
+            entries = sort_organizer_entries(self.entries, self.sort_mode)
             ids = [str(row['id']) for row in self.source_rows]
             self.cells.update(zip(ids[len(ids) - len(entries):], entries))
-            for count, mode in getattr(self, 'global_round_modes', {}).items():
-                group = bisect_left(boundaries, count) + 1
-                slots = [rid for rid in self.cells if positions[rid] == group]
-                ordered = sort_organizer_entries([self.cells[rid] for rid in slots], mode)
-                self.cells.update(zip(slots, ordered))
             self.display_entries = list(self.cells.values())
             return
 
@@ -233,20 +232,11 @@ class PnlOrganizer:
                 self.cells.update(zip(rows[len(rows) - len(entries):], entries))
 
     def mark_round(self, count):
-        if count not in self.round_modes:
-            self._set_round_mode(count, 'normal')
-
-    def _set_round_mode(self, count, mode):
-        previous = self.round_modes
-        if mode != 'normal' and self.sort_mode != 'normal':
-            self.global_round_modes[count] = mode
-            self._recalculate()
-            self.repaint_values()
+        if count <= 0 or count in self.round_modes:
             return
+        previous = self.round_modes
         self.round_modes = dict(previous)
-        self.round_modes[count] = mode
-        if mode != 'normal':
-            self.natural_view = False
+        self.round_modes[count] = 'normal'
         if not self._change(self.hidden, self.order):
             self.round_modes = previous
 
@@ -312,27 +302,17 @@ class PnlOrganizer:
         self.sort_mode = 'normal'
         self.natural_view = False
         if self._change(self.hidden, [rid for rid, _ in changed]):
-            self._update_sort_heading()
             return True
         self.sort_mode = old_mode
         return False
 
-    def cycle_sort(self):
-        """Cycle display: original -> wins sorted -> losses also sorted -> original."""
-        self.global_round_modes = {}
-        self.sort_mode = SORT_MODES[(SORT_MODES.index(self.sort_mode) + 1) % len(SORT_MODES)]
-        self.natural_view = self.sort_mode == 'normal'
+    def set_sort(self, mode):
+        if mode not in SORT_MODES:
+            raise ValueError('unknown organizer display mode: ' + str(mode))
+        self.sort_mode = mode
+        self.natural_view = mode == 'normal'
         self._recalculate()
         self.repaint_values()
-        self._update_sort_heading()
-
-    def _update_sort_heading(self):
-        headings = {
-            'normal': '盈亏整理 ↕',
-            'win_top': '盈亏整理 红↑',
-            'loss_top': '盈亏整理 蓝↓',
-        }
-        self.tree.heading('organizer', text=headings[self.sort_mode])
 
     def move(self, dragged, target):
         if str(dragged) == str(target):
@@ -346,7 +326,6 @@ class PnlOrganizer:
         self.sort_mode = 'normal'
         self.natural_view = False
         if self._change(self.hidden, [rid for rid, amount in ordered]):
-            self._update_sort_heading()
             return True
         self.sort_mode = previous_mode
         return False
@@ -569,6 +548,7 @@ class PnlOrganizer:
         tree_w, tree_h = self.tree.winfo_width(), self.tree.winfo_height()
         if tree_w < 5 or tree_h < 30:
             self.canvas.place_forget()
+            self.sort_controls.place_forget()
             return
         # Bbox lookup is anchored to the native displaycolumn, even if other
         # columns are resized or horizontal scrolling is active.
@@ -577,14 +557,20 @@ class PnlOrganizer:
                           if self.tree.bbox(iid, 'organizer')), None)
         if reference is None:
             self.canvas.place_forget()
+            self.sort_controls.place_forget()
             return
         left, _, col_w, _ = reference
         if left >= tree_w or left + col_w <= 0:
             self.canvas.place_forget()
+            self.sort_controls.place_forget()
             return
         x = max(0, left)
         width = max(1, min(left + col_w, tree_w) - x)
         self.body_top = self._body_start(min(tree_w - 1, x + max(1, width // 2)))
+        if left >= 0 and width >= 105:
+            self.sort_controls.place(x=x+2, y=max(0, (self.body_top-23)//2), height=min(23, self.body_top))
+        else:
+            self.sort_controls.place_forget()
         height = max(1, tree_h - self.body_top)
         self.canvas.place(x=x, y=self.body_top, width=width, height=height)
         self.canvas.delete('all')
@@ -618,7 +604,7 @@ class PnlOrganizer:
             self.canvas.create_text(width-10, middle, text='×', fill='#555555')
             self.controls.append((width-20, top, width-2, bottom,
                                   lambda key=rid: self.dismiss(key)))
-        for row_id, (count, above) in getattr(self, 'dividers', {}).items():
+        for row_id, (_, above) in getattr(self, 'dividers', {}).items():
             if not self.tree.exists(row_id):
                 continue
             bbox = self.tree.bbox(row_id, 'organizer')
@@ -628,13 +614,6 @@ class PnlOrganizer:
             if not 0 <= y < height:
                 continue
             self.canvas.create_line(2, y, width-2, y, fill=FRAME_GREY, dash=(4, 3))
-            for offset, arrow, mode in ((48, '↑', 'win_top'), (32, '↓', 'loss_top')):
-                x = width - offset
-                self.canvas.create_rectangle(x-7, y-7, x+7, y+7,
-                                             fill=PANEL_BG, outline=FRAME_GREY)
-                self.canvas.create_text(x, y, text=arrow, fill='#333333')
-                self.controls.insert(0, (x-7, y-7, x+8, y+8,
-                                         lambda key=count, sort=mode: self._set_round_mode(key, sort)))
         # Long grey lines separate ONLY this organizer column from neighbours.
         self.canvas.create_line(1, 0, 1, height, fill=FRAME_GREY, width=2)
         self.canvas.create_line(width-2, 0, width-2, height, fill=FRAME_GREY, width=2)

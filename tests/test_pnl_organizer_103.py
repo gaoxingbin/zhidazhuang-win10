@@ -2,7 +2,6 @@
 import copy
 import unittest
 from decimal import Decimal
-from types import SimpleNamespace
 
 from pnl_organizer import (
     PnlOrganizer, ordered_organizer_entries, sort_organizer_entries,
@@ -81,7 +80,27 @@ class OliveOrganizer103Tests(unittest.TestCase):
             # The original B/P rows are never touched.
             self.assertEqual(self.rows[8]['profit'],'2')
 
-    def test_column_heading_cycles_and_manual_drag_remains_possible(self):
+    def test_only_restart_adds_one_divider_per_boundary(self):
+        organizer = PnlOrganizer.__new__(PnlOrganizer)
+        organizer.hidden = set()
+        organizer.order = []
+        organizer.round_modes = {}
+        organizer.sort_mode = 'normal'
+        organizer.source_rows = [dict(row, count=i) for i, row in enumerate(self.rows, 1)]
+        writes = []
+        organizer._change = lambda *args: writes.append(dict(organizer.round_modes)) or True
+        organizer.repaint_values = lambda: None
+
+        organizer.set_sort('win_top')
+        self.assertEqual(organizer.dividers, {})
+        organizer.mark_round(0)
+        organizer.mark_round(4)
+        organizer.mark_round(4)
+        organizer.set_sort('loss_top')
+        self.assertEqual(writes, [{4: 'normal'}])
+        self.assertEqual(organizer.dividers, {'4': (4, False)})
+
+    def test_direct_sort_buttons_restore_bp_order_and_allow_drag(self):
         organizer = PnlOrganizer.__new__(PnlOrganizer)
         organizer.source_rows = self.rows
         organizer.hidden = set()
@@ -89,14 +108,14 @@ class OliveOrganizer103Tests(unittest.TestCase):
         organizer.cells = {}
         organizer.sort_mode = 'normal'
         organizer._recalculate()
-        headers=[]
-        organizer.tree = SimpleNamespace(heading=lambda *args,**kw:headers.append(kw.get('text')))
         organizer.repaint_values = lambda: None
-        for expected_mode in ('win_top','loss_top','normal'):
-            organizer.cycle_sort()
-            self.assertEqual(organizer.sort_mode,expected_mode)
-        self.assertEqual(headers,['盈亏整理 红↑','盈亏整理 蓝↓','盈亏整理 ↕'])
-        organizer.cycle_sort()
+        for mode, sign in (('loss_top', -1), ('win_top', 1)):
+            organizer.set_sort(mode)
+            self.assertEqual(organizer.sort_mode, mode)
+            self.assertGreater(sign * organizer.display_entries[0][1], 0)
+        organizer.set_sort('normal')
+        self.assertEqual(list(organizer.cells), self.ids(self.entries))
+        organizer.set_sort('win_top')
         observed=[]
         organizer._change = lambda hidden,ids:observed.append(ids) or True
         ordered = moved_organizer_entries(organizer.display_entries,'9','4')
