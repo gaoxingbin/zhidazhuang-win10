@@ -4,6 +4,7 @@ from boll_entry_161 import BollEntry, _Side, NAME, quote, label
 from entry_switches_134 import load, save
 from entry_amounts_153 import defaults
 from entry_catalog_ui_153 import catalogue
+from single_player_entry_193 import NAME as SINGLE_PLAYER
 
 class BollEntryTests(unittest.TestCase):
     def test_six_mirrored_entries(self):
@@ -59,5 +60,5 @@ class BollEntryTests(unittest.TestCase):
             self.assertEqual(quote(state,flags,{NAME:'12.5'},100,None)['amount'],'12.5')
             self.assertEqual(quote(state,flags,defaults(),'—',60)['amount'],'0')
             self.assertIsNone(quote({},flags,defaults(),100,60))
-        self.assertEqual(len(catalogue()),21)
-        self.assertEqual(catalogue()[-1][2],NAME)
+        self.assertEqual(len(catalogue()),22)
+        self.assertEqual(tuple(row[2] for row in catalogue()[-2:]), (NAME, SINGLE_PLAYER))
