@@ -5,6 +5,7 @@ bets, profits, funds and account engine are never modified by these methods.
 """
 import json
 import os
+from bisect import bisect_left
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -108,6 +109,8 @@ class PnlOrganizer:
         self.tree = app.tree
         # Retain 79 standalone marks/order: upgrading will not silently restore erased items.
         self.path = Path(profile) / 'pnl_organizer_state79.json'
+        self.round_modes = {}
+        self.controls = []
         self.hidden, self.order, self.overrides = self._load()
         self.source_rows = []
         self.entries = []
@@ -143,6 +146,8 @@ class PnlOrganizer:
         try:
             saved = json.loads(self.path.read_text(encoding='utf-8'))
             if isinstance(saved, dict):
+                self.round_modes = {int(key): mode for key, mode in saved.get("round_modes", {}).items()
+                                    if mode in SORT_MODES}
                 overrides = {}
                 for key, raw in saved.get('overrides', {}).items():
                     try:
@@ -168,7 +173,8 @@ class PnlOrganizer:
             overrides = getattr(self, 'overrides', {})
         try:
             tmp.write_text(json.dumps({'hidden': sorted(hidden), 'order': list(order),
-                                       'overrides': dict(overrides)},
+                                       'overrides': dict(overrides),
+                                       'round_modes': getattr(self, 'round_modes', {})},
                                       ensure_ascii=False), encoding='utf-8')
             os.replace(tmp, self.path)
         finally:
@@ -184,14 +190,59 @@ class PnlOrganizer:
     def _recalculate(self):
         self.entries = ordered_organizer_entries(self.source_rows, self.hidden, self.order,
                                                  getattr(self, 'overrides', {}))
-        self.display_entries = sort_organizer_entries(self.entries, self.sort_mode)
-        blank = max(0, len(self.source_rows) - len(self.display_entries))
+        boundaries = sorted(getattr(self, 'round_modes', {}))
+        groups = {}
+        positions = {}
+        self.dividers = {}
+        for row in self.source_rows:
+            count = int(row.get('count', 0))
+            rid = str(row['id'])
+            group = bisect_left(boundaries, count)
+            groups.setdefault(group, []).append(rid)
+            positions[rid] = group
+            if count in boundaries:
+                self.dividers[rid] = (count, False)
+        if self.source_rows:
+            first = self.source_rows[0]
+            start = int(first.get('count', 0)) - 1
+            if start in boundaries and str(first['id']) not in self.dividers:
+                self.dividers[str(first['id'])] = (start, True)
+
+        entries_by_group = {}
+        for entry in self.entries:
+            entries_by_group.setdefault(positions[entry[0]], []).append(entry)
         self.cells = {}
-        # The organizer stays bottom-aligned to last real B/P hand, not the
-        # synthetic scroll-padding rows. Only visual positions are changed.
-        for index, pair in enumerate(self.display_entries):
-            if index + blank < len(self.source_rows):
-                self.cells[str(self.source_rows[index + blank]['id'])] = pair
+        self.display_entries = []
+        for group, rows in groups.items():
+            mode = self.sort_mode
+            if group and mode == 'normal':
+                mode = self.round_modes[boundaries[group - 1]]
+            entries = sort_organizer_entries(entries_by_group.get(group, ()), mode)
+            self.display_entries.extend(entries)
+            self.cells.update(zip(rows[len(rows) - len(entries):], entries))
+
+    def mark_round(self, count):
+        if count not in self.round_modes:
+            self._set_round_mode(count, 'normal')
+
+    def _set_round_mode(self, count, mode):
+        previous = self.round_modes
+        previous_sort = self.sort_mode
+        if mode != 'normal' and self.sort_mode != 'normal':
+            # Keep the other visible groups in their current order when leaving global sort.
+            order = [rid for rid, _ in self.display_entries]
+            modes = dict.fromkeys(previous, 'normal')
+            self.sort_mode = 'normal'
+        else:
+            order = self.order
+            modes = dict(previous)
+        modes[count] = mode
+        self.round_modes = modes
+        if self._change(self.hidden, order):
+            self._update_sort_heading()
+        else:
+            self.round_modes = previous
+            self.sort_mode = previous_sort
 
     def formatted_for(self, row_id):
         pair = self.cells.get(str(row_id))
@@ -199,7 +250,7 @@ class PnlOrganizer:
             return ''
         from display_rounding import ledger_amount
         amount = pair[1]
-        return ('+' if amount > 0 else '') + ledger_amount(amount)
+        return ledger_amount(abs(amount))
 
     def repaint_values(self):
         if not self.tree.winfo_exists():
@@ -317,6 +368,11 @@ class PnlOrganizer:
             self.draw()
 
     def _press(self, event):
+        x = getattr(event, 'x', -1)
+        for left, top, right, bottom, action in getattr(self, 'controls', ()):
+            if left <= x < right and top <= event.y < bottom:
+                action()
+                return 'break'
         self.dragged = self._at_y(event.y)
         self.hover = self.dragged
         # Plain drag selects a local range. Ctrl+drag keeps manual reorder.
@@ -499,6 +555,7 @@ class PnlOrganizer:
 
     def draw(self):
         self.hitboxes = []
+        self.controls = []
         if not self.tree.winfo_exists():
             return
         tree_w, tree_h = self.tree.winfo_width(), self.tree.winfo_height()
@@ -545,10 +602,31 @@ class PnlOrganizer:
             elif self.dragged is not None and rid == self.hover:
                 self.canvas.create_rectangle(2, top+1, width-3, bottom-1,
                                              fill='#e8eef8', outline='')
-            text = ('+' if amount > 0 else '') + ledger_amount(amount)
-            self.canvas.create_text(width-8, (top + bottom)/2, anchor='e',
+            middle = (top + bottom) / 2
+            text = ledger_amount(abs(amount))
+            self.canvas.create_text(width-24, middle, anchor='e',
                                     text=text, font=font,
                                     fill=RED_WIN if amount > 0 else (BLUE_LOSS if amount < 0 else '#555555'))
+            self.canvas.create_text(width-10, middle, text='×', fill='#555555')
+            self.controls.append((width-20, top, width-2, bottom,
+                                  lambda key=rid: self.dismiss(key)))
+        for row_id, (count, above) in getattr(self, 'dividers', {}).items():
+            if not self.tree.exists(row_id):
+                continue
+            bbox = self.tree.bbox(row_id, 'organizer')
+            if not bbox:
+                continue
+            y = bbox[1] - self.body_top + (0 if above else bbox[3])
+            if not 0 <= y < height:
+                continue
+            self.canvas.create_line(2, y, width-2, y, fill=FRAME_GREY, dash=(4, 3))
+            for offset, arrow, mode in ((48, '↑', 'win_top'), (32, '↓', 'loss_top')):
+                x = width - offset
+                self.canvas.create_rectangle(x-7, y-7, x+7, y+7,
+                                             fill=PANEL_BG, outline=FRAME_GREY)
+                self.canvas.create_text(x, y, text=arrow, fill='#333333')
+                self.controls.insert(0, (x-7, y-7, x+8, y+8,
+                                         lambda key=count, sort=mode: self._set_round_mode(key, sort)))
         # Long grey lines separate ONLY this organizer column from neighbours.
         self.canvas.create_line(1, 0, 1, height, fill=FRAME_GREY, width=2)
         self.canvas.create_line(width-2, 0, width-2, height, fill=FRAME_GREY, width=2)
