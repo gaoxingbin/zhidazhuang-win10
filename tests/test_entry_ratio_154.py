@@ -181,7 +181,7 @@ class NativeRatioTests(unittest.TestCase):
             self.assertIn('150',ui.compact_source.get())
             ui.update(base(reverse_single_signal=True),{'average':'150'})
             self.assertEqual(app.bet.get(),'150')
-            self.assertNotIn('突破打单跳',ui.compact_source.get())
+            self.assertIn('突破打单跳 买闲',ui.compact_source.get())
             ui.update(base(),{'average':'—'})
             self.assertEqual(app.bet.get(),'0')
             self.assertEqual(load_manual(folder),saved)
