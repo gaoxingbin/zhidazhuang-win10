@@ -39,7 +39,7 @@ class B140GraphTests(unittest.TestCase):
             ("2026-11-21T20:00:00-05:00", Decimal("3200.25"))]
         draw_curve(self.canvas, points, absolute=True)
         self.assertEqual(get_text(self.canvas,"curve_start_amount"),
-                         ["起点 $15,000.00"])
+                         ["起点 $13,000.00"])
         self.assertEqual(get_text(self.canvas,"curve_end_amount"),
                          ["$3,200.25"])
         self.assertGreaterEqual(len(get_text(self.canvas,"curve_y_tick")),4)

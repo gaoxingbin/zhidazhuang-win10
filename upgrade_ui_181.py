@@ -112,16 +112,21 @@ class CodeHolePreview:
             label = app.ttk.Label(self.frame, text='—', width=12, anchor='e', foreground=color)
             label.grid(row=row, column=1, padx=(4, 0), sticky='e')
             self.labels.append(label)
-        app.bet.trace_add('write', self.refresh)
-        app.direction.trace_add('write', self.refresh)
+        self.bet = getattr(app, 'bet', None)
+        self.direction = getattr(app, 'direction', None)
+        for source in (self.bet, self.direction):
+            if source is not None:
+                source.trace_add('write', self.refresh)
 
     def render(self, stats, base):
         self.stats, self.base = stats, base
         self.refresh()
 
     def refresh(self, *_):
-        values = current_code_hole_previews(self.stats, self.base, self.app.bet.get().strip(),
-                                            self.app.direction.get())
+        if self.bet is None or self.direction is None:
+            return
+        values = current_code_hole_previews(self.stats, self.base, self.bet.get().strip(),
+                                            self.direction.get())
         for label, (text, _) in zip(self.labels, values):
             label.configure(text=text)
 

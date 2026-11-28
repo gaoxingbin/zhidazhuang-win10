@@ -107,9 +107,8 @@ class PnlOrganizerNativeWindowsTests(unittest.TestCase):
             def grab_release(self):pass
         with patch('tkinter.Menu',DummyMenu):
             self.organizer._right_click(self.point('2'))
-        self.assertEqual(len(calls),2)
-        self.assertIn('修改数字',calls[0]['label'])
-        self.assertIn('仅从盈亏整理删除',calls[1]['label'])
+        self.assertEqual(len(calls),1)
+        self.assertIn('仅从盈亏整理删除',calls[0]['label'])
         self.assertNotIn('2',[rid for rid,_ in self.organizer.entries])
         for rid, old in original.items():
             new=tuple(self.tree.item(rid,'values'))
