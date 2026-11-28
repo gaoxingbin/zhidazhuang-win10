@@ -11,6 +11,13 @@ from history_export import export_history,export_cash_events,export_rounds
 from ledger_engine import zero,funds
 from upgrade_core import Workspace,atomic_json
 
+FINANCE_ONLY_STAKE = Decimal('0.2')
+
+
+def is_finance_only(event):
+    return event.get('a') in ('B', 'P') and Decimal(str(event.get('b', 0) or 0)) == FINANCE_ONLY_STAKE
+
+
 def amount(text,positive=False):
     try:value=Decimal(str(text).strip())
     except Exception:raise ValueError('请输入有效金额')
@@ -166,10 +173,10 @@ class Controller:
             if existing and existing[0]==json.dumps(event,ensure_ascii=False,sort_keys=True,allow_nan=False):
                 self.blocked=True;self.storage_error=True
                 self.warning='该口已保存，但后续操作异常。已停止继续录入，重试备份完成前请勿重复记账：'+str(error)
-                return self.snapshot()
+                return dict(self.snapshot(), finance_only_record=is_finance_only(event))
             raise
         self.blocked=response['backup']['status']=='failed'
-        return self.snapshot()
+        return dict(self.snapshot(), finance_only_record=is_finance_only(event))
 
 
     def three_bead_page(self, first_group=None, page_groups=90):
@@ -180,7 +187,7 @@ class Controller:
         Only this controller's worker thread may access SQLite.
         """
         from three_bead_road_63 import latest_first_group,road_view
-        total=self.ledger.store.status()['count']
+        total = self.six_model_snapshot()['count']
         newest=latest_first_group(total,page_groups)
         if first_group is None:
             first_group=newest
@@ -189,11 +196,15 @@ class Controller:
         first_group=min(first_group,newest)
         start=first_group*3+1
         end=min(total,(first_group+page_groups)*3)
-        rows=self.ledger.store.db.execute(
-            "SELECT payload FROM events WHERE valid=1 AND global_count BETWEEN ? AND ? "
-            "ORDER BY global_count,id", (start,end)).fetchall() if end>=start else []
+        # Ledger stakes have at most two decimal places. Page backward from
+        # the requested end so the usual live page reads only its own rows.
+        rows = self.ledger.store.db.execute(
+            "SELECT payload FROM events WHERE valid=1 "
+            "AND CAST(json_extract(payload,'$.b') AS REAL) IS NOT ? "
+            "ORDER BY global_count DESC,id DESC LIMIT ? OFFSET ?",
+            (float(FINANCE_ONLY_STAKE), end-start+1, total-end)).fetchall() if end>=start else []
         symbols=[]
-        for (raw,) in rows:
+        for (raw,) in reversed(rows):
             result=json.loads(raw).get("a")
             if result not in ("B","P"):
                 raise ValueError('主账本存在不合法的庄闲有效口，三珠路暂停绘制')
@@ -232,7 +243,7 @@ class Controller:
             if symbol not in ("B", "P"):
                 raise ValueError("庄闲记录异常，K线不绘制；原账本未修改")
             last_id = eid
-            if Decimal(str(record.get("b", 0))) == Decimal("0.2"):
+            if is_finance_only(record):
                 skipped += 1
                 continue
             symbols.append(symbol)
@@ -255,20 +266,26 @@ class Controller:
         newest = db.execute('SELECT MAX(id) FROM events WHERE valid=1').fetchone()[0] or 0
         revision = db.execute("SELECT value FROM configuration WHERE key='history.revision'").fetchone()
         tracker = self._strength_cache if revision == getattr(self, '_strength_revision', None) else None
-        if tracker is not None and count == tracker.count and newest == self._strength_last_id:
+        if tracker is not None and count == self._strength_ledger_count and newest == self._strength_last_id:
             return tracker.view()
-        if tracker is not None and count == tracker.count + 1 and newest > self._strength_last_id:
+        if tracker is not None and count == self._strength_ledger_count + 1 and newest > self._strength_last_id:
             rows = db.execute(
                 'SELECT payload FROM events WHERE valid=1 AND global_count=? AND id=?',
                 (count, newest)).fetchall()
             if len(rows) == 1:
-                tracker.consume(json.loads(rows[0][0]).get('a'))
+                event = json.loads(rows[0][0])
+                if not is_finance_only(event):
+                    tracker.consume(event.get('a'))
+                self._strength_ledger_count = count
                 self._strength_last_id = newest
                 return tracker.view()
         tracker = StrengthTracker()
         for (raw,) in db.execute(
                 'SELECT payload FROM events WHERE valid=1 AND global_count>0 ORDER BY global_count,id'):
-            tracker.consume(json.loads(raw).get('a'))
+            event = json.loads(raw)
+            if not is_finance_only(event):
+                tracker.consume(event.get('a'))
+        self._strength_ledger_count = count
         self._strength_cache = tracker
         self._strength_revision = revision
         self._strength_last_id = newest
@@ -288,16 +305,18 @@ class Controller:
         revision=self.kline_source_revision()
         cache=self._six_model_cache if getattr(self,'_six_model_revision',None)==revision else None
         if (cache is not None and cache.stakes==stakes
-                and count==cache.count and newest==self._six_model_last_id):
+                and count==self._six_model_ledger_count and newest==self._six_model_last_id):
             return cache.preview()
-        if (cache is not None and cache.stakes==stakes and count==cache.count+1
+        if (cache is not None and cache.stakes==stakes and count==self._six_model_ledger_count+1
                 and newest>int(self._six_model_last_id or 0)):
             rows=db.execute(
                 'SELECT id,payload FROM events WHERE valid=1 AND global_count=? ORDER BY id',
                 (count,)).fetchall()
             if len(rows)==1 and rows[0][0]==newest:
                 event=json.loads(rows[0][1])
-                cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'), event.get('_seven_source'))
+                if not is_finance_only(event):
+                    cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'), event.get('_seven_source'))
+                self._six_model_ledger_count = count
                 self._six_model_last_id=newest
                 return cache.preview()
         # Historical correction, deletion, import, or changed stakes: full replay.
@@ -306,7 +325,9 @@ class Controller:
                 'SELECT payload FROM events WHERE valid=1 AND global_count>0 '
                 'ORDER BY global_count,id'):
             event=json.loads(raw)
-            cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'), event.get('_seven_source'))
+            if not is_finance_only(event):
+                cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'), event.get('_seven_source'))
+        self._six_model_ledger_count = count
         self._six_model_cache=cache
         self._six_model_revision=revision
         self._six_model_last_id=newest

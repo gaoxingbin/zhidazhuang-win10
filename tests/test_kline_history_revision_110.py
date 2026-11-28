@@ -25,13 +25,23 @@ class KLineHistoryRevision110Test(unittest.TestCase):
             try:
                 controller.record("B", "40")
                 initial = controller.kline_read()
+                baseline = controller.snapshot()
                 for result in "BP" * 5:
                     controller.record(result, "0.20")
                 skipped = controller.kline_read(1, initial["last_id"])
                 self.assertEqual(skipped["symbols"], "")
                 self.assertEqual(skipped["skipped"], 10)
                 self.assertEqual(skipped["total"], 11)
-                self.assertEqual(controller.snapshot()["state"]["S"], 11)
+                current = controller.snapshot()
+                self.assertEqual(current["state"]["S"], 11)
+                self.assertEqual(current["state"]["J"], baseline["state"]["J"] + 5)
+                self.assertEqual(current["strength"], baseline["strength"])
+                self.assertEqual(current["six_model"], baseline["six_model"])
+                self.assertEqual({k: v for k,v in current["three_bead_road"].items() if k != "latest_event_id"},
+                                 {k: v for k,v in baseline["three_bead_road"].items() if k != "latest_event_id"})
+                controller._strength_cache = controller._six_model_cache = None
+                self.assertEqual(controller.snapshot()["strength"], baseline["strength"])
+                self.assertEqual(controller.snapshot()["six_model"], baseline["six_model"])
                 controller.record("P", "40")
                 resumed = controller.kline_read(11, skipped["last_id"])
                 self.assertEqual(resumed["start"], 11)

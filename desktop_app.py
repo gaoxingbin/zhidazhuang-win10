@@ -154,15 +154,20 @@ class Desktop:
         if data[3]:self.messagebox.showerror('操作未完成，原历史已保留',data[3])
 
     def render(self,view):
-        self.suppress_live=True;self.view=view;s=view['state'];self.six_model_ui.update(view.get('six_model'),view['modification']['current'],view.get('three_bead_road'));self.notice.set(view.get('warning') or ('本口已保存，但本批归档/校验未成功；当前记录保留，已停止继续录入。请重试备份：'+view['backup'].get('error','') if view['backup_blocked'] else '记录已自动保存。开发验收版：Windows 10实机验收尚未完成。'))
-        self.pattern_entry_ui.update(view.get('pattern_entry', ()))
-        if hasattr(self,'small_round_ui'):self.small_round_ui.render(view.get('small_round'))
-        self.refresh_commission()
-        if hasattr(self, 'daily_capital_curves'):
-            self.daily_capital_curves.refresh_open_windows()
-        stats=view.get('asset_statistics',{})
-        self.current_code_hole.render(stats.get('current'))
-        if hasattr(self,'history_asset_stats'):self.history_asset_stats.render(stats.get('history'))
+        finance_only = view.get('finance_only_record', False)
+        self.suppress_live=True;self.view=view;s=view['state']
+        if not finance_only:
+            self.six_model_ui.update(view.get('six_model'),view['modification']['current'],view.get('three_bead_road'))
+        self.notice.set(view.get('warning') or ('本口已保存，但本批归档/校验未成功；当前记录保留，已停止继续录入。请重试备份：'+view['backup'].get('error','') if view['backup_blocked'] else '记录已自动保存。开发验收版：Windows 10实机验收尚未完成。'))
+        if not finance_only:
+            self.pattern_entry_ui.update(view.get('pattern_entry', ()))
+            if hasattr(self,'small_round_ui'):self.small_round_ui.render(view.get('small_round'))
+            self.refresh_commission()
+            if hasattr(self, 'daily_capital_curves'):
+                self.daily_capital_curves.refresh_open_windows()
+            stats=view.get('asset_statistics',{})
+            self.current_code_hole.render(stats.get('current'))
+            if hasattr(self,'history_asset_stats'):self.history_asset_stats.render(stats.get('history'))
         from edition import DIRECTION
         for side in ('current','history'):
             current=side=='current';count=s['G'] if current else s['S'];banker=s['H'] if current else s['J']
@@ -222,11 +227,14 @@ class Desktop:
         for button in self.record_buttons:button.configure(state='disabled' if disabled else 'normal')
         self.suppress_live=False;self.live_calculation()
         if hasattr(self,'modification_ui'):self.modification_ui.render(view['modification'])
-        self.strength_panel.render(view['strength'])
-        self.region_stats_panel.render(view['strength']['short_banker_region'])
+        if not finance_only:
+            self.strength_panel.render(view['strength'])
+            self.region_stats_panel.render(view['strength']['short_banker_region'])
         stock_chart = getattr(self, "stock_kline_window", None)
         if stock_chart is not None and stock_chart.alive():
             stock_chart.on_main_refresh(view)
+        if finance_only:
+            return
         if hasattr(self,'feature_hubs'):self.feature_hubs.refresh()
         for window,load in list(getattr(self,'summary_windows',[])):
             if window.winfo_exists():self.root.after(150,load)
