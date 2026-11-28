@@ -78,6 +78,24 @@ def value(view, raw):
     p=projection(view,raw)
     return p['result'] if p is not None else None
 
+def preview_outcome(view, raw, stake, direction, won):
+    """Render one hypothetical result from a copy of the round statistics."""
+    if not view or not view.get('active') or direction not in ('庄', '闲'):
+        return present(None, raw)
+    try:
+        stake = Decimal(str(stake))
+        if not stake.is_finite() or stake <= 0:
+            return present(None, raw)
+        side = 'banker' if (direction == '庄') == won else 'player'
+        change = stake * Decimal('0.95') if won and direction == '庄' else stake
+        preview = dict(view)
+        preview[side] = int(view[side]) + 1
+        preview['net'] = Decimal(str(view['net'])) + (change if won else -change)
+        return present(preview, raw)
+    except (KeyError, TypeError, ValueError, ArithmeticError):
+        return present(None, raw)
+
+
 def present(view, raw):
     n=value(view,raw)
     if n is None:

@@ -54,7 +54,7 @@ class SmallRoundUI:
         # The hidden details must not change the summary row's alignment.
         bg=style.lookup('TFrame','background') or '#d9d9d9'
         row.columnconfigure(2,weight=1)
-        self.code_hole_button=tk.Button(row,text='码洞',font=self.stats_font,
+        self.code_hole_button=tk.Button(row,text='吗洞',font=self.stats_font,
             command=self.toggle_code_hole,anchor='w',relief='flat',overrelief='flat',
             bd=0,highlightthickness=0,padx=0,pady=0,bg=bg,activebackground=bg,
             cursor='hand2')
@@ -65,6 +65,11 @@ class SmallRoundUI:
             fg='#222222',readonlybackground='#ffffff',state='readonly',
             takefocus=False,**box_options)
         self.code_hole_label.grid(row=0,column=1,padx=(3,0),sticky='w')
+        self.code_hole_loss_preview = ttk.Label(row, text='假如输 —', font=self.stats_font)
+        self.code_hole_loss_preview.grid(row=0, column=2, padx=(8, 0), sticky='w')
+        if hasattr(app, 'bet') and hasattr(app, 'direction'):
+            for variable in (app.bet, app.direction):
+                variable.trace_add('write', self._render_code_hole_loss_preview)
         def click_value(event):
             self.toggle_code_hole()
             return 'break'
@@ -142,7 +147,16 @@ class SmallRoundUI:
             pass
         self._render_code_hole()
 
+    def _render_code_hole_loss_preview(self, *_):
+        if not hasattr(self.app, 'bet') or not hasattr(self.app, 'direction'):
+            return
+        value, color = code_hole.preview_outcome(
+            self._code_hole_view, self.code_hole_base.get(),
+            self.app.bet.get(), self.app.direction.get(), False)
+        self.code_hole_loss_preview.configure(text=f'假如输 {value}', foreground=color)
+
     def _render_code_hole(self):
+        self._render_code_hole_loss_preview()
         value,color=code_hole.present(self._code_hole_view,self.code_hole_base.get())
         self.code_hole_text.set(value)
         self.code_hole_label.configure(fg=color)
@@ -151,12 +165,12 @@ class SmallRoundUI:
             detail='小回合未启动或数据不可用'
         elif p['net_losses']<=0:
             detail=(f"盈亏口数：{-p['net_losses']}｜实际盈亏：{p['net']:f}\n"
-                    f"码洞：{value}")
+                    f"吗洞：{value}")
         elif p['theoretical'] is None:
             detail='请输入基础码'
         else:
             detail=(f"净输口数：{p['net_losses']}｜实际盈亏：{p['net']:f}\n"
-                    f"理论亏损：{p['theoretical']:f}｜码洞：{value}")
+                    f"理论亏损：{p['theoretical']:f}｜吗洞：{value}")
         self.code_hole_detail_text.set(detail)
 
     def render(self, view):

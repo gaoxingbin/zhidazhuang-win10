@@ -89,9 +89,17 @@ class CurrentCodeHole:
         self.stats = None
         self.frame = app.ttk.Frame(parent)
         self.base = app.tk.StringVar(self.frame, value=self.preferences.data.get('current_code_hole', '150'))
-        app.ttk.Label(self.frame, text='码洞').pack(side='left')
+        app.ttk.Label(self.frame, text='吗洞').pack(side='left')
         self.reading = app.ttk.Label(self.frame, text='—', width=12)
         self.reading.pack(side='left', padx=(4, 8))
+        self.previews = {}
+        for won, caption in ((True, '假如赢'), (False, '假如输')):
+            label = app.ttk.Label(self.frame, text=caption + ' —')
+            label.pack(side='left', padx=(0, 8))
+            self.previews[won] = (caption, label)
+        if hasattr(app, 'bet') and hasattr(app, 'direction'):
+            for variable in (app.bet, app.direction):
+                variable.trace_add('write', self._render_previews)
         app.ttk.Label(self.frame, text='基础注码').pack(side='left')
         entry = app.ttk.Entry(self.frame, textvariable=self.base, width=8)
         entry.pack(side='left', padx=3)
@@ -101,7 +109,7 @@ class CurrentCodeHole:
     def save(self, event=None):
         raw = self.base.get().strip()
         if code_hole.base_value(raw) is None:
-            self.app.notice.set('请输入有效的码洞基础注码')
+            self.app.notice.set('请输入有效的吗洞基础注码')
             return
         try:
             self.preferences.save(current_code_hole=raw)
@@ -115,6 +123,17 @@ class CurrentCodeHole:
         source = dict(stats, active=bool(stats['hands'])) if stats else None
         label, color = code_hole.present(source, self.preferences.data.get('current_code_hole', '150'))
         self.reading.configure(text=label, foreground=color)
+        self._render_previews()
+
+    def _render_previews(self, *_):
+        if not hasattr(self.app, 'bet') or not hasattr(self.app, 'direction'):
+            return
+        source = dict(self.stats, active=True) if self.stats else None
+        base = self.preferences.data.get('current_code_hole', '150')
+        for won, (caption, label) in self.previews.items():
+            value, color = code_hole.preview_outcome(
+                source, base, self.app.bet.get(), self.app.direction.get(), won)
+            label.configure(text=f'{caption} {value}', foreground=color)
 
 
 class IndicatorDescriptions:
