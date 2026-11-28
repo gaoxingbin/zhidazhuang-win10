@@ -3,15 +3,11 @@ from decimal import Decimal, InvalidOperation
 from casino_road_141 import hint, format_hint, NAME as CASINO
 from eight_entry_133 import choose_eight_entry, EIGHT_NAMES
 
-STOP = "突破不打"
-
 def proposal(state, graph_amounts, full_amount, enabled, road, casino_amount, casino_enabled):
     state = state or {}
     old = choose_eight_entry(state, graph_amounts, full_amount, enabled)
     ordinary = hint(state, graph_amounts, full_amount, enabled, road,
                     casino_amount, casino_enabled, old)
-    # Keep the existing display priority. If no amount is configured for
-    # the winning reference signal, present zero rather than another stake.
     return ordinary
 
 def input_amount(chosen):
@@ -34,6 +30,4 @@ def ledger_source(chosen):
 def display(chosen):
     if not chosen:
         return ""
-    if chosen["name"] == STOP:
-        return STOP
     return format_hint(chosen, chosen if chosen["name"] in EIGHT_NAMES else None)

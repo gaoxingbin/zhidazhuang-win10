@@ -31,11 +31,9 @@ class Preferences:
 
 
 def apply_unified(banker, players, bollinger, amounts):
-    from rolling_entry_143 import STOP
-
     def adjust(quote, direction):
         raw = amounts.get(direction)
-        if quote and raw is not None and quote.get('name') != STOP and not quote.get('manual_stake'):
+        if quote and raw is not None and not quote.get('manual_stake'):
             return dict(quote, amount=raw)
         return quote
 

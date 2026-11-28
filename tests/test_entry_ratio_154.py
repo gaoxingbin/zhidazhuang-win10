@@ -8,7 +8,6 @@ from entry_ratio_154 import RATIOS, amount, load, save, proposal
 from entry_amounts_153 import defaults
 from entry_switches_134 import defaults as switches
 from casino_road_141 import PATTERNS
-from rolling_entry_143 import STOP
 
 
 def base(**changes):
@@ -65,7 +64,7 @@ class RatioTests(unittest.TestCase):
             self.assertEqual(state,before)
         self.assertTrue(all(v=='999' for v in manual.values()))
 
-    def test_stop_zero_unknown_clears_stale_and_manual_fallback(self):
+    def test_unknown_amount_clears_stale_and_manual_fallback(self):
         for p in RATIOS:
             picked=selected(base(reverse_single_signal=True),'100',p)
             self.assertEqual((picked['name'],picked['amount']),('二加一',str(p)))

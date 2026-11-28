@@ -1,7 +1,6 @@
 """B174: read-only numbered list of existing active entry signals.
 No changes to recognition, wager selection, record buttons or accounting.
 """
-from rolling_entry_143 import STOP
 from casino_road_141 import NAME as CASINO
 
 def detail_rows(state, selected, names, players):
@@ -12,7 +11,7 @@ def detail_rows(state, selected, names, players):
     for name in names or ():
         rows.append(('庄', name))
     name = (selected or {}).get('name')
-    if name and name != STOP and not (name == CASINO and any(
+    if name and not (name == CASINO and any(
             side == '庄' and n.startswith('庄图形') for side,n in rows)):
         rows.append(('庄', name))
     rows.extend(('闲', name) for name, _ in players or ())

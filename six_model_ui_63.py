@@ -442,7 +442,7 @@ class SixModelUI:
         self._single_player_signal = (DIRECTION == 'B' and self.enabled.get(SINGLE_PLAYER, True)
                                       and single_player_signal(road))
         manual = getattr(self, 'entry_amounts', {}).get(SINGLE_PLAYER, '')
-        if self._single_player_signal and (selected or {}).get('name') != '突破不打':
+        if self._single_player_signal:
             from entry_ratio_154 import amount as linked_amount
             linked = linked_amount(ratio_basis[2], ratio_basis[0])
             selected = dict(name=SINGLE_PLAYER, direction='B', count=1 + (selected or {}).get('count', 0),
@@ -543,7 +543,7 @@ class SixModelUI:
         pat_count = int((state or {}).get("pat_success_count") or 0)
         self.pat_count_label.set("05. 拍拍庄" + (str(pat_count) if pat_count else ""))
         selected = self._sync_original_bet(state, road)
-        from rolling_entry_143 import display, STOP, input_amount
+        from rolling_entry_143 import input_amount
         from entry_amounts_153 import display as entry_display
         from boll_entry_161 import label as boll_label, NAME as BOLL
         from player_entry_165 import label as player_label
@@ -578,9 +578,9 @@ class SixModelUI:
             return
         stake = input_amount(selected) if selected else state.get("stake", "")
         direction = ("闲" if selected["direction"] == "P" else "庄") if selected else (state.get("direction", "庄") or "庄")
-        color = "#E8791A" if selected and selected["name"] == STOP else ("#bd1935" if direction == "庄" else "#1558bb")
+        color = "#bd1935" if direction == "庄" else "#1558bb"
         if self.signal_label is not None:
-            caption = STOP if selected and selected["name"] == STOP else ("买入·庄" if direction == "庄" else "买入·闲")
+            caption = "买入·庄" if direction == "庄" else "买入·闲"
             tier = state.get("tier_index", 0) + 1
             self.signal_label.configure(text=reference_text if selected and selected.get('pat_priority') else f"{caption}｜{tier}档 {stake}", foreground=color)
         self.inline.configure(fg=color)
@@ -588,9 +588,8 @@ class SixModelUI:
         if selected and selected.get('pat_priority'):
             self.text.set(reference_text)
         else:
-            self.text.set(STOP + " 0" if selected and selected["name"] == STOP else
-                      ((" / ".join(names) + "｜" if names else "") +
-                       ("下{}  {}".format(direction, stake) if stake else "")))
+            self.text.set((" / ".join(names) + "｜" if names else "") +
+                          ("下{}  {}".format(direction, stake) if stake else ""))
         self.compact_amount.set(str(stake) if stake else "")
         self.compact_source.set(reference_text)
         chart = getattr(self.app, 'stock_kline_window', None)

@@ -4,7 +4,6 @@ import os
 from pathlib import Path
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from entry_amounts_153 import KEYS, configured_proposal, pat_priority
-from rolling_entry_143 import STOP
 
 RATIOS = (50, 60, 70, 80, 90, 100)
 FILE = 'entry_ratio_154.json'
@@ -77,10 +76,10 @@ def proposal(state, graph_amounts, full_amount, enabled, road,
     linked = amount(average, percent)
     # Preserve existing signal arbitration even when the linked amount is unavailable.
     reference = linked if linked is not None else '0'
-    amounts = {key: ('0' if key == STOP else reference) for key in KEYS}
+    amounts = dict.fromkeys(KEYS, reference)
     chosen = configured_proposal(state, graph_amounts, reference, enabled, road,
                                  reference, casino_enabled, amounts)
-    if chosen and chosen['name'] != STOP:
+    if chosen:
         explicit = dict(graph_amounts or {})
         explicit.update((key, value) for key, value in (manual_amounts or {}).items() if value != '')
         from casino_road_141 import NAME as CASINO

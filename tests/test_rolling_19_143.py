@@ -3,7 +3,7 @@ import random
 import unittest
 from decimal import Decimal
 from four_entry_120 import FourEntryTracker
-from rolling_entry_143 import STOP, proposal, input_amount, ledger_source, display
+from rolling_entry_143 import proposal, input_amount, ledger_source, display
 from eight_entry_133 import EIGHT_NAMES
 from casino_road_141 import matched_patterns
 
@@ -101,6 +101,9 @@ class Rolling19(unittest.TestCase):
         state=feed("BPBPBPB").preview()
         self.assertIn(("突破打单跳","40"),quotes(state,100,{},{}))
         self.assertIn(("突破打单跳","70"),quotes(state,100,{}, {}, linked_basis=100,linked_percent=70))
+        self.assertIn(("突破打单跳","75"), quotes(state, 100, {"突破打单跳": "75"}, {},
+                                                 linked_basis=100, linked_percent=70))
+        self.assertIn(("突破打单跳",""), quotes(state, "—", {}, {}, linked_basis="—", linked_percent=70))
         self.assertNotIn("突破打单跳",dict(quotes(state,100,{}, {},reverse_enabled={"突破打单跳":False})))
 
 if __name__ == "__main__":

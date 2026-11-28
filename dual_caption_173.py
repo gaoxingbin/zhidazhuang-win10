@@ -3,7 +3,6 @@ from eight_entry_133 import EIGHT_NAMES
 from seven_entry_132 import FOUR_NAMES, GRAPH_NAMES
 from all_board_three_133 import signal as full_signal
 from casino_road_141 import PATTERNS
-from rolling_entry_143 import STOP
 from boll_entry_161 import NAME as BOLL
 from player_entry_165 import label as player_label
 
@@ -29,9 +28,7 @@ def captions(selected, players, bank_names, actual):
     names = list(dict.fromkeys(bank_names or ()))
     parts = []
     name = (selected or {}).get('name')
-    if name == STOP:
-        parts.append(STOP+'｜实际 '+str(actual))
-    elif selected:
+    if selected:
         parts.append('买庄 '+name+' '+str(actual))
         if name in names:
             names.remove(name)
@@ -39,6 +36,6 @@ def captions(selected, players, bank_names, actual):
         parts.append('庄信号：'+' / '.join(names))
     bank = '｜'.join(parts)
     player = player_label(players or ())
-    if player and (names or (selected and name != STOP)):
+    if player and (names or selected):
         bank = '庄闲冲突｜'+bank
     return bank, player

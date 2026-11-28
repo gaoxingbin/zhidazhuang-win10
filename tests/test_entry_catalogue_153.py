@@ -46,8 +46,6 @@ class EntryAmountsTests(unittest.TestCase):
                 self.assertEqual(result['amount'], '123.45')
                 self.assertIn(str(i), result['name'])
                 self.assertIn('123.45', display(result))
-        stopped = dict(name='突破不打', amount='0', direction='B', count=1)
-        self.assertIs(apply_amount(stopped, {}, {'突破不打':'100'}), stopped)
 
     def test_fresh_independent_settings_work_without_legacy_amounts(self):
         from entry_amounts_153 import configured_proposal

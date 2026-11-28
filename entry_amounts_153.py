@@ -5,7 +5,7 @@ from pathlib import Path
 from eight_entry_133 import EIGHT_NAMES
 from casino_road_141 import PATTERNS, NAME as CASINO
 from pattern_entry_121 import validate
-from rolling_entry_143 import STOP, display as legacy_display
+from rolling_entry_143 import display as legacy_display
 from casino_road_141 import format_hint
 from boll_entry_161 import NAME as BOLL
 
@@ -47,7 +47,7 @@ def save(directory, values):
 
 
 def apply_amount(chosen, state, amounts):
-    if not chosen or chosen['name'] == STOP:
+    if not chosen:
         return chosen
     key = chosen['name']
     label = key
