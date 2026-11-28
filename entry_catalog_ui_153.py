@@ -1,4 +1,4 @@
-"""Display-only numbered catalogue of the nineteen existing entry models."""
+"""Display-only numbered catalogue of the supported entry models."""
 from eight_entry_133 import EIGHT_NAMES
 from casino_road_141 import PATTERNS
 from boll_entry_161 import NAME as BOLL
@@ -15,8 +15,8 @@ def catalogue():
             rows.append(('买{}：{}'.format('庄' if side == 'B' else '闲', text),
                          'casino', '{}:{}'.format(side, pattern)))
     rows.extend((name, 'original', name) for name in ('突破打单跳', '两庄打闲'))
-    rows.append((SINGLE_PLAYER, 'original', SINGLE_PLAYER))
     rows.append((BOLL, 'original', BOLL))
+    rows.append((SINGLE_PLAYER, 'original', SINGLE_PLAYER))
     return tuple(rows)
 
 
