@@ -5,12 +5,13 @@ from entry_catalog_ui_153 import catalogue, build_catalogue, buy_side
 from eight_entry_133 import EIGHT_NAMES
 from rolling_entry_143 import proposal
 from casino_road_141 import PATTERNS
+from single_player_entry_193 import NAME as SINGLE_PLAYER
 
 
 class EntryAmountsTests(unittest.TestCase):
     def test_nineteen_existing_models_without_recognizer_changes(self):
-        self.assertEqual(len(catalogue()), 21)
-        self.assertEqual(len(set(KEYS)), 21)
+        self.assertEqual(len(catalogue()), 22)
+        self.assertEqual(len(set(KEYS)), 22)
         self.assertEqual(tuple(row[2] for row in catalogue()), KEYS)
         self.assertEqual(KEYS[:8], EIGHT_NAMES)
 
@@ -91,9 +92,9 @@ class NativeCatalogueTests(unittest.TestCase):
         for width in (900, 1120):
             self.root.geometry('{}x820'.format(width))
             self.root.update()
-            self.assertEqual(len(cells), 21)
-            self.assertEqual(len(amounts), 21)
-            self.assertEqual(len(variables), 11)
+            self.assertEqual(len(cells), 22)
+            self.assertEqual(len(amounts), 22)
+            self.assertEqual(len(variables), 12)
             self.assertEqual(len([w for w in box.winfo_children() if isinstance(w, ttk.Separator)]), 1)
             rows = {'B': [], 'P': []}
             for (_, _, key), cell in zip(catalogue(), cells):
@@ -128,7 +129,10 @@ class NativeCatalogueTests(unittest.TestCase):
             ui = SixModelUI(app, core)
             ui.settings()
             self.root.update()
-            self.assertEqual(len(ui.entry_amount_vars), 14)
+            expected_keys = {key for _, _, key in catalogue()
+                             if buy_side(key) != 'P' or key == '突破打单跳'}
+            self.assertEqual(set(ui.entry_amount_vars), expected_keys)
+            self.assertIn(SINGLE_PLAYER, ui.entry_amount_vars)
             self.assertTrue(all(not key.startswith('P:') for key in ui.entry_amount_vars))
             ui.entry_amount_vars['二加一'].set('100')
             save_button = next(w for w in ui.entry_catalogue.winfo_children()
