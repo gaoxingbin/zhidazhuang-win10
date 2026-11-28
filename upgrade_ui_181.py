@@ -83,19 +83,47 @@ def add_unified_amounts(ui, parent):
     app.ttk.Button(box, text='应用', command=save).pack(in_=group, side='right')
 
 
-def current_code_hole_previews(stats, base, raw):
+def current_code_hole_previews(stats, base, raw, direction="庄"):
     from dynamic_controls import rounded
 
     stake = code_hole.base_value(raw)
-    if stats is None or stake is None:
+    if stats is None or stake is None or direction not in ('庄', '闲'):
         return (('—', '#222222'),) * 2
 
     net = Decimal(str(stats['net']))
-    win = dict(stats, active=True, banker=stats['banker'] + 1,
-               net=net + rounded(stake * Decimal('0.95')))
-    loss = dict(stats, active=True, player=stats['player'] + 1,
-                net=net - stake)
+    win_side, loss_side = ('banker', 'player') if direction == '庄' else ('player', 'banker')
+    payout = rounded(stake * Decimal('0.95')) if direction == '庄' else stake
+    win = dict(stats, active=True, net=net + payout)
+    loss = dict(stats, active=True, net=net - stake)
+    win[win_side] += 1
+    loss[loss_side] += 1
     return code_hole.present(win, base), code_hole.present(loss, base)
+
+
+class CodeHolePreview:
+    def __init__(self, app, parent):
+        self.app = app
+        self.stats = None
+        self.base = ''
+        self.frame = app.ttk.Frame(parent)
+        self.labels = []
+        for row, (caption, color) in enumerate((('假如赢', '#bd1935'), ('假如输', '#1558bb'))):
+            app.ttk.Label(self.frame, text=caption, foreground=color).grid(row=row, column=0, sticky='w')
+            label = app.ttk.Label(self.frame, text='—', width=12, anchor='e', foreground=color)
+            label.grid(row=row, column=1, padx=(4, 0), sticky='e')
+            self.labels.append(label)
+        app.bet.trace_add('write', self.refresh)
+        app.direction.trace_add('write', self.refresh)
+
+    def render(self, stats, base):
+        self.stats, self.base = stats, base
+        self.refresh()
+
+    def refresh(self, *_):
+        values = current_code_hole_previews(self.stats, self.base, self.app.bet.get().strip(),
+                                            self.app.direction.get())
+        for label, (text, _) in zip(self.labels, values):
+            label.configure(text=text)
 
 
 class CurrentCodeHole:
@@ -116,26 +144,8 @@ class CurrentCodeHole:
         entry.bind('<Return>', self.save)
         app.ttk.Button(current, text='保存', command=self.save).pack(side='left')
 
-        controls = app.ttk.Frame(self.frame)
-        controls.pack(anchor='w', pady=(2, 0))
-        self.preview_stake = app.tk.StringVar(self.frame)
-        app.ttk.Label(controls, text='预览注码').pack(side='left')
-        app.ttk.Entry(controls, textvariable=self.preview_stake, width=8, validate='key',
-                      validatecommand=(app.root.register(code_hole.valid_edit), '%P')
-                      ).pack(side='left', padx=(3, 8))
-        self.preview_labels = []
-        for caption in ('假如赢', '假如输'):
-            app.ttk.Label(controls, text=caption).pack(side='left')
-            label = app.ttk.Label(controls, text='—')
-            label.pack(side='left', padx=(3, 8))
-            self.preview_labels.append(label)
-        self.preview_stake.trace_add('write', self.render_previews)
-
-    def render_previews(self, *_):
-        base = self.preferences.data.get('current_code_hole', '150')
-        values = current_code_hole_previews(self.stats, base, self.preview_stake.get())
-        for label, (text, color) in zip(self.preview_labels, values):
-            label.configure(text=text, foreground=color)
+        self.preview = CodeHolePreview(app, self.frame)
+        self.preview.frame.pack(anchor='w', pady=(2, 0))
 
     def save(self, event=None):
         raw = self.base.get().strip()
@@ -154,7 +164,7 @@ class CurrentCodeHole:
         source = dict(stats, active=bool(stats['hands'])) if stats else None
         label, color = code_hole.present(source, self.preferences.data.get('current_code_hole', '150'))
         self.reading.configure(text=label, foreground=color)
-        self.render_previews()
+        self.preview.render(stats, self.preferences.data.get('current_code_hole', '150'))
 
 
 class IndicatorDescriptions:

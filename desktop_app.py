@@ -848,10 +848,21 @@ def main():
                     preview_stats = dict(net='0', banker=0, player=0, hands=0)
                     assert tuple(text for text, _ in current_code_hole_previews(preview_stats, '150', '100')) == ('95', '-50')
                     assert preview_stats == dict(net='0', banker=0, player=0, hands=0)
-                    app.current_code_hole.preview_stake.set('100')
-                    assert app.current_code_hole.preview_labels[0].cget('text') == '95'
-                    app.current_code_hole.preview_stake.set('')
-                    assert all(label.cget('text') == '—' for label in app.current_code_hole.preview_labels)
+                    app.current_code_hole.render(preview_stats)
+                    small = app.small_round_ui
+                    small.code_hole_base.set('150')
+                    small._code_hole_view = dict(preview_stats, active=True, net='20')
+                    small._render_code_hole()
+                    app.direction.set('庄')
+                    app.bet.set('130')
+                    assert [label.cget('text') for label in app.current_code_hole.preview.labels] == ['123.5', '-20']
+                    assert [label.cget('text') for label in small.code_hole_preview.labels] == ['143.5', '-40']
+                    app.direction.set('闲')
+                    assert app.current_code_hole.preview.labels[1].cget('text') == '胜溢出'
+                    app.direction.set('庄')
+                    app.bet.set('')
+                    for preview in (app.current_code_hole.preview, small.code_hole_preview):
+                        assert all(label.cget('text') == '—' for label in preview.labels)
                     app.small_round_ui.toggle()
                     root.update_idletasks()
                     assert app.current_assets_window.state()!='withdrawn'

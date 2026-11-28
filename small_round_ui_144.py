@@ -2,6 +2,7 @@
 from asset_stats_ui_148 import AssetStatsPanel
 import re
 import code_hole_169 as code_hole
+from upgrade_ui_181 import CodeHolePreview
 
 class SmallRoundUI:
     def __init__(self, app, parent, shared_window, panel):
@@ -89,6 +90,8 @@ class SmallRoundUI:
         self.code_hole_calculation.grid(row=6,column=0,columnspan=2,sticky='w')
         self.code_hole_calculation.grid_remove()
         self.code_hole_detail.grid_remove()
+        self.code_hole_preview = CodeHolePreview(app, panel)
+        self.code_hole_preview.frame.grid(row=7, column=0, columnspan=2, sticky='w', pady=(2, 0))
         self.code_hole_expanded=False
         self.code_hole_base.trace_add('write',self._edit_code_hole)
         self.fields=self.stats.fields
@@ -161,6 +164,8 @@ class SmallRoundUI:
             detail=(f"净输口数：{p['net_losses']}｜实际盈亏：{p['net']:f}\n"
                     f"理论亏损：{p['theoretical']:f}｜码洞：{value}")
         self.code_hole_detail_text.set(detail)
+        view = self._code_hole_view
+        self.code_hole_preview.render(view if view and view.get('active') else None, self.code_hole_base.get())
 
     def render(self, view):
         if not view:return

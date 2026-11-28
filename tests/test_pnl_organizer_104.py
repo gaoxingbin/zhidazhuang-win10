@@ -83,9 +83,9 @@ class Organizer104Tests(unittest.TestCase):
             saved=json.loads((Path(tmp)/'pnl_organizer_state79.json').read_text(encoding='utf-8'))
             self.assertEqual(saved['overrides'],{'2':'500','3':'-90','4':'0'})
             reopened=self.create_organizer(tmp)
-            self.assertEqual(dict(reopened.entries)['2'], Decimal('500'))
-            self.assertEqual(dict(reopened.entries)['3'], Decimal('-90'))
-            self.assertEqual(dict(reopened.entries)['4'], Decimal('0'))
+            self.assertEqual(dict(reopened.entries)['2'], Decimal('20'))
+            self.assertEqual(dict(reopened.entries)['3'], Decimal(self.rows[2]['profit']))
+            self.assertEqual(dict(reopened.entries)['4'], Decimal('50'))
             self.assertEqual(self.rows, self.original)
             self.assertEqual(self.rows[1]['profit'], '20')
             self.assertEqual(self.rows[2]['funds'], '880')
@@ -116,7 +116,7 @@ class Organizer104Tests(unittest.TestCase):
             self.assertEqual(self.ids(org.display_entries)[-2:],before[-2:])
             reread=self.create_organizer(tmp)
             self.assertEqual(self.ids(reread.entries),self.ids(org.entries))
-            self.assertEqual(dict(reread.entries)['2'],Decimal('200'))
+            self.assertEqual(dict(reread.entries)['2'],Decimal('20'))
             self.assertEqual(self.rows,self.original)
 
     def test_manual_zero_is_visible_in_global_sort(self):

@@ -95,7 +95,7 @@ class OliveOrganizer103Tests(unittest.TestCase):
         for expected_mode in ('win_top','loss_top','normal'):
             organizer.cycle_sort()
             self.assertEqual(organizer.sort_mode,expected_mode)
-        self.assertEqual(headers,['盈亏整理 红↑','盈亏整理 红↓','盈亏整理 ↕'])
+        self.assertEqual(headers,['盈亏整理 红↑','盈亏整理 蓝↓','盈亏整理 ↕'])
         organizer.cycle_sort()
         observed=[]
         organizer._change = lambda hidden,ids:observed.append(ids) or True

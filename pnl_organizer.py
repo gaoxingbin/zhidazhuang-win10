@@ -149,14 +149,7 @@ class PnlOrganizer:
             if isinstance(saved, dict):
                 self.round_modes = {int(key): mode for key, mode in saved.get("round_modes", {}).items()
                                     if mode in SORT_MODES}
-                overrides = {}
-                for key, raw in saved.get('overrides', {}).items():
-                    try:
-                        amount = parse_organizer_amount(raw)
-                        overrides[str(key)] = str(amount)
-                    except ValueError:
-                        continue
-                return set(map(str, saved.get('hidden', []))), list(map(str, saved.get('order', []))), overrides
+                return set(map(str, saved.get('hidden', []))), list(map(str, saved.get('order', []))), {}
         except (OSError, ValueError, TypeError):
             pass
         try:
@@ -189,7 +182,9 @@ class PnlOrganizer:
         self.schedule_draw()
 
     def _recalculate(self):
-        self.entries = ordered_organizer_entries(self.source_rows, self.hidden, self.order,
+        natural = getattr(self, 'natural_view', False)
+        self.entries = ordered_organizer_entries(self.source_rows, self.hidden,
+                                                 () if natural else self.order,
                                                  getattr(self, 'overrides', {}))
         boundaries = sorted(getattr(self, 'round_modes', {}))
         groups = {}
@@ -214,7 +209,9 @@ class PnlOrganizer:
             entries_by_group.setdefault(positions[entry[0]], []).append(entry)
         self.cells = {}
         if self.sort_mode != 'normal':
-            entries = sort_organizer_entries(self.entries, self.sort_mode)
+            entries = sorted(self.entries, key=lambda item: (item[1] <= 0, item[1] if item[1] > 0 else 0))
+            if self.sort_mode == 'loss_top':
+                entries = sort_organizer_entries(entries, 'win_top')
             ids = [str(row['id']) for row in self.source_rows]
             self.cells.update(zip(ids[len(ids) - len(entries):], entries))
             for count, mode in getattr(self, 'global_round_modes', {}).items():
@@ -227,10 +224,13 @@ class PnlOrganizer:
 
         self.display_entries = []
         for group, rows in groups.items():
-            mode = self.round_modes[boundaries[group - 1]] if group else 'normal'
+            mode = self.round_modes[boundaries[group - 1]] if group and not natural else 'normal'
             entries = sort_organizer_entries(entries_by_group.get(group, ()), mode)
             self.display_entries.extend(entries)
-            self.cells.update(zip(rows[len(rows) - len(entries):], entries))
+            if mode == 'normal' and (natural or not self.order):
+                self.cells.update((entry[0], entry) for entry in entries)
+            else:
+                self.cells.update(zip(rows[len(rows) - len(entries):], entries))
 
     def mark_round(self, count):
         if count not in self.round_modes:
@@ -245,6 +245,8 @@ class PnlOrganizer:
             return
         self.round_modes = dict(previous)
         self.round_modes[count] = mode
+        if mode != 'normal':
+            self.natural_view = False
         if not self._change(self.hidden, self.order):
             self.round_modes = previous
 
@@ -308,6 +310,7 @@ class PnlOrganizer:
             return False
         old_mode = self.sort_mode
         self.sort_mode = 'normal'
+        self.natural_view = False
         if self._change(self.hidden, [rid for rid, _ in changed]):
             self._update_sort_heading()
             return True
@@ -315,9 +318,10 @@ class PnlOrganizer:
         return False
 
     def cycle_sort(self):
-        """Cycle display: original -> red top -> blue top -> original."""
+        """Cycle display: original -> wins sorted -> losses also sorted -> original."""
         self.global_round_modes = {}
         self.sort_mode = SORT_MODES[(SORT_MODES.index(self.sort_mode) + 1) % len(SORT_MODES)]
+        self.natural_view = self.sort_mode == 'normal'
         self._recalculate()
         self.repaint_values()
         self._update_sort_heading()
@@ -326,7 +330,7 @@ class PnlOrganizer:
         headings = {
             'normal': '盈亏整理 ↕',
             'win_top': '盈亏整理 红↑',
-            'loss_top': '盈亏整理 红↓',
+            'loss_top': '盈亏整理 蓝↓',
         }
         self.tree.heading('organizer', text=headings[self.sort_mode])
 
@@ -340,6 +344,7 @@ class PnlOrganizer:
             return False
         previous_mode = self.sort_mode
         self.sort_mode = 'normal'
+        self.natural_view = False
         if self._change(self.hidden, [rid for rid, amount in ordered]):
             self._update_sort_heading()
             return True
@@ -512,8 +517,6 @@ class PnlOrganizer:
             menu.add_command(label='单独整理（蓝输在上）',
                              command=lambda ids=tuple(selected):self.sort_selected(ids,'loss_top'))
         else:
-            menu.add_command(label='修改数字（就在本栏编辑）',
-                             command=lambda key=rid:self._edit_inline(key))
             menu.add_command(label='仅从盈亏整理删除：' + ledger_amount(amount),
                              command=lambda key=rid:self.dismiss(key))
         self.last_context_menu = menu

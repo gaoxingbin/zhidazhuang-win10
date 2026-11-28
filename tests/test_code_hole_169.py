@@ -143,7 +143,7 @@ class CodeHoleTests(unittest.TestCase):
             panel=ttk.Frame(root)
             panel.pack()
             app=SimpleNamespace(tk=tk,ttk=ttk,root=root,action_widgets=[],
-                ui_fonts={'core_value':('Arial',10,'bold')},bet=tk.StringVar(value='15'),
+                ui_fonts={'core_value':('Arial',10,'bold')},bet=tk.StringVar(value='15'), direction=tk.StringVar(value='庄'),
                 controller=Mock(),submit=Mock())
             ui=SmallRoundUI(app,parent,root,panel)
             root.update_idletasks()
