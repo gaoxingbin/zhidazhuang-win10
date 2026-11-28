@@ -119,6 +119,22 @@ class Organizer104Tests(unittest.TestCase):
             self.assertEqual(dict(reread.entries)['2'],Decimal('20'))
             self.assertEqual(self.rows,self.original)
 
+    def test_inline_edit_changes_magnitude_without_changing_other_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            org = self.create_organizer(tmp)
+            for rid, raw, expected in [('3','30','-30'),('2','100','100'),
+                                        ('3','0','-0'),('3','20','-20')]:
+                before = dict(org.entries)
+                org.editor = SimpleNamespace(get=lambda:raw, destroy=lambda:None)
+                org.editor_rid = rid
+                self.assertEqual(org._commit_inline_editor(), 'break')
+                self.assertIsNone(org.editor)
+                after = dict(org.entries)
+                self.assertEqual(after[rid], Decimal(expected))
+                self.assertEqual({k:v for k,v in after.items() if k != rid},
+                                 {k:v for k,v in before.items() if k != rid})
+                self.assertEqual(self.rows, self.original)
+
     def test_manual_zero_is_visible_in_global_sort(self):
         entries=ordered_organizer_entries(self.rows,overrides={'4':'0'})
         self.assertIn('4',self.ids(sort_organizer_entries(entries,'win_top')))

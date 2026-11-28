@@ -107,14 +107,45 @@ class PnlOrganizerNativeWindowsTests(unittest.TestCase):
             def grab_release(self):pass
         with patch('tkinter.Menu',DummyMenu):
             self.organizer._right_click(self.point('2'))
-        self.assertEqual(len(calls),1)
-        self.assertIn('仅从盈亏整理删除',calls[0]['label'])
+        self.assertEqual(len(calls),2)
+        self.assertEqual(calls[0]['label'], '修改')
+        self.assertIn('仅从盈亏整理删除',calls[1]['label'])
         self.assertNotIn('2',[rid for rid,_ in self.organizer.entries])
         for rid, old in original.items():
             new=tuple(self.tree.item(rid,'values'))
             self.assertEqual(new[:4],old[:4])
             self.assertEqual(new[5:],old[5:])
         self.assertTrue(Path(self.tmp.name,'pnl_organizer_state79.json').is_file())
+
+    def test_right_click_edits_only_clicked_amount_and_keeps_color(self):
+        original = {rid: tuple(self.tree.item(rid, 'values'))
+                    for rid in self.tree.get_children()}
+        original_rows = copy.deepcopy(self.rows)
+        for rid, text, expected in [('1','40','-40'), ('2','100','100')]:
+            actions = {}
+            class DummyMenu:
+                def __init__(self,*args,**kw): pass
+                def add_command(self,**kw): actions[kw['label']] = kw['command']
+                def tk_popup(self,*args): actions['修改']()
+                def grab_release(self): pass
+            with patch('tkinter.Menu', DummyMenu):
+                self.organizer._right_click(self.point(rid))
+            editor = self.organizer.editor
+            self.assertIsNotNone(editor)
+            editor.delete(0,'end')
+            editor.insert(0,text)
+            self.organizer._commit_inline_editor()
+            self.assertIsNone(self.organizer.editor)
+            self.assertEqual(str(dict(self.organizer.entries)[rid]), expected)
+            self.root.update()
+            self.organizer.draw()
+            self.assertEqual(self.organizer.formatted_for(rid), text)
+        self.assertEqual(self.rows, original_rows)
+        self.assertEqual(str(dict(self.organizer.entries)['3']), '-250')
+        self.assertEqual(str(dict(self.organizer.entries)['4']), '350')
+        for rid, old in original.items():
+            new = tuple(self.tree.item(rid,'values'))
+            self.assertEqual(new[:4] + new[5:], old[:4] + old[5:])
 
     def test_cross_hides_only_the_displayed_number(self):
         original = {rid: tuple(self.tree.item(rid, 'values'))

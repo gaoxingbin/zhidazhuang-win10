@@ -454,6 +454,14 @@ class PnlOrganizer:
             self.editor.focus_set()
             return 'break'
         rid = self.editor_rid
+        current = dict(self.entries).get(rid)
+        if current is None:
+            return self._cancel_inline_editor()
+        # The editor changes magnitude only; keep the existing win/loss sign.
+        if current == 0:
+            current = next((Decimal(str(row['profit'])) for row in self.source_rows
+                            if str(row['id']) == rid), current)
+        value = value.copy_abs().copy_sign(current)
         if self.edit_amount(rid, value):
             self._cancel_inline_editor()
         return 'break'
@@ -470,7 +478,7 @@ class PnlOrganizer:
         self.editor_rid = rid
         self.editor = self.app.tk.Entry(self.canvas, justify='right',
                                         font=('Microsoft YaHei', 10, 'bold'))
-        self.editor.insert(0, str(amount))
+        self.editor.insert(0, str(amount.copy_abs()))
         self.editor.bind('<Return>', self._commit_inline_editor)
         self.editor.bind('<Escape>', self._cancel_inline_editor)
         self.editor.place(x=5, y=max(0, box[0] + 1),
@@ -511,6 +519,7 @@ class PnlOrganizer:
         selected = [key for key in self.selected_ids if key in dict(self.entries)]
         from display_rounding import ledger_amount
         menu = Menu(self.canvas, tearoff=0)
+        menu.add_command(label='修改', command=lambda key=rid:self._edit_inline(key))
         if len(selected) > 1:
             menu.add_command(label='单独整理（红赢在上）',
                              command=lambda ids=tuple(selected):self.sort_selected(ids,'win_top'))
