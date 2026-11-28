@@ -38,7 +38,8 @@ def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts, *, ban
                   font=('Microsoft YaHei', 10, 'bold')).grid(
                       row=0, column=column, sticky='w', padx=3)
     variables, cells, amount_vars = {}, [], {}
-    rows = tuple(row for row in catalogue() if not banker_only or buy_side(row[2]) != 'P')
+    rows = tuple(row for row in catalogue()
+                 if not banker_only or buy_side(row[2]) != 'P' or row[2] == '突破打单跳')
     for index, (title, kind, key) in enumerate(rows):
         side = buy_side(key)
         cell = ttk.Frame(box, padding=(3, 3))
