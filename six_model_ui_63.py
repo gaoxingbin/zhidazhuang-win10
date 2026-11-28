@@ -356,6 +356,7 @@ class SixModelUI:
             "全盘三珠路：保留BBP/BPB/BPP/PBP/PPB/PPP六种公式，每新增一口庄或闲都用最近连续3口检查；不限一庄二庄区间、不要求三口整除；匹配后下一口买庄。原三珠路仍按旧条件。",
             "实际注码及账本保持原样；庄闲冲突时优先强弱图与翻牌率同色，否则翻牌率、CHOP、LSI60三取二；黄色不投票，无多数保留冲突；仅改变字幕，不代表胜率优势。",
             "赌场图形及其他买点逐口独立检查。重复命中重复提示，和牌不计；不自动下注。",
+            "突破打单跳：前三个单庄建立条件，从第四个庄组的第一口起提示下一口买闲；间隔闲口数不限，两连庄清零。",
             "下注框可随时手动更改，结算按框内实际数额；和牌不新增K线。"
         )
         for line in lines:
@@ -410,7 +411,11 @@ class SixModelUI:
         average = getattr(self, 'ratio_average', '—')
         player_amounts = getattr(self, 'player_amounts', {})
         if DIRECTION == 'B':
-            self._player_quotes = pat_quotes(state, average, player_amounts)
+            breakthrough = {'reverse_single_signal': bool((state or {}).get('reverse_single_signal'))}
+            self._player_quotes = pat_quotes(state, average, player_amounts) + player_quotes(
+                breakthrough, average, getattr(self, 'entry_amounts', {}), player_amounts,
+                casino_enabled=False, reverse_enabled=self.enabled,
+                linked_basis=ratio_basis[2], linked_percent=ratio_basis[0])
         else:
             self._player_quotes = player_quotes(
                 state, average, getattr(self, 'entry_amounts', {}), player_amounts,
