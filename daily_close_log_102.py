@@ -1,7 +1,7 @@
 """81858-102 手动收盘日志：仅在独立 JSON 内存放真实余额与口差快照。
 
 不接触 controller 的 record、cash、virtual 或 ledger，不写入下注计算。
-每个本机日历日最多记录一次；备注可独立修改。
+每个本机日历日保留最新一次收盘；备注可独立修改。
 """
 from datetime import datetime
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -162,15 +162,23 @@ class DailyCloseLog:
         if self.load_error:
             raise ValueError(self.load_error)
         row = view_snapshot(view, clock=now, note=note)
-        if any(item["day"] == row["day"] for item in self.rows):
-            raise ValueError("今天已经点击过“已收盘”，不会重复记录；如需修改说明，请使用保存备注。")
         if self.rows and row["day"] < self.rows[-1]["day"]:
             raise ValueError("系统日期早于现有收盘日期，请核对电脑日期。")
-        self.rows.append(row)
+        old = next((item for item in self.rows if item["day"] == row["day"]), None)
+        if old and not note:
+            row["note"] = old.get("note", "")
+        # The manual snapshot is authoritative for the already settled hand.
+        row["close_source"] = "manual"
+        request = (view.get("commission") or {}).get("last_request")
+        if request:
+            row["auto_close_request"] = request
+        before = self.rows
+        self.rows = sorted([item for item in before if item["day"] != row["day"]] + [row],
+                           key=lambda item: item["day"])
         try:
             self._store()
         except Exception:
-            self.rows.pop()
+            self.rows = before
             raise
         return self.history()[-1]
 
@@ -189,6 +197,12 @@ class DailyCloseLog:
             if previous.tzinfo is None:previous=previous.astimezone()
             if previous>closed_at:
                 return False
+            if old.get("close_source") == "manual" and snapshot.get("closed_at"):
+                played = datetime.fromisoformat(snapshot["closed_at"])
+                if played.tzinfo is None:
+                    played = played.astimezone()
+                if played <= previous:
+                    return False
             row["note"]=old.get("note","")
         before=self.rows
         self.rows=sorted([item for item in before if item["day"]!=row["day"]]+[row],

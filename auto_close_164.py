@@ -40,15 +40,13 @@ class AutoClose164:
                 self._save(None)
             elif played-old_at>=IDLE:
                 if not old.get("closed"):
-                    self.log.close_automatic(old["snapshot"],old["request"],old_at+IDLE)
-                    changed=True
+                    changed=self.log.close_automatic(old["snapshot"],old["request"],old_at+IDLE) or changed
                 self._save(None)
         if self.pending is None or self.pending["request"]!=request:
             # Capture the last settled snapshot, not a later idle balance.
             self._save(dict(request=request,played_at=played.isoformat(),
                             snapshot=view_snapshot(view,clock=played),closed=False))
         if not self.pending.get("closed") and now-played>=IDLE:
-            self.log.close_automatic(self.pending["snapshot"],request,played+IDLE)
+            changed=self.log.close_automatic(self.pending["snapshot"],request,played+IDLE) or changed
             self._save(dict(self.pending,closed=True))
-            changed=True
         return changed

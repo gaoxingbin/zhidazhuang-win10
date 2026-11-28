@@ -66,6 +66,36 @@ class Commission164Tests(unittest.TestCase):
             self.assertEqual(auto.log.rows[0]['note'],'keep')
             self.assertEqual(DailyCloseLog(root).rows,auto.log.rows)
 
+    def test_203_manual_close_immediate_latest_and_stale_auto_ignored(self):
+        with tempfile.TemporaryDirectory() as root:
+            log=DailyCloseLog(root)
+            auto=AutoClose164(root,log)
+            t=datetime(2026,11,24,10,tzinfo=timezone.utc)
+            def v(at,request,balance):
+                return dict(funds=str(balance),modification=dict(current=dict(diff=1,average=5,money_number=1)),
+                            commission=dict(last_at=at.isoformat(),last_request=request))
+            first=v(t,'first',1000)
+            self.assertFalse(auto.observe(first,t))
+            log.close(v(t,'first',1100),t+timedelta(minutes=10))
+            log.save_note('2026-11-24','keep')
+            log.close(v(t,'first',1150),t+timedelta(minutes=20))
+            self.assertEqual(len(log.rows),1)
+            self.assertEqual(log.history()[0]['balance'],'1150')
+            auto=AutoClose164(root,DailyCloseLog(root))
+            self.assertFalse(auto.observe(first,t+timedelta(hours=2)))
+            self.assertEqual(auto.log.rows[0]['balance'],'1150')
+            self.assertEqual(auto.log.rows[0]['note'],'keep')
+            later=t+timedelta(hours=4)
+            second=v(later,'second',1200)
+            self.assertFalse(auto.observe(second,later))
+            self.assertTrue(auto.observe(second,later+timedelta(hours=2)))
+            self.assertEqual(auto.log.rows[0]['balance'],'1200')
+            auto.log.close(v(later,'second',1250),later+timedelta(hours=3))
+            self.assertFalse(auto.observe(second,later+timedelta(hours=4)))
+            self.assertEqual(len(auto.log.rows),1)
+            self.assertEqual(DailyCloseLog(root).rows[0]['balance'],'1250')
+            self.assertEqual(auto.log.rows[0]['note'],'keep')
+
     def test_controller_restarts_and_duplicate_request(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
             c=Controller(root)

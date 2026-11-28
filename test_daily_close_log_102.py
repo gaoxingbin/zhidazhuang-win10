@@ -76,9 +76,12 @@ class DailyCloseTests(unittest.TestCase):
     def test_daily_unique_and_notes_survive_restart(self):
         self.log.close(view(45000,3,90),self.t1)
         self.log.save_note("2026-11-16","这天上风，但实际没有提款")
-        with self.assertRaises(ValueError):
-            self.log.close(view(45001,4,90),self.t1)
+        second=self.log.close(view(45001,4,90),self.t1+timedelta(minutes=1))
+        self.assertEqual(second["balance"],"45001")
+        self.assertEqual(second["diff"],4)
         new=DailyCloseLog(self.temp.name)
+        self.assertEqual(len(new.rows),1)
+        self.assertEqual(new.history()[0]["balance"],"45001")
         self.assertEqual(new.history()[0]["note"],"这天上风，但实际没有提款")
 
     def test_virtual_value_never_used(self):
