@@ -114,6 +114,9 @@ class SmallRoundUI:
         if app.busy or not app.controller:return
         def done(value):
             self.render(value)
+            organizer = getattr(app, 'pnl_organizer', None)
+            if organizer is not None and value.get('active'):
+                organizer.mark_round(value['start_count'])
             app.notice.set('小回合已重启；当前回合及资金账本不变。')
         app.submit(app.controller.restart_small_round,done,'正在重启小回合……')
 
