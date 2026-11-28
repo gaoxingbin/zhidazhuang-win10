@@ -1,5 +1,6 @@
 """Desktop controls for the 181 edition."""
 
+from decimal import Decimal
 import json
 import re
 from pathlib import Path
@@ -82,6 +83,21 @@ def add_unified_amounts(ui, parent):
     app.ttk.Button(box, text='应用', command=save).pack(in_=group, side='right')
 
 
+def current_code_hole_previews(stats, base, raw):
+    from dynamic_controls import rounded
+
+    stake = code_hole.base_value(raw)
+    if stats is None or stake is None:
+        return (('—', '#222222'),) * 2
+
+    net = Decimal(str(stats['net']))
+    win = dict(stats, active=True, banker=stats['banker'] + 1,
+               net=net + rounded(stake * Decimal('0.95')))
+    loss = dict(stats, active=True, player=stats['player'] + 1,
+                net=net - stake)
+    return code_hole.present(win, base), code_hole.present(loss, base)
+
+
 class CurrentCodeHole:
     def __init__(self, app, parent, directory):
         self.app = app
@@ -89,14 +105,37 @@ class CurrentCodeHole:
         self.stats = None
         self.frame = app.ttk.Frame(parent)
         self.base = app.tk.StringVar(self.frame, value=self.preferences.data.get('current_code_hole', '150'))
-        app.ttk.Label(self.frame, text='码洞').pack(side='left')
-        self.reading = app.ttk.Label(self.frame, text='—', width=12)
+        current = app.ttk.Frame(self.frame)
+        current.pack(anchor='w')
+        app.ttk.Label(current, text='码洞').pack(side='left')
+        self.reading = app.ttk.Label(current, text='—', width=12)
         self.reading.pack(side='left', padx=(4, 8))
-        app.ttk.Label(self.frame, text='基础注码').pack(side='left')
-        entry = app.ttk.Entry(self.frame, textvariable=self.base, width=8)
+        app.ttk.Label(current, text='基础注码').pack(side='left')
+        entry = app.ttk.Entry(current, textvariable=self.base, width=8)
         entry.pack(side='left', padx=3)
         entry.bind('<Return>', self.save)
-        app.ttk.Button(self.frame, text='保存', command=self.save).pack(side='left')
+        app.ttk.Button(current, text='保存', command=self.save).pack(side='left')
+
+        controls = app.ttk.Frame(self.frame)
+        controls.pack(anchor='w', pady=(2, 0))
+        self.preview_stake = app.tk.StringVar(self.frame)
+        app.ttk.Label(controls, text='预览注码').pack(side='left')
+        app.ttk.Entry(controls, textvariable=self.preview_stake, width=8, validate='key',
+                      validatecommand=(app.root.register(code_hole.valid_edit), '%P')
+                      ).pack(side='left', padx=(3, 8))
+        self.preview_labels = []
+        for caption in ('假如赢', '假如输'):
+            app.ttk.Label(controls, text=caption).pack(side='left')
+            label = app.ttk.Label(controls, text='—')
+            label.pack(side='left', padx=(3, 8))
+            self.preview_labels.append(label)
+        self.preview_stake.trace_add('write', self.render_previews)
+
+    def render_previews(self, *_):
+        base = self.preferences.data.get('current_code_hole', '150')
+        values = current_code_hole_previews(self.stats, base, self.preview_stake.get())
+        for label, (text, color) in zip(self.preview_labels, values):
+            label.configure(text=text, foreground=color)
 
     def save(self, event=None):
         raw = self.base.get().strip()
@@ -115,6 +154,7 @@ class CurrentCodeHole:
         source = dict(stats, active=bool(stats['hands'])) if stats else None
         label, color = code_hole.present(source, self.preferences.data.get('current_code_hole', '150'))
         self.reading.configure(text=label, foreground=color)
+        self.render_previews()
 
 
 class IndicatorDescriptions:

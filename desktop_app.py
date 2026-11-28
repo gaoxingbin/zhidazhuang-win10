@@ -844,6 +844,14 @@ def main():
                     assert not hasattr(app,'current_asset_stats')
                     assert {int(w.grid_info()['row']) for w in app.current_asset_panel.grid_slaves()}=={0,1,2,3,4}
                     assert app.current_code_hole.base.get()=='150'
+                    from upgrade_ui_181 import current_code_hole_previews
+                    preview_stats = dict(net='0', banker=0, player=0, hands=0)
+                    assert tuple(text for text, _ in current_code_hole_previews(preview_stats, '150', '100')) == ('95', '-50')
+                    assert preview_stats == dict(net='0', banker=0, player=0, hands=0)
+                    app.current_code_hole.preview_stake.set('100')
+                    assert app.current_code_hole.preview_labels[0].cget('text') == '95'
+                    app.current_code_hole.preview_stake.set('')
+                    assert all(label.cget('text') == '—' for label in app.current_code_hole.preview_labels)
                     app.small_round_ui.toggle()
                     root.update_idletasks()
                     assert app.current_assets_window.state()!='withdrawn'
