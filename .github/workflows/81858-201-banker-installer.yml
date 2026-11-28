@@ -375,7 +375,7 @@ jobs:
         run: |
           $compiler=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
           if (!(Test-Path $compiler)) { throw 'Inno Setup unavailable' }
-          & $compiler "/DBuildRoot=$((Get-Location).Path)" "build/installer-200.iss"
+          & $compiler "/DBuildRoot=$((Get-Location).Path)" "build/installer-201.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $f=Get-ChildItem installer201 -Filter '*Setup.exe'
           if ($f.Count -ne 1) { throw 'Exactly one B201 installer required' }
