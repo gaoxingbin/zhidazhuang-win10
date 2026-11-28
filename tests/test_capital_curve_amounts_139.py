@@ -92,14 +92,14 @@ class CapitalAmounts139Test(unittest.TestCase):
 
 
 class CapitalAmountsUI139Test(unittest.TestCase):
-    def test_both_windows_show_editable_start_now_fields_and_save_without_real_account_write(self):
+    def test_both_windows_draw_without_manual_amount_fields(self):
         with tempfile.TemporaryDirectory() as d:
             root = tk.Tk()
             root.geometry("1250x800")
             try:
                 rows = [row(1,1000), row(2,1100)]
                 daily=SimpleNamespace(rows=rows,load_error=None)
-                app=SimpleNamespace(root=root,busy=False,view={"funds":1100})
+                app=SimpleNamespace(root=root,busy=False,view={"funds":1100,"virtual":{"initial":1200}})
                 ui=DailyCapitalCurves(app,daily,d)
                 ui.open(False)
                 ui.open(True)
@@ -110,27 +110,12 @@ class CapitalAmountsUI139Test(unittest.TestCase):
                 now_window=ui.windows[False][0]
                 hist_window=ui.windows[True][0]
                 for w in (now_window,hist_window):
-                    entries=[ch for ch in descendants(w) if isinstance(ch,ttk.Entry)]
-                    # ttk.Combobox also subclasses Entry; actual amount boxes only.
-                    entries=[ch for ch in entries if not isinstance(ch,ttk.Combobox)]
-                    self.assertEqual(len(entries),2)
-                    self.assertEqual(entries[0].get(),"1000")
-                    self.assertEqual(entries[1].get(),"1100")
-                    buttons=[ch for ch in descendants(w) if isinstance(ch,ttk.Button)]
-                    self.assertIn("保存金额修正",[b.cget("text") for b in buttons])
-                entries=[ch for ch in descendants(now_window)
-                         if isinstance(ch,ttk.Entry) and not isinstance(ch,ttk.Combobox)]
-                entries[0].delete(0,"end")
-                entries[0].insert(0,"45000")
-                entries[1].delete(0,"end")
-                entries[1].insert(0,"44800")
-                buttons=[ch for ch in descendants(now_window) if isinstance(ch,ttk.Button)]
-                save=next(b for b in buttons if b.cget("text")=="保存金额修正")
-                with patch("daily_capital_curves_119.messagebox.askyesno",return_value=True):
-                    save.invoke()
-                result=corrected_segments(raw_segments(rows,CurveRounds(d)),CapitalCurveEdits(d))[0]
-                self.assertEqual(result["start_balance"],45000)
-                self.assertEqual(result["current_balance"],44800)
+                    entries = [ch for ch in descendants(w)
+                               if isinstance(ch, ttk.Entry) and not isinstance(ch, ttk.Combobox)]
+                    self.assertFalse(entries)
+                    buttons = [ch for ch in descendants(w) if isinstance(ch, ttk.Button)]
+                    self.assertNotIn("保存金额修正", [b.cget("text") for b in buttons])
+                self.assertFalse((Path(d) / FILE_NAME).exists())
                 self.assertEqual(rows,[row(1,1000),row(2,1100)])
                 self.assertEqual(app.view["funds"],1100)
                 self.assertEqual(len(ui.windows),2)

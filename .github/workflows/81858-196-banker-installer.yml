@@ -391,5 +391,5 @@ jobs:
           gh release view $tag --repo gaoxingbin/zhidazhuang-win10 --json tagName *> $null
           if ($LASTEXITCODE -eq 0) { throw 'Release exists; do not overwrite' }
           $f=Get-ChildItem installer196 -Filter '*Setup.exe'
-          gh release create $tag "$($f[0].FullName)" --repo gaoxingbin/zhidazhuang-win10 --target $env:GITHUB_SHA --prerelease --title '只打庄81858-196 码动联动与盈亏整理' --notes '下一注联动本回合和小回合的码动预览，盈亏整理使用每口实际盈亏。'
+          gh release create $tag "$($f[0].FullName)" --repo gaoxingbin/zhidazhuang-win10 --target $env:GITHUB_SHA --prerelease --title '只打庄81858-196 码动联动与盈亏整理' --notes '下一注联动本回合和小回合的码动预览，盈亏整理使用每口实际盈亏，两张资金曲线自动同步真实账户资产。'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

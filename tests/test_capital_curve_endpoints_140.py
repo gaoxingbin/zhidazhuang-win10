@@ -39,7 +39,7 @@ class B140GraphTests(unittest.TestCase):
             ("2026-11-21T20:00:00-05:00", Decimal("3200.25"))]
         draw_curve(self.canvas, points, absolute=True)
         self.assertEqual(get_text(self.canvas,"curve_start_amount"),
-                         ["起点 $13,000.00"])
+                         ["起点 $15,000.00"])
         self.assertEqual(get_text(self.canvas,"curve_end_amount"),
                          ["$3,200.25"])
         self.assertGreaterEqual(len(get_text(self.canvas,"curve_y_tick")),4)
@@ -80,7 +80,7 @@ class B140WindowsTests(unittest.TestCase):
             root.geometry("1200x750")
             try:
                 rows=[row(18,13000),row(19,7000),row(20,3200)]
-                app=SimpleNamespace(root=root,busy=False,view={"funds":3200})
+                app=SimpleNamespace(root=root,busy=False,view={"funds":3200,"virtual":{"initial":15000}})
                 daily=SimpleNamespace(rows=rows,load_error=None)
                 display=DailyCapitalCurves(app,daily,folder)
                 display.open(False)
@@ -98,12 +98,12 @@ class B140WindowsTests(unittest.TestCase):
                         return result
                     c=next(x for x in walk(w) if isinstance(x,tk.Canvas))
                     self.assertEqual(get_text(c,"curve_end_amount"),["$3,200.00"])
-                    self.assertEqual(get_text(c,"curve_start_amount"),["起点 $13,000.00"])
+                    self.assertEqual(get_text(c,"curve_start_amount"),["起点 $15,000.00"])
                 edits=CapitalCurveEdits(folder)
                 start=rows[0]["closed_at"]
                 edits.save(start,start,14000,4000,3200,rows[-1]["closed_at"])
                 for w,refresh in display.windows.values():
-                    refresh(force_fields=True)
+                    refresh()
                 root.update()
                 for w,_ in display.windows.values():
                     def walk(w):
@@ -114,8 +114,9 @@ class B140WindowsTests(unittest.TestCase):
                         return result
                     c=next(x for x in walk(w) if isinstance(x,tk.Canvas))
                     self.assertEqual(get_text(c,"curve_end_amount"),["$3,200.00"])
-                    self.assertEqual(get_text(c,"curve_start_amount"),["起点 $14,000.00"])
+                    self.assertEqual(get_text(c,"curve_start_amount"),["起点 $15,000.00"])
                 app.view["funds"] = "3711.50"
+                app.view["virtual"]["initial"] = 15511.50
                 display.refresh_open_windows()
                 root.update()
                 for w,_ in display.windows.values():
@@ -127,6 +128,7 @@ class B140WindowsTests(unittest.TestCase):
                         return result
                     c=next(x for x in walk(w) if isinstance(x,tk.Canvas))
                     self.assertEqual(get_text(c,"curve_end_amount"),["$3,711.50"])
+                    self.assertEqual(get_text(c,"curve_start_amount"),["起点 $15,511.50"])
                 self.assertEqual(app.view["funds"],"3711.50")
                 self.assertEqual(len(rows),3)
                 self.assertEqual(rows[0]["balance"],"13000")
