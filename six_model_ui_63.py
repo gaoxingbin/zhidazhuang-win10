@@ -410,17 +410,18 @@ class SixModelUI:
         from player_entry_165 import banker_state, pat_quotes, quotes as player_quotes
         average = getattr(self, 'ratio_average', '—')
         player_amounts = getattr(self, 'player_amounts', {})
+        unified = getattr(self, 'unified_amounts', {})
         if DIRECTION == 'B':
             breakthrough = {'reverse_single_signal': bool((state or {}).get('reverse_single_signal'))}
-            self._player_quotes = pat_quotes(state, average, player_amounts) + player_quotes(
+            self._player_quotes = pat_quotes(state, average, player_amounts, unified.get('P', '')) + player_quotes(
                 breakthrough, average, getattr(self, 'entry_amounts', {}), player_amounts,
                 casino_enabled=False, reverse_enabled=self.enabled,
-                linked_basis=ratio_basis[2], linked_percent=ratio_basis[0])
+                linked_basis=ratio_basis[2], linked_percent=ratio_basis[0], unified=unified.get('P', ''))
         else:
             self._player_quotes = player_quotes(
                 state, average, getattr(self, 'entry_amounts', {}), player_amounts,
                 casino_enabled, self.enabled.get('布林线买点', False), self.enabled,
-                self.source_basis(), getattr(self, 'ratio_percent', None))
+                self.source_basis(), getattr(self, 'ratio_percent', None), unified.get('P', ''))
         bank_state = banker_state(state)
         selected = ratio_proposal(bank_state, amounts, full_amount, self.enabled, road,
                                   casino_amount, casino_enabled,
@@ -435,7 +436,8 @@ class SixModelUI:
             from entry_ratio_154 import amount as linked_amount
             linked = linked_amount(ratio_basis[2], ratio_basis[0])
             selected = dict(name=SINGLE_PLAYER, direction='B', count=1 + (selected or {}).get('count', 0),
-                            amount=manual or linked or '0', entry_amount_override=True)
+                            amount=manual or linked or '', entry_amount_override=True,
+                            manual_stake=bool(manual))
         from boll_entry_161 import quote as boll_quote, label as boll_label
         self._boll_quote = boll_quote(state, self.enabled, getattr(self, "entry_amounts", {}),
                                       self.source_basis(), getattr(self, "ratio_percent", None))
@@ -449,9 +451,7 @@ class SixModelUI:
         from upgrade_ui_181 import apply_unified
         selected, self._player_quotes, self._boll_quote = apply_unified(
             selected, self._player_quotes, self._boll_quote,
-            getattr(self, "unified_amounts", {}))
-        if self._single_player_signal and manual and selected and selected['name'] == SINGLE_PLAYER:
-            selected = dict(selected, amount=manual)
+            {'B': unified['B']} if 'B' in unified else {})
         signature = (
             boll_label(self._boll_quote) if self._boll_quote and self._boll_quote["direction"] == "B" else "",
             getattr(self, "ratio_percent", None),

@@ -68,8 +68,9 @@ def quote(state, enabled, manual, basis, percent):
     if not signal:
         return None
     side, tracks = signal
-    value = amount(basis, percent) if percent is not None else (manual or {}).get(NAME, "")
-    return dict(name=NAME, direction=side, amount=value or "0", count=1,
+    explicit = (manual or {}).get(NAME, "")
+    value = explicit or amount(basis, percent) or ""
+    return dict(name=NAME, direction=side, amount=value, count=1, manual_stake=bool(explicit),
                 entry_amount_override=True, boll_tracks=tuple(tracks))
 
 def label(p):

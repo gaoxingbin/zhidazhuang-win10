@@ -74,7 +74,7 @@ class SourceTests(unittest.TestCase):
             self.assertEqual(ui.app.bet.get(),'240') # different source changes nothing
             ui.set_link_source('count');self.assertEqual(ui.app.bet.get(),'150')
             ui.set_dynamic_sources({'count':'—'})
-            self.assertEqual(ui.app.bet.get(),'0')
+            self.assertEqual(ui.app.bet.get(),'')
             ui.set_link_source('average');self.assertEqual(ui.app.bet.get(),'70')
             self.assertEqual(ui._ratio_inputs[0]['count'],1)
             ui.update(state(reverse_single_signal=True))

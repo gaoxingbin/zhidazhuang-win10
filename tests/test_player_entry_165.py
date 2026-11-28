@@ -37,7 +37,10 @@ class PlayerCaptionTests(unittest.TestCase):
         self.assertEqual(stake('159','63.6'),'63.6')
         self.assertEqual(stake(100,'0'),'0')
         self.assertEqual(stake(100,'0.1'),'0.1')
-        self.assertEqual(stake('—'),'0')
+        self.assertEqual(stake('—'),'')
+        from player_entry_165 import pat_quotes
+        self.assertEqual(pat_quotes({'player_pat_signal': True}, 100,
+                                    {'P:pat': '0'}, '80'), (('拍拍闲', '0'),))
         with tempfile.TemporaryDirectory() as d:
             key=NEW[0][0]
             self.assertEqual(load(d)[key],'')

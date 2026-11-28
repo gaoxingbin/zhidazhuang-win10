@@ -43,7 +43,7 @@ class RatioTests(unittest.TestCase):
             self.assertIsNone(save(folder,'manual'))
             self.assertIsNone(load(folder))
 
-    def test_all_eighteen_models_override_manual_amounts_without_mutating_state(self):
+    def test_all_eighteen_models_use_manual_amounts_without_mutating_state(self):
         states=[base(models=(name,)) for name in ('三珠路','单跳','打不同','二加一')]
         states += [base(models=(),graph_models=(name,)) for name in ('拍拍连','单拍连','闲转庄')]
         states += [base(models=(),full_board_pattern='PPB')]
@@ -60,7 +60,7 @@ class RatioTests(unittest.TestCase):
                     self.assertEqual(picked['amount'],'999')
                     self.assertTrue(picked['pat_priority'])
                 else:
-                    self.assertEqual(picked['amount'],str(percent))
+                    self.assertEqual(picked['amount'],'999')
                     self.assertEqual(picked['ratio_percent'],percent)
             self.assertEqual(state,before)
         self.assertTrue(all(v=='999' for v in manual.values()))
@@ -70,7 +70,7 @@ class RatioTests(unittest.TestCase):
             picked=selected(base(reverse_single_signal=True),'100',p)
             self.assertEqual((picked['name'],picked['amount']),('二加一',str(p)))
         picked=selected(base(),'—',60)
-        self.assertEqual(picked['amount'],'0')
+        self.assertEqual(picked['amount'],'')
         self.assertFalse(picked['ratio_average_available'])
         manual=dict(defaults(), **{'二加一':'123'})
         picked=proposal(base(),{},'',switches(),{},'',True,manual,'100',None)
@@ -148,7 +148,7 @@ class NativeRatioTests(unittest.TestCase):
         from entry_amounts_153 import save as save_manual
         tk,ttk=self.tk,self.ttk
         with tempfile.TemporaryDirectory() as folder:
-            saved=save_manual(folder,dict(defaults(),**{'二加一':'123'}))
+            saved=save_manual(folder,defaults())
             app=self.NS(tk=tk,ttk=ttk,root=self.root,entry_switch_directory=folder,
                         controller=None,pattern_entry_ui=self.NS(values={},directory=folder),
                         bet=tk.StringVar(self.root),direction=tk.StringVar(self.root))
@@ -183,9 +183,16 @@ class NativeRatioTests(unittest.TestCase):
             self.assertEqual(app.bet.get(),'150')
             self.assertIn('突破打单跳 买闲',ui.compact_source.get())
             ui.update(base(),{'average':'—'})
-            self.assertEqual(app.bet.get(),'0')
+            self.assertEqual(app.bet.get(),'')
+            self.assertEqual(ui.compact_amount.get(),'')
             self.assertEqual(load_manual(folder),saved)
-            ui.ratio_percent=None
+            ui.unified_amounts = {'B': '80'}
+            ui.refresh_ratio_selection()
+            self.assertEqual(app.bet.get(),'80')
+            ui.entry_amounts = save_manual(folder,dict(defaults(),**{'二加一':'123'}))
             ui.refresh_ratio_selection()
             self.assertEqual(app.bet.get(),'123')
+            ui.entry_amounts['二加一'] = '0'
+            ui.refresh_ratio_selection()
+            self.assertEqual(app.bet.get(),'0')
             core.destroy()

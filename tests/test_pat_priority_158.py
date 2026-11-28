@@ -37,7 +37,7 @@ class PatPriorityTests(unittest.TestCase):
             self.assertEqual(ui.app.bet.get(),'60')
             ui.entry_amounts['拍拍连']=''
             ui.update(overlap)
-            self.assertEqual(ui.app.bet.get(),'0')
+            self.assertEqual(ui.app.bet.get(),'60')
             ui.enabled['拍拍连']=False
             ui.update(overlap)
             self.assertEqual(ui.app.bet.get(),'60')

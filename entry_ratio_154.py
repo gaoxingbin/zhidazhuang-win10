@@ -66,20 +66,30 @@ def amount(average, percent):
 def proposal(state, graph_amounts, full_amount, enabled, road,
              casino_amount, casino_enabled, manual_amounts, average, percent):
     priority = pat_priority(state, enabled, manual_amounts, graph_amounts)
-    if priority is not None:
-        return priority
     percent = selection(percent)
+    if priority is not None:
+        if priority['manual_stake'] or percent is None:
+            return priority
+        return dict(priority, amount=amount(average, percent) or '')
     if percent is None:
         return configured_proposal(state, graph_amounts, full_amount, enabled,
                                    road, casino_amount, casino_enabled, manual_amounts)
     linked = amount(average, percent)
-    # An unavailable average must never reuse a stale or manually set wager.
+    # Preserve existing signal arbitration even when the linked amount is unavailable.
     reference = linked if linked is not None else '0'
     amounts = {key: ('0' if key == STOP else reference) for key in KEYS}
     chosen = configured_proposal(state, graph_amounts, reference, enabled, road,
                                  reference, casino_enabled, amounts)
     if chosen and chosen['name'] != STOP:
-        chosen = dict(chosen, ratio_percent=percent, ratio_average_available=linked is not None)
+        explicit = dict(graph_amounts or {})
+        explicit.update((key, value) for key, value in (manual_amounts or {}).items() if value != '')
+        from casino_road_141 import NAME as CASINO
+        key = chosen.get('stake_key', chosen['name'])
+        manual = explicit.get(key, '')
+        if not manual and (key == CASINO or key.startswith(('B:', 'P:'))):
+            manual = casino_amount
+        chosen = dict(chosen, amount=manual or linked or '', manual_stake=bool(manual),
+                      ratio_percent=percent, ratio_average_available=linked is not None)
     return chosen
 
 

@@ -35,7 +35,7 @@ def apply_unified(banker, players, bollinger, amounts):
 
     def adjust(quote, direction):
         raw = amounts.get(direction)
-        if quote and raw is not None and quote.get('name') != STOP:
+        if quote and raw is not None and quote.get('name') != STOP and not quote.get('manual_stake'):
             return dict(quote, amount=raw)
         return quote
 

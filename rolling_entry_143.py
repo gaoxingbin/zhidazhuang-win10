@@ -16,7 +16,7 @@ def proposal(state, graph_amounts, full_amount, enabled, road, casino_amount, ca
 
 def input_amount(chosen):
     if not chosen:
-        return "0"
+        return ""
     try:
         raw = str(chosen.get("amount") or "").strip()
         value = Decimal(raw)
@@ -24,7 +24,7 @@ def input_amount(chosen):
             return raw
     except (InvalidOperation, ValueError, TypeError):
         pass
-    return "0"
+    return ""
 
 def ledger_source(chosen):
     # Casino and stop are advisory only and do not become accounting sources.

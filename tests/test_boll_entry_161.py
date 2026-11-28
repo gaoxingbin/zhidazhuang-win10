@@ -57,8 +57,8 @@ class BollEntryTests(unittest.TestCase):
                 from entry_ratio_154 import amount
                 self.assertEqual(q['amount'],amount(basis,60))
                 self.assertTrue(label(q).startswith('布林线买闲'))
-            self.assertEqual(quote(state,flags,{NAME:'12.5'},100,None)['amount'],'12.5')
-            self.assertEqual(quote(state,flags,defaults(),'—',60)['amount'],'0')
+            self.assertEqual(quote(state,flags,{NAME:'12.5'},100,60)['amount'],'12.5')
+            self.assertEqual(quote(state,flags,defaults(),'—',60)['amount'],'')
             self.assertIsNone(quote({},flags,defaults(),100,60))
         self.assertEqual(len(catalogue()),22)
         self.assertEqual(tuple(row[2] for row in catalogue()[-2:]), (NAME, SINGLE_PLAYER))

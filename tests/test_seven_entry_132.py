@@ -96,7 +96,7 @@ class SevenEntry132Tests(unittest.TestCase):
             self.assertEqual(ui.compact_source.get(),"单跳")
             none=state(four=(),graph=(),amount="",count=14)
             ui.update(none)
-            self.assertEqual(app.bet.get(),"0")
+            self.assertEqual(app.bet.get(),"")
             self.assertEqual(ui.compact_source.get(),"")
             ui.frame.destroy()
         finally:

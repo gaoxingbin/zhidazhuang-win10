@@ -66,7 +66,8 @@ def apply_amount(chosen, state, amounts):
     amount = (amounts or {}).get(key, '')
     if amount == '':
         return chosen
-    return dict(chosen, name=label, amount=amount, entry_amount_override=True)
+    return dict(chosen, name=label, amount=amount, entry_amount_override=True,
+                manual_stake=True, stake_key=key)
 
 
 def pat_priority(state, enabled, manual_amounts, graph_amounts=None):
@@ -80,8 +81,8 @@ def pat_priority(state, enabled, manual_amounts, graph_amounts=None):
         raw = validate(raw)
     except (ValueError, TypeError):
         raw = ''
-    return dict(name='拍拍连', amount=raw or '0', direction='B', count=1,
-                entry_amount_override=True, pat_priority=True)
+    return dict(name='拍拍连', amount=raw, direction='B', count=1,
+                entry_amount_override=True, pat_priority=True, manual_stake=raw != '')
 
 
 def display(chosen):
@@ -132,4 +133,9 @@ def configured_proposal(state, graph_amounts, full_amount, enabled, road,
             old = None
     ordinary = hint(state, graph_amounts, full_amount, enabled, road,
                     casino_amount, casino_enabled, old)
-    return apply_amount(ordinary, state, amounts)
+    explicit = dict(graph_amounts or {})
+    explicit.update((key, value) for key, value in (amounts or {}).items() if value != '')
+    selected = apply_amount(ordinary, state, explicit)
+    if selected and selected['name'] == CASINO and casino_amount:
+        return dict(selected, manual_stake=True, stake_key=CASINO)
+    return selected

@@ -50,42 +50,44 @@ def stake(average, manual=''):
             return format(rounded, '.0f')
     except (InvalidOperation, ValueError, TypeError):
         pass
-    return '0'
+    return ''
 
-def quotes(state, average, manual, new_manual, casino_enabled=True, boll_enabled=False, reverse_enabled=None, linked_basis=None, linked_percent=None):
+def quotes(state, average, manual, new_manual, casino_enabled=True, boll_enabled=False, reverse_enabled=None, linked_basis=None, linked_percent=None, unified=''):
     state = state or {}
     out = []
     if casino_enabled:
         matches = state.get('casino_rolling_matches') or ()
         for i, pattern in enumerate(PATTERNS['P'], 1):
             if ('P', pattern) in matches:
-                out.append(('闲图形'+str(i), stake(average, manual.get('P:'+pattern, ''))))
+                out.append(('闲图形'+str(i), stake(average, manual.get('P:'+pattern, '') or unified)))
         tail = ''.join(c for c in (state.get('casino_rolling_tail') or '') if c in ('B','P'))
         for key, name, pattern in NEW:
             if pattern is not None and tail.endswith(pattern):
-                out.append((name, stake(average, new_manual.get(key, ''))))
+                out.append((name, stake(average, new_manual.get(key, '') or unified)))
     indicators = state.get('player_indicator_signals', ())
     for key, name, pattern in NEW:
         if pattern is None and (name in indicators or
                                 (name == PLAYER_PAT and state.get('player_pat_signal'))):
-            out.append((name, stake(average, new_manual.get(key, ''))))
+            out.append((name, stake(average, new_manual.get(key, '') or unified)))
     from entry_ratio_154 import amount as linked_amount
     for key, flag in (('突破打单跳', 'reverse_single_signal'), ('两庄打闲', 'reverse_double_signal')):
         if state.get(flag) and (reverse_enabled or {}).get(key, True):
-            value = (linked_amount(linked_basis, linked_percent) or '0') if linked_percent is not None else stake(average, manual.get(key, ''))
+            explicit = manual.get(key, '') or unified
+            value = (explicit or linked_amount(linked_basis, linked_percent) or ''
+                     if linked_percent is not None else stake(average, explicit))
             out.append((key, value))
     if boll_enabled and (state.get('boll_entry_161') or (None,))[0] == 'P':
-        out.append(('布林线', stake(average, manual.get(BOLL, ''))))
+        out.append(('布林线', stake(average, manual.get(BOLL, '') or unified)))
     return tuple(out)
 
-def pat_quotes(state, average, amounts):
+def pat_quotes(state, average, amounts, unified=''):
     if not (state or {}).get('player_pat_signal'):
         return ()
-    return ((PLAYER_PAT, stake(average, amounts.get('P:pat', ''))),)
+    return ((PLAYER_PAT, stake(average, amounts.get('P:pat', '') or unified)),)
 
 
 def label(items):
-    return ' / '.join((name if name.endswith('买闲') else name + ' 买闲') + ' ' + amount
+    return ' / '.join((name if name.endswith('买闲') else name + ' 买闲') + (' ' + amount if amount else '')
                       for name, amount in items)
 
 def banker_state(state):
