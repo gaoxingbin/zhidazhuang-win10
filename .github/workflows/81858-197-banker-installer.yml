@@ -380,6 +380,12 @@ jobs:
           $f=Get-ChildItem installer197 -Filter '*Setup.exe'
           if ($f.Count -ne 1) { throw 'Exactly one B197 installer required' }
           Get-FileHash -Algorithm SHA256 -Path $f[0].FullName
+      - name: Upload verified Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZhiDaZhuang81858-B-197-Setup
+          path: installer197/ZhiDaZhuang81858-B-197-Setup.exe
+          if-no-files-found: error
       - name: Release only if this commit is still latest
         shell: pwsh
         env:
