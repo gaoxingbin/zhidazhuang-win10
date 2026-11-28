@@ -110,6 +110,7 @@ class PnlOrganizer:
         # Retain 79 standalone marks/order: upgrading will not silently restore erased items.
         self.path = Path(profile) / 'pnl_organizer_state79.json'
         self.round_modes = {}
+        self.global_round_modes = {}
         self.controls = []
         self.hidden, self.order, self.overrides = self._load()
         self.source_rows = []
@@ -212,11 +213,21 @@ class PnlOrganizer:
         for entry in self.entries:
             entries_by_group.setdefault(positions[entry[0]], []).append(entry)
         self.cells = {}
+        if self.sort_mode != 'normal':
+            entries = sort_organizer_entries(self.entries, self.sort_mode)
+            ids = [str(row['id']) for row in self.source_rows]
+            self.cells.update(zip(ids[len(ids) - len(entries):], entries))
+            for count, mode in getattr(self, 'global_round_modes', {}).items():
+                group = bisect_left(boundaries, count) + 1
+                slots = [rid for rid in self.cells if positions[rid] == group]
+                ordered = sort_organizer_entries([self.cells[rid] for rid in slots], mode)
+                self.cells.update(zip(slots, ordered))
+            self.display_entries = list(self.cells.values())
+            return
+
         self.display_entries = []
         for group, rows in groups.items():
-            mode = self.sort_mode
-            if group and mode == 'normal':
-                mode = self.round_modes[boundaries[group - 1]]
+            mode = self.round_modes[boundaries[group - 1]] if group else 'normal'
             entries = sort_organizer_entries(entries_by_group.get(group, ()), mode)
             self.display_entries.extend(entries)
             self.cells.update(zip(rows[len(rows) - len(entries):], entries))
@@ -227,22 +238,15 @@ class PnlOrganizer:
 
     def _set_round_mode(self, count, mode):
         previous = self.round_modes
-        previous_sort = self.sort_mode
         if mode != 'normal' and self.sort_mode != 'normal':
-            # Keep the other visible groups in their current order when leaving global sort.
-            order = [rid for rid, _ in self.display_entries]
-            modes = dict.fromkeys(previous, 'normal')
-            self.sort_mode = 'normal'
-        else:
-            order = self.order
-            modes = dict(previous)
-        modes[count] = mode
-        self.round_modes = modes
-        if self._change(self.hidden, order):
-            self._update_sort_heading()
-        else:
+            self.global_round_modes[count] = mode
+            self._recalculate()
+            self.repaint_values()
+            return
+        self.round_modes = dict(previous)
+        self.round_modes[count] = mode
+        if not self._change(self.hidden, self.order):
             self.round_modes = previous
-            self.sort_mode = previous_sort
 
     def formatted_for(self, row_id):
         pair = self.cells.get(str(row_id))
@@ -312,6 +316,7 @@ class PnlOrganizer:
 
     def cycle_sort(self):
         """Cycle display: original -> red top -> blue top -> original."""
+        self.global_round_modes = {}
         self.sort_mode = SORT_MODES[(SORT_MODES.index(self.sort_mode) + 1) % len(SORT_MODES)]
         self._recalculate()
         self.repaint_values()
