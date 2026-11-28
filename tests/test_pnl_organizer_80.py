@@ -45,7 +45,6 @@ class PnlOrganizerPureTests(unittest.TestCase):
         self.assertNotIn('self.app.edit_selected(',code)
         self.assertNotIn('self.app.controller.record(',code)
         self.assertNotIn('self.app.controller.ledger',code)
-        self.assertNotIn("'×'",code)
 
 
 @unittest.skipUnless(sys.platform=='win32', 'Tk Windows GUI interaction test')
@@ -117,6 +116,19 @@ class PnlOrganizerNativeWindowsTests(unittest.TestCase):
             self.assertEqual(new[:4],old[:4])
             self.assertEqual(new[5:],old[5:])
         self.assertTrue(Path(self.tmp.name,'pnl_organizer_state79.json').is_file())
+
+    def test_cross_hides_only_the_displayed_number(self):
+        original = {rid: tuple(self.tree.item(rid, 'values'))
+                    for rid in self.tree.get_children()}
+        point = self.point('2')
+        point.x = self.organizer.canvas.winfo_width() - 10
+        self.organizer._press(point)
+        self.organizer._release(point)
+        self.assertIn('2', self.organizer.hidden)
+        self.assertNotIn('2', dict(self.organizer.display_entries))
+        for rid, old in original.items():
+            current = tuple(self.tree.item(rid, 'values'))
+            self.assertEqual(current[:4] + current[5:], old[:4] + old[5:])
 
     def test_grey_full_height_panel(self):
         items=self.organizer.canvas.find_all()
