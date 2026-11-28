@@ -319,7 +319,7 @@ class Desktop:
         self.batch.set(str(data['batch']));self.tree.delete(*old_ids)
         from edition import DIRECTION
         from result_symbols import result_symbol
-        if hasattr(self,'pnl_organizer'):self.pnl_organizer.prepare(data['rows'])
+        if hasattr(self,'pnl_organizer'):self.pnl_organizer.prepare(data['rows'], data.get('organizer_history'))
         for row in data['rows']:
             values=[row[k] for k in ('count','result','bet','profit','round','round_diff','round_profit','history_profit','funds','end')]
             values[1]=result_symbol(values[1],DIRECTION)

@@ -100,6 +100,31 @@ class OliveOrganizer103Tests(unittest.TestCase):
         self.assertEqual(writes, [{4: 'normal'}])
         self.assertEqual(organizer.dividers, {'4': (4, False)})
 
+    def test_global_history_and_independent_rounds(self):
+        org = PnlOrganizer.__new__(PnlOrganizer)
+        org.hidden, org.order = set(), []
+        org.round_modes = {}
+        org.sort_mode = 'normal'
+        org.schedule_draw = org.repaint_values = lambda: None
+        org._change = lambda *args: org._recalculate() or True
+        rows = [dict(row, count=number) for row, number in zip(
+            self.rows, (2498,2499,2500,2501,2502,2503,2504,2505,2506))]
+        org.prepare(rows[3:], rows)
+        org.mark_round(2500)
+        org.set_round_sort(2500, 'win_top')
+        self.assertEqual(list(org.cells)[:3], ['1','2','3'])
+        self.assertEqual(self.ids(org.display_entries), ['1','2','3','9','7','4','8'])
+        org.mark_round(2504)
+        org.set_round_sort(2504, 'loss_top')
+        self.assertEqual(self.ids(org.display_entries), ['1','2','3','7','4','8','9'])
+        org.set_round_sort(2500, 'normal')
+        self.assertEqual(list(org.cells)[:5], ['1','2','3','4','7'])
+        org.set_sort('win_top')
+        self.assertEqual(self.ids(org.display_entries), ['9','2','7','4','3','8','1'])
+        org.set_sort('normal')
+        self.assertEqual(list(org.cells), self.ids(self.entries))
+        self.assertEqual(set(org.round_modes), {2500,2504})
+
     def test_direct_sort_buttons_restore_bp_order_and_allow_drag(self):
         organizer = PnlOrganizer.__new__(PnlOrganizer)
         organizer.source_rows = self.rows

@@ -404,7 +404,14 @@ class Controller:
         for eid,payload,state in self.ledger.store.db.execute('SELECT id,payload,state FROM events WHERE global_count BETWEEN ? AND ? AND valid=1 ORDER BY global_count,id',(first,last)):
             p,s=json.loads(payload),json.loads(state)
             data.append({'id':eid,'count':s['S'],'result':s['E'],'bet':p.get('b'),'profit':s['D'],'round':s['R'],'round_diff':s['F'],'round_profit':s['I'],'history_profit':s['L'],'funds':funds(s,self.ledger.initial),'end':s['Y']})
-        return {'batch':batch,'first_count':first,'last_count':last,'rows':data}
+        history = [
+            {'id': eid, 'count': hand, 'profit': profit}
+            for eid, hand, profit in self.ledger.store.db.execute(
+                "SELECT id,global_count,json_extract(state,'$.D') FROM events "
+                "WHERE valid=1 ORDER BY global_count,id")
+        ]
+        return {'batch':batch,'first_count':first,'last_count':last,'rows':data,
+                'organizer_history':history}
 
     def round_rows(self,limit=100,offset=0):
         if not 1<=limit<=2500 or type(offset)!=int or offset<0:raise ValueError('查询数量无效')

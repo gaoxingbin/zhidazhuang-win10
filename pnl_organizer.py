@@ -154,7 +154,7 @@ class PnlOrganizer:
             saved = json.loads(self.path.read_text(encoding='utf-8'))
             if isinstance(saved, dict):
                 self.round_modes = {int(key): mode for key, mode in saved.get("round_modes", {}).items()
-                                    if mode in SORT_MODES}
+                                    if mode in (*SORT_MODES, 'original')}
                 return set(map(str, saved.get('hidden', []))), list(map(str, saved.get('order', []))), {}
         except (OSError, ValueError, TypeError):
             pass
@@ -182,8 +182,8 @@ class PnlOrganizer:
                 try: tmp.unlink()
                 except OSError: pass
 
-    def prepare(self, rows):
-        self.source_rows = list(rows)
+    def prepare(self, rows, history=None):
+        self.source_rows = list(rows if history is None else history)
         self._recalculate()
         self.schedule_draw()
 
@@ -192,23 +192,25 @@ class PnlOrganizer:
         self.entries = ordered_organizer_entries(self.source_rows, self.hidden,
                                                  () if natural else self.order,
                                                  getattr(self, 'overrides', {}))
-        boundaries = sorted(getattr(self, 'round_modes', {}))
+        round_modes = getattr(self, 'round_modes', {})
+        boundaries = sorted(round_modes)
         groups = {}
         positions = {}
         self.dividers = {}
+        self.divider_successors = {}
+        prior_count = None
         for row in self.source_rows:
             count = int(row.get('count', 0))
             rid = str(row['id'])
             group = bisect_left(boundaries, count)
             groups.setdefault(group, []).append(rid)
             positions[rid] = group
-            if count in boundaries:
+            if prior_count in round_modes:
+                self.divider_successors[prior_count] = rid
+            if count in round_modes:
                 self.dividers[rid] = (count, False)
-        if self.source_rows:
-            first = self.source_rows[0]
-            start = int(first.get('count', 0)) - 1
-            if start in boundaries and str(first['id']) not in self.dividers:
-                self.dividers[str(first['id'])] = (start, True)
+            prior_count = count
+
 
         entries_by_group = {}
         for entry in self.entries:
@@ -223,13 +225,33 @@ class PnlOrganizer:
 
         self.display_entries = []
         for group, rows in groups.items():
-            mode = self.round_modes[boundaries[group - 1]] if group and not natural else 'normal'
-            entries = sort_organizer_entries(entries_by_group.get(group, ()), mode)
+            boundary = boundaries[group - 1] if group else None
+            mode = self.round_modes[boundary] if group and not natural else 'normal'
+            entries = entries_by_group.get(group, ())
+            if mode == 'original':
+                amounts = dict(entries)
+                entries = [(rid, amounts[rid]) for rid in rows if rid in amounts]
+            else:
+                entries = sort_organizer_entries(entries, mode)
             self.display_entries.extend(entries)
-            if mode == 'normal' and (natural or not self.order):
+            if mode == 'original' or (mode == 'normal' and (natural or not self.order)):
                 self.cells.update((entry[0], entry) for entry in entries)
             else:
                 self.cells.update(zip(rows[len(rows) - len(entries):], entries))
+
+    def set_round_sort(self, count, mode):
+        if count not in self.round_modes or mode not in SORT_MODES:
+            return
+        previous = self.round_modes, self.sort_mode, getattr(self, 'natural_view', False)
+        if self.sort_mode == 'normal' and previous[2]:
+            self.round_modes = dict.fromkeys(self.round_modes, 'original')
+        else:
+            self.round_modes = dict(self.round_modes)
+        self.round_modes[count] = 'original' if mode == 'normal' else mode
+        self.sort_mode = 'normal'
+        self.natural_view = False
+        if not self._change(self.hidden, self.order):
+            self.round_modes, self.sort_mode, self.natural_view = previous
 
     def mark_round(self, count):
         if count <= 0 or count in self.round_modes:
@@ -251,8 +273,7 @@ class PnlOrganizer:
     def repaint_values(self):
         if not self.tree.winfo_exists():
             return
-        for row in self.source_rows:
-            iid = str(row['id'])
+        for iid in self.tree.get_children():
             if self.tree.exists(iid):
                 # Only the new visual column. Never change any original 10 columns.
                 self.tree.set(iid, 'organizer', self.formatted_for(iid))
@@ -579,9 +600,11 @@ class PnlOrganizer:
                                      fill=PANEL_BG, outline=FRAME_GREY, width=2)
         font = ('Microsoft YaHei', 10, 'bold')
         from display_rounding import ledger_amount
-        for row_id, (rid, amount) in self.cells.items():
-            if not self.tree.exists(row_id):
+        for row_id in self.tree.get_children():
+            pair = self.cells.get(row_id)
+            if pair is None:
                 continue
+            rid, amount = pair
             bbox = self.tree.bbox(row_id, 'organizer')
             if not bbox:
                 continue
@@ -604,16 +627,30 @@ class PnlOrganizer:
             self.canvas.create_text(width-10, middle, text='×', fill='#555555')
             self.controls.append((width-20, top, width-2, bottom,
                                   lambda key=rid: self.dismiss(key)))
-        for row_id, (_, above) in getattr(self, 'dividers', {}).items():
-            if not self.tree.exists(row_id):
-                continue
-            bbox = self.tree.bbox(row_id, 'organizer')
+        for row_id, (count, above) in getattr(self, 'dividers', {}).items():
+            bbox = self.tree.bbox(row_id, 'organizer') if self.tree.exists(row_id) else None
             if not bbox:
-                continue
+                successor = self.divider_successors.get(count)
+                bbox = self.tree.bbox(successor, 'organizer') if successor and self.tree.exists(successor) else None
+                if not bbox:
+                    continue
+                above = True
             y = bbox[1] - self.body_top + (0 if above else bbox[3])
             if not 0 <= y < height:
                 continue
             self.canvas.create_line(2, y, width-2, y, fill=FRAME_GREY, dash=(4, 3))
+            if left >= 0 and width >= 105:
+                top = max(0, y-8)
+                for x, icon, color, mode in (
+                        (11, '↑', RED_WIN, 'win_top'),
+                        (28, '↑', BLUE_LOSS, 'loss_top'),
+                        (45, '↕', '#333333', 'normal')):
+                    self.canvas.create_rectangle(x-8, top, x+8, top+16,
+                                                 fill=PANEL_BG, outline=FRAME_GREY)
+                    self.canvas.create_text(x, top+8, text=icon, fill=color)
+                    self.controls.insert(0, (x-8, top, x+9, top+17,
+                                             lambda boundary=count, chosen=mode:
+                                             self.set_round_sort(boundary, chosen)))
         # Long grey lines separate ONLY this organizer column from neighbours.
         self.canvas.create_line(1, 0, 1, height, fill=FRAME_GREY, width=2)
         self.canvas.create_line(width-2, 0, width-2, height, fill=FRAME_GREY, width=2)
