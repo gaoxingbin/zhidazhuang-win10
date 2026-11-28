@@ -43,8 +43,8 @@ class SixModelUI:
         from entry_amounts_153 import load as load_entry_amounts
         self.entry_amounts = load_entry_amounts(self.switch_directory)
         from all_board_three_133 import load as load_full
-        graph_ui = getattr(app, 'pattern_entry_ui', None)
-        self.full_board_manual_stake = load_full(graph_ui.directory, default='') if graph_ui else ''
+        self.full_board_manual_stake = (load_full(self.switch_directory, default='')
+                                        if self.switch_directory is not None else '')
         from upgrade_ui_181 import Preferences
         self.upgrade_preferences = Preferences(self.switch_directory)
         self.unified_amounts = self.upgrade_preferences.data.get("unified_amounts", {})
