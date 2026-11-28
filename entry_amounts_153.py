@@ -9,9 +9,11 @@ from rolling_entry_143 import STOP, display as legacy_display
 from casino_road_141 import format_hint
 from boll_entry_161 import NAME as BOLL
 
+from single_player_entry_193 import NAME as SINGLE_PLAYER
+
 FILE = 'entry_amounts_153.json'
 KEYS = EIGHT_NAMES + tuple('{}:{}'.format(side, p)
-                          for side, patterns in PATTERNS.items() for p in patterns) + ('突破打单跳', '两庄打闲', BOLL)
+                          for side, patterns in PATTERNS.items() for p in patterns) + ('突破打单跳', '两庄打闲', BOLL, SINGLE_PLAYER)
 
 
 def defaults():

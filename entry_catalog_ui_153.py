@@ -4,6 +4,9 @@ from casino_road_141 import PATTERNS
 from boll_entry_161 import NAME as BOLL
 
 
+from single_player_entry_193 import NAME as SINGLE_PLAYER
+
+
 def catalogue():
     rows = [(name, 'original', name) for name in EIGHT_NAMES]
     for side, patterns in PATTERNS.items():
@@ -12,6 +15,7 @@ def catalogue():
             rows.append(('买{}：{}'.format('庄' if side == 'B' else '闲', text),
                          'casino', '{}:{}'.format(side, pattern)))
     rows.extend((name, 'original', name) for name in ('突破打单跳', '两庄打闲'))
+    rows.append((SINGLE_PLAYER, 'original', SINGLE_PLAYER))
     rows.append((BOLL, 'original', BOLL))
     return tuple(rows)
 

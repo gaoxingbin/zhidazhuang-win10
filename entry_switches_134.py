@@ -9,14 +9,16 @@ from pathlib import Path
 
 from eight_entry_133 import EIGHT_NAMES
 from boll_entry_161 import NAME as BOLL
+from single_player_entry_193 import NAME as SINGLE_PLAYER
+
 REVERSE_NAMES = ('突破打单跳', '两庄打闲')
-SWITCH_NAMES = EIGHT_NAMES + REVERSE_NAMES + (BOLL,)
+SWITCH_NAMES = EIGHT_NAMES + REVERSE_NAMES + (BOLL, SINGLE_PLAYER)
 
 FILE = "eight_entry_switches_134.json"
 
 
 def defaults():
-    return {**{name: True for name in EIGHT_NAMES + REVERSE_NAMES}, BOLL: False}
+    return {**{name: True for name in EIGHT_NAMES + REVERSE_NAMES}, BOLL: False, SINGLE_PLAYER: True}
 
 
 def load(directory):

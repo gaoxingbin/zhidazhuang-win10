@@ -427,6 +427,15 @@ class SixModelUI:
                                   getattr(self, "entry_amounts", {}),
                                   self.source_basis(),
                                   getattr(self, "ratio_percent", None))
+        from single_player_entry_193 import NAME as SINGLE_PLAYER, signal as single_player_signal
+        self._single_player_signal = (DIRECTION == 'B' and self.enabled.get(SINGLE_PLAYER, True)
+                                      and single_player_signal(road))
+        manual = getattr(self, 'entry_amounts', {}).get(SINGLE_PLAYER, '')
+        if self._single_player_signal and (selected or {}).get('name') != '突破不打':
+            from entry_ratio_154 import amount as linked_amount
+            linked = linked_amount(ratio_basis[2], ratio_basis[0])
+            selected = dict(name=SINGLE_PLAYER, direction='B', count=1 + (selected or {}).get('count', 0),
+                            amount=manual or linked or '0', entry_amount_override=True)
         from boll_entry_161 import quote as boll_quote, label as boll_label
         self._boll_quote = boll_quote(state, self.enabled, getattr(self, "entry_amounts", {}),
                                       self.source_basis(), getattr(self, "ratio_percent", None))
@@ -441,6 +450,8 @@ class SixModelUI:
         selected, self._player_quotes, self._boll_quote = apply_unified(
             selected, self._player_quotes, self._boll_quote,
             getattr(self, "unified_amounts", {}))
+        if self._single_player_signal and manual and selected and selected['name'] == SINGLE_PLAYER:
+            selected = dict(selected, amount=manual)
         signature = (
             boll_label(self._boll_quote) if self._boll_quote and self._boll_quote["direction"] == "B" else "",
             getattr(self, "ratio_percent", None),
@@ -483,6 +494,9 @@ class SixModelUI:
         boll = getattr(self, '_boll_quote', None) if state else None
         players = getattr(self, '_player_quotes', ()) if state else ()
         names = bank_signals(state, self.enabled, getattr(self, 'casino_enabled', True), boll)
+        if getattr(self, '_single_player_signal', False):
+            from single_player_entry_193 import NAME as SINGLE_PLAYER
+            names += (SINGLE_PLAYER,)
         bank, player = captions(selected, players, names, self.app.bet.get())
         # B179: resolve only the visible advice, never the actual bet/direction.
         from conflict_vote_179 import ConflictVotes, resolved_captions, PREFIX
