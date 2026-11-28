@@ -24,14 +24,14 @@ def signal(history_tail):
     return seq if len(seq) == 3 and seq in SIX else ""
 
 
-def load(directory):
+def load(directory, default=DEFAULT_AMOUNT):
     try:
         raw = json.loads((Path(directory) / FILE).read_text(encoding="utf-8"))
         if not isinstance(raw, dict):
-            return DEFAULT_AMOUNT
-        return validate(raw.get("stake", DEFAULT_AMOUNT))
+            return default
+        return validate(raw.get("stake", default))
     except (OSError, ValueError, TypeError):
-        return DEFAULT_AMOUNT
+        return default
 
 
 def save(directory, value):

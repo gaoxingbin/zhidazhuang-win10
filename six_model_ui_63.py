@@ -42,6 +42,9 @@ class SixModelUI:
         self.casino_amount, self.casino_enabled = load_casino(self.switch_directory)
         from entry_amounts_153 import load as load_entry_amounts
         self.entry_amounts = load_entry_amounts(self.switch_directory)
+        from all_board_three_133 import load as load_full
+        graph_ui = getattr(app, 'pattern_entry_ui', None)
+        self.full_board_manual_stake = load_full(graph_ui.directory, default='') if graph_ui else ''
         from upgrade_ui_181 import Preferences
         self.upgrade_preferences = Preferences(self.switch_directory)
         self.unified_amounts = self.upgrade_preferences.data.get("unified_amounts", {})
@@ -332,6 +335,7 @@ class SixModelUI:
                 def done(result):
                     graph_ui.values = result[0]
                     self.app.full_board_amount = result[1]
+                    self.full_board_manual_stake = result[1]
                     graph_ui.update(result[2].get("pattern_entry", ()))
                     self._last_signal_signature = None
                     self.app.render(result[2])
@@ -423,9 +427,15 @@ class SixModelUI:
                 casino_enabled, self.enabled.get('布林线买点', False), self.enabled,
                 self.source_basis(), getattr(self, 'ratio_percent', None), unified.get('P', ''))
         bank_state = banker_state(state)
+        manual_amounts = getattr(self, 'entry_amounts', {})
+        full_manual = getattr(self, 'full_board_manual_stake', '')
+        if full_manual:
+            from all_board_three_133 import NAME as FULL
+            if not manual_amounts.get(FULL):
+                manual_amounts = dict(manual_amounts, **{FULL: full_manual})
         selected = ratio_proposal(bank_state, amounts, full_amount, self.enabled, road,
                                   casino_amount, casino_enabled,
-                                  getattr(self, "entry_amounts", {}),
+                                  manual_amounts,
                                   self.source_basis(),
                                   getattr(self, "ratio_percent", None))
         from single_player_entry_193 import NAME as SINGLE_PLAYER, signal as single_player_signal
