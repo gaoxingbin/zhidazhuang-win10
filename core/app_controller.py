@@ -204,7 +204,7 @@ class Controller:
         return view
 
     def kline_read(self, start=0, expected_last_id=None):
-        """Read-only original B/P replay for the independent stock K-line window.
+        """Read-only B/P replay for the chart, with a cursor in ledger order.
 
         Hand corrections/undo/imports automatically trigger a full redraw if
         their prior anchor ID no longer matches. No money or ledger writes.
@@ -222,19 +222,24 @@ class Controller:
             if not anchor or anchor[0] != expected_last_id:
                 start = 0
         symbols = []
+        skipped = 0
         last_id = expected_last_id if start else 0
         for eid, payload in db.execute(
                 "SELECT id,payload FROM events WHERE valid=1 AND global_count>? "
                 "ORDER BY global_count,id", (start,)):
-            symbol = json.loads(payload).get("a")
+            record = json.loads(payload)
+            symbol = record.get("a")
             if symbol not in ("B", "P"):
                 raise ValueError("庄闲记录异常，K线不绘制；原账本未修改")
-            symbols.append(symbol)
             last_id = eid
-        if start + len(symbols) != total:
+            if Decimal(str(record.get("b", 0))) == Decimal("0.2"):
+                skipped += 1
+                continue
+            symbols.append(symbol)
+        if start + len(symbols) + skipped != total:
             raise ValueError("K线有效口数不一致，拒绝显示不完整数据")
         return {"start": start, "total": total, "last_id": last_id or 0,
-                "symbols": "".join(symbols),
+                "symbols": "".join(symbols), "skipped": skipped,
                 "kline_revision": self.kline_source_revision()}
 
     def six_model_stakes(self):

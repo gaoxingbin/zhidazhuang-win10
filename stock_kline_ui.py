@@ -53,6 +53,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.app = app
         self.model = StockKLine()
         self.last_id = 0
+        self.ledger_count = 0
         self.history_revision = None
         self.loading = False
         self.requested = False
@@ -607,7 +608,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         # and the last event ID. The committed history revision is authoritative.
         if view.get("kline_revision") != self.history_revision:
             self._queue_refresh(force=True)
-        elif expected != self.model.count or (recent_id and recent_id != self.last_id):
+        elif expected != getattr(self, 'ledger_count', self.model.count) or (recent_id and recent_id != self.last_id):
             self._queue_refresh()
 
     def refresh(self, force=False):
@@ -621,7 +622,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             self._queue_refresh(force=force, delay=180)
             return
         self.loading = True
-        start = 0 if force else self.model.count
+        start = 0 if force else getattr(self, 'ledger_count', self.model.count)
         anchor = None if start == 0 else self.last_id
 
         def task():
@@ -652,15 +653,19 @@ class StockKLineWindow(WaveChannelOverlay97):
                     else:
                         self.model.extend(data["symbols"])
                     self.last_id = data["last_id"]
+                    self.ledger_count = data["total"]
                     self.history_revision = data.get("kline_revision")
-                    if self.model.count != data["total"]:
+                    drawn_before = previous_count if data["start"] else 0
+                    added = self.ledger_count - data["start"] - data.get("skipped", 0)
+                    if self.model.count != drawn_before + added:
                         self.status.set("记录数校验不一致，请重新载入（原账本未修改）")
                     else:
                         if at_latest and self.model.count > previous_count:
                             self.start = None
                             self.selected = self.model.count - 1
                             self._cursor_level = None
-                        self.request_draw()
+                        if self.model.count != previous_count or "rebuilt" in data:
+                            self.request_draw()
                 except (KeyError, ValueError, IndexError, TypeError) as error:
                     self.status.set("K线处理失败，点击刷新庄闲历史重试：" + str(error))
             if self._refresh_requested:

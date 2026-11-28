@@ -19,6 +19,27 @@ from stock_kline_ui import StockKLineWindow
 
 
 class KLineHistoryRevision110Test(unittest.TestCase):
+    def test_point_two_counts_in_ledger_and_skips_chart(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
+            controller = Controller(root)
+            try:
+                controller.record("B", "40")
+                initial = controller.kline_read()
+                for result in "BP" * 5:
+                    controller.record(result, "0.20")
+                skipped = controller.kline_read(1, initial["last_id"])
+                self.assertEqual(skipped["symbols"], "")
+                self.assertEqual(skipped["skipped"], 10)
+                self.assertEqual(skipped["total"], 11)
+                self.assertEqual(controller.snapshot()["state"]["S"], 11)
+                controller.record("P", "40")
+                resumed = controller.kline_read(11, skipped["last_id"])
+                self.assertEqual(resumed["start"], 11)
+                self.assertEqual(resumed["symbols"], "P")
+                self.assertEqual(controller.kline_read()["symbols"], "BP")
+            finally:
+                controller.close(False)
+
     def test_middle_hand_flip_to_zero_stake_then_remove(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True, prefix="b110-revision-") as root:
             controller = Controller(root)
