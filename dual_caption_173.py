@@ -38,4 +38,7 @@ def captions(selected, players, bank_names, actual):
     player = player_label(players or ())
     if player and (names or selected):
         bank = '庄闲冲突｜'+bank
-    return bank, player
+    from pair_entry_204 import display_name, NAME
+    if name == '赌场图形' and '庄图形2' in (bank_names or ()):
+        bank = bank.replace('赌场图形', NAME)
+    return display_name(bank), player

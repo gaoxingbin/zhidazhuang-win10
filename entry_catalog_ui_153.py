@@ -12,6 +12,9 @@ def catalogue():
     for side, patterns in PATTERNS.items():
         for pattern in patterns:
             text = ''.join('庄' if c == 'B' else '闲' for c in pattern)
+            if (side, pattern) in (('B', 'BBPP'), ('P', 'PPBB')):
+                from pair_entry_204 import NAME
+                text = NAME
             rows.append(('买{}：{}'.format('庄' if side == 'B' else '闲', text),
                          'casino', '{}:{}'.format(side, pattern)))
     rows.extend((name, 'original', name) for name in ('突破打单跳', '两庄打闲'))
@@ -43,7 +46,7 @@ def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts, *, ban
                       row=0, column=column, sticky='w', padx=3)
     variables, cells, amount_vars = {}, [], {}
     rows = tuple(row for row in catalogue()
-                 if not banker_only or buy_side(row[2]) != 'P' or row[2] == '突破打单跳')
+                 if not banker_only or buy_side(row[2]) != 'P' or row[2] in ('突破打单跳', 'P:PPBB'))
     for index, (title, kind, key) in enumerate(rows):
         side = buy_side(key)
         cell = ttk.Frame(box, padding=(3, 3))

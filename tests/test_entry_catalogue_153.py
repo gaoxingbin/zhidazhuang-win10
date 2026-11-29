@@ -128,10 +128,10 @@ class NativeCatalogueTests(unittest.TestCase):
             ui.settings()
             self.root.update()
             expected_keys = {key for _, _, key in catalogue()
-                             if buy_side(key) != 'P' or key == '突破打单跳'}
+                             if buy_side(key) != 'P' or key in ('突破打单跳', 'P:PPBB')}
             self.assertEqual(set(ui.entry_amount_vars), expected_keys)
             self.assertIn(SINGLE_PLAYER, ui.entry_amount_vars)
-            self.assertTrue(all(not key.startswith('P:') for key in ui.entry_amount_vars))
+            self.assertEqual({key for key in ui.entry_amount_vars if key.startswith('P:')}, {'P:PPBB'})
             ui.entry_amount_vars['二加一'].set('100')
             save_button = next(w for w in ui.entry_catalogue.winfo_children()
                                if isinstance(w,ttk.Button))

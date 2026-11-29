@@ -86,8 +86,15 @@ def pat_quotes(state, average, amounts, unified=''):
     return ((PLAYER_PAT, stake(average, amounts.get('P:pat', '') or unified)),)
 
 
+def pair_quotes(state, average, manual, unified='', enabled=True):
+    if not enabled or ('P', 'PPBB') not in ((state or {}).get('casino_rolling_matches') or ()):
+        return ()
+    return (('闲图形2', stake(average, (manual or {}).get('P:PPBB', '') or unified)),)
+
+
 def label(items):
-    return ' / '.join((name if name.endswith('买闲') else name + ' 买闲') + (' ' + amount if amount else '')
+    from pair_entry_204 import display_name
+    return ' / '.join((display_name(name) if name.endswith('买闲') else display_name(name) + ' 买闲') + (' ' + amount if amount else '')
                       for name, amount in items)
 
 def banker_state(state):

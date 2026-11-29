@@ -15,7 +15,8 @@ def detail_rows(state, selected, names, players):
             side == '庄' and n.startswith('庄图形') for side,n in rows)):
         rows.append(('庄', name))
     rows.extend(('闲', name) for name, _ in players or ())
-    return tuple(dict.fromkeys(rows))
+    from pair_entry_204 import display_name
+    return tuple(dict.fromkeys((side, display_name(name)) for side, name in rows))
 
 class EntryDetails:
     """Non-modal main-window overlay, anchored below the analysis area."""

@@ -228,7 +228,7 @@ class SixModelUI:
         # B141: separate advisory settings; never save to a ledger or legacy tier.
         casino_var = tk.StringVar(value=self.casino_amount)
         casino_on = tk.BooleanVar(value=self.casino_enabled)
-        ttk.Label(panel, text="赌场图形（五个买庄图形·独立注码提示）",
+        ttk.Label(panel, text="赌场图形（五个买庄图形及庄庄闲闲买闲提示）",
                   font=("Microsoft YaHei", 9, "bold")).grid(
                       row=7, column=0, columnspan=3, sticky="w", padx=7, pady=3)
         ttk.Entry(panel, textvariable=casino_var, width=12, justify="center").grid(
@@ -248,7 +248,7 @@ class SixModelUI:
                             view.get("three_bead_road"))
         ttk.Button(panel, text="保存赌场图形", command=save_casino).grid(
             row=7, column=6, padx=3)
-        ttk.Label(panel, text="图形显示参考注码，买闲只提示拍拍闲。",
+        ttk.Label(panel, text="图形显示参考注码，买闲包含拍拍闲、突破打单跳及庄庄闲闲买点。",
                   foreground="#1558bb", wraplength=340, justify="left").grid(row=8, column=0, columnspan=7, sticky="w", padx=7)
 
         # B134: all eight switch rows together; checkbox checked=ON,
@@ -411,7 +411,7 @@ class SixModelUI:
         casino_enabled = getattr(self, "casino_enabled", True)
         ratio_basis = (getattr(self, 'ratio_percent', None), getattr(self, 'ratio_source', 'average'), self.source_basis())
         from entry_ratio_154 import proposal as ratio_proposal
-        from player_entry_165 import banker_state, pat_quotes, quotes as player_quotes
+        from player_entry_165 import banker_state, pat_quotes, pair_quotes, quotes as player_quotes
         average = getattr(self, 'ratio_average', '—')
         player_amounts = getattr(self, 'player_amounts', {})
         unified = getattr(self, 'unified_amounts', {})
@@ -420,7 +420,8 @@ class SixModelUI:
             self._player_quotes = pat_quotes(state, average, player_amounts, unified.get('P', '')) + player_quotes(
                 breakthrough, average, getattr(self, 'entry_amounts', {}), player_amounts,
                 casino_enabled=False, reverse_enabled=self.enabled,
-                linked_basis=ratio_basis[2], linked_percent=ratio_basis[0], unified=unified.get('P', ''))
+                linked_basis=ratio_basis[2], linked_percent=ratio_basis[0], unified=unified.get('P', '')) + pair_quotes(
+                state, average, getattr(self, 'entry_amounts', {}), unified.get('P', ''), casino_enabled)
         else:
             self._player_quotes = player_quotes(
                 state, average, getattr(self, 'entry_amounts', {}), player_amounts,
@@ -519,6 +520,11 @@ class SixModelUI:
                 mode = panel.mode.get() if panel is not None else '86版'
                 bank, player = resolved_captions(
                     bank, player, self._conflict_votes.read(strength, mode))
+        # Retain the restored signal as a reference even if conflict voting selects Banker.
+        from player_entry_165 import label as player_label
+        pair = tuple(item for item in players if item[0] == '闲图形2')
+        if pair and not player:
+            player = '冲突参考：' + player_label(pair)
         from entry_details_174 import detail_rows
         details = getattr(self.app, 'entry_details', None)
         if details is not None and not _:
@@ -550,7 +556,8 @@ class SixModelUI:
         player_text = player_label(getattr(self, '_player_quotes', ()))
         boll = getattr(self, '_boll_quote', None)
         boll_text = boll_label(boll) if boll and boll['direction'] == 'B' else ''
-        reference_text = entry_display(selected)
+        from pair_entry_204 import bank_reference
+        reference_text = bank_reference(entry_display(selected), selected, state)
         if boll_text:
             reference_text = boll_text if not selected or selected['name'] == BOLL else reference_text + ' / ' + boll_text
         # B173: show both directions without changing actual wager arbitration.
