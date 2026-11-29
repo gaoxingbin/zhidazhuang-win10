@@ -1,7 +1,7 @@
 """B169 independent, read-only small-round stake-gap statistic.
 It is not cash, a loss budget, or an input to any betting/accounting rule.
 """
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 import json
 import os
@@ -100,13 +100,14 @@ def average_present(view, raw):
     try:
         hands = int(view['hands'])
         if hands == 0:
-            return '0.00', '#222222'
+            return '0', '#222222'
         if hands < 0:
             return '—', '#222222'
         n = value(view, raw)
         if not isinstance(n, Decimal):
             return present(view, raw)
         avg = n / hands
-        return format(avg, '.2f'), ('#bd1935' if avg > 0 else '#1558bb' if avg < 0 else '#222222')
+        rounded = avg.quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+        return str(int(rounded)), ('#bd1935' if rounded > 0 else '#1558bb' if rounded < 0 else '#222222')
     except (KeyError, TypeError, ValueError, ArithmeticError):
         return '—', '#222222'
