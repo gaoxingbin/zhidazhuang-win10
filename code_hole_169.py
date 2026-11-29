@@ -92,3 +92,21 @@ def present(view, raw):
     if '.' in text:
         text=text.rstrip('0').rstrip('.')
     return text,('#bd1935' if n>0 else '#1558bb')
+
+def average_present(view, raw):
+    """Read-only average of the existing numeric code-hole statistic."""
+    if not view or not view.get('active'):
+        return '—', '#222222'
+    try:
+        hands = int(view['hands'])
+        if hands == 0:
+            return '0.00', '#222222'
+        if hands < 0:
+            return '—', '#222222'
+        n = value(view, raw)
+        if not isinstance(n, Decimal):
+            return present(view, raw)
+        avg = n / hands
+        return format(avg, '.2f'), ('#bd1935' if avg > 0 else '#1558bb' if avg < 0 else '#222222')
+    except (KeyError, TypeError, ValueError, ArithmeticError):
+        return '—', '#222222'
