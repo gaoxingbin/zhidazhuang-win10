@@ -881,9 +881,8 @@ def main():
                     assert app.strength_panel.grid_info()['column']==0
                     assert app.strength_panel.chop_mark.master.grid_info()['column']==6
                     action_row = app.dashboard_action_row
-                    controls = (app.strength_panel.flip_mark, app.grey_manual_notes,
-                                app.quick_result_panel, app.kline_button)
-                    for col, widget in enumerate(controls):
+                    controls = (app.grey_manual_notes, app.quick_result_panel, app.kline_button)
+                    for col, widget in enumerate(controls,1):
                         assert widget.master is action_row
                         assert widget.grid_info()['row'] == 0
                         assert widget.grid_info()['column'] == col
@@ -899,8 +898,10 @@ def main():
                     assert app.strength_panel.chop_mark.winfo_ismapped()
                     flip = app.strength_panel.flip_mark
                     assert flip.winfo_ismapped()
-                    assert flip.winfo_rooty() >= app.strength_panel.winfo_rooty()+app.strength_panel.winfo_height()
-                    assert flip.winfo_height() <= app.grey_manual_notes.master.winfo_height()+2
+                    assert flip.master is app.chop_cell
+                    assert flip.grid_info()['row'] == 1
+                    assert app.strength_panel.lsi_mark.master is not app.chop_cell
+                    assert app.strength_panel.lsi_mark.winfo_rootx() < flip.winfo_rootx()
                     # B159: verify the actual native dashboard, not just mapping.
                     chop = app.strength_panel.chop_mark
                     original_chop = chop.cget('text')

@@ -164,11 +164,16 @@ def build(app,root,directory):
     ttk.Label(chop_cell, text='CHOP',
               font=('Microsoft YaHei', 8, 'bold')).grid(
                   row=0, column=0, sticky='w')
-    app.strength_panel = StrengthPanel(analysis_bar, chop_parent=chop_cell)
+    left_cell = ttk.Frame(analysis_bar, padding=0)
+    left_cell.grid(row=0, column=0, sticky='nsew', padx=(1,2))
+    app.strength_panel = StrengthPanel(analysis_bar, chop_parent=chop_cell, lsi_parent=left_cell)
     # Stable numeric slot: 0–100 and the warm-up counter (e.g. 19/20).
     app.strength_panel.chop_mark.configure(width=6)
     app.chop_cell=chop_cell
-    app.strength_panel.grid(row=0, column=0, sticky='ew', padx=(1,2))
+    app.strength_panel.grid(in_=left_cell,row=0, column=0, columnspan=3, sticky='ew')
+    app.strength_panel.lsi_mark.configure(width=6)
+    left_cell.rowconfigure(0,weight=1,uniform='indicator_row')
+    left_cell.rowconfigure(1,weight=1,uniform='indicator_row')
     # B177: keep the two mini-indicator rows equal in height and their
     # labels, readings and graphs in three aligned columns.
     for row in (0,1):
@@ -232,10 +237,10 @@ def build(app,root,directory):
     action_row.columnconfigure(1, weight=1)
     app.dashboard_action_row = action_row
     app.strength_panel.flip_mark = ttk.Label(
-        action_row, text='翻牌率：等待', anchor='center',
+        chop_cell, text='翻牌率：等待', anchor='center',
         font=('Microsoft YaHei', 8, 'bold'), padding=(1, 0),
         borderwidth=1, relief='solid')
-    app.strength_panel.flip_mark.grid(row=0, column=0, sticky='ew', padx=(1, 3))
+    app.strength_panel.flip_mark.grid(row=1, column=0, columnspan=3, sticky='ew', padx=(1, 3))
     app.grey_manual_notes = GreyManualNotes(
         action_row, directory, on_error=lambda message: app.notice.set(message))
     app.grey_manual_notes.entry.configure(width=2)

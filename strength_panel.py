@@ -23,7 +23,7 @@ def fusion_watch_messages(state):
 
 
 class StrengthPanel(ttk.Frame):
-    def __init__(self, parent, chop_parent=None):
+    def __init__(self, parent, chop_parent=None, lsi_parent=None):
         super().__init__(parent, padding=(1, 0))
         # Compact, single-line dashboard cell. The original 85/86 mode and
         # statistics actions remain available through the tiny options menu.
@@ -80,19 +80,24 @@ class StrengthPanel(ttk.Frame):
         self._lsi_model = RollingLongIndicators()
         self.lsi_mark = None
         if chop_parent is not None:
-            ttk.Label(chop_parent, text="LSI60", font=("Microsoft YaHei",8,"bold")).grid(row=1,column=0,sticky="w")
-            self.lsi_mark = ttk.Label(chop_parent, text="—", anchor="center", width=6,
+            lsi_parent = lsi_parent if lsi_parent is not None else chop_parent
+            ttk.Label(lsi_parent, text="LSI60", font=("Microsoft YaHei",8,"bold")).grid(row=1,column=0,sticky="w")
+            self.lsi_mark = ttk.Label(lsi_parent, text="—", anchor="center", width=6,
                                       font=("Microsoft YaHei",9,"bold"), padding=(2,1), borderwidth=1, relief="solid")
             self.lsi_mark.grid(row=1,column=1,sticky="ew",padx=(2,0))
             # Both numeric boxes use the same grid column and requested width.
             self.chop_mark.configure(width=6)
             self.chop_graph = Canvas(chop_parent,width=42,height=16,background="#f3f4f6",highlightthickness=0)
             self.chop_graph.grid(row=0,column=2,sticky="ew",padx=(2,0))
-            self.lsi_graph = Canvas(chop_parent,width=42,height=16,background="#f3f4f6",highlightthickness=0)
+            self.lsi_graph = Canvas(lsi_parent,width=42,height=16,background="#f3f4f6",highlightthickness=0)
             self.lsi_graph.grid(row=1,column=2,sticky="ew",padx=(2,0))
         self.cycles_frame = None
         self.chart_window = None
         self.state = None
+        self.transition_alerts = None
+        if lsi_parent is not None:
+            from indicator_alerts_205 import IndicatorAlerts
+            self.transition_alerts = IndicatorAlerts(self)
         # 85 fusion warning flags only: Banker orange, Player yellow.
         # Two separate labels preserve their distinct indicator colors.
         self.fusion_banker_alert = ttk.Label(self, anchor="w", foreground="#E8791A")
@@ -446,6 +451,15 @@ class StrengthPanel(ttk.Frame):
                 text=value if self.chop_compact else f"CHOP(20) {value} · {chop_label(chop)}",
                 foreground=chop_color(chop))
         self._render_lsi60(state["results"])
+        if self.transition_alerts is not None:
+            road = bytes(state['results'], 'ascii') if isinstance(state['results'], str) else bytes(state['results'])
+            flip = flip_rate(state['results'])
+            self.transition_alerts.update(road, self.mode.get(), (
+                signal if count >= 20 else 0,
+                self._lsi_model.lsi60_states[-1] if len(road) >= 60 else 0,
+                1 if chop_color(chop) == INDICATOR_RED else -1 if chop_color(chop) == INDICATOR_BLUE else 0,
+                1 if flip and flip[2] == '长路' else -1 if flip and flip[2] == '短路' else 0,
+            ))
         if hasattr(self,"indicator_descriptions"):
             self.indicator_descriptions.render(chop,self._lsi_model,len(state["results"]))
         short = state["short"]
