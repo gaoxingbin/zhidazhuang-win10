@@ -996,23 +996,23 @@ def main():
                     assert app.view['state']['S']==3
                     app.open_kline()
                     chart = app.stock_kline_window
-                    root.update_idletasks()
+                    root.update()
                     assert chart.manual_stake_board.winfo_ismapped()
                     assert not chart.tools_panel.winfo_ismapped()
                     assert not chart.stats_panel.winfo_ismapped()
                     full_width = chart.canvas.winfo_width()
                     full_height = chart.canvas.winfo_height()
                     chart.stats_toggle.invoke()
-                    root.update_idletasks()
+                    root.update()
                     assert chart.stats_panel.winfo_ismapped()
                     assert chart.canvas.winfo_height() < full_height
                     chart.stats_toggle.invoke()
                     chart.tools_toggle.invoke()
-                    root.update_idletasks()
+                    root.update()
                     assert chart.tools_panel.winfo_ismapped()
                     assert chart.canvas.winfo_width() < full_width
                     chart.tools_toggle.invoke()
-                    root.update_idletasks()
+                    root.update()
                     assert chart.canvas.winfo_width() == full_width
                     assert chart.canvas.winfo_height() == full_height
                     chart.close()
