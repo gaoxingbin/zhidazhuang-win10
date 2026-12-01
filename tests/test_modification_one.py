@@ -27,6 +27,7 @@ class Requirements(unittest.TestCase):
    for _ in range(5):c.record('P',15)
    self.assertEqual(D(c.snapshot()['virtual']['auto_added']),D(20))
    self.assertEqual(D(c.set_virtual_total(0)['virtual']['combined_added']),D(20))
+   c.close(False)
  def test_nodes_and_integer_rounding(self):
   s=Summary()
   for _ in range(20):s.record('P',-15)
