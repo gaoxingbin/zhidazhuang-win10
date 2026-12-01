@@ -1,4 +1,4 @@
-"""213: a 0.2 entry skips buy-point signals but still redraws every money panel."""
+"""214: a 0.2 entry keeps every chart and panel still (original design)."""
 import sys
 import tempfile
 import unittest
@@ -22,7 +22,8 @@ def fake_app():
 
 
 class MoneyRefresh213Test(unittest.TestCase):
-    def test_finance_only_entry_refreshes_money_but_not_signals(self):
+    def test_finance_only_entry_leaves_every_panel_still(self):
+        """0.2 is designed to stay still: no K-line, no account panel moves."""
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             controller = Controller(folder)
             try:
@@ -31,19 +32,17 @@ class MoneyRefresh213Test(unittest.TestCase):
                 self.assertTrue(view['finance_only_record'])
                 app = fake_app()
                 desktop_app.Desktop.render(app, view)
-                # Money-linked displays redraw at once.
-                app.small_round_ui.render.assert_called_once()
-                app.daily_capital_curves.refresh_open_windows.assert_called_once()
-                app.current_code_hole.render.assert_called_once()
-                app.feature_hubs.refresh.assert_called_once()
-                app.stock_kline_window.on_main_refresh.assert_called_once()
+                app.small_round_ui.render.assert_not_called()
+                app.daily_capital_curves.refresh_open_windows.assert_not_called()
+                app.current_code_hole.render.assert_not_called()
+                app.feature_hubs.refresh.assert_not_called()
                 scheduled = [call.args[1] for call in app.root.after.call_args_list]
-                self.assertIn(app.summary_windows[0][1], scheduled)
-                self.assertIn(app.chart_windows[0][1], scheduled)
-                # Buy-point signal panels stay untouched by a 0.2 entry.
+                self.assertNotIn(app.summary_windows[0][1], scheduled)
+                self.assertNotIn(app.chart_windows[0][1], scheduled)
                 app.six_model_ui.update.assert_not_called()
                 app.pattern_entry_ui.update.assert_not_called()
                 app.strength_panel.render.assert_not_called()
+                self.assertEqual(controller.kline_read()['symbols'], 'B')
             finally:
                 controller.close(False)
 
