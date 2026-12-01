@@ -210,8 +210,9 @@ class SixModelUI:
                     view = self.app.view
                     self.update(view['six_model'], view['modification']['current'], view['three_bead_road'])
 
-            ttk.Checkbutton(content, text='买闲总开关', variable=player_toggle,
-                            command=toggle_player).pack(anchor='w', padx=16, pady=6)
+            self.player_master_switch = ttk.Checkbutton(content, text='买闲总开关',
+                                                        variable=player_toggle, command=toggle_player)
+            self.player_master_switch.pack(anchor='w', padx=16, pady=6)
         from upgrade_ui_181 import add_unified_amounts
         add_unified_amounts(self, content)
         panel = ttk.Frame(content, padding=(12,8,12,4))

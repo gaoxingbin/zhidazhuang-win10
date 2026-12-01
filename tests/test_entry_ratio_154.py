@@ -171,6 +171,10 @@ class NativeRatioTests(unittest.TestCase):
             panel.radios[-1].invoke()
             self.assertEqual(panel.choice.get(),'100')
             self.assertEqual(app.bet.get(),'120')
+            ui.update(base(reverse_single_signal=True), {'average':'120'})
+            self.assertNotIn('突破打单跳 买闲', ui.compact_source.get())
+            ui.player_master_switch.invoke()
+            self.assertTrue(ui.player_enabled)
             ui.settings_window.event_generate('<<Unused>>')
             # Invoke the same close callback used by the window close button.
             callback=ui.settings_window.protocol('WM_DELETE_WINDOW')
