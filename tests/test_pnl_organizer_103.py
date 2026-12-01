@@ -125,6 +125,28 @@ class OliveOrganizer103Tests(unittest.TestCase):
         self.assertEqual(writes, [{4: 'normal'}])
         self.assertEqual(organizer.dividers, {'4': (4, False)})
 
+    def test_restart_line_sits_above_its_rounds_numbers(self):
+        org = PnlOrganizer.__new__(PnlOrganizer)
+        org.hidden, org.order = set(), []
+        org.round_modes = {}
+        org.sort_mode = 'normal'
+        org.schedule_draw = org.repaint_values = lambda: None
+        org._change = lambda *args: org._recalculate() or True
+        profits = ['10', '-20', '0.1', '-0.1', '30', '-40', '0.1', '50', '-60', '0.1']
+        rows = [dict(id=str(i), count=i, profit=p) for i, p in enumerate(profits, 1)]
+        org.prepare(rows)
+        org.mark_round(4)
+        org.mark_round(7)
+        # Numbers under each line are exactly that round's numbers.
+        order = list(org.cells)
+        for (count, above), first in ((mark, slot) for slot, mark in org.dividers.items()):
+            self.assertTrue(above)
+            under = [org.cells[slot][0] for slot in order[order.index(first):]]
+            self.assertEqual(under[0], {4: '5', 7: '8'}[count])
+        org.set_round_sort(4, 'win_top')
+        first = next(slot for slot, mark in org.dividers.items() if mark[0] == 4)
+        self.assertEqual(org.cells[first][1], 30)
+
     def test_global_history_and_independent_rounds(self):
         org = PnlOrganizer.__new__(PnlOrganizer)
         org.hidden, org.order = set(), []

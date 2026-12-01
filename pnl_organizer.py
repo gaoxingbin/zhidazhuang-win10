@@ -240,6 +240,19 @@ class PnlOrganizer:
         ids = [str(row['id']) for row in self.source_rows]
         self.cells.update(zip(ids[len(ids) - len(self.display_entries):],
                               self.display_entries))
+        # Small numbers are left out and the column is packed to the bottom,
+        # so a round's first number can sit lower than its B/P row.  Draw each
+        # restart line right above that round's first visible number, so the
+        # numbers under the line are exactly the ones its arrows reorder.
+        slots = list(self.cells.items())
+        for index, boundary in enumerate(boundaries):
+            first = next((slot for slot, (rid, _) in slots
+                          if positions.get(rid, 0) > index), None)
+            if first is None:
+                continue
+            self.dividers = {row_id: mark for row_id, mark in self.dividers.items()
+                             if mark[0] != boundary}
+            self.dividers[first] = (boundary, True)
 
     def set_round_sort(self, count, mode):
         if count not in self.round_modes or mode not in SORT_MODES:
