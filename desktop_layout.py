@@ -909,8 +909,16 @@ def build(app,root,directory):
                 root.update_idletasks()
                 if all(children_fit(cell,cell) for cell in app.summary_cells.values()):break
             app.dashboard_heading_increase=boost
-            dashboard_value.configure(size=round((baseline['core_value']+extra+2)*2/3))
-            root.update_idletasks()
+            # 212: red numbers a little larger (about 4/5 of the black
+            # title, never as large as it); shrink back only if a cell overflows.
+            fitted=round((baseline['core_value']+extra+2)*2/3)
+            title_size=int(app.ui_fonts['dashboard_title'].cget('size'))
+            target=max(fitted+1,min(title_size-1,round(title_size*0.8)))
+            for size in range(target,fitted-1,-1):
+                dashboard_value.configure(size=size)
+                root.update_idletasks()
+                if all(children_fit(cell,cell) for cell in app.summary_cells.values()):break
+            app.dashboard_value_size=int(dashboard_value.cget('size'))
             required = [group.winfo_reqwidth() for group in summary_columns]
             if sum(required) > width - 4:
                 # The narrow dock still shows each title beside its number.
