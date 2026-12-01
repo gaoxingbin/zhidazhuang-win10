@@ -49,7 +49,7 @@ def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts, *, ban
     rows = tuple(row for row in catalogue()
                  if not banker_only or buy_side(row[2]) != 'P' or row[2] in ('突破打单跳', 'P:PPBB'))
     if player_widgets is not None:
-        from entry_player_widgets is not None import BEAD, BEAD_LABEL, REMOVED
+        from entry_rules_206 import BEAD, BEAD_LABEL, REMOVED
         rows = tuple((BEAD_LABEL if key == BEAD else title, kind, key)
                      for title, kind, key in rows if key not in REMOVED)
     for index, (title, kind, key) in enumerate(rows):

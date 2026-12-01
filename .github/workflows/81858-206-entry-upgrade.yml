@@ -34,6 +34,13 @@ jobs:
         run: |
           python -c "from edition import DIRECTION,NAME,PROFILE; assert DIRECTION=='B' and NAME=='只打庄81858-206' and PROFILE=='ZhiDaZhuang81858-B-77'; print(NAME,PROFILE)"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify 206 buy-point rules and 205 compatibility
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_entry_rules_206.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_entry_catalogue_153.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install build dependencies
         shell: pwsh
         run: |
@@ -152,6 +159,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_player_entry_165.py -v
           python -m unittest discover -s tests -p test_pair_entry_204.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_indicator_alerts_205.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B164 independent commission and two-hour close
@@ -392,8 +400,6 @@ jobs:
       - name: Verify eight-upgrade regressions
         shell: pwsh
         run: |
-          python -m unittest discover -s tests -p test_entry_rules_206.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_eight_upgrades_205.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify live historical round window
