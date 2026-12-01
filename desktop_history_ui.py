@@ -111,10 +111,14 @@ def detail_history(app,kind):
     scroll=app.ttk.Scrollbar(frame,orient='vertical',command=tree.yview);scroll.pack(side='right',fill='y');tree.configure(yscrollcommand=scroll.set)
     page=[0];page_label=app.tk.StringVar();bar=app.ttk.Frame(window,padding=8);bar.pack(fill='x')
     def load(delta=0):
-        if app.busy or not window.winfo_exists():return
+        if not window.winfo_exists():return
+        # 213: wait for the current save instead of silently skipping.
+        if app.busy or not app.controller or app.controller.closed:
+            app.root.after(150,lambda:load(delta));return
         page[0]=max(0,page[0]+delta)
         def done(rows):
             if not window.winfo_exists():return
+            kept=set(tree.selection())
             tree.delete(*tree.get_children())
             if kind=='virtual':records.clear()
             for row in rows:
@@ -127,6 +131,8 @@ def detail_history(app,kind):
                     values.append(value)
                 profit=Decimal(str(row['X'])) if kind=='rounds' else Decimal(str(row['amount']))
                 tree.insert('','end',iid=row['request_id'] if kind=='virtual' else None,values=values,tags=('gain' if profit>=0 else 'loss',))
+            again=[iid for iid in tree.get_children() if iid in kept]
+            if again:tree.selection_set(again)
             page_label.set('第'+str(page[0]+1)+'页　每页200条　可持续查询全部历史')
         app.submit(lambda:app.controller.round_rows(200,page[0]*200) if kind=='rounds' else app.controller.virtual.rows(200,page[0]*200),done,'正在查询完整历史明细……')
     app.ttk.Button(bar,text='上一页',command=lambda:load(-1)).pack(side='left');app.ttk.Button(bar,text='下一页',command=lambda:load(1)).pack(side='left',padx=6);app.ttk.Label(bar,textvariable=page_label).pack(side='left',padx=10)
@@ -173,6 +179,8 @@ def detail_history(app,kind):
         app.ttk.Button(bar,text='修改选中追加',command=edit_virtual).pack(side='right',padx=4)
         app.ttk.Button(bar,text='删除选中追加',command=delete_virtual).pack(side='right',padx=4)
         app.ttk.Button(bar,text='修改手动总额',command=app.edit_virtual_total).pack(side='right',padx=4)
+    # 213: refresh the open page after every saved hand or money change.
+    app.summary_windows=getattr(app,'summary_windows',[])+[(window,lambda:load(0))]
     load()
 
 

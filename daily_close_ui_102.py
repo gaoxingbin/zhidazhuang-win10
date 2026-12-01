@@ -105,7 +105,24 @@ class DailyCloseUI:
                 self.refresh_capital_curves()
         except (OSError,ValueError,KeyError,TypeError,ArithmeticError) as exc:
             self.auto_close_error="自动收盘未保存："+str(exc)
+        self.refresh_live_line()
         self.refresh_commission()
+
+    def refresh_live_line(self):
+        """213: keep the open window's live asset line current after each hand.
+        Only this one text line is updated, so a note being typed is kept."""
+        if self.window is None or not self.window.winfo_exists() or self.store.load_error:
+            return
+        view=getattr(self.app,"view",None)
+        if not view or not hasattr(self,"current"):
+            return
+        try:
+            stats=view["modification"]["current"]
+            self.current.set("当前真实资产：" + shown(view["funds"]) +
+                             "　" + wind(stats["diff"]) +
+                             "　当前加权均负：" + str(stats["average"]))
+        except (KeyError,TypeError,ValueError):
+            pass
 
     def refresh_commission(self):
         if self.window is None or not self.window.winfo_exists() or not hasattr(self,"commission_today"):
@@ -205,6 +222,9 @@ class DailyCloseUI:
     def record_now(self):
         a=self.app
         if a.busy or not getattr(a,"view",None):
+            # 213: say why the click did nothing instead of ignoring it.
+            if getattr(a,"notice",None) is not None:
+                a.notice.set("正在保存账目，请稍候再点“手动收盘”。")
             return
         try:
             saved=self.store.close(a.view)
