@@ -72,8 +72,8 @@ jobs:
           $program = Join-Path $installed 'ZhiDaZhuang81858-B-205.exe'
           if (!(Test-Path -LiteralPath $program)) { throw 'Missing installed executable' }
           $report = Join-Path $env:RUNNER_TEMP '81858-205-installed-smoke.json'
-          & $program --ui-smoke-test $report
-          $launchExit = $LASTEXITCODE
+          $launch = Start-Process -FilePath $program -WorkingDirectory $installed -ArgumentList '--ui-smoke-test',"`"$report`"" -Wait -PassThru
+          $launchExit = $launch.ExitCode
           if (!(Test-Path -LiteralPath $report)) { throw "Installed application produced no report (exit $launchExit)" }
           $result = Get-Content -LiteralPath $report -Raw -Encoding utf8 | ConvertFrom-Json
           if ($launchExit -ne 0 -or $result.status -ne 'passed') { throw "Installed application failed ($launchExit): $($result.reason)" }
