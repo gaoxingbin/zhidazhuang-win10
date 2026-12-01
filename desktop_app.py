@@ -847,7 +847,7 @@ def main():
                     assert app.three_bead_button.cget('text')=='买点 ▾'
                     assert app.small_round_ui.window is app.current_assets_window
                     assert app.small_round_ui.stats.frame.winfo_toplevel() is app.current_assets_window
-                    assert app.asset_separator.cget('orient')=='vertical'
+                    assert str(app.asset_separator.cget('orient')) == 'vertical'
                     assert len(app.asset_rows)==8
                     assert not hasattr(app,'current_asset_stats')
                     assert {int(w.grid_info()['row']) for w in app.current_asset_panel.grid_slaves()}=={0,1,2,3,4}
