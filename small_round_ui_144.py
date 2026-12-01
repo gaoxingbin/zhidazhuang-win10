@@ -110,6 +110,9 @@ class SmallRoundUI:
         self.code_hole_detail.grid_remove()
         self.code_hole_preview = CodeHolePreview(app, panel)
         self.code_hole_preview.frame.grid(row=7, column=0, columnspan=2, sticky='w', pady=(2, 0))
+        for child in self.code_hole_preview.frame.winfo_children():
+            try:child.configure(font=('Microsoft YaHei',12,'bold'))
+            except tk.TclError:pass
         self.code_hole_expanded=False
         self.code_hole_base.trace_add('write',self._edit_code_hole)
         self.fields=self.stats.fields
