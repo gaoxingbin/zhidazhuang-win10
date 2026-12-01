@@ -33,7 +33,8 @@ for i in range(n):
         elif r<0.045: op=['reset']; c.reset_virtual()
         elif r<0.05:
             op=['close']; c.finish_money_round()
-        elif r<0.055: op=['auto',rnd.choice(['0','200','1500'])]; c.set_auto_virtual_total(op[1])
+        elif r<0.06: op=['quick',rnd.random()<0.5,rnd.choice(['100','35.5'])]; c.adjust_quick_result(op[1],op[2])
+        elif r<0.065: op=['auto',rnd.choice(['0','200','1500'])]; c.set_auto_virtual_total(op[1])
         else:
             bias=float(__import__('os').environ.get('BIAS','0.56'))
             res=lose if rnd.random()<(bias if (i//400)%2==0 else 1-bias) else win

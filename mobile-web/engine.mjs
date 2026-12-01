@@ -301,7 +301,9 @@ export function replay(book) {
     }
   };
   anchored(0);
-  let currentRound = null; let assetRef = null; const assetRounds = []; let peak = 0n, moneyNo = 1;
+  let currentRound = null; let assetRef = null; const assetRounds = []; let peak = 0n, moneyNo = 1, switchAt = null;
+  // 手动结束资金回合时，电脑版以“点结束那一刻”的余额作为下一回合基准
+  const closeAt = new Map(); for (const c of book.closes) closeAt.set(c.anchor, Math.max(closeAt.get(c.anchor) || 0, c.at ?? c.anchor));
   for (const ev of book.events) {
     const { state: s, valid } = stateAt.get(ev.id);
     if (valid) {
@@ -315,10 +317,13 @@ export function replay(book) {
     anchored(ev.id);
     // 本回合最大动用资产（只增不减；资金回合结束后从0重新起算）
     const balance = funds(s, initial); const cv = sum.current;
-    if (cv.money_number !== moneyNo) { assetRounds.push({ number: moneyNo, max_assets: peak, ending_balance: balance }); moneyNo = cv.money_number; peak = 0n; assetRef = balance; }
-    if (assetRef === null) assetRef = initial;
-    { const used = assetRef - balance > 0n ? assetRef - balance : 0n; const cap = assetRef > 0n ? assetRef : 0n; const u = used < cap ? used : cap; if (u > peak) peak = u; }
+    if (cv.money_number !== moneyNo && switchAt === null) switchAt = closeAt.has(ev.id) ? closeAt.get(ev.id) : ev.id;
+    if (switchAt !== null && ev.id >= switchAt) { assetRounds.push({ number: moneyNo, max_assets: peak, ending_balance: balance }); moneyNo = cv.money_number; peak = 0n; assetRef = balance; switchAt = null; }
+    // 第一次观察：还没打口时以当时余额为基准，否则以初始资金为基准（与电脑版一致）
+    if (assetRef === null) assetRef = cv.count > cv.money_start ? initial : balance;
+    { const used = assetRef - balance > 0n ? assetRef - balance : 0n; const cap = assetRef > 0n ? assetRef : 0n; let u = used < cap ? used : cap; if (moneyNo === 1 && u > initial) u = initial; if (u > peak) peak = u; }
   }
+  if (switchAt !== null) { assetRounds.push({ number: moneyNo, max_assets: peak, ending_balance: funds(state, initial) }); moneyNo = sum.current.money_number; peak = 0n; }
   const cur = sum.current.view(), hist = sum.history.view();
   const strategy = { ...state, I: cur.profit, L: hist.profit };
   const combined = cur.auto_target + cur.manual_target;
@@ -345,9 +350,9 @@ export function resetVirtual(book) { const b = structuredClone(book); b.resets.p
 export function finishMoneyRound(book) {
   const v = replay(book); if (v.current.money_hands <= 0) throw Error('本资金回合没有新增有效口数');
   const b = structuredClone(book); if (b.closes.some((c) => c.anchor === v.lastValidId)) throw Error('当前口数的资金回合已经手动结束，请先记录下一口');
-  b.closes.push({ anchor: v.lastValidId, order: nextOrder(b) }); return b;
+  b.closes.push({ anchor: v.lastValidId, at: latestId(b), order: nextOrder(b) }); return b;
 }
-export function setAutoTarget(book, yuan) { const t = cents(yuan); if (t < 0n) throw Error('自动虚拟追加不得小于0'); const b = structuredClone(book); b.autoTargets.push({ anchor: latestId(b), amount: t, order: nextOrder(b) }); return b; }
+export function setAutoTarget(book, yuan) { const t = cents(yuan); if (t < 0n) throw Error('自动虚拟追加不得小于0'); if (replay(book).current.auto_target === t) return structuredClone(book); const b = structuredClone(book); b.autoTargets.push({ anchor: latestId(b), amount: t, order: nextOrder(b) }); return b; }
 export function deleteEvents(book, ids) { const set = new Set(ids); const b = structuredClone(book); b.events = b.events.filter((e) => !set.has(e.id)); return b; }
 export function editEvent(book, id, patch) { const b = structuredClone(book); const e = b.events.find((x) => x.id === id); if (!e) throw Error('找不到该口'); if (patch.a) { if (!['B', 'P'].includes(patch.a)) throw Error('结果必须为B或P'); e.a = patch.a; } if (patch.b != null) e.b = cents(patch.b); return b; }
 export function setTiers(book, current, history) { const b = structuredClone(book); for (const v of [...current, ...history]) cents(v); b.tiers = { current: current.map(String), history: history.map(String) }; return b; }
@@ -356,3 +361,15 @@ export function setInitial(book, yuan) { const b = structuredClone(book); b.init
 // ---------- 保存/导出（BigInt 转文字）----------
 export function serialize(book) { return JSON.stringify(book, (k, v) => (typeof v === 'bigint' ? { $c: v.toString() } : v)); }
 export function deserialize(text) { return JSON.parse(text, (k, v) => (v && typeof v === 'object' && '$c' in v && Object.keys(v).length === 1 ? BigInt(v.$c) : v)); }
+
+// 快速盈亏调整（电脑版 adjust_quick_result：不记口，只调整真实盈亏）
+export function quickResult(book, won, yuan) {
+  const stake = cents(yuan); if (stake < 0n) throw Error('请输入非负金额');
+  const delta = won ? (book.direction === 'B' ? new Q(stake * 95n, 100n).roundTo(0) : stake) : -stake;
+  const b = structuredClone(book); b.events.push({ id: b.nextId++, a: null, b: null, u: delta, quick: true, at: new Date().toISOString() }); return b;
+}
+// 起始注（B9）：从当前口起生效
+export function setStartStake(book, yuan, enabled = true) {
+  const s = cents(yuan); if (s <= 0n) throw Error('起始注必须为正数');
+  const b = structuredClone(book); b.b9.push({ anchor: latestId(b), enabled, stake: s, order: nextOrder(b) }); return b;
+}

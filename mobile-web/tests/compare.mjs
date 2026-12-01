@@ -14,6 +14,7 @@ for (let i = 0; i < data.ops.length; i++) {
     else if (op[0] === 'reset') book = e.resetVirtual(book);
     else if (op[0] === 'close') book = e.finishMoneyRound(book);
     else if (op[0] === 'auto') book = e.setAutoTarget(book, op[1]);
+    else if (op[0] === 'quick') book = e.quickResult(book, op[1], op[2]);
     else if (op[0] === 'rec') book = e.record(book, op[1], op[2], { restart: op[3] });
   } catch (err) { if (op[0] !== 'skip') { console.log(i, 'JS threw', err.message, op); bad++; } }
   const v = e.replay(book); const p = data.snaps[i];
