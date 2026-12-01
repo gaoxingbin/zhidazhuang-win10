@@ -7,6 +7,26 @@ from desktop_app import boot as boot_current
 def boot(*args,**kwargs):
  c=boot_current(*args,**kwargs);c.modification.set_b9(False,'15');return c
 class Requirements(unittest.TestCase):
+ def test_edit_and_clear_automatic_virtual_target(self):
+  with tempfile.TemporaryDirectory() as root:
+   c=boot(root)
+   for _ in range(5):c.record('P',15)
+   c.append_virtual(25)
+   before=c.snapshot()
+   self.assertEqual(D(before['virtual']['auto_added']),D(10))
+   edited=c.set_auto_virtual_total('12.50')
+   self.assertEqual(D(edited['virtual']['combined_added']),D('37.50'))
+   cleared=c.set_auto_virtual_total(0)
+   self.assertEqual(D(cleared['virtual']['combined_added']),D(25))
+   self.assertEqual(cleared['funds'],before['funds'])
+   self.assertEqual(cleared['state'],before['state'])
+   self.assertEqual(cleared['modification']['history']['target'],before['modification']['history']['target'])
+   self.assertEqual(cleared['modification']['current']['reached'],[5])
+   c.modification.cache=c.modification.replay=None
+   self.assertEqual(D(c.snapshot()['virtual']['auto_added']),D(0))
+   for _ in range(5):c.record('P',15)
+   self.assertEqual(D(c.snapshot()['virtual']['auto_added']),D(20))
+   self.assertEqual(D(c.set_virtual_total(0)['virtual']['combined_added']),D(20))
  def test_nodes_and_integer_rounding(self):
   s=Summary()
   for _ in range(20):s.record('P',-15)

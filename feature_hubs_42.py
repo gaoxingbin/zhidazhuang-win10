@@ -45,7 +45,9 @@ CURRENT = [
   ("自动累计、手动累计及合计（各算一次）", None),
   ("新增一笔手动虚拟追加", "virtual_add"),
   ("修改当前手动累计追加", "virtual_edit_total"),
-  ("清零手动虚拟追加（不清自动追加）", "virtual_zero"),
+  ("清零手动虚拟追加", "virtual_zero"),
+  ("修改当前自动累计追加", "virtual_edit_auto"),
+  ("清零自动虚拟追加", "virtual_zero_auto"),
   ("重新做盘（仅虚拟）", "virtual_reset"),
   ("逐笔查询／修改／删除移至历史集锦第7项", None)]),
  ("预盈设置与B9比例追加", [
@@ -323,6 +325,7 @@ class FeatureHubs42:
             "amount_dynamic":ui.dynamic_panel.toggle_amount,
             "virtual_add":a.quick_add_virtual,"virtual_edit_total":a.edit_virtual_total,
             "virtual_zero":a.zero_virtual_total,"virtual_reset":a.reset_virtual,
+            "virtual_edit_auto":a.edit_auto_virtual_total,"virtual_zero_auto":a.zero_auto_virtual_total,
             "b9":ui.open_b9,"preview":a.preview,"clock_end":ui.end_clock,
             "wage_rate":ui.wage_rate,"discipline":ui.toggle_discipline,
             "rounds":a.rounds,"overview":a.overview,"recovery":ui.open_recovery,

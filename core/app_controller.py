@@ -389,6 +389,19 @@ class Controller:
         self.virtual.set_total(target)
         return self.snapshot()
 
+    def set_auto_virtual_total(self, value):
+        if self.blocked:
+            raise ValueError('请先完成备份恢复检查')
+        amount(value)
+        target = Decimal(str(value).strip())
+        if target < 0:
+            raise ValueError('自动虚拟追加不得小于0')
+        current = self.modification.projection()['current']
+        if target != Decimal(current['auto_target']):
+            self.backup_now()
+            self.modification.set_auto_target(target)
+        return self.snapshot()
+
     def reset_virtual(self):
         if self.blocked:raise ValueError('请先完成备份恢复检查')
         self.backup_now();self.virtual.reset();return self.snapshot()

@@ -326,9 +326,17 @@ def build(app,root,directory):
     add=ttk.Button(virtual_head,text='＋',width=2,style='Fold.TButton',command=app.quick_add_virtual);add.pack(side='left')
     app.dashboard_virtual_actions['＋追加']=add;app.action_widgets.append(add)
     virtual_menu=tk.Menu(root,tearoff=False);app.dashboard_virtual_menu=virtual_menu
-    for caption,action in [('修改',app.edit_virtual_total),('归零',app.zero_virtual_total)]:virtual_menu.add_command(label=caption,command=action)
+    for caption, action in [
+        ('修改手动追加', app.edit_virtual_total),
+        ('手动追加归零', app.zero_virtual_total),
+        ('修改自动追加', app.edit_auto_virtual_total),
+        ('自动追加归零', app.zero_auto_virtual_total),
+    ]:
+        virtual_menu.add_command(label=caption, command=action)
     ttk.Menubutton(virtual_head,text='▸',width=1,style='Fold.TButton',menu=virtual_menu).pack(side='left')
-    value(virtual_cell,app.virtual_added_text)
+    virtual_amount = value(virtual_cell,app.virtual_added_text)
+    virtual_amount.configure(cursor='hand2')
+    virtual_amount.bind('<Button-1>', app.choose_virtual_total)
     heading(app.summary_cells[0,1],'做盘盈亏')
     app.profit_indicator=value(app.summary_cells[0,1],app.sides['current']['profit'])
     app.preview_combined={}

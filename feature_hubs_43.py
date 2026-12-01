@@ -325,6 +325,7 @@ class FeatureHubs43:
             "amount_dynamic":ui.dynamic_panel.toggle_amount,
             "virtual_add":a.quick_add_virtual,"virtual_edit_total":a.edit_virtual_total,
             "virtual_zero":a.zero_virtual_total,"virtual_reset":a.reset_virtual,
+            "virtual_edit_auto":a.edit_auto_virtual_total,"virtual_zero_auto":a.zero_auto_virtual_total,
             "b9":ui.open_b9,"preview":a.preview,"clock_end":ui.end_clock,
             "wage_rate":ui.wage_rate,"discipline":ui.toggle_discipline,
             "rounds":a.rounds,"overview":a.overview,"recovery":ui.open_recovery,

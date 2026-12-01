@@ -485,6 +485,39 @@ class Desktop:
         value=askstring('手动虚拟利润逐笔追加','本笔手动追加金额（预盈自动分档不在这里重复输入；不进入真实资金）：',parent=self.root)
         if value is not None:self.submit(lambda:self.controller.append_virtual(value),self.render,'正在登记虚拟目标并更新动态计算……')
 
+    def choose_virtual_total(self, event=None):
+        if not self.controller or self.busy:return
+        menu = self.dashboard_virtual_menu
+        menu.tk_popup(event.x_root, event.y_root)
+        menu.grab_release()
+
+    def edit_auto_virtual_total(self):
+        self._set_auto_virtual_total()
+
+    def zero_auto_virtual_total(self):
+        self._set_auto_virtual_total(zero=True)
+
+    def _set_auto_virtual_total(self, zero=False):
+        if not self.controller or self.busy:return
+        from tkinter.simpledialog import askstring
+        current = self.view['virtual']['auto_added']
+        value = '0' if zero else askstring(
+            '修改自动虚拟追加', '输入本回合自动追加金额。填 0 清零。',
+            initialvalue=current, parent=self.root,
+        )
+        if value is None:return
+        try:
+            requested = amount(value)
+            if requested < 0:raise ValueError('自动虚拟追加不得小于0')
+        except ValueError as error:
+            self.messagebox.showerror('请检查金额', str(error), parent=self.root)
+            return
+        if Decimal(str(requested)) == Decimal(current):return
+        if self.messagebox.askyesno('确认修改自动虚拟追加',
+                f'将本回合自动追加由 {current} 元改为 {requested} 元？保存前会备份。', parent=self.root):
+            self.submit(lambda:self.controller.set_auto_virtual_total(requested),
+                        self.render, '正在备份并更新自动虚拟追加……')
+
     def edit_virtual_total(self):
         if not self.controller or self.busy:return
         from tkinter.simpledialog import askstring

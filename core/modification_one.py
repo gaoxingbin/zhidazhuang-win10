@@ -63,6 +63,7 @@ class Summary:
     target:D=D(0)
     manual_target:D=D(0)
     auto_target:D=D(0)
+    target_auto:D=D(0)
     reached:set=field(default_factory=set)
     reserve_budget:object=None
     money_diff:int=0
@@ -183,6 +184,7 @@ class Summary:
         amount=D(str(amount));self.target+=amount;self.money_target+=amount
         if source=='automatic':
             self.auto_target+=amount
+            self.target_auto+=amount
             if kind=='stage':self.money_stage_added+=amount
             elif kind=='b9':self.money_b9_added+=amount
             else:self.money_other_auto_added+=amount
@@ -279,7 +281,19 @@ class Rules:
             if not self.db.execute('SELECT 1 FROM dynamic_choice_changes LIMIT 1').fetchone():
                 self.db.execute('INSERT INTO dynamic_choice_changes(anchor_event,created_ns,value) VALUES(?,?,?)',
                     (self.latest_id(),time.time_ns(),self.settings().get('dynamic.choice','count:80:0')))
+        with self.db:
+            self.db.execute('CREATE TABLE IF NOT EXISTS virtual_auto_overrides(id INTEGER PRIMARY KEY,anchor_event INTEGER NOT NULL,created_ns INTEGER NOT NULL,amount TEXT NOT NULL)')
         self.cache=None;self.replay=None
+
+    def set_auto_target(self, target):
+        self.controller.ledger.store._check_main_file()
+        with self.db:
+            self.db.execute(
+                'INSERT INTO virtual_auto_overrides(anchor_event,created_ns,amount) VALUES(?,?,?)',
+                (self.latest_id(), time.time_ns(), str(target)),
+            )
+        self.cache = self.replay = None
+
     def set_reserve_budget(self,value):
         if self.controller.blocked:raise ValueError('备份核对未完成，暂不可修改总资产')
         value=budget_value(value);self.controller.ledger.store._check_main_file()
@@ -376,6 +390,8 @@ class Rules:
             timeline.setdefault(anchor,[]).append((stamp_ns,'reserve_budget',D(value)))
         for anchor,stamp_ns,value in self.db.execute('SELECT anchor_event,created_ns,value FROM dynamic_choice_changes ORDER BY id'):
             timeline.setdefault(anchor,[]).append((stamp_ns,'dynamic_choice',value))
+        for anchor,stamp_ns,value in self.db.execute('SELECT anchor_event,created_ns,amount FROM virtual_auto_overrides ORDER BY id'):
+            timeline.setdefault(anchor,[]).append((stamp_ns,'auto_target',D(value)))
         def anchored(eid):
             # Windows' clock can assign an identical timestamp to a manual
             # reset and the entry created immediately after it.  The session
@@ -383,6 +399,14 @@ class Rules:
             for _,kind,value in sorted(timeline.get(eid,[]),key=lambda x:(x[0],0 if x[1]=='reset' else 1)):
                 if kind=='dynamic_choice':
                     for summary in summaries.values():summary.dynamic_choice=value
+                elif kind=='auto_target':
+                    current = summaries['current']
+                    # Change only the effective virtual target. Keep earned
+                    # stage markers and the historical funding-cycle audit.
+                    current.target += value - current.target_auto
+                    current.target_auto = value
+                    current.auto_target = value
+                    current.observe_average()
                 elif kind=='reserve_budget':
                     for summary in summaries.values():summary.reserve_budget=value
                 elif kind=='b9':
@@ -402,6 +426,7 @@ class Rules:
                     cur=summaries['current']
                     cur.real=D(0)
                     cur.target=D(0)
+                    cur.target_auto=D(0)
                     cur.manual_target=D(0)
                     # Already attained automatic 5/10/15/20 stages are not
                     # discarded from the average or charged a second time.
@@ -428,7 +453,7 @@ class Rules:
             if valid:
                 if s['R']!=current_round:
                     if current_round is not None:
-                        cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.manual_target=D(0);cur.auto_target=D(0);cur.reached=set();cur.reset_b9()
+                        cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.target_auto=D(0);cur.manual_target=D(0);cur.auto_target=D(0);cur.reached=set();cur.reset_b9()
                     current_round=s['R']
                 profit=D(s['D'])
                 cur=summaries['current'];auto_before=cur.auto_target
@@ -445,7 +470,7 @@ class Rules:
                 # made immediately after the boundary still belongs to the
                 # newly opened cycle.
                 if s['F']==0:
-                    cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.manual_target=D(0);cur.auto_target=D(0);cur.reached=set();cur.reset_b9()
+                    cur=summaries['current'];cur.diff=0;cur.real=D(0);cur.real_for_average=D(0);cur.target=D(0);cur.target_auto=D(0);cur.manual_target=D(0);cur.auto_target=D(0);cur.reached=set();cur.reset_b9()
                     cur.money_ordinary_returns+=1
                 if wages:
                     index=max((i for i,w in enumerate(wages) if eid>w['after']),default=None)
