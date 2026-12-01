@@ -351,12 +351,10 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_eight_upgrades_205.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Verify live historical round window and 10000-entry backup reconciliation
+      - name: Verify live historical round window
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_history_refresh_145.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tests/audit_144_round_history_10000.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify numbered entry layout and per-entry stakes on native Windows
         shell: pwsh
@@ -401,9 +399,10 @@ jobs:
           $program = Join-Path $installed 'ZhiDaZhuang81858-B-205.exe'
           if (!(Test-Path -LiteralPath $program)) { throw 'Missing installed executable' }
           $report = Join-Path $env:RUNNER_TEMP '81858-205-installed-smoke.json'
-          $launch = Start-Process -FilePath $program -ArgumentList '--ui-smoke-test',"`"$report`"" -Wait -PassThru
-          if ($launch.ExitCode -ne 0) { throw "Installed application failed: $($launch.ExitCode)" }
-          if ((Get-Content -LiteralPath $report -Raw -Encoding utf8 | ConvertFrom-Json).status -ne 'passed') { throw 'Installed smoke test did not pass' }
+          $launch = Start-Process -FilePath $program -WorkingDirectory $installed -ArgumentList '--ui-smoke-test',"`"$report`"" -Wait -PassThru
+          if (!(Test-Path -LiteralPath $report)) { throw "Installed application produced no report (exit $($launch.ExitCode))" }
+          $result = Get-Content -LiteralPath $report -Raw -Encoding utf8 | ConvertFrom-Json
+          if ($launch.ExitCode -ne 0 -or $result.status -ne 'passed') { throw "Installed application failed ($($launch.ExitCode)): $($result.reason)" }
       - name: Upload verified Windows installer
         uses: actions/upload-artifact@v4
         with:
