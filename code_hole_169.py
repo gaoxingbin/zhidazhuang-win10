@@ -94,20 +94,23 @@ def present(view, raw):
     return text,('#bd1935' if n>0 else '#1558bb')
 
 def average_present(view, raw):
-    """Read-only average of the existing numeric code-hole statistic."""
+    """Read-only average code-hole: the small-round code-hole divided by the
+    current downwind count (losing hands minus winning hands).
+    Example: code-hole 300 over 10 downwind hands gives 30.
+    Shows '—' when there is no downwind (level or upwind)."""
     if not view or not view.get('active'):
         return '—', '#222222'
     try:
-        hands = int(view['hands'])
-        if hands == 0:
-            return '0', '#222222'
-        if hands < 0:
+        p = projection(view, raw)
+        if p is None:
             return '—', '#222222'
-        n = value(view, raw)
+        n = p['result']
         if not isinstance(n, Decimal):
             return present(view, raw)
-        avg = n / hands
-        rounded = avg.quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+        downwind = p['net_losses']
+        if downwind <= 0:
+            return '—', '#222222'
+        rounded = (n / downwind).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
         return str(int(rounded)), ('#bd1935' if rounded > 0 else '#1558bb' if rounded < 0 else '#222222')
     except (KeyError, TypeError, ValueError, ArithmeticError):
         return '—', '#222222'
