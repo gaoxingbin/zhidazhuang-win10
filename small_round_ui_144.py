@@ -27,8 +27,7 @@ class SmallRoundUI:
             font=self.control_font,validate='key',
             validatecommand=(app.root.register(self.valid_profit_target),'%P'))
         self.profit_target_entry.pack(side='left',padx=1)
-        style.configure('SmallRoundAction.TButton',font=self.control_font,padding=(6,0))
-        self.restart_button=ttk.Button(parent,text='重启',style='SmallRoundAction.TButton',command=self.restart)
+        self.restart_button=ttk.Button(parent,text='重启',style='SmallRound.TButton',command=self.restart)
         self.restart_button.pack(side='left',padx=(1,3))
         app.action_widgets.append(self.restart_button)
         self.stats_font=tkfont.Font(root=app.root,family='Microsoft YaHei',size=13,weight='bold')
