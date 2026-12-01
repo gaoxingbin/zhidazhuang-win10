@@ -33,6 +33,9 @@ def main(out):
     sample_ledger(data)
     root = tk.Tk()
     app = Desktop(root, data)
+    # Same shape as the user's laptop: a narrow window, full screen height.
+    size = __import__('os').environ.get('CAPTURE_SIZE', '470x740')
+    root.geometry(size + '+0+0')
     deadline = time.monotonic() + 180
     steps = []
 

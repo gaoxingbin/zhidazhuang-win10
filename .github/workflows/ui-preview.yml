@@ -1,0 +1,39 @@
+name: 界面截图预览
+on:
+  push:
+    branches: [ui-preview]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ui-preview
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Capture layout screenshots (sample data)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python tests/capture_ui_210.py delivery_reports/ui-shots
+          $short = $env:GITHUB_SHA.Substring(0,7)
+          foreach ($f in Get-ChildItem delivery_reports/ui-shots) {
+            $payload = @{ message = "ui screenshot $short $($f.Name)"; branch = 'ui-screenshots';
+                          content = [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName)) } | ConvertTo-Json -Compress
+            $payload | Out-File -FilePath "$env:RUNNER_TEMP/shot.json" -Encoding utf8
+            gh api "repos/gaoxingbin/zhidazhuang-win10/contents/shots/$short/$($f.Name)" -X PUT --input "$env:RUNNER_TEMP/shot.json" > $null
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
