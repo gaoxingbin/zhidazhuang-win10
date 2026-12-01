@@ -374,7 +374,7 @@ def build(app,root,directory):
     asset_window=tk.Toplevel(root)
     asset_window.withdraw();asset_window.title('本回合资产｜小回合')
     asset_window.transient(root)
-    asset_window.geometry(f'{min(900,sw-30)}x{min(440,sh-70)}')
+    asset_window.geometry(f'{min(900,sw-30)}x{min(480,sh-70)}')
     shared_assets=ttk.Frame(asset_window,padding=10)
     shared_assets.pack(fill='both',expand=True)
     shared_assets.columnconfigure(0,weight=3,minsize=min(490,max(320,sw-350)))

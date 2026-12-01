@@ -36,7 +36,20 @@ class SmallRoundUI:
         self.panel=panel
         ttk.Label(panel,text='小回合资产',font=self.heading_font).grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,3))
         self.status=tk.StringVar(value='未启动：点击重启')
-        ttk.Label(panel,textvariable=self.status,font=self.stats_font).grid(row=1,column=0,columnspan=2,sticky='w')
+        # 208+: status on the left and 累计盈利 on the right of the same line,
+        # so it is always visible without enlarging the window.
+        status_row=ttk.Frame(panel)
+        status_row.grid(row=1,column=0,columnspan=2,sticky='ew')
+        status_row.columnconfigure(0,weight=1)
+        ttk.Label(status_row,textvariable=self.status,font=self.stats_font).grid(row=0,column=0,sticky='w')
+        cumulative = ttk.Frame(status_row)
+        cumulative.grid(row=0,column=1,sticky='e')
+        self.cumulative_profit = tk.StringVar(cumulative,value='0')
+        ttk.Label(cumulative,text='累计盈利',font=self.stats_font).pack(side='left')
+        ttk.Label(cumulative,textvariable=self.cumulative_profit,font=self.stats_font).pack(side='left',padx=6)
+        clear = ttk.Button(cumulative,text='清空',command=self.clear_cumulative_profit)
+        clear.pack(side='left')
+        app.action_widgets.append(clear)
         self.stats=AssetStatsPanel(app,panel,outcome_counts=True)
         for label in self.stats.frame.winfo_children():
             label.configure(font=self.stats_font)
@@ -96,14 +109,6 @@ class SmallRoundUI:
         self.code_hole_detail.grid_remove()
         self.code_hole_preview = CodeHolePreview(app, panel)
         self.code_hole_preview.frame.grid(row=7, column=0, columnspan=2, sticky='w', pady=(2, 0))
-        cumulative = ttk.Frame(panel)
-        cumulative.grid(row=9,column=0,columnspan=2,sticky='w')
-        self.cumulative_profit = tk.StringVar(cumulative,value='0')
-        ttk.Label(cumulative,text='累计盈利',font=self.stats_font).pack(side='left')
-        ttk.Label(cumulative,textvariable=self.cumulative_profit,font=self.stats_font).pack(side='left',padx=6)
-        clear = ttk.Button(cumulative,text='清空',command=self.clear_cumulative_profit)
-        clear.pack(side='left')
-        app.action_widgets.append(clear)
         self.code_hole_expanded=False
         self.code_hole_base.trace_add('write',self._edit_code_hole)
         self.fields=self.stats.fields
