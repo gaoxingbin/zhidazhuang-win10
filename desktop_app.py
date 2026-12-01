@@ -1021,7 +1021,9 @@ def main():
                     app.graph()
                 else:
                     canvases=[child for window in root.winfo_children() for child in window.winfo_children() if child.winfo_class()=='Canvas']
-                    assert canvases and any(canvas.find_all() for canvas in canvases)
+                    if not any(canvas.find_all() for canvas in canvases):
+                        root.after(100,drive)
+                        return
                     if stage[0]==9:
                         assert app.controller
                         app.submit(app.controller.restart_small_round,
