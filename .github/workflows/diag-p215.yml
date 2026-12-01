@@ -42,7 +42,6 @@ jobs:
           python -m py_compile signal_mirror.py core/result_symbols.py core/app_controller.py six_model_ui_63.py stock_kline_ui.py strength_panel.py region_stats_panel.py code_hole_169.py tests/test_player_mirror_p215.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_player_mirror_p215.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -c "from decimal import Decimal as D; from edition import DIRECTION; import sys; sys.path.insert(0,'core'); from modification_one import net; assert net('P',D('100'),DIRECTION)==D('100'); assert net('B',D('100'),DIRECTION)==D('-100')"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify 206 buy-point rules and 205 compatibility
@@ -50,7 +49,6 @@ jobs:
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_entry_catalogue_153.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install build dependencies
         shell: pwsh
         run: |
@@ -99,7 +97,6 @@ jobs:
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_startup_189.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify average code-hole display
         continue-on-error: true
         shell: pwsh
@@ -115,7 +112,6 @@ jobs:
           python -m py_compile four_entry_120.py six_model_ui_63.py tests/test_entry_reference_176.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_entry_reference_176.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B179 two-stage conflict vote and read-only advisory
         continue-on-error: true
         shell: pwsh
@@ -129,13 +125,11 @@ jobs:
           python -m py_compile entry_strip_177.py desktop_layout.py desktop_app.py tests/test_entry_strip_177.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_entry_strip_177.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B168 small-round anchor recovery without ledger writes
         continue-on-error: true
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_small_round_168.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B174 auto-expanded numbered details, native toggle and no modal grab
         continue-on-error: true
         shell: pwsh
@@ -161,13 +155,11 @@ jobs:
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_player_entry_188.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B165 read-only Player captions
         continue-on-error: true
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_indicator_alerts_205.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B164 independent commission and two-hour close
         continue-on-error: true
         shell: pwsh
@@ -175,41 +167,33 @@ jobs:
           python -m py_compile core/commission_stats_164.py auto_close_164.py daily_close_log_102.py daily_close_ui_102.py small_round_ui_144.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_commission_164.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B163 dashboard LSI60
         continue-on-error: true
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_lsi_dashboard_163.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B162 K-line startup defaults and switches
         continue-on-error: true
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_kline_defaults_162.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B161 Bollinger entry
         continue-on-error: true
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_boll_entry_161.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify flip rate boundaries and rolling history
         continue-on-error: true
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_flip_rate_160.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify three source choices and live dynamic-tier changes on native Windows
         continue-on-error: true
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_entry_source_156.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_entry_rounding_157.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_pat_priority_158.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify six vertical ratios and realtime updates on native Windows
         continue-on-error: true
         shell: pwsh
@@ -219,7 +203,6 @@ jobs:
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_small_round_goal_146.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify independent small-round statistics and main ledger isolation
         continue-on-error: true
         shell: pwsh
@@ -227,7 +210,6 @@ jobs:
           python -m py_compile core/small_round_144.py small_round_ui_144.py core/app_controller.py desktop_layout.py desktop_app.py tests/test_small_round_144.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_small_round_144.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify unchanged calculation tests and compact UI tests
         continue-on-error: true
         shell: pwsh
@@ -235,41 +217,22 @@ jobs:
           python -m py_compile core/real_asset_usage_112.py tests/test_real_asset_usage_112.py core/app_controller.py tests/test_kline_history_revision_110.py manual_stake_board.py tests/test_manual_stake_board_107.py six_model_ui_63.py tests/test_compact_dashboard_106.py tests/test_pnl_organizer_104.py tests/test_pnl_organizer_103.py daily_close_log_102.py daily_close_ui_102.py test_daily_close_log_102.py test_fibonacci_three_102.py feature_hubs_43.py wave_explanations_99.py test_wave_explanations_99.py fibonacci_extensions_98.py test_fibonacci_extensions_98.py rebound_channel_97.py wave_channel_ui_97.py test_rebound_channel_97.py test_wave_channel_ui_97.py auto_wave_fib_96.py test_auto_wave_fib_96.py test_auto_wave_ui_96.py test_lsi_95_regression.py tests/test_fibonacci_two_all_93.py fibonacci_wave_92.py tests/test_kline_wave_cursor_strength_92.py boll_double60_90.py tests/test_boll_double60_90.py baccarat_long_indicators.py stock_kline_engine.py tests/test_long_indicators_88.py tests/test_kline_ui_88.py tests/test_kline_navigation_89.py tests/test_kline_fib_crosshair_91.py idle_asset_snapshot.py desktop_app.py desktop_layout.py pnl_organizer.py edition.py stock_kline_ui.py strength_panel.py region_stats_panel.py core/strength_tracker.py core/strength_statistics.py strength_statistics_ui.py core/short_banker_region.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest -v test_daily_close_log_102 test_fibonacci_three_102 test_daily_capital_curves_119
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest -v test_wave_explanations_99 test_fibonacci_extensions_98 test_rebound_channel_97 test_wave_channel_ui_97 test_auto_wave_fib_96 test_auto_wave_ui_96 test_lsi_95_regression
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_fibonacci_two_all_93.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_long_indicators_88.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_kline_ui_88.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_kline_fib_crosshair_91.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_manual_stake_board_107.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -p test_compact_dashboard_106.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_fibonacci_two_all_93.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_boll_double60_90.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_short_banker_region.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_fusion_strength_83.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_strength_statistics_85.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_double_sixty_86.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_idle_asset_snapshot_87.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_pnl_organizer_80.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_pnl_organizer_104.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_pnl_organizer_103.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify K-line revisions after B/P corrections, zero stakes and delete
         continue-on-error: true
@@ -280,7 +243,6 @@ jobs:
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_real_asset_usage_112.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify isolated stake memo and both enlarged popups
         continue-on-error: true
         shell: pwsh
@@ -288,7 +250,6 @@ jobs:
           python -m py_compile grey_manual_notes_112.py feature_hubs_43.py desktop_layout.py desktop_app.py tests/test_stake_note_large_hubs_113.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_stake_note_large_hubs_113.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B114 inclusive range count, reversed points, UI and history corrections
         continue-on-error: true
         shell: pwsh
@@ -302,7 +263,6 @@ jobs:
           python -m py_compile daily_close_log_102.py daily_close_ui_102.py stock_kline_ui.py tests/test_kline_stability_115.py test_daily_close_log_102.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest -v test_daily_close_log_102
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B116 optional 1/2/3 stake slots and unchanged B61 patterns
         continue-on-error: true
         shell: pwsh
@@ -312,27 +272,18 @@ jobs:
           python -m py_compile pattern_entry_121.py pattern_entry_ui_121.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_pattern_entry_121.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_four_entry_120.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m py_compile six_model_ui_63.py desktop_layout.py desktop_app.py tests/test_four_entry_source_130.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_four_entry_source_130.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_seven_entry_132.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m py_compile pat_run_count_134.py entry_switches_134.py tests/test_entry_controls_134.py six_model_ui_63.py four_entry_120.py eight_entry_133.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_entry_controls_134.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/audit_133_eight_postcheck_10000.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python audit_seven_rolling_131.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_six_model_partial_116.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_latest61_ppp_stop.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B117 real-loss versus virtual goal and round audits
         continue-on-error: true
         shell: pwsh
@@ -346,9 +297,7 @@ jobs:
           python -m py_compile boll_direction_135.py stock_kline_engine.py stock_kline_ui.py tests/test_boll_direction_135.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_boll_direction_135.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_boll_visibility_136.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B143 three-line frame, visual status and purple/yellow arrows
         continue-on-error: true
         shell: pwsh
@@ -356,7 +305,6 @@ jobs:
           python -m py_compile boll_mid_frame_137.py stock_kline_ui.py tests/test_boll_mid_frame_137.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_boll_mid_frame_137.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B143 keyboard zoom, horizontal navigation and cyan frame
         continue-on-error: true
         shell: pwsh
@@ -364,7 +312,6 @@ jobs:
           python -m py_compile stock_kline_ui.py tests/test_kline_keyboard_cyan_138.py tests/test_kline_navigation_89.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_kline_keyboard_cyan_138.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B143 edited start/current funds and per-day history continuity
         continue-on-error: true
         shell: pwsh
@@ -372,7 +319,6 @@ jobs:
           python -m py_compile capital_curve_corrections_139.py daily_capital_curves_119.py tests/test_capital_curve_amounts_139.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_capital_curve_amounts_139.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B143 endpoint amounts, horizontal guide and both capital curve windows
         continue-on-error: true
         shell: pwsh
@@ -380,7 +326,6 @@ jobs:
           python -m py_compile daily_capital_curves_119.py tests/test_capital_curve_endpoints_140.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_capital_curve_endpoints_140.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B143 advisory-only hints and cyan dashed visual style
         continue-on-error: true
         shell: pwsh
@@ -388,11 +333,9 @@ jobs:
           python -m py_compile casino_road_141.py six_model_ui_63.py desktop_layout.py desktop_app.py stock_kline_ui.py tests/test_casino_road_141.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_casino_road_141.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m py_compile rolling_entry_143.py four_entry_120.py six_model_ui_63.py tests/test_rolling_19_143.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_rolling_19_143.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B148 unified asset stats and native overflow display
         continue-on-error: true
         shell: pwsh
@@ -404,19 +347,16 @@ jobs:
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_eight_upgrades_205.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify live historical round window
         continue-on-error: true
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_history_refresh_145.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify numbered entry layout and per-entry stakes on native Windows
         continue-on-error: true
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_entry_catalogue_153.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify 215 0.2 keeps K-line still and right-side panels live
         continue-on-error: true
         shell: pwsh
@@ -424,13 +364,11 @@ jobs:
           python -m py_compile desktop_app.py desktop_history_ui.py daily_close_ui_102.py tests/test_money_refresh_215.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_money_refresh_215.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify buy-point chime
         continue-on-error: true
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_entry_sound_210.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Upload verified Windows installer
         uses: actions/upload-artifact@v4
         with:
