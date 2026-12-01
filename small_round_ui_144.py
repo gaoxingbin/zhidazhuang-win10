@@ -71,6 +71,9 @@ class SmallRoundUI:
             self.toggle_code_hole()
             return 'break'
         self.code_hole_label.bind('<Button-1>',click_value)
+        # Shown on the same line as 码洞 so it is visible without enlarging the window.
+        self.average_code_hole_label=ttk.Label(row,text='平均码洞：—',font=self.stats_font)
+        self.average_code_hole_label.grid(row=0,column=2,padx=(10,0),sticky='w')
         self.code_hole_detail=ttk.Frame(panel,padding=0)
         self.code_hole_detail.grid(row=4,column=0,columnspan=2,sticky='ew',pady=(2,0))
         self.code_hole_detail.columnconfigure(2,weight=1)
@@ -93,8 +96,6 @@ class SmallRoundUI:
         self.code_hole_detail.grid_remove()
         self.code_hole_preview = CodeHolePreview(app, panel)
         self.code_hole_preview.frame.grid(row=7, column=0, columnspan=2, sticky='w', pady=(2, 0))
-        self.average_code_hole_label=ttk.Label(panel,text='平均码洞：—',font=self.stats_font)
-        self.average_code_hole_label.grid(row=8,column=0,columnspan=2,sticky='w')
         cumulative = ttk.Frame(panel)
         cumulative.grid(row=9,column=0,columnspan=2,sticky='w')
         self.cumulative_profit = tk.StringVar(cumulative,value='0')
