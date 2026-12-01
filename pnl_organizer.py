@@ -647,11 +647,12 @@ class PnlOrganizer:
                     continue
                 above = True
             y = bbox[1] - self.body_top + (0 if above else bbox[3])
-            if not 0 <= y < height:
+            if not 0 <= y <= height:
                 continue
+            y = min(y, height-1)
             self.canvas.create_line(2, y, width-2, y, fill=FRAME_GREY, dash=(4, 3))
-            if left >= 0 and width >= 105:
-                top = max(0, y-8)
+            if width >= 56:
+                top = max(0, min(y-8, height-17))
                 for x, icon, color, mode in (
                         (11, '↑', RED_WIN, 'win_top'),
                         (28, '↑', BLUE_LOSS, 'loss_top'),

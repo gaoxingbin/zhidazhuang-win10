@@ -1,8 +1,26 @@
 """Read-only, non-modal indicator transition notifications."""
+from math import sqrt
 import tkinter as tk
 from tkinter import ttk
 
 NAMES = ('庄闲强弱', 'LSI60', 'CHOP', '翻牌率')
+BOLLINGER_NOTICES = ('下轨超卖', '强势突破上轨')
+
+
+def bollinger_zone(road):
+    # Same 20 closing prices and two population standard deviations as the chart.
+    if len(road) < 20:
+        return 0
+    close = 0
+    closes = []
+    for result in road[-20:]:
+        close += 1 if result == 66 else -1
+        closes.append(close)
+    average = sum(closes) / 20
+    deviation = sqrt(max(0, sum(v*v for v in closes)/20 - average*average))
+    if close <= average - 2*deviation:
+        return -1
+    return 1 if close > average + 2*deviation else 0
 LABELS = (('庄强','闲强'), ('偏庄','偏闲'), ('长路','短路'), ('长路','短路'))
 
 class TransitionTracker:
@@ -10,8 +28,10 @@ class TransitionTracker:
         self.road = None
         self.mode = None
         self.last = [0]*4
+        self.bollinger_zone = 0
 
-    def update(self, road, mode, states):
+    def update(self, road, mode, states, bollinger=(False, False)):
+        zone = bollinger_zone(road) if any(bollinger) else 0
         # Baseline on startup, edits, history replacement or display-mode change.
         if self.road is None or self.mode != mode or not road.startswith(self.road) or len(road) > len(self.road)+1:
             self.last = list(states)
@@ -28,6 +48,11 @@ class TransitionTracker:
                     names = LABELS[i]
                     events.append((i, names[0 if old == 1 else 1]+' → '+names[0 if state == 1 else 1], state))
                 self.last[i] = state
+            if zone != self.bollinger_zone and zone:
+                index = 0 if zone == -1 else 1
+                if bollinger[index] and road[-1:] == (b'P' if index == 0 else b'B'):
+                    events.append((4 + index, BOLLINGER_NOTICES[index], zone))
+        self.bollinger_zone = zone
         self.road, self.mode = road, mode
         return events
 
@@ -44,8 +69,10 @@ class IndicatorAlerts:
         self.window = None
         self.lines = []
 
-    def update(self, road, mode, states):
-        events = self.tracker.update(road, mode, states)
+    def update(self, road, mode, states, bollinger=(False, False), enabled=True):
+        events = self.tracker.update(road, mode, states, bollinger)
+        if not enabled:
+            return
         if not events:
             return
         try:
@@ -61,7 +88,7 @@ class IndicatorAlerts:
             win.protocol('WM_DELETE_WINDOW', self.close)
             win.resizable(False, False)
             self.lines = []
-            for name in NAMES:
+            for name in NAMES + ("布林线下轨", "布林线上轨"):
                 row = ttk.Frame(win, padding=(12,3))
                 row.pack(fill='x')
                 ttk.Label(row, text=name, width=12).pack(side='left')

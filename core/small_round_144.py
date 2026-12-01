@@ -73,7 +73,12 @@ class SmallRound:
         self.path = Path(root)/'small-round-144.json'
 
     def restart(self, db, count, funds, revision):
+        previous = self.view(db, count, funds, revision)
+        cumulative = self.cumulative_profit()
+        if previous['active']:
+            cumulative += Decimal(previous['net'])
         marker = dict(count=int(count), initial=str(funds), revision=list(revision),
+                      cumulative_profit=str(cumulative),
                       anchor=_anchor(db,int(count)))
         last_adjustment = db.execute(
             "SELECT request_id FROM events WHERE valid=0 AND json_extract(payload,'$._quick_result')=1 ORDER BY id DESC LIMIT 1"
@@ -81,6 +86,24 @@ class SmallRound:
         marker['last_adjustment'] = last_adjustment[0] if last_adjustment else None
         atomic_json(self.path, marker)
         return self.view(db, count, funds, revision)
+
+    def cumulative_profit(self):
+        try:
+            value = Decimal(self._read_marker().get('cumulative_profit', '0'))
+            return value if value.is_finite() else Decimal(0)
+        except (FileNotFoundError, ValueError, TypeError, AttributeError, ArithmeticError):
+            return Decimal(0)
+
+    def _read_marker(self):
+        return json.loads(self.path.read_text(encoding='utf-8'))
+
+    def clear_cumulative_profit(self):
+        try:
+            marker = self._read_marker()
+        except FileNotFoundError:
+            return '0'
+        atomic_json(self.path, dict(marker, cumulative_profit='0'))
+        return '0'
 
     def _recover(self, db, marker, revision, count):
         old_revision = marker['revision']
@@ -152,6 +175,7 @@ class SmallRound:
             stats['net'] = str(net)
             stats['avg_net_loss'] = str(max(Decimal(0), -net)/stats['hands'] if stats['hands'] else 0)
             return dict(stats, status='统计中', active=True,
+                        cumulative_profit=marker.get('cumulative_profit', '0'),
                         start_count=start, account_assets=str(funds))
         except (OSError, ValueError, KeyError, TypeError, ArithmeticError, sqlite3.Error):
             return dict(summarize((), funds), account_assets=str(funds), status='小回合读取失败，请核对历史或重启', active=False)

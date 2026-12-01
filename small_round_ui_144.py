@@ -1,6 +1,7 @@
 """B144 display-only small-round popup; never edits a wager or ledger."""
 from asset_stats_ui_148 import AssetStatsPanel
 import re
+from decimal import Decimal
 import code_hole_169 as code_hole
 from upgrade_ui_181 import CodeHolePreview
 
@@ -94,6 +95,14 @@ class SmallRoundUI:
         self.code_hole_preview.frame.grid(row=7, column=0, columnspan=2, sticky='w', pady=(2, 0))
         self.average_code_hole_label=ttk.Label(panel,text='平均码动：—',font=self.stats_font)
         self.average_code_hole_label.grid(row=8,column=0,columnspan=2,sticky='w')
+        cumulative = ttk.Frame(panel)
+        cumulative.grid(row=9,column=0,columnspan=2,sticky='w')
+        self.cumulative_profit = tk.StringVar(cumulative,value='0')
+        ttk.Label(cumulative,text='累计盈利',font=self.stats_font).pack(side='left')
+        ttk.Label(cumulative,textvariable=self.cumulative_profit,font=self.stats_font).pack(side='left',padx=6)
+        clear = ttk.Button(cumulative,text='清空',command=self.clear_cumulative_profit)
+        clear.pack(side='left')
+        app.action_widgets.append(clear)
         self.code_hole_expanded=False
         self.code_hole_base.trace_add('write',self._edit_code_hole)
         self.fields=self.stats.fields
@@ -124,6 +133,13 @@ class SmallRoundUI:
                 organizer.mark_round(value['start_count'])
             app.notice.set('小回合已重启；当前回合及资金账本不变。')
         app.submit(app.controller.restart_small_round,done,'正在重启小回合……')
+
+    def clear_cumulative_profit(self):
+        app = self.app
+        if not app.controller or app.busy:
+            return
+        app.submit(app.controller.clear_small_round_cumulative_profit,
+                   self.cumulative_profit.set,'正在清空累计盈利……')
 
     def render_commission(self, stats):
         from commission_stats_164 import session_display
@@ -174,6 +190,7 @@ class SmallRoundUI:
     def render(self, view):
         if not view:return
         self.status.set(view['status'])
+        self.cumulative_profit.set(format(Decimal(view.get('cumulative_profit', '0')), '.2f'))
         self.stats.render(view)
         self._code_hole_view=view
         self._render_code_hole()

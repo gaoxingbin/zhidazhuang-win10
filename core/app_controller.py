@@ -133,6 +133,9 @@ class Controller:
         status=self.ledger.store.status();state=status['state'] or zero()
         return self.small_round.restart(self.ledger.store.db,status['count'],funds(state,self.ledger.initial),self.kline_source_revision())
 
+    def clear_small_round_cumulative_profit(self):
+        return self.small_round.clear_cumulative_profit()
+
     def adjust_quick_result(self, won, value):
         stake=Decimal(str(amount(value)))
         if stake<0:raise ValueError('请输入非负金额')

@@ -1,5 +1,5 @@
 """Compact indicator in the desktop dashboard."""
-from tkinter import Canvas, Menu, StringVar, Toplevel, messagebox
+from tkinter import BooleanVar, Canvas, Menu, StringVar, Toplevel, messagebox
 from tkinter import ttk
 from baccarat_long_indicators import chop20_from_symbols, chop_color, chop_label, RollingLongIndicators, lsi_color, INDICATOR_RED, INDICATOR_BLUE
 from math import isfinite
@@ -60,6 +60,12 @@ class StrengthPanel(ttk.Frame):
         self.options_menu.add_separator()
         self.options_menu.add_command(label="庄闲强弱统计 ▸", command=self.toggle_statistics)
         self.options_menu.add_command(label="翻牌率使用说明", command=self.show_flip_help)
+        self.indicator_alerts_enabled = BooleanVar(self, value=True)
+        self.bollinger_lower_enabled = BooleanVar(self, value=True)
+        self.bollinger_upper_enabled = BooleanVar(self, value=True)
+        self.options_menu.add_checkbutton(label="指标切换提醒", variable=self.indicator_alerts_enabled)
+        self.options_menu.add_checkbutton(label="布林线下轨超卖提醒", variable=self.bollinger_lower_enabled)
+        self.options_menu.add_checkbutton(label="布林线上轨突破提醒", variable=self.bollinger_upper_enabled)
         self.options_menu.add_command(label="连错提醒（无）", state="disabled",
                                       command=self.show_warnings)
         self.warning_messages = []
@@ -459,7 +465,8 @@ class StrengthPanel(ttk.Frame):
                 self._lsi_model.lsi60_states[-1] if len(road) >= 60 else 0,
                 1 if chop_color(chop) == INDICATOR_RED else -1 if chop_color(chop) == INDICATOR_BLUE else 0,
                 1 if flip and flip[2] == '长路' else -1 if flip and flip[2] == '短路' else 0,
-            ))
+            ), (self.bollinger_lower_enabled.get(), self.bollinger_upper_enabled.get()),
+                self.indicator_alerts_enabled.get())
         if hasattr(self,"indicator_descriptions"):
             self.indicator_descriptions.render(chop,self._lsi_model,len(state["results"]))
         short = state["short"]

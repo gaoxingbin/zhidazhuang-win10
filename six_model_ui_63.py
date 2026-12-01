@@ -48,6 +48,7 @@ class SixModelUI:
         from upgrade_ui_181 import Preferences
         self.upgrade_preferences = Preferences(self.switch_directory)
         self.unified_amounts = self.upgrade_preferences.data.get("unified_amounts", {})
+        self.third_banker_amount = self.upgrade_preferences.data.get("third_banker_amount", "")
         from player_entry_165 import load as load_player_amounts
         self.player_amounts = load_player_amounts(self.switch_directory)
         from entry_ratio_154 import load as load_entry_ratio
@@ -202,6 +203,33 @@ class SixModelUI:
             ttk.Entry(panel, textvariable=var, width=5,justify="center").grid(
                 row=1, column=i*2+1,padx=(0,8),pady=4)
             inputs.append(var)
+        from edition import DIRECTION
+        if DIRECTION == 'B':
+            progression = ttk.Frame(panel)
+            progression.grid(row=6, column=0, columnspan=7, sticky='w', padx=7, pady=4)
+            ttk.Label(progression, text='胜进金额（两连庄后的买庄切入点）').pack(side='left')
+            progression_value = tk.StringVar(progression, value=self.third_banker_amount)
+            progression_entry = ttk.Entry(progression, textvariable=progression_value, width=9)
+            progression_entry.pack(side='left', padx=4)
+
+            def save_progression(_event=None):
+                raw = progression_value.get().strip()
+                try:
+                    from app_controller import amount as validate_amount
+                    if raw:
+                        validate_amount(raw, positive=True)
+                    self.upgrade_preferences.save(third_banker_amount=raw)
+                except (ValueError, OSError, ArithmeticError) as error:
+                    self.app.messagebox.showerror('胜进金额', str(error), parent=w)
+                    return
+                self.third_banker_amount = raw
+                self._last_signal_signature = None
+                if getattr(self.app, 'view', None):
+                    view = self.app.view
+                    self.update(view['six_model'], view['modification']['current'], view['three_bead_road'])
+
+            ttk.Button(progression, text='保存胜进金额', command=save_progression).pack(side='left')
+            progression_entry.bind('<Return>', save_progression)
         from pattern_entry_121 import NAMES as GRAPH_NAMES, validate as graph_validate
         graph_ui = getattr(self.app, "pattern_entry_ui", None)
         graph_inputs = {}
@@ -463,6 +491,15 @@ class SixModelUI:
         selected, self._player_quotes, self._boll_quote = apply_unified(
             selected, self._player_quotes, self._boll_quote,
             {'B': unified['B']} if 'B' in unified else {})
+        from banker_rules_205 import banker_offer, trailing_effective_road
+        recent = trailing_effective_road(self.app, state)
+        self._banker_filtered = DIRECTION == 'B' and recent.endswith(b'PPP')
+        if DIRECTION == 'B':
+            progression = getattr(self, 'third_banker_amount', '')
+            selected = banker_offer(selected, recent, progression)
+            self._boll_quote = banker_offer(self._boll_quote, recent, progression)
+            if self._banker_filtered:
+                self._single_player_signal = False
         signature = (
             boll_label(self._boll_quote) if self._boll_quote and self._boll_quote["direction"] == "B" else "",
             getattr(self, "ratio_percent", None),
@@ -504,11 +541,14 @@ class SixModelUI:
         selected = getattr(self, 'selected_entry', None) if state else None
         boll = getattr(self, '_boll_quote', None) if state else None
         players = getattr(self, '_player_quotes', ()) if state else ()
-        names = bank_signals(state, self.enabled, getattr(self, 'casino_enabled', True), boll)
+        names = () if getattr(self, '_banker_filtered', False) else bank_signals(
+            state, self.enabled, getattr(self, 'casino_enabled', True), boll)
         if getattr(self, '_single_player_signal', False):
             from single_player_entry_193 import NAME as SINGLE_PLAYER
             names += (SINGLE_PLAYER,)
         bank, player = captions(selected, players, names, self.app.bet.get())
+        if selected and selected.get('automatic_progression'):
+            bank += '｜自动胜进'
         # B179: resolve only the visible advice, never the actual bet/direction.
         from conflict_vote_179 import ConflictVotes, resolved_captions, PREFIX
         if bank.startswith(PREFIX) and player:
@@ -557,7 +597,8 @@ class SixModelUI:
         boll = getattr(self, '_boll_quote', None)
         boll_text = boll_label(boll) if boll and boll['direction'] == 'B' else ''
         from pair_entry_204 import bank_reference
-        reference_text = bank_reference(entry_display(selected), selected, state)
+        reference_text = ('' if getattr(self, '_banker_filtered', False)
+                          else bank_reference(entry_display(selected), selected, state))
         if boll_text:
             reference_text = boll_text if not selected or selected['name'] == BOLL else reference_text + ' / ' + boll_text
         # B173: show both directions without changing actual wager arbitration.
