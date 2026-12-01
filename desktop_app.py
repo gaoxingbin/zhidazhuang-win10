@@ -899,20 +899,23 @@ def main():
                     assert app.current_code_hole.base.get()=='150'
                     from upgrade_ui_181 import current_code_hole_previews
                     preview_stats = dict(net='0', banker=0, player=0, hands=0)
-                    assert tuple(text for text, _ in current_code_hole_previews(preview_stats, '150', '100')) == ('95', '-50')
+                    _p = __import__('edition').DIRECTION == 'P'
+                    assert tuple(text for text, _ in current_code_hole_previews(preview_stats, '150', '100', '闲' if _p else '庄')) == (('100', '-50') if _p else ('95', '-50'))
                     assert preview_stats == dict(net='0', banker=0, player=0, hands=0)
                     app.current_code_hole.render(preview_stats)
                     small = app.small_round_ui
                     small.code_hole_base.set('150')
                     small._code_hole_view = dict(preview_stats, active=True, net='20')
                     small._render_code_hole()
-                    app.direction.set('庄')
+                    # P215: in 只打闲 the own side is 闲 and a win pays 1x.
+                    own, other = ('闲', '庄') if _p else ('庄', '闲')
+                    app.direction.set(own)
                     app.bet.set('130')
-                    assert [label.cget('text') for label in app.current_code_hole.preview.labels] == ['123.5', '-20']
-                    assert [label.cget('text') for label in small.code_hole_preview.labels] == ['143.5', '-40']
-                    app.direction.set('闲')
+                    assert [label.cget('text') for label in app.current_code_hole.preview.labels] == (['130', '-20'] if _p else ['123.5', '-20'])
+                    assert [label.cget('text') for label in small.code_hole_preview.labels] == (['150', '-40'] if _p else ['143.5', '-40'])
+                    app.direction.set(other)
                     assert app.current_code_hole.preview.labels[1].cget('text') == '胜溢出'
-                    app.direction.set('庄')
+                    app.direction.set(own)
                     app.bet.set('')
                     for preview in (app.current_code_hole.preview, small.code_hole_preview):
                         assert all(label.cget('text') == '—' for label in preview.labels)
