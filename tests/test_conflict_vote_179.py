@@ -25,7 +25,7 @@ class ConflictVote179Tests(unittest.TestCase):
         b = dict(results=b"B"*60,double_signal=1,fusion_signal=-1)
         self.assertEqual(t.read(b),(1,1,1,1))
         self.assertEqual(t.read(b,"85版"),(-1,1,1,1))
-        p = dict(results=b"P"*58+b"BP",double_signal=-1)
+        p = dict(results=b"P"*60,double_signal=-1)
         self.assertEqual(t.read(p),(-1,1,1,-1))
         self.assertEqual(t.read(p),ConflictVotes().read(p))
         self.assertEqual(t.read(dict(results=b"BP",double_signal=0)),(0,0,0,0))
@@ -55,7 +55,7 @@ class ConflictVote179Tests(unittest.TestCase):
             ui.compact_player_caption=Var()
             # Long Player run keeps both indicators red. End with only one
             # Player so the 205 filter admits the pre-existing Banker cue.
-            ui.app.view={"strength":dict(count=60,results=b"P"*60,double_signal=-1)}
+            ui.app.view={"strength":dict(count=60,results=b"P"*58+b"BP",double_signal=-1)}
             s=state(count=60,player_pat_signal=True,casino_rolling_matches=(("P","BPB"),))
             ui.update(s)
             self.assertIn("选择买庄",ui.compact_bank_caption.get())
