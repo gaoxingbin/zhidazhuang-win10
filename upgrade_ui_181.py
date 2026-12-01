@@ -1,4 +1,5 @@
 """Desktop controls for the 181 edition."""
+from signal_mirror import mirror_text as M
 
 from decimal import Decimal
 import json
@@ -64,7 +65,7 @@ def add_unified_amounts(ui, parent):
         enabled = app.tk.BooleanVar(box, value=side in ui.unified_amounts)
         raw = app.tk.StringVar(box, value=saved_fields.get(side, ui.unified_amounts.get(side, '')))
         fields[side] = enabled, raw
-        app.ttk.Checkbutton(group, text=caption, variable=enabled).pack(side='left')
+        app.ttk.Checkbutton(group, text=M(caption), variable=enabled).pack(side='left')
         app.ttk.Entry(group, textvariable=raw, width=12).pack(side='left', padx=(2, 10))
 
     def save():

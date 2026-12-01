@@ -17,10 +17,13 @@ def average(net_hands, net):
 def display(view, *, outcome_counts=False):
     b,p=int(view.get('banker',0)),int(view.get('player',0))
     w,l=int(view.get('wins',0)),int(view.get('losses',0))
-    net_hands=b-p if outcome_counts else w-l
+    # P215: winning side follows the edition (只打闲: 闲 wins); 庄/闲 counts unchanged.
+    from signal_mirror import MIRRORED
+    mine,other=(p,b) if MIRRORED else (b,p)
+    net_hands=mine-other if outcome_counts else w-l
     net=D(str(view.get('net',0)))
     hands=b+p
-    rate=('-' if p>b else '')+str(int((D(b)*100/hands).quantize(D('1'),rounding=ROUND_HALF_UP)))+'%' if hands else '—'
+    rate=('-' if other>mine else '')+str(int((D(mine)*100/hands).quantize(D('1'),rounding=ROUND_HALF_UP)))+'%' if hands else '—'
     return dict(initial=number(view['initial']) if 'initial' in view else '—',
         account_assets=number(view['account_assets']) if 'account_assets' in view else '—',
         hands=str(view.get('hands',hands)),bp=f'{b} / {p}',rate=rate,

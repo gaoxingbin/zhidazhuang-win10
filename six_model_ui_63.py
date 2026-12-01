@@ -5,6 +5,7 @@ stays visible but EMPTY whenever there is no completed, eligible three-hand sign
 """
 from six_model_61 import validate_stakes
 from three_bead_road_ui_63 import ThreeBeadRoad
+from signal_mirror import mirror_text as M
 
 
 def format_four_entry_source(state):
@@ -49,7 +50,7 @@ class SixModelUI:
         self.upgrade_preferences = Preferences(self.switch_directory)
         self.unified_amounts = self.upgrade_preferences.data.get("unified_amounts", {})
         self.third_banker_amount = self.upgrade_preferences.data.get("third_banker_amount", "")
-        from edition import DIRECTION
+        from signal_mirror import SIGNAL_DIRECTION as DIRECTION
         self.rules_206 = DIRECTION == 'B'
         self.player_enabled = self.upgrade_preferences.data.get('player_enabled_206') is True
         self._last_auto_amount = None
@@ -64,7 +65,7 @@ class SixModelUI:
         self.ratio_panel = None
         self._ratio_inputs = None
         self._ratio_refreshing = False
-        self.pat_count_label = tk.StringVar(value="05. 拍拍庄")
+        self.pat_count_label = tk.StringVar(value=M("05. 拍拍庄"))
         self.frame = ttk.Frame(core)
         self.frame.grid(row=3, column=0, sticky="ew", pady=(0, 1))
         self.frame.columnconfigure(2, weight=1)
@@ -148,7 +149,7 @@ class SixModelUI:
         self.signal_label.grid(row=0, column=1, padx=(3, 0))
 
     def settings(self):
-        from edition import DIRECTION
+        from signal_mirror import SIGNAL_DIRECTION as DIRECTION
         tk, ttk = self.app.tk, self.app.ttk
         if self.settings_window is not None and self.settings_window.winfo_exists():
             self.settings_window.deiconify()
@@ -202,7 +203,7 @@ class SixModelUI:
                     self.upgrade_preferences.save(player_enabled_206=requested)
                 except OSError as error:
                     player_toggle.set(previous)
-                    self.app.messagebox.showerror('买闲总开关', str(error), parent=w)
+                    self.app.messagebox.showerror(M('买闲总开关'), str(error), parent=w)
                     return
                 self.player_enabled = requested
                 self.show_player_settings()
@@ -210,7 +211,7 @@ class SixModelUI:
                     view = self.app.view
                     self.update(view['six_model'], view['modification']['current'], view['three_bead_road'])
 
-            self.player_master_switch = ttk.Checkbutton(content, text='买闲总开关',
+            self.player_master_switch = ttk.Checkbutton(content, text=M('买闲总开关'),
                                                         variable=player_toggle, command=toggle_player)
             self.player_master_switch.pack(anchor='w', padx=16, pady=6)
         from upgrade_ui_181 import add_unified_amounts
@@ -229,11 +230,11 @@ class SixModelUI:
             ttk.Entry(panel, textvariable=var, width=5,justify="center").grid(
                 row=1, column=i*2+1,padx=(0,8),pady=4)
             inputs.append(var)
-        from edition import DIRECTION
+        from signal_mirror import SIGNAL_DIRECTION as DIRECTION
         if DIRECTION == 'B':
             progression = ttk.Frame(panel)
             progression.grid(row=6, column=0, columnspan=7, sticky='w', padx=7, pady=4)
-            ttk.Label(progression, text='胜进金额（两连庄后的买庄切入点）').pack(side='left')
+            ttk.Label(progression, text=M('胜进金额（两连庄后的买庄切入点）')).pack(side='left')
             progression_value = tk.StringVar(progression, value=self.third_banker_amount)
             progression_entry = ttk.Entry(progression, textvariable=progression_value, width=9)
             progression_entry.pack(side='left', padx=4)
@@ -264,7 +265,7 @@ class SixModelUI:
         configurable_graphs = tuple(name for name in GRAPH_NAMES
                                     if not self.rules_206 or name != '单拍连')
         for i, name in enumerate(configurable_graphs):
-            ttk.Label(panel, text=name.replace("拍拍连", "拍拍庄")).grid(row=5, column=2*i, sticky="w", padx=(7,1), pady=3)
+            ttk.Label(panel, text=M(name.replace("拍拍连", "拍拍庄"))).grid(row=5, column=2*i, sticky="w", padx=(7,1), pady=3)
             var = tk.StringVar(value=(graph_ui.values.get(name, "") if graph_ui else ""))
             ttk.Entry(panel, textvariable=var, width=7, justify="center").grid(
                 row=5, column=2*i+1, sticky="ew", padx=(0,8), pady=3)
@@ -305,7 +306,7 @@ class SixModelUI:
                             view.get("three_bead_road"))
         ttk.Button(panel, text="保存赌场图形", command=save_casino).grid(
             row=7, column=6, padx=3)
-        player_help = ttk.Label(panel, text="买闲提示包含拍拍闲、突破打单跳及庄庄闲闲买点。",
+        player_help = ttk.Label(panel, text=M("买闲提示包含拍拍闲、突破打单跳及庄庄闲闲买点。"),
                                 foreground="#1558bb", wraplength=340, justify="left")
         player_help.grid(row=8, column=0, columnspan=7, sticky="w", padx=7)
         self.player_setting_widgets.append(player_help)
@@ -435,7 +436,7 @@ class SixModelUI:
                 "买闲总开关关闭时，多项同时命中会逐条显示。请手动填写实际注码。",
             )
         for line in lines:
-            ttk.Label(body, text=line, wraplength=790, justify="left").pack(anchor="w", pady=1)
+            ttk.Label(body, text=M(line), wraplength=790, justify="left").pack(anchor="w", pady=1)
         def toggle_help():
             if body.winfo_manager():
                 body.pack_forget()
@@ -485,7 +486,7 @@ class SixModelUI:
         """
         if getattr(self, "disable_autofill_for_legacy_smoke", False):
             return None
-        from edition import DIRECTION
+        from signal_mirror import SIGNAL_DIRECTION as DIRECTION
         from pattern_entry_121 import NAMES as GRAPH_NAMES
         from rolling_entry_143 import proposal, input_amount, ledger_source
         graph_ui = getattr(self.app, "pattern_entry_ui", None)
@@ -615,7 +616,8 @@ class SixModelUI:
                     self._last_auto_amount = suggested
         self.selected_entry = selected
         self.selected_source = ledger_source(selected)
-        self.app.direction.set("闲" if DIRECTION == "P" else "庄")
+        from edition import DIRECTION as REAL_DIRECTION
+        self.app.direction.set("闲" if REAL_DIRECTION == "P" else "庄")
         # A Tk wager trace may refresh the live average while this presenter
         # is still running. Return the latest quote so an older outer render
         # cannot overwrite the grey caption after the wager has updated.
@@ -643,7 +645,7 @@ class SixModelUI:
             if not self.player_enabled:
                 labels = [quote['name']+' '+(quote.get('amount') or '未设注码')+
                           ('（自动胜进）' if quote.get('automatic_progression') else '') for quote in quotes]
-                self.compact_bank_caption.set(' / '.join(labels))
+                self.compact_bank_caption.set(M(' / '.join(labels)))
                 self.compact_player_caption.set('')
                 return
         if getattr(self, '_single_player_signal', False):
@@ -678,7 +680,7 @@ class SixModelUI:
             var = getattr(self, key, None)
             if getattr(self, 'rules_206', False) and key == 'compact_bank_caption':
                 value = value.replace('三珠路', '三珠路买庄')
-            value = value.replace('拍拍连', '拍拍庄')
+            value = M(value.replace('拍拍连', '拍拍庄'))
             if var is not None and var.get() != value:
                 var.set(value)
 
@@ -692,7 +694,7 @@ class SixModelUI:
                 self.set_dynamic_sources(dynamic_values(current.get('count_dynamic',[]),
                     current.get('dynamic',[]),panel.rate.get(),panel.amount.get()),refresh=False)
         pat_count = int((state or {}).get("pat_success_count") or 0)
-        self.pat_count_label.set("05. 拍拍庄" + (str(pat_count) if pat_count else ""))
+        self.pat_count_label.set(M("05. 拍拍庄" + (str(pat_count) if pat_count else "")))
         selected = self._sync_original_bet(state, road)
         from rolling_entry_143 import input_amount
         from entry_amounts_153 import display as entry_display
@@ -728,9 +730,9 @@ class SixModelUI:
                 chart.request_draw()
             self.text.set("")
             self.compact_amount.set("")
-            self.compact_source.set(reference_text)
+            self.compact_source.set(M(reference_text))
             if self.signal_label is not None:
-                self.signal_label.configure(text=reference_text or "等待信号", foreground="#1558bb" if reference_text else "#586474")
+                self.signal_label.configure(text=M(reference_text) or "等待信号", foreground="#1558bb" if reference_text else "#586474")
             return
         stake = input_amount(selected) if selected else state.get("stake", "")
         direction = ("闲" if selected["direction"] == "P" else "庄") if selected else (state.get("direction", "庄") or "庄")
@@ -738,18 +740,18 @@ class SixModelUI:
         if self.signal_label is not None:
             caption = "买入·庄" if direction == "庄" else "买入·闲"
             tier = state.get("tier_index", 0) + 1
-            self.signal_label.configure(text=reference_text if selected and selected.get('pat_priority') else f"{caption}｜{tier}档 {stake}", foreground=color)
+            self.signal_label.configure(text=M(reference_text if selected and selected.get('pat_priority') else f"{caption}｜{tier}档 {stake}"), foreground=color)
         self.inline.configure(fg=color)
         names = state.get("models") or ()
         if getattr(self, 'rules_206', False):
             self.text.set(' / '.join(filter(None, (self.compact_bank_caption.get(), self.compact_player_caption.get()))))
         elif selected and selected.get('pat_priority'):
-            self.text.set(reference_text)
+            self.text.set(M(reference_text))
         else:
-            self.text.set((" / ".join(names) + "｜" if names else "") +
-                          ("下{}  {}".format(direction, stake) if stake else ""))
+            self.text.set(M((" / ".join(names) + "｜" if names else "") +
+                          ("下{}  {}".format(direction, stake) if stake else "")))
         self.compact_amount.set(str(stake) if stake else "")
-        self.compact_source.set(reference_text)
+        self.compact_source.set(M(reference_text))
         chart = getattr(self.app, 'stock_kline_window', None)
         if chart is not None and chart.alive():
             chart.request_draw()

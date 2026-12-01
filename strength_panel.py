@@ -1,4 +1,5 @@
 """Compact indicator in the desktop dashboard."""
+from signal_mirror import mirror_text as M
 from tkinter import BooleanVar, Canvas, Menu, StringVar, Toplevel, messagebox
 from tkinter import ttk
 from baccarat_long_indicators import chop20_from_symbols, chop_color, chop_label, RollingLongIndicators, lsi_color, INDICATOR_RED, INDICATOR_BLUE
@@ -28,7 +29,7 @@ class StrengthPanel(ttk.Frame):
         # Compact, single-line dashboard cell. The original 85/86 mode and
         # statistics actions remain available through the tiny options menu.
         self.columnconfigure(1, weight=1)
-        self.status = StringVar(self, "庄闲强弱")
+        self.status = StringVar(self, M("庄闲强弱"))
         self.context = StringVar(self)
         self.open_button = ttk.Button(self, text="强弱图", command=self.open_chart,
                                       style="AnalysisCompact.TButton")
@@ -58,7 +59,7 @@ class StrengthPanel(ttk.Frame):
         self.options_menu.add_radiobutton(label="85版融合", variable=self.mode,
                                           value="85版", command=self.change_mode)
         self.options_menu.add_separator()
-        self.options_menu.add_command(label="庄闲强弱统计 ▸", command=self.toggle_statistics)
+        self.options_menu.add_command(label=M("庄闲强弱统计 ▸"), command=self.toggle_statistics)
         self.options_menu.add_command(label="翻牌率使用说明", command=self.show_flip_help)
         self.indicator_alerts_enabled = BooleanVar(self, value=True)
         self.bollinger_lower_enabled = BooleanVar(self, value=True)
@@ -73,7 +74,7 @@ class StrengthPanel(ttk.Frame):
         self.warning_messages = []
         self.chop_compact = chop_parent is not None
         self.chop_mark = ttk.Label(chop_parent if chop_parent is not None else self,
-                                   text="—" if self.chop_compact else "CHOP(20) —",
+                                   text=M("—" if self.chop_compact else "CHOP(20) —"),
                                    anchor="center", font=("Microsoft YaHei", 9, "bold"),
                                    padding=(2, 1), borderwidth=1, relief="solid")
         if chop_parent is None:
@@ -116,7 +117,7 @@ class StrengthPanel(ttk.Frame):
         self.fusion_player_alert.grid_remove()
 
     def show_flip_help(self):
-        messagebox.showinfo("翻牌率使用说明", HELP, parent=self)
+        messagebox.showinfo("翻牌率使用说明", M(HELP), parent=self)
 
     def show_options(self):
         """Keep both existing signal engines and statistics dialog accessible."""
@@ -129,7 +130,7 @@ class StrengthPanel(ttk.Frame):
 
     def show_warnings(self):
         if self.warning_messages:
-            messagebox.showinfo("庄闲强弱连错提醒",
+            messagebox.showinfo(M("庄闲强弱连错提醒"),
                                 "\\n".join(self.warning_messages), parent=self)
 
     def change_mode(self, _event=None):
@@ -137,7 +138,7 @@ class StrengthPanel(ttk.Frame):
         if self.state is not None:
             self.render(self.state)
         if self.chart_window is not None and self.chart_window.winfo_exists():
-            self.chart_window.title(self.mode.get() + "庄闲强弱（85/86独立统计）")
+            self.chart_window.title(M(self.mode.get() + "庄闲强弱（85/86独立统计）"))
             self.draw()
 
     def toggle_statistics(self):
@@ -182,13 +183,13 @@ class StrengthPanel(ttk.Frame):
         self.cycle_views = {}
         for side, name in ((1, "庄转强"), (-1, "闲转强")):
             tab = ttk.Frame(tabs, padding=5)
-            tabs.add(tab, text=name)
+            tabs.add(tab, text=M(name))
             label = StringVar(tab)
             ttk.Label(tab, textvariable=label, justify="left").pack(anchor="w")
             columns = ("错几次后对", "发生次数", "占比", "累计占比")
             table = ttk.Treeview(tab, columns=columns, show="headings", height=4)
             for key in columns:
-                table.heading(key, text=key)
+                table.heading(key, text=M(key))
                 table.column(key, width=84, minwidth=63, anchor="center")
             scroll = ttk.Scrollbar(tab, orient="vertical", command=table.yview)
             table.configure(yscrollcommand=scroll.set)
@@ -204,9 +205,9 @@ class StrengthPanel(ttk.Frame):
         for side, data in self.state["double_cycles"].items():
             right, wrong = data["right"], data["wrong"]
             label, table = self.cycle_views[side]
-            label.set(f"已判 {right+wrong} 次｜对 {right}｜错 {wrong}｜待转对连错 {data['pending']} 次\n"
+            label.set(M(f"已判 {right+wrong} 次｜对 {right}｜错 {wrong}｜待转对连错 {data['pending']} 次\n"
                       f"已结束顺向段：最短 {data['shortest'] or '—'} 口｜最长 {data['longest'] or '—'} 口\n"
-                      f"进行中最长 {data['live']} 口")
+                      f"进行中最长 {data['live']} 口"))
             children = table.get_children()
             if children:
                 table.delete(*children)
@@ -223,7 +224,7 @@ class StrengthPanel(ttk.Frame):
             self.chart_window.lift()
             return
         window = self.chart_window = Toplevel(self)
-        window.title(self.mode.get() + "庄闲强弱（85/86独立统计）")
+        window.title(M(self.mode.get() + "庄闲强弱（85/86独立统计）"))
         window.transient(self.winfo_toplevel())
         window.geometry("730x540")
         window.minsize(390, 430)
@@ -238,9 +239,9 @@ class StrengthPanel(ttk.Frame):
         ttk.Label(window, textvariable=self.context, padding=(12, 0)).pack(anchor="w")
         ttk.Label(window, textvariable=self.chart_status, padding=(12, 6)).pack(anchor="w")
         self.details = ttk.Label(window, justify="left", wraplength=480,
-            text="主强弱：最近10口至少6庄、最近20口至少11庄，同时达标显示庄强；"
+            text=M("主强弱：最近10口至少6庄、最近20口至少11庄，同时达标显示庄强；"
                  "闲强对称。条件失效即退出，重新满足才算新信号。"
-                 "85融合版保持原三道条件及延迟退出，只在主界面显示橙色错5次提醒。和牌不计。")
+                 "85融合版保持原三道条件及延迟退出，只在主界面显示橙色错5次提醒。和牌不计。"))
         navigation = ttk.Frame(window)
         navigation.pack(side="bottom", fill="x", padx=8, pady=(0, 8))
         ttk.Button(navigation, text="最新", command=self.show_latest).pack(side="right")
@@ -249,7 +250,7 @@ class StrengthPanel(ttk.Frame):
         self.build_cycles(window)
         self.scrollbar = ttk.Scrollbar(navigation, orient="horizontal", command=self.scroll)
         self.scrollbar.pack(side="left", fill="x", expand=True)
-        self.selection_text = StringVar(window, "点一根K线查看那一口的庄闲净差")
+        self.selection_text = StringVar(window, M("点一根K线查看那一口的庄闲净差"))
         ttk.Label(window, textvariable=self.selection_text, padding=(12, 0, 12, 6)).pack(anchor="w")
         self.chart = Canvas(window, bg="#f6f6f6", highlightthickness=0)
         self.chart.pack(fill="both", expand=True, padx=8, pady=(0, 8))
@@ -286,7 +287,7 @@ class StrengthPanel(ttk.Frame):
         state = self.state
         if state is None or not state["points"]:
             self.chart_status.set("录入首口后绘图")
-            self.selection_text.set("点一根K线查看那一口的庄闲净差")
+            self.selection_text.set(M("点一根K线查看那一口的庄闲净差"))
             return
         width, height = canvas.winfo_width(), canvas.winfo_height()
         if width < 120 or height < 100:
@@ -309,10 +310,10 @@ class StrengthPanel(ttk.Frame):
         y = lambda net: mid - net * (mid - 23) / 10
         canvas.create_line(left, mid, right, mid, fill="#80868b")
         for level in (10, 0, -10):
-            canvas.create_text(left - 7, y(level), anchor="e", text=f"{level:g}", fill="#383838")
-        canvas.create_text(left, height - 4, anchor="sw", text=f"第{first+1}口")
+            canvas.create_text(left - 7, y(level), anchor="e", text=M(f"{level:g}"), fill="#383838")
+        canvas.create_text(left, height - 4, anchor="sw", text=M(f"第{first+1}口"))
         if len(points) > 1:
-            canvas.create_text(right, height - 4, anchor="se", text=f"第{last}口")
+            canvas.create_text(right, height - 4, anchor="se", text=M(f"第{last}口"))
         for i, (opening, closing, result, marker) in enumerate(zip(
                 state["openings"][first:last], points, state["results"][first:last], marks)):
             top, bottom = sorted((y(opening), y(closing)))
@@ -329,7 +330,7 @@ class StrengthPanel(ttk.Frame):
                 canvas.create_rectangle(left_edge, top, right_edge, bottom, fill=color, outline="")
             if marker:
                 mark_y = max(8, top - 8) if marker == 1 else min(height - 20, bottom + 8)
-                canvas.create_text(center, mark_y, text="庄强" if marker == 1 else "闲强",
+                canvas.create_text(center, mark_y, text=M("庄强" if marker == 1 else "闲强"),
                                    fill=INDICATOR_RED if marker == 1 else INDICATOR_BLUE,
                                    font=("Microsoft YaHei", 8, "bold"))
         if self.selected is not None and self.selected < count:
@@ -342,12 +343,12 @@ class StrengthPanel(ttk.Frame):
             opening = f"{prior:+d}" if prior else "0"
             closing = f"{net:+d}" if net else "0"
             self.selection_text.set(
-                f"第{index+1}口｜近{size}口 {banker}庄{size-banker}闲｜{difference}｜{opening} → {closing}")
+                M(f"第{index+1}口｜近{size}口 {banker}庄{size-banker}闲｜{difference}｜{opening} → {closing}"))
         else:
-            self.selection_text.set("点一根K线查看那一口的庄闲净差")
+            self.selection_text.set(M("点一根K线查看那一口的庄闲净差"))
         marker = marks[-1]
         label = "庄强" if marker == 1 else "闲强" if marker == -1 else ""
-        self.chart_status.set(f"共{count}口 · {self.mode.get()} · 红色庄强、蓝色闲强为首次出现位置" + (f"｜{label}" if label else ""))
+        self.chart_status.set(M(f"共{count}口 · {self.mode.get()} · 红色庄强、蓝色闲强为首次出现位置" + (f"｜{label}" if label else "")))
 
     def _render_lsi60(self, results):
         if getattr(self,'lsi_mark',None) is None:
@@ -364,11 +365,11 @@ class StrengthPanel(ttk.Frame):
         canvas = self.lsi_graph
         canvas.delete("all")
         if len(raw)<60:
-            self.lsi_mark.configure(text=f"{len(raw)}/60",foreground="#374151")
+            self.lsi_mark.configure(text=M(f"{len(raw)}/60"),foreground="#374151")
             return
         colors={side:lsi_color(side) for side in (-1,0,1)}
         side=model.lsi60_states[-1]
-        self.lsi_mark.configure(text=f"{model.lsi60[-1]:+.1f}",foreground=colors[side])
+        self.lsi_mark.configure(text=M(f"{model.lsi60[-1]:+.1f}"),foreground=colors[side])
         values=list(model.lsi60[-32:]); states=model.lsi60_states[-32:]
         scale=max(8.0,max((abs(v) for v in values if isfinite(v)),default=0.0))
         canvas.create_line(0,8,42,8,fill="#cbd5e1")
@@ -426,7 +427,7 @@ class StrengthPanel(ttk.Frame):
                 marker.configure(text="翻牌率：等待", foreground="#64748b")
             else:
                 _, percent, shape, color = reading
-                marker.configure(text=f"翻牌率：{percent}%｜{shape}", foreground=color)
+                marker.configure(text=M(f"翻牌率：{percent}%｜{shape}"), foreground=color)
         if self.statistics_popup is not None and self.statistics_popup.winfo_exists():
             self.statistics_popup.update_state(state)
         self.draw_cycles()
@@ -434,29 +435,29 @@ class StrengthPanel(ttk.Frame):
         mode86 = self.mode.get() == "86版"
         signal = state["double_signal"] if mode86 else state["fusion_signal"]
         # 86/85 underlying signals are untouched; only their presentation moves.
-        self.signal_box.configure(text={1: "庄强", -1: "闲强"}.get(signal, ""),
+        self.signal_box.configure(text=M({1: "庄强", -1: "闲强"}.get(signal, "")),
                                   foreground=INDICATOR_RED if signal == 1 else INDICATOR_BLUE)
         self.open_button.configure(text="强弱图")
         indicator = "86主强弱" if mode86 else "85融合"
         if count < 20:
-            self.status.set(f"{indicator}强弱｜有效口 {count}/20")
+            self.status.set(M(f"{indicator}强弱｜有效口 {count}/20"))
         else:
             label = {1: "庄强", -1: "闲强"}.get(signal, "")
             total = state["total"]
             summary = f"最近10口 {recent}庄{10-recent}闲｜最近20口 {total}庄{20-total}闲"
-            self.status.set(f"{indicator} {label}｜{summary}" if label else f"{indicator}强弱｜{summary}")
+            self.status.set(M(f"{indicator} {label}｜{summary}" if label else f"{indicator}强弱｜{summary}"))
         # Dashboard value uses exactly the same formula and colors as the K-line
         # CHOP subchart; source is existing read-only effective B/P history.
         chop = chop20_from_symbols(state["results"][-20:])
         if chop != chop:
             progress = f"{min(count,20)}/20"
             self.chop_mark.configure(
-                text=progress if self.chop_compact else "CHOP(20) " + progress,
+                text=M(progress if self.chop_compact else "CHOP(20) " + progress),
                 foreground="#94a3b8")
         else:
             value = str(int(chop + 0.5))
             self.chop_mark.configure(
-                text=value if self.chop_compact else f"CHOP(20) {value} · {chop_label(chop)}",
+                text=M(value if self.chop_compact else f"CHOP(20) {value} · {chop_label(chop)}"),
                 foreground=chop_color(chop))
         self._render_lsi60(state["results"])
         if self.transition_alerts is not None:
@@ -486,14 +487,14 @@ class StrengthPanel(ttk.Frame):
                                ("闲强", self.fusion_player_alert)):
             matching = next((m for m in notices if m.startswith(prefix)), None)
             if matching:
-                widget.configure(text="● " + matching + "（仅提醒）")
+                widget.configure(text=M("● " + matching + "（仅提醒）"))
             widget.grid_remove()
         self.warning_messages = notices
         self.options_button.configure(
-            text="!" if notices else "▾",
+            text=M("!" if notices else "▾"),
             style="AnalysisWarning.TButton" if notices
                   else "AnalysisCompact.TButton")
         self.options_menu.entryconfigure("end",
-            label="连错提醒（点击查看）" if notices else "连错提醒（无）",
+            label=M("连错提醒（点击查看）" if notices else "连错提醒（无）"),
             state="normal" if notices else "disabled")
         self.draw()

@@ -1,4 +1,5 @@
 """Display-only numbered catalogue of the supported entry models."""
+from signal_mirror import mirror_text as M
 from eight_entry_133 import EIGHT_NAMES
 from casino_road_141 import PATTERNS
 from boll_entry_161 import NAME as BOLL
@@ -41,7 +42,7 @@ def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts, *, ban
     colors = {'B': '#bd1935', 'P': '#1558bb', None: '#586474'}
     next_row = {'B': 1, 'P': 1}
     for side, column, heading in (('B', 0, '买庄'), ('P', 2, '买闲')):
-        label = ttk.Label(box, text=heading, foreground=colors[side], font=('Microsoft YaHei', 10, 'bold'))
+        label = ttk.Label(box, text=M(heading), foreground=colors[side], font=('Microsoft YaHei', 10, 'bold'))
         label.grid(row=0, column=column, sticky='w', padx=3)
         if player_widgets is not None and side == 'P':
             player_widgets.append(label)
@@ -66,7 +67,7 @@ def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts, *, ban
                 player_widgets.append(cell)
         cell.columnconfigure(0, weight=1)
         caption = '{:02d}. {}'.format(index+1, title)
-        label = ttk.Label(cell, text=caption, foreground=colors[side], font=('Microsoft YaHei', 10, 'bold'))
+        label = ttk.Label(cell, text=M(caption), foreground=colors[side], font=('Microsoft YaHei', 10, 'bold'))
         label.grid(row=0, column=0, sticky='w', padx=(0, 6))
         if kind == 'original':
             if key == '拍拍连':

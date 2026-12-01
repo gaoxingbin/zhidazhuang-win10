@@ -53,8 +53,11 @@ def projection(view, raw):
         return None
     try:
         net=Decimal(str(view['net']))
-        wins=int(view['banker'])
-        losses=int(view['player'])
+        # P215: the winning side follows the edition (只打闲: 闲 wins).
+        from edition import DIRECTION
+        win_key,loss_key=('player','banker') if DIRECTION=='P' else ('banker','player')
+        wins=int(view[win_key])
+        losses=int(view[loss_key])
         if not net.is_finite() or min(wins,losses)<0:
             return None
         base=base_value(raw)

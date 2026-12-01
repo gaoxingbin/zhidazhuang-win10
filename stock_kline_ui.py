@@ -3,13 +3,14 @@
 Drawings are stored in their own JSON file. The original ledger is read only.
 No chart signal or drawing ever enters a betting or accounting path.
 """
+from signal_mirror import mirror_text as M
 import json
 import math
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, simpledialog, messagebox
 
-from edition import DIRECTION
+from signal_mirror import SIGNAL_DIRECTION as DIRECTION  # P215: K-line reads the mirrored road
 from stock_kline_engine import StockKLine, MA_HOURS, MA_PERIODS, HANDS_PER_HOUR
 from baccarat_long_indicators import chop_color, chop_label, lsi_color, INDICATOR_RED, INDICATOR_BLUE, INDICATOR_YELLOW
 from boll_double60_90 import nearest_fib_levels, fibonacci_local_reference
@@ -174,7 +175,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         averages = ttk.Frame(self.indicator_controls)
         averages.pack(fill="x")
         for i, (hours, period) in enumerate(zip(MA_HOURS, MA_PERIODS)):
-            ttk.Checkbutton(averages, text=f"{hours}h", variable=self.show_ma[period],
+            ttk.Checkbutton(averages, text=M(f"{hours}h"), variable=self.show_ma[period],
                             command=self.draw).grid(row=i // 2, column=i % 2, sticky="w")
         for title, var in (("3格小浪黄金分割", self.show_minor_wave),
                            ("5格大浪黄金分割", self.show_auto_wave),
@@ -183,7 +184,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                            ("KDJ(9,3,3)", self.show_kdj), ("RSI(14)", self.show_rsi),
                            ("庄闲强弱", self.show_strength),
                            ("CHOP 副图", self.show_subpanes), ("LSI 副图", self.show_lsi)):
-            ttk.Checkbutton(self.indicator_controls, text=title, variable=var,
+            ttk.Checkbutton(self.indicator_controls, text=M(title), variable=var,
                             command=self.draw).pack(anchor="w")
         ttk.Checkbutton(self.indicator_controls,
                         text="中轨参考框（青虚线.25/.75，灰实线.50）",
@@ -208,7 +209,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.boll_help_button.pack(fill="x", pady=(4, 0))
         self.boll_help_frame = ttk.Frame(self.indicator_controls, padding=(5, 3))
         ttk.Label(self.boll_help_frame,
-                  text=("深红色↑：双六成庄强＋K线沿上轨，或下轨反弹两口并转为庄强。"
+                  text=(M("深红色↑：双六成庄强＋K线沿上轨，或下轨反弹两口并转为庄强。"
                         "\n深绿色↓：双六成闲强＋K线沿下轨，或上轨回落两口并转为闲强。"
                         "\n沿轨：最近5口至少3口接近对应轨道；反转追溯最多20口。"
                         "\n中轨反复震荡、指标方向相反时不出箭头。"
@@ -221,7 +222,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                         "灰线随布林带移动，显示横盘K线在框内的位置。"
                         "\n只有越界且满足横盘口数才画菱形；不再叠加重复箭头。"
                         "\n布林线上下轨与中轨已加粗，信号仅供观察。"
-                        "这是横盘脱离标记，不是后续趋势保证。"),
+                        "这是横盘脱离标记，不是后续趋势保证。")),
                   justify="left", wraplength=165, font=("Microsoft YaHei", 9)).pack(fill="x")
         self.hide_indicators_button = ttk.Button(self.indicator_controls, text="关闭全部指标",
                                                  command=self.hide_indicators)
@@ -238,7 +239,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.range_button.pack(fill="x", pady=2)
         ttk.Button(left, text="清除区间统计",
                    command=self.clear_range_selection).pack(fill="x", pady=2)
-        ttk.Button(left, text="刷新庄闲历史", command=lambda: self.refresh(force=True)).pack(fill="x", pady=2)
+        ttk.Button(left, text=M("刷新庄闲历史"), command=lambda: self.refresh(force=True)).pack(fill="x", pady=2)
         ttk.Label(left, text="滚轮缩放｜中键左右平移\n选“查看/移动”可拖动线条\n右键取消当前画线\n每110有效口 = 1小时\n和牌不产生K线", justify="left",
                   foreground="#626a75").pack(anchor="w", pady=(14, 0))
 
@@ -256,12 +257,12 @@ class StockKLineWindow(WaveChannelOverlay97):
         self.manual_stake_board.pack(side="left", fill="x", expand=True)
 
         self.stats_panel = ttk.Frame(right)
-        self.status = tk.StringVar(value="正在读取历史庄闲……")
+        self.status = tk.StringVar(value=M("正在读取历史庄闲……"))
         ttk.Label(self.stats_panel, textvariable=self.status, padding=(8, 1)).pack(anchor="w")
         self.direction_start_status = tk.StringVar(value="BOLL方向启动：等待已完成K线")
         self.direction_start_label = ttk.Label(self.stats_panel, textvariable=self.direction_start_status, padding=(8, 1),
                   font=("Microsoft YaHei", 10, "bold"))
-        self.detail = tk.StringVar(value="庄红涨1点，闲蓝跌1点；所有指标按股票公式，绝不参与资金计算。")
+        self.detail = tk.StringVar(value=M("庄红涨1点，闲蓝跌1点；所有指标按股票公式，绝不参与资金计算。"))
         self.detail_label = ttk.Label(self.stats_panel, textvariable=self.detail, padding=(8, 0))
         self.detail_label.pack(anchor="w")
         self.range_status = tk.StringVar(
@@ -348,7 +349,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         if self.range_first is None:
             self.range_first = index
             self.range_button.configure(text="区间统计：等待第2根K线")
-            self.range_status.set(f"已选第{index+1:,}口为起点；请点击终点K线。")
+            self.range_status.set(M(f"已选第{index+1:,}口为起点；请点击终点K线。"))
         else:
             self.range_last = index
             self.range_choosing = False
@@ -364,16 +365,16 @@ class StockKLineWindow(WaveChannelOverlay97):
             self.range_first = self.range_last = None
             self.range_choosing = False
             self.range_button.configure(text="区间统计：选两根K线")
-            self.range_status.set("庄闲历史已缩短，原区间已失效；请重新选择。")
+            self.range_status.set(M("庄闲历史已缩短，原区间已失效；请重新选择。"))
             return
         result = self.model.range_summary(self.range_first, self.range_last)
         diff = result["difference"]
         lead = (f"庄比闲多{diff:,}口" if diff > 0
                 else f"闲比庄多{-diff:,}口" if diff < 0 else "庄闲相同")
         self.range_status.set(
-            f'区间第{result["start"]:,}—{result["end"]:,}口（含两端）｜'
+            M(f'区间第{result["start"]:,}—{result["end"]:,}口（含两端）｜'
             f'共{result["hands"]:,}口｜庄{result["banker"]:,}｜'
-            f'闲{result["player"]:,}｜{lead}')
+            f'闲{result["player"]:,}｜{lead}'))
 
     def _draw_range_overlay(self, first, last):
         """Thin boundary guides on the main pane; candles remain unobscured."""
@@ -390,7 +391,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             self.canvas.create_line(x, top+2, x, bottom-2,
                                     fill="#ffe08a", dash=(5, 4), width=2,
                                     tags=("kline_range_114",))
-            self.canvas.create_text(x+4, top+25, text=label, anchor="w",
+            self.canvas.create_text(x+4, top+25, text=M(label), anchor="w",
                                     fill="#ffe08a", font=("Microsoft YaHei", 10, "bold"),
                                     tags=("kline_range_114",))
         if len(coords) == 2:
@@ -407,7 +408,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         self._cursor_pixel = None
         self._stop_edge_timer()
         self.cursor_button.configure(
-            text="隐藏十字光标" if self.cursor_visible else "显示十字光标")
+            text=M("隐藏十字光标" if self.cursor_visible else "显示十字光标"))
         if self.cursor_visible and self.selected is None and self.model.count:
             self.selected = self.visible()[1] - 1
         self.draw()
@@ -421,7 +422,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         else:
             raise ValueError("unknown wave line")
         var.set(not var.get())
-        button.configure(text=("隐藏" if var.get() else "显示") + title)
+        button.configure(text=M(("隐藏" if var.get() else "显示") + title))
         self.draw()
 
     def toggle_wave_explanation(self):
@@ -441,7 +442,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         if index is None:
             index = self.visible()[1] - 1
         if not 0 <= index < self.model.count:
-            self.wave_explanation_text.set("尚无有效庄闲K线，无法计算波浪。")
+            self.wave_explanation_text.set(M("尚无有效庄闲K线，无法计算波浪。"))
             return
         entries = []
         for threshold, enabled, title in ((3, self.show_minor_wave.get(), "蓝色3格小浪"),
@@ -472,10 +473,10 @@ class StockKLineWindow(WaveChannelOverlay97):
     def toggle_section(frame, button, label):
         if frame.winfo_manager():
             frame.pack_forget()
-            button.configure(text="▸ " + label)
+            button.configure(text=M("▸ " + label))
         else:
             frame.pack(fill="x", after=button)
-            button.configure(text="▾ " + label)
+            button.configure(text=M("▾ " + label))
 
     def activate_tool(self, tool):
         self.mode.set(tool)
@@ -492,7 +493,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             "黄金分割": "普通黄金分割：点击同一波的高点和低点两次。",
             "波段对比": "前一波 A起点→B终点→后一波 C终点，依次点击三次；对比两波的黄金分割比例。",
         }.get(tool, "")
-        self.drawing_status.set(hint)
+        self.drawing_status.set(M(hint))
         self.draw()
 
     def cancel_pending(self, _event=None):
@@ -523,12 +524,12 @@ class StockKLineWindow(WaveChannelOverlay97):
         """102: replace excessive all-lines display with three adjacent lines."""
         self.show_all_fib.set(not self.show_all_fib.get())
         self.fib_display_button.configure(
-            text=("切回附近两根黄金分割线" if self.show_all_fib.get()
-                  else "显示附近三根黄金分割线"))
+            text=(M("切回附近两根黄金分割线" if self.show_all_fib.get()
+                  else "显示附近三根黄金分割线")))
         self.show_drawings.set(True)
         self.drawing_status.set(
-            "黄金分割：只显示下方、当前、上方相邻三根线。" if self.show_all_fib.get()
-            else "黄金分割：恢复当前档与下一档两根线。")
+            M("黄金分割：只显示下方、当前、上方相邻三根线。" if self.show_all_fib.get()
+            else "黄金分割：恢复当前档与下一档两根线。"))
         self.draw()
 
     def alive(self):
@@ -595,7 +596,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             return True
         except OSError as error:
             if self.alive():
-                self.drawing_status.set("画线保存失败：" + str(error))
+                self.drawing_status.set(M("画线保存失败：" + str(error)))
             return False
 
     def on_main_refresh(self, view):
@@ -643,7 +644,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             if not self.alive():
                 return
             if "read_error" in data:
-                self.status.set("K线历史读取失败，可点刷新庄闲历史重试：" + data["read_error"])
+                self.status.set(M("K线历史读取失败，可点刷新庄闲历史重试：" + data["read_error"]))
             else:
                 try:
                     previous_count = self.model.count
@@ -667,7 +668,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                         if self.model.count != previous_count or "rebuilt" in data:
                             self.request_draw()
                 except (KeyError, ValueError, IndexError, TypeError) as error:
-                    self.status.set("K线处理失败，点击刷新庄闲历史重试：" + str(error))
+                    self.status.set(M("K线处理失败，点击刷新庄闲历史重试：" + str(error)))
             if self._refresh_requested:
                 self._refresh_requested = False
                 forced = self._refresh_force
@@ -998,7 +999,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                 self.drawing_status.set("波段对比：按时间从左到右选择 A、B、C 三个点。")
                 self.draw()
                 return
-        self.drawing_status.set(f"{tool}：已选 {len(self.pending)}/{POINTS[tool]} 点")
+        self.drawing_status.set(M(f"{tool}：已选 {len(self.pending)}/{POINTS[tool]} 点"))
         if len(self.pending) >= POINTS[tool]:
             item = {"tool": tool, "points": self.pending[:]}
             if tool == "文字标注":
@@ -1016,14 +1017,14 @@ class StockKLineWindow(WaveChannelOverlay97):
                     self.draw()
                     return
                 self.drawing_status.set(
-                    f"前波{result['previous_direction']}{result['previous_points']:g}点｜"
+                    M(f"前波{result['previous_direction']}{result['previous_points']:g}点｜"
                     f"后波{result['following_direction']}{result['following_points']:g}点｜"
-                    f"黄金分割比例 {result['ratio']:.1%}")
+                    f"黄金分割比例 {result['ratio']:.1%}"))
             self.annotations.append(item)
             self.pending = []
             if self._save_drawings():
                 if tool != "波段对比":
-                    self.drawing_status.set(f"已画好：{tool}。")
+                    self.drawing_status.set(M(f"已画好：{tool}。"))
             else:
                 self.annotations.pop()
         self.draw()
@@ -1051,17 +1052,17 @@ class StockKLineWindow(WaveChannelOverlay97):
         pb_detail = (f"｜%B={pb:.3f}｜{position_hint(pb, prior_pb)}"
                      if math.isfinite(pb) else "")
         self.detail.set(
-            f"第{index+1}口｜{'庄' if close > op else '闲'}｜"
-            f"开{op} 高{high} 低{low} 收{close}｜{chop_text}｜{lsi_text}{pb_detail}"
+            M(f"第{index+1}口｜{'庄' if close > op else '闲'}｜"
+            f"开{op} 高{high} 低{low} 收{close}｜{chop_text}｜{lsi_text}{pb_detail}")
         )
         # Update both chart titles immediately even on fast cursor-only drags.
         canvas = self.canvas
         chop_items = canvas.find_withtag("selected_chop_title")
         if chop_items:
-            canvas.itemconfigure(chop_items[0], text=chop_text, fill=chop_col)
+            canvas.itemconfigure(chop_items[0], text=M(chop_text), fill=chop_col)
         lsi_items = canvas.find_withtag("selected_lsi_title")
         if lsi_items:
-            canvas.itemconfigure(lsi_items[0], text=lsi_text, fill=lsi_col)
+            canvas.itemconfigure(lsi_items[0], text=M(lsi_text), fill=lsi_col)
 
     def _select_hand(self, index):
         """Select a global hand and auto-scroll when crossing either view edge."""
@@ -1142,14 +1143,14 @@ class StockKLineWindow(WaveChannelOverlay97):
             canvas.coords(line, axis["left"], y, x_right, y)
             canvas.coords(box, x_right + 1, y - 9, x_right + 65, y + 9)
             canvas.coords(label, x_right + 33, y)
-            canvas.itemconfigure(label, text=f"{level:.1f}")
+            canvas.itemconfigure(label, text=M(f"{level:.1f}"))
         else:
             tags = ("kline_crosshair_level",)
             canvas.create_line(axis["left"], y, x_right, y, fill="#ffffff",
                                dash=(2, 4), tags=tags)
             canvas.create_rectangle(x_right + 1, y - 9, x_right + 65, y + 9,
                                     fill="#edf3fa", outline="", tags=tags)
-            canvas.create_text(x_right + 33, y, text=f"{level:.1f}", fill="#142739",
+            canvas.create_text(x_right + 33, y, text=M(f"{level:.1f}"), fill="#142739",
                                font=("Microsoft YaHei", 9, "bold"), tags=tags)
 
     def _move_crosshair(self, x, y=None):
@@ -1299,7 +1300,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                 self.drawing_status.set("没有手动画线可清除。均线和布林线在「指标」里关闭。")
             return
         if not messagebox.askyesno("清除全部画线",
-                                   "确定清除全部手动画线？技术指标和庄闲账本将保留。",
+                                   M("确定清除全部手动画线？技术指标和庄闲账本将保留。"),
                                    parent=self.window):
             return
         previous = self.annotations
@@ -1340,7 +1341,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         def y(v):
             return bottom - (v - low) / (high - low) * (bottom - top)
         self.canvas.create_rectangle(left, top, right, bottom, outline=GRID)
-        self.canvas.create_text(left + 7, top + 12, text=name, anchor="w", fill=WHITE,
+        self.canvas.create_text(left + 7, top + 12, text=M(name), anchor="w", fill=WHITE,
                                 font=("Microsoft YaHei", 9, "bold"))
         if low <= 0 <= high:
             self.canvas.create_line(left, y(0), right, y(0), fill=GRID, dash=(3, 3))
@@ -1430,7 +1431,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                 "#55c99b" if price < current else "#f0c66e")
             c.create_line(from_x, y, right, y, fill=color, width=1.6,
                           dash=(5, 4), tags=("auto_fib_level_96",))
-            c.create_text(right - 4, y - 4, text=f"{ratio:g}  {price:.1f} {level_side(current, price)}",
+            c.create_text(right - 4, y - 4, text=M(f"{ratio:g}  {price:.1f} {level_side(current, price)}"),
                           anchor="se", fill=color,
                           font=("Microsoft YaHei", 9, "bold"),
                           tags=("auto_fib_label_96",))
@@ -1477,7 +1478,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                 tags=("fib90_level",))
             self.canvas.create_text(
                 self.axis["right"] - 4, y - 4, anchor="se",
-                text=f"{ratio:g}  {value:.1f}", fill="#f0cd79",
+                text=M(f"{ratio:g}  {value:.1f}"), fill="#f0cd79",
                 font=("Microsoft YaHei", 9, "bold"), tags=("fib90_label",))
 
     def _refresh_fib_levels(self):
@@ -1515,7 +1516,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             y = coords[0][1]
             c.create_line(self.axis["left"], y, self.axis["right"], y,
                           fill="#ffdb70", width=1.5, dash=(5, 3))
-            c.create_text(self.axis["right"]-3, y-3, text=f"{pts[0][1]:g}",
+            c.create_text(self.axis["right"]-3, y-3, text=M(f"{pts[0][1]:g}"),
                           anchor="se", fill="#ffdb70")
         elif tool == "垂直时间线":
             x = coords[0][0]
@@ -1556,7 +1557,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             if tool == "测距":
                 delta = pts[-1][1]-pts[0][1]
                 c.create_text(coords[-1][0]+3, coords[-1][1]-9,
-                              text=f"{delta:+.1f}点 / {pts[-1][0]-pts[0][0]:+d}口",
+                              text=M(f"{delta:+.1f}点 / {pts[-1][0]-pts[0][0]:+d}口"),
                               fill="#ffe3a2", anchor="w")
         for x,y in coords:
             c.create_oval(x-3,y-3,x+3,y+3, fill="#e8efff", outline="")
@@ -1595,7 +1596,7 @@ class StockKLineWindow(WaveChannelOverlay97):
             y = self._y(val)
             if self.axis["top"] + 7 <= y <= self.axis["bottom"] - 7:
                 self.canvas.create_text(
-                    self.axis["right"] - 6, y - 9, text=legend[key],
+                    self.axis["right"] - 6, y - 9, text=M(legend[key]),
                     anchor="e", fill=MID_FRAME_MIDDLE_COLOR,
                     font=("Microsoft YaHei", 8, "bold"),
                     tags=("boll_mid_frame", "boll_mid_frame_label"))
@@ -1664,7 +1665,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                 text, color = "闲强", INDICATOR_BLUE
             else:
                 continue
-            self.canvas.create_text(self._x(index), y, text=text, fill=color,
+            self.canvas.create_text(self._x(index), y, text=M(text), fill=color,
                                     font=("Microsoft YaHei", 9, "bold"), tags=("strength",))
 
     # v88 three-pane proportions and zoom state are UI-only preferences.
@@ -1803,7 +1804,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         values = self.model.long_indicators.chop
         focus = self.selected if self.selected is not None and first <= self.selected < last else last-1
         label, color, _, _ = self._indicator_texts(focus)
-        c.create_text(left + 7, top + 11, text=label, anchor="w",
+        c.create_text(left + 7, top + 11, text=M(label), anchor="w",
                       fill=color, font=("Microsoft YaHei", 9, "bold"),
                       tags=("selected_chop_title",))
         prev = None
@@ -1845,7 +1846,7 @@ class StockKLineWindow(WaveChannelOverlay97):
         c.create_text(right + 6, y(0), text="0", anchor="w", fill=WHITE)
         focus = self.selected if self.selected is not None and first <= self.selected < last else last-1
         _, _, title, color = self._indicator_texts(focus)
-        c.create_text(left+7, top+11, text=title, anchor="w", fill=color,
+        c.create_text(left+7, top+11, text=M(title), anchor="w", fill=color,
                       font=("Microsoft YaHei", 9, "bold"),
                       tags=("selected_lsi_title",))
         prev = None
@@ -1903,7 +1904,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                 if selected.get('pat_priority'):
                     label += ' ' + selected['amount']
             self.canvas.create_oval(x-4, y-4, x+4, y+4, fill='white', outline='#fff', tags=('pat_priority_158',))
-            self.canvas.create_text(x, y-6, text=label, anchor='s', fill='white', font=('Microsoft YaHei', 9, 'bold'), tags=('pat_priority_158',))
+            self.canvas.create_text(x, y-6, text=M(label), anchor='s', fill='white', font=('Microsoft YaHei', 9, 'bold'), tags=('pat_priority_158',))
 
     def draw(self, event=None):
         if not self.alive():
@@ -1911,9 +1912,9 @@ class StockKLineWindow(WaveChannelOverlay97):
         # Keep quick-toggle captions synchronized with the checkboxes inside
         # the collapsible indicator panel, regardless of how states changed.
         self.minor_wave_button.configure(
-            text=("隐藏" if self.show_minor_wave.get() else "显示") + "蓝色小浪（3格）")
+            text=M(("隐藏" if self.show_minor_wave.get() else "显示") + "蓝色小浪（3格）"))
         self.major_wave_button.configure(
-            text=("隐藏" if self.show_auto_wave.get() else "显示") + "黄色大浪（5格）")
+            text=M(("隐藏" if self.show_auto_wave.get() else "显示") + "黄色大浪（5格）"))
         # Toggle the direction readout together with its optional signal marks.
         if hasattr(self, "direction_start_label"):
             visible = self.show_trade_signals.get()
@@ -1930,9 +1931,9 @@ class StockKLineWindow(WaveChannelOverlay97):
         count = self.model.count
         # Count both sides from the final cumulative difference in O(1).
         banker = (count + (self.model.closes[-1] if count else 0)) // 2
-        self.status.set(f"庄闲有效口 {count:,}｜庄 {banker:,} "
+        self.status.set(M(f"庄闲有效口 {count:,}｜庄 {banker:,} "
                         f"闲 {count-banker:,}｜庄减闲 "
-                        f"{self.model.closes[-1] if count else 0:+d} 点｜110口/小时｜只读看盘")
+                        f"{self.model.closes[-1] if count else 0:+d} 点｜110口/小时｜只读看盘"))
         chosen = int(self.boll_sideways_hands.get())
         marker = self.model.boll_direction_signals[chosen][-1] if count else 0
         current_pb = self.model.boll_percent_b[-1] if count else float("nan")
@@ -1942,9 +1943,9 @@ class StockKLineWindow(WaveChannelOverlay97):
         previous_pb = (self.model.boll_percent_b[-2] if count > 1 else float("nan"))
         frame_state = position_hint(current_pb, previous_pb)
         self.direction_start_status.set(
-            f"BOLL方向启动（{chosen}口横盘）｜%B={shown_pb}｜{frame_state}｜{label}｜仅观察，不自动下注")
+            M(f"BOLL方向启动（{chosen}口横盘）｜%B={shown_pb}｜{frame_state}｜{label}｜仅观察，不自动下注"))
         if not count:
-            c.create_text(width/2, height/2, text="暂无有效庄闲记录", fill=WHITE,
+            c.create_text(width/2, height/2, text=M("暂无有效庄闲记录"), fill=WHITE,
                           font=("Microsoft YaHei", 14))
             return
         first, last = self.visible()
@@ -1992,7 +1993,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                 y = top + j * (bottom-top) / 5
                 price = self.axis["high"] - j*(self.axis["high"]-self.axis["low"])/5
                 c.create_line(left, y, right, y, fill=GRID)
-                c.create_text(right+5, y, text=f"{price:.1f}", anchor="w", fill=WHITE)
+                c.create_text(right+5, y, text=M(f"{price:.1f}"), anchor="w", fill=WHITE)
             if self.axis["low"] <= 0 <= self.axis["high"]:
                 c.create_line(left, self._y(0), right, self._y(0),
                               fill="#a2aeb9", dash=(4,4))
@@ -2013,8 +2014,8 @@ class StockKLineWindow(WaveChannelOverlay97):
                 self._draw_minor_wave(first, last, minor_segment, minor_levels)
             if auto_segment is not None or minor_segment is not None:
                 c.create_text(right - 7, top + 12,
-                              text=("蓝虚线：3格小浪  " if minor_segment else "") +
-                                   ("黄虚线：5格大浪" if auto_segment else ""),
+                              text=M(("蓝虚线：3格小浪  " if minor_segment else "") +
+                                   ("黄虚线：5格大浪" if auto_segment else "")),
                               anchor="ne", fill="#e5e7eb",
                               font=("Microsoft YaHei", 9, "bold"),
                               tags=("wave_legend_99",))
@@ -2038,7 +2039,7 @@ class StockKLineWindow(WaveChannelOverlay97):
                     self.draw_boll_direction_starts(first, last)
             if enabled_ma:
                 c.create_text(left+5, top+10, anchor="w", fill="#f2ece1",
-                              text="MA: " + "  ".join(f"{hours}h" for hours, _, _ in enabled_ma),
+                              text=M("MA: " + "  ".join(f"{hours}h" for hours, _, _ in enabled_ma)),
                               font=("Microsoft YaHei", 8))
             if self.show_drawings.get():
                 for entry in self.annotations:
@@ -2067,8 +2068,8 @@ class StockKLineWindow(WaveChannelOverlay97):
         if self.selected is not None and first <= self.selected < last:
             self._show_selected_detail(self.selected)
         c.create_text(left, height-5, anchor="sw",
-                      text=f"第{first+1:,}口  /  第{last:,}口", fill="#becbd9")
+                      text=M(f"第{first+1:,}口  /  第{last:,}口"), fill="#becbd9")
         c.create_text(right, height-5, anchor="se",
-                      text=f"约 {first/HANDS_PER_HOUR:.1f}–{last/HANDS_PER_HOUR:.1f} 小时",
+                      text=M(f"约 {first/HANDS_PER_HOUR:.1f}–{last/HANDS_PER_HOUR:.1f} 小时"),
                       fill="#becbd9")
         self.scrollbar.set(first/count, last/count)

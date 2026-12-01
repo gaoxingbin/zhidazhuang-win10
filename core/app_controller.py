@@ -10,6 +10,7 @@ from health_check import check_database
 from history_export import export_history,export_cash_events,export_rounds
 from ledger_engine import zero,funds
 from upgrade_core import Workspace,atomic_json
+from result_symbols import signal_symbol,signal_direction
 
 FINANCE_ONLY_STAKE = Decimal('0.2')
 
@@ -213,7 +214,7 @@ class Controller:
             result=json.loads(raw).get("a")
             if result not in ("B","P"):
                 raise ValueError('主账本存在不合法的庄闲有效口，三珠路暂停绘制')
-            symbols.append(result)
+            symbols.append(signal_symbol(result))
         view=road_view(first_group,symbols,total,page_groups)
         view['latest_event_id']=self.ledger.store.db.execute(
             'SELECT MAX(id) FROM events WHERE valid=1').fetchone()[0] or 0
@@ -251,7 +252,7 @@ class Controller:
             if is_finance_only(record):
                 skipped += 1
                 continue
-            symbols.append(symbol)
+            symbols.append(signal_symbol(symbol))
         if start + len(symbols) + skipped != total:
             raise ValueError("K线有效口数不一致，拒绝显示不完整数据")
         return {"start": start, "total": total, "last_id": last_id or 0,
@@ -280,7 +281,7 @@ class Controller:
             if len(rows) == 1:
                 event = json.loads(rows[0][0])
                 if not is_finance_only(event):
-                    tracker.consume(event.get('a'))
+                    tracker.consume(signal_symbol(event.get('a')))
                 self._strength_ledger_count = count
                 self._strength_last_id = newest
                 return tracker.view()
@@ -289,7 +290,7 @@ class Controller:
                 'SELECT payload FROM events WHERE valid=1 AND global_count>0 ORDER BY global_count,id'):
             event = json.loads(raw)
             if not is_finance_only(event):
-                tracker.consume(event.get('a'))
+                tracker.consume(signal_symbol(event.get('a')))
         self._strength_ledger_count = count
         self._strength_cache = tracker
         self._strength_revision = revision
@@ -320,7 +321,7 @@ class Controller:
             if len(rows)==1 and rows[0][0]==newest:
                 event=json.loads(rows[0][1])
                 if not is_finance_only(event):
-                    cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'), event.get('_seven_source'), entry_rules_206=event.get('_entry_rules_206', False))
+                    cache.consume(signal_symbol(event.get('a')), event.get('b'), signal_direction(event.get('_direction','B')), event.get('_seven_source'), entry_rules_206=event.get('_entry_rules_206', False))
                 self._six_model_ledger_count = count
                 self._six_model_last_id=newest
                 return cache.preview()
@@ -331,7 +332,7 @@ class Controller:
                 'ORDER BY global_count,id'):
             event=json.loads(raw)
             if not is_finance_only(event):
-                cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'), event.get('_seven_source'), entry_rules_206=event.get('_entry_rules_206', False))
+                cache.consume(signal_symbol(event.get('a')), event.get('b'), signal_direction(event.get('_direction','B')), event.get('_seven_source'), entry_rules_206=event.get('_entry_rules_206', False))
         self._six_model_ledger_count = count
         self._six_model_cache=cache
         self._six_model_revision=revision

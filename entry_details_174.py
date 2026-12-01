@@ -1,6 +1,7 @@
 """B174: read-only numbered list of existing active entry signals.
 No changes to recognition, wager selection, record buttons or accounting.
 """
+from signal_mirror import mirror_text as M
 from casino_road_141 import NAME as CASINO
 
 def detail_rows(state, selected, names, players):
@@ -102,11 +103,11 @@ class EntryDetails:
                     if progression:
                         name += '（自动胜进）'
                 label = '买'+side if side in ('庄','闲') else '不打'
-                self.listbox.insert('end',f'{i}. {label}  {name}')
+                self.listbox.insert('end',M(f'{i}. {label}  {name}'))
                 self.listbox.itemconfigure(i-1,foreground=colors[side])
             self.listbox.configure(height=min(len(rows),10))
             conflict = {'庄','闲'}.issubset({row[0] for row in rows})
-            self.title.configure(text=f'买点明细 {len(rows)}项'+('｜庄闲冲突' if conflict else ''))
+            self.title.configure(text=M(f'买点明细 {len(rows)}项'+('｜庄闲冲突' if conflict else '')))
             if len(rows)>=2:
                 self.expand()
             else:

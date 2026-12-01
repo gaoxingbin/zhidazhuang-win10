@@ -993,10 +993,10 @@ def main():
                     strengths = dict(app.view['strength'])
                     strengths['double_signal'] = 1
                     app.strength_panel.render(strengths)
-                    assert app.strength_panel.signal_box.cget('text') == '庄强'
+                    assert app.strength_panel.signal_box.cget('text') == __import__('signal_mirror').mirror_text('庄强')
                     strengths['double_signal'] = -1
                     app.strength_panel.render(strengths)
-                    assert app.strength_panel.signal_box.cget('text') == '闲强'
+                    assert app.strength_panel.signal_box.cget('text') == __import__('signal_mirror').mirror_text('闲强')
                     strengths['double_signal'] = 0
                     app.strength_panel.render(strengths)
                     assert app.strength_panel.signal_box.cget('text') == ''

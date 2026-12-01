@@ -1,4 +1,5 @@
 """Independent display-only pattern entry settings; never touch bet variables."""
+from signal_mirror import mirror_text as M
 import tkinter as tk
 from tkinter import ttk, messagebox
 from pattern_entry_121 import NAMES, load, save, display, validate
@@ -40,7 +41,7 @@ class PatternEntryUI(ttk.Frame):
         panel.pack(fill="both",expand=True)
         self.fields={}
         for row,name in enumerate(NAMES):
-            ttk.Label(panel,text=name).grid(row=row,column=0,sticky="w",padx=(0,8),pady=3)
+            ttk.Label(panel,text=M(name)).grid(row=row,column=0,sticky="w",padx=(0,8),pady=3)
             var=tk.StringVar(w,value=self.values[name])
             self.fields[name]=var
             entry=ttk.Entry(panel,textvariable=var,width=16)
@@ -63,7 +64,7 @@ class PatternEntryUI(ttk.Frame):
             "七种模式逐口同时独立识别，任意符合就显示；两组提示框和各自注码保持独立。\n\n"
             "提示仅代表历史图形匹配，不保证下一口结果。注码及资金计算保持原样。"
         )
-        explanation = ttk.Label(panel, text=help_text, wraplength=470, justify="left")
+        explanation = ttk.Label(panel, text=M(help_text), wraplength=470, justify="left")
         explanation.grid(row=4, column=0, columnspan=2, sticky="w", pady=(0, 5))
         explanation.grid_remove()
         def toggle_help():

@@ -3,6 +3,7 @@
 Never writes a record, never calculates a wager, never stores a separate road.
 The only content is loaded from the live original B/P ledger's valid events.
 """
+from signal_mirror import mirror_text as M
 from three_bead_road_63 import columns, PAGE_GROUPS, latest_first_group
 
 
@@ -10,15 +11,15 @@ class ThreeBeadRoad:
     def __init__(self, app, parent):
         self.app = app
         tk,ttk=app.tk,app.ttk
-        self.frame=ttk.LabelFrame(parent,text="三珠路图｜固定三口一组（仅庄闲，和牌不计）",padding=6)
+        self.frame=ttk.LabelFrame(parent,text=M("三珠路图｜固定三口一组（仅庄闲，和牌不计）"),padding=6)
         self.frame.pack(fill="both",expand=True,pady=(8,2))
         tools=ttk.Frame(self.frame)
         tools.pack(fill="x",pady=(0,4))
         self.note=tk.StringVar(value="等待主账本有效庄闲记录")
         ttk.Label(tools,textvariable=self.note,font=("Microsoft YaHei",9)).pack(side="left")
-        ttk.Label(tools,text="  ● 庄",foreground="#be2532",
+        ttk.Label(tools,text=M("  ● 庄"),foreground="#be2532",
                   font=("Microsoft YaHei",9,"bold")).pack(side="left",padx=(7,3))
-        ttk.Label(tools,text="● 闲",foreground="#1b64c4",
+        ttk.Label(tools,text=M("● 闲"),foreground="#1b64c4",
                   font=("Microsoft YaHei",9,"bold")).pack(side="left")
         self.show_recent=ttk.Button(tools,text="最新",command=self.latest)
         self.show_recent.pack(side="right",padx=2)
@@ -79,7 +80,7 @@ class ThreeBeadRoad:
                     color="#c82335" if c=="B" else "#1768c9"
                     self.canvas.create_oval(x-radius,y-radius,x+radius,y+radius,
                                             fill=color,outline="#ffffff",width=1)
-                    self.canvas.create_text(x,y,text="庄" if c=="B" else "闲",
+                    self.canvas.create_text(x,y,text=M("庄" if c=="B" else "闲"),
                                             fill="white",font=("Microsoft YaHei",9,"bold"))
         if not items:
             for j in range(3):

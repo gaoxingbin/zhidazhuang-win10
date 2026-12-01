@@ -1,4 +1,5 @@
 """Dashboard controls for manual results and the one/two-Banker region."""
+from signal_mirror import mirror_text as M
 from contextlib import closing
 from pathlib import Path
 import sqlite3
@@ -11,14 +12,14 @@ class RegionStatsPanel(ttk.Frame):
         self.path = Path(directory) / "free-fight.sqlite3"
         self.manual_text = StringVar(self, "赢0口 输0口")
         self.compact_manual_text = StringVar(self, "赢0 输0")
-        self.lead = StringVar(self, "庄闲持平")
+        self.lead = StringVar(self, M("庄闲持平"))
         self.details = StringVar(self)
         self.loaded = False
         self.manual_window = self.region_window = None
         # v89: only the region-statistics entry stays in this dashboard cell.
         # The unrelated '闲多N口' statistic remains available in details
         # but is deliberately NOT shown as a separate dashboard row.
-        self.region_button = ttk.Button(self, text="1-2庄区域统计",
+        self.region_button = ttk.Button(self, text=M("1-2庄区域统计"),
                                         command=self.open_region,
                                         style="Analysis.TButton", width=0)
         self.region_button.grid(row=0, column=0, sticky="ew")
@@ -34,8 +35,8 @@ class RegionStatsPanel(ttk.Frame):
             return db.execute("SELECT wins, losses FROM results WHERE id=1").fetchone() or (0, 0)
 
     def show_manual(self, counts):
-        self.manual_text.set(f"赢{counts[0]}口 输{counts[1]}口")
-        self.compact_manual_text.set(f"赢{counts[0]} 输{counts[1]}")
+        self.manual_text.set(M(f"赢{counts[0]}口 输{counts[1]}口"))
+        self.compact_manual_text.set(M(f"赢{counts[0]} 输{counts[1]}"))
 
     def open_manual(self):
         if self.manual_window is not None and self.manual_window.winfo_exists():
@@ -76,7 +77,7 @@ class RegionStatsPanel(ttk.Frame):
         form = ttk.Frame(window, padding=10)
         form.pack()
         for row, label in enumerate(("赢口数", "输口数")):
-            ttk.Label(form, text=label).grid(row=row, column=0, padx=4, pady=4)
+            ttk.Label(form, text=M(label)).grid(row=row, column=0, padx=4, pady=4)
             ttk.Entry(form, width=12, textvariable=fields[row]).grid(row=row, column=1)
             ttk.Button(form, text="+1", command=lambda item=fields[row]: add(item)).grid(row=row, column=2)
         ttk.Button(form, text="保存", command=save).grid(row=2, column=1, pady=4)
@@ -86,7 +87,7 @@ class RegionStatsPanel(ttk.Frame):
             self.region_window.lift()
             return
         window = self.region_window = Toplevel(self)
-        window.title("1-2庄区域统计")
+        window.title(M("1-2庄区域统计"))
         window.transient(self.winfo_toplevel())
         ttk.Label(window, textvariable=self.details, justify="left", padding=12).pack(anchor="w")
 
@@ -100,10 +101,11 @@ class RegionStatsPanel(ttk.Frame):
                     self.manual_text.set("读取失败")
         banker, player = state["banker"], state["player"]
         difference = banker - player
-        self.lead.set(f"{'庄' if difference > 0 else '闲'}多{abs(difference)}口"
-                      if difference else "庄闲持平")
+        lead = (f"{'庄' if difference > 0 else '闲'}多{abs(difference)}口"
+                if difference else "庄闲持平")
+        self.lead.set(M(lead))
         ratio = f"闲占 {player / (banker + player):.1%}" if banker + player else "闲占 —"
         previous, recent = state["previous"], state["recent"]
         comparison = (f"前10口 {previous}庄{10-previous}闲｜最近10口 {recent}庄{10-recent}闲"
                       if previous is not None else f"本段计入 {state['hands']}/20口，待满20口")
-        self.details.set(f"累计 {banker}庄、{player}闲｜{self.lead.get()}｜{ratio}\n{comparison}")
+        self.details.set(M(f"累计 {banker}庄、{player}闲｜{lead}｜{ratio}\n{comparison}"))
