@@ -23,7 +23,7 @@ def fake_app():
 
 class MoneyRefresh213Test(unittest.TestCase):
     def test_finance_only_entry_refreshes_money_but_not_signals(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             controller = Controller(folder)
             try:
                 controller.record('B', '40')
@@ -48,7 +48,7 @@ class MoneyRefresh213Test(unittest.TestCase):
                 controller.close(False)
 
     def test_funds_chart_ends_at_live_balance_after_every_kind_of_change(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             controller = Controller(folder)
             try:
                 steps = [('B', '40'), ('P', '80'), ('B', '0.2'), (None, 500),
