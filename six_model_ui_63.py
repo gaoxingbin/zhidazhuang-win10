@@ -676,6 +676,8 @@ class SixModelUI:
                             state.get('casino_rolling_tail'), state.get('full_board_pattern')))
         for key, value in (('compact_bank_caption', bank), ('compact_player_caption', player)):
             var = getattr(self, key, None)
+            if getattr(self, 'rules_206', False) and key == 'compact_bank_caption':
+                value = value.replace('三珠路', '三珠路买庄')
             value = value.replace('拍拍连', '拍拍庄')
             if var is not None and var.get() != value:
                 var.set(value)
@@ -718,7 +720,7 @@ class SixModelUI:
             self.stakes = tuple(state["stakes"])
         # Preserve the old numeric presenter for regressions; the one VISIBLE
         # seven-style amount field is now editable, bound directly to app.bet.
-        legacy_test_signal = bool(state and "models" not in state
+        legacy_test_signal = bool(not getattr(self, 'rules_206', False) and state and "models" not in state
                                   and state.get("active") and state.get("pattern"))
         if not selected and not legacy_test_signal:
             chart = getattr(self.app, 'stock_kline_window', None)
@@ -739,7 +741,9 @@ class SixModelUI:
             self.signal_label.configure(text=reference_text if selected and selected.get('pat_priority') else f"{caption}｜{tier}档 {stake}", foreground=color)
         self.inline.configure(fg=color)
         names = state.get("models") or ()
-        if selected and selected.get('pat_priority'):
+        if getattr(self, 'rules_206', False):
+            self.text.set(' / '.join(filter(None, (self.compact_bank_caption.get(), self.compact_player_caption.get()))))
+        elif selected and selected.get('pat_priority'):
             self.text.set(reference_text)
         else:
             self.text.set((" / ".join(names) + "｜" if names else "") +
