@@ -66,9 +66,9 @@ class TestStakeMemo113(unittest.TestCase):
                 hubs=FeatureHubs43(app,left,right)
                 for side in ("current","history"):
                     hubs._build(side)
-                    self.assertEqual(len(hubs.groups[side]),10)
+                    self.assertEqual(len(hubs.groups[side]),7 if side=="current" else 5)
                     group,button,name = hubs.groups[side][0]
-                    self.assertIn("19",str(button.cget("font")))
+                    self.assertIn("14",str(button.cget("font")))
                     self.assertEqual(group.winfo_manager(),"")
                     # Expand and collapse must still work, with no app logic called.
                     button.invoke()

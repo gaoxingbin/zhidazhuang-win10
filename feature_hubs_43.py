@@ -25,70 +25,79 @@ def combine(*detail_groups):
             result.append((title,action))
     return result
 
-# All nine current groups are ordered by subject, not by the original popup.
-# Keep each controller action in exactly one numbered subsection.
+# 207: one clickable button per function. Explanatory text lines and
+# duplicate entries were removed; every remaining action still calls the
+# same existing method, so no calculation or ledger rule changes.
+REBATE = "返水资金转出"
 CURRENT = [
- ("资金回合与结算",combine(SOURCE_CURRENT_42[0][1])),
- ("真实账户资产、资金余额及最大动用",combine(
-    SOURCE_CURRENT_42[4][1],SOURCE_CURRENT_42[5][1],SOURCE_CURRENT_42[6][1],
-    [("收盘日志（手动已收盘，只做记录）","daily_close")])),
- ("真实盈亏、虚拟做盘盈亏",combine(SOURCE_CURRENT_42[3][1])),
- ("下注注码、加权平均负和动态档位",combine(
-    SOURCE_CURRENT_42[7][1],SOURCE_CURRENT_42[8][1],
-    SOURCE_CURRENT_42[12][1],
-    [("保存手动四档注码设置","save_tiers")])),
- ("虚拟追加、预盈设置及B9比例补差",combine(
-    SOURCE_CURRENT_42[9][1],SOURCE_CURRENT_42[10][1])),
- ("庄闲差、胜率、最大上下风及回归",combine(
-    SOURCE_CURRENT_42[2][1],SOURCE_CURRENT_42[14][1])),
- ("B/P录入、和局与本口操作",combine(
-    [detail for detail in SOURCE_CURRENT_42[1][1] if detail[1]!="save_tiers"])),
- ("口数时间、回合计时与时薪",combine(SOURCE_CURRENT_42[13][1])),
- ("定盘令、界面与运行状态",combine(SOURCE_CURRENT_42[15][1])),
- ("返水资金转出", [])
+ ("资金回合与资产", [
+  ("本回合资产窗口", "assets"),
+  ("结束本资金回合", "money_end"),
+  ("资金存入／取出", "cash"),
+  ("调整初始资金", "initial"),
+  ("收盘日志", "daily_close"),
+  ("可动用注码设置", "reserve")]),
+ ("加权平均负与注码", [
+  ("均负历史", "average"),
+  ("注码动态六档", "count_dynamic"),
+  ("资金动态十三档", "amount_dynamic"),
+  ("保存四档注码", "save_tiers"),
+  ("下一口输赢预览", "preview")]),
+ ("虚拟追加", [
+  ("修改手动追加（任意数字，0为清零）", "virtual_edit_total"),
+  ("修改自动追加（任意数字，0为清零）", "virtual_edit_auto"),
+  ("逐笔追加记录（查询／修改／删除）", "virtual_history")]),
+ ("预盈与B9", [
+  ("设置预盈目标", "goal"),
+  ("B9比例追加与节点记录", "b9")]),
+ ("庄闲录入与计时", [
+  ("和局T", "tie"),
+  ("下一口重开回合", "next_round"),
+  ("设置每小时口数", "clock_rate"),
+  ("结束计时回合", "clock_end"),
+  ("时薪统计口速", "wage_rate")]),
+ ("定盘令与系统", [
+  ("编辑定盘令", "discipline"),
+  ("窗口放大／还原", "zoom"),
+  ("运行状态", "status")]),
+ (REBATE, [])
 ]
 
-# History is independently grouped; it must not be confused with the active
-# funding cycle or an ordinary B/P round. Split mixed 42 descriptions to avoid
-# placing financial maxima under banker/player or stake headings.
 HISTORY = [
- ("历史资金回合、真实资产及结算",combine(
-    SOURCE_HISTORY_42[0][1],
-    [("历史每回合最大动用真实资产",None),
-     ("历史累计真实净盈亏及账户资产",None),
-     ("历史资金回合极值随资金回合结束存档",None)],
-    SOURCE_HISTORY_42[9][1])),
- ("历史注码、动态档位与加权平均负",combine(
-    SOURCE_HISTORY_42[2][1],
-    [("资金回合历史最大加权平均负",None),
-     ("历史最大可动用注数与当时真实平均输",None),
-     ("历史峰值真实亏损、下风口数与余额",None)])),
- ("历史虚拟追加、预盈与B9",combine(
-    SOURCE_HISTORY_42[6][1],SOURCE_HISTORY_42[7][1])),
- ("历史庄闲统计、最高上下风与回归",combine(
-    SOURCE_HISTORY_42[3][1],
-    [("历史庄口数、闲口数、胜率及庄闲差",None),
-     ("历史最大下风口数、最大上风口数及方向",None),
-     ("历史零轴回归次数与庄闲峰值",None),
-     ("打开历史统计总览","overview")])),
- ("历史普通回合、逐口记录与区间",combine(
-    SOURCE_HISTORY_42[4][1],SOURCE_HISTORY_42[10][1],SOURCE_HISTORY_42[11][1])),
- ("历史计时、口速与时薪",combine(SOURCE_HISTORY_42[8][1])),
- ("历史下注流水、日期与分期",combine(SOURCE_HISTORY_42[12][1])),
- ("历史统计曲线与图表",combine(SOURCE_HISTORY_42[13][1])),
- ("历史记录更正、删除与撤销",combine(SOURCE_HISTORY_42[14][1])),
- ("历史导入、导出、备份及安全",combine(SOURCE_HISTORY_42[15][1]))
+ ("资金回合与庄闲回合", [
+  ("资金回合明细表", "money_table"),
+  ("普通庄闲回合", "rounds"),
+  ("庄闲回归50%／100%", "recovery"),
+  ("历史统计总览", "overview")]),
+ ("逐口记录与区间查询", [
+  ("批次查询", "batch"),
+  ("全选当前记录", "select_all"),
+  ("区间真实盈亏", "interval")]),
+ ("流水、时薪与曲线图", [
+  ("日期分期流水", "turnover"),
+  ("计时与时薪明细", "details"),
+  ("全部曲线图表", "charts")]),
+ ("更正与撤销", [
+  ("按口号更正", "correct"),
+  ("修改选中记录", "edit"),
+  ("删除选中记录", "delete"),
+  ("撤销最近N口", "undo")]),
+ ("导入、导出与备份", [
+  ("导出完整历史", "export"),
+  ("自动导入旧账本", "import_auto"),
+  ("选择文件导入", "import_file"),
+  ("完整备份", "backup"),
+  ("恢复备份", "restore"),
+  ("自检", "check"),
+  ("重试失败备份", "retry")])
 ]
 
-assert len(CURRENT)==10 and len(HISTORY)==10
 def unique_actions(groups):
-    actions=[action for _,details in groups for _,action in details if action]
+    actions=[action for _,details in groups for _,action in details]
+    assert all(actions), "Every menu line must be a working button"
     assert len(actions)==len(set(actions)), "Same operation duplicated in one hub"
     return set(actions)
-# All 42 operations remain reachable, with the original stake-setting action
-# moved from the B/P input group into the unified stake category.
-assert unique_actions(CURRENT)==unique_actions(SOURCE_CURRENT_42)|{"daily_close"}
-assert unique_actions(HISTORY)==unique_actions(SOURCE_HISTORY_42)
+unique_actions(CURRENT);unique_actions(HISTORY)
 
 class FeatureHubs43:
     def __init__(self, app, left, right):
@@ -102,11 +111,11 @@ class FeatureHubs43:
         # Apply enlarged fonts only inside the two feature popup windows.
         # Feature43.TButton stays small so the main dashboard does not change.
         style.configure("FeatureHubToolbarLarge.TButton",
-                        font=("Microsoft YaHei", 17, "bold"), padding=(12, 7))
+                        font=("Microsoft YaHei", 12, "bold"), padding=(8, 3))
         style.configure("FeatureHubRebate.Treeview",
-                        font=("Microsoft YaHei", 17), rowheight=41)
+                        font=("Microsoft YaHei", 13), rowheight=30)
         style.configure("FeatureHubRebate.Treeview.Heading",
-                        font=("Microsoft YaHei", 17, "bold"))
+                        font=("Microsoft YaHei", 13, "bold"))
         for side, parent, title in (
             ("current", left, "当前回合指标与功能集锦"),
             ("history", right, "历史回合指标与功能集锦"),
@@ -150,7 +159,7 @@ class FeatureHubs43:
         outer.pack(fill="both",expand=True)
         top=ttk.Frame(outer)
         top.pack(fill="x",pady=(0,6))
-        ttk.Label(top,text=title,font=("Microsoft YaHei",25,"bold")).pack(
+        ttk.Label(top,text=title,font=("Microsoft YaHei",17,"bold")).pack(
             side="top",anchor="w",fill="x")
         toolbar=ttk.Frame(top)
         toolbar.pack(side="top",fill="x",pady=(4,2))
@@ -158,11 +167,6 @@ class FeatureHubs43:
                    command=lambda:self._expand_all(side,False)).pack(side="right",padx=4)
         ttk.Button(toolbar,text="全部展开",style="FeatureHubToolbarLarge.TButton",
                    command=lambda:self._expand_all(side,True)).pack(side="right",padx=4)
-        guidance=ttk.Label(outer,
-                  text="同类资金、注码、庄闲和虚拟追加已合并；点击三角展开原有全部功能。结算仍按42版。",
-                  font=("Microsoft YaHei",16),wraplength=popup_w-55,
-                  foreground="#586474")
-        guidance.pack(anchor="w",fill="x",pady=(0,5))
         body_frame=ttk.Frame(outer)
         body_frame.pack(fill="both",expand=True)
         canvas=a.tk.Canvas(body_frame,highlightthickness=0)
@@ -178,26 +182,27 @@ class FeatureHubs43:
         data=CURRENT if side=="current" else HISTORY
         for i,(name,details) in enumerate(data):
             row=ttk.Frame(body)
-            row.pack(fill="x",pady=2)
+            row.pack(fill="x",pady=1)
             line=ttk.Frame(row)
             line.pack(fill="x")
             heading=a.tk.Button(
                 line,text=f"{i+1:02d}. {name} ▸",
-                font=("Microsoft YaHei",19,"bold"),
-                anchor="w",justify="left",padx=10,pady=8,
-                wraplength=popup_w-95,relief="raised",bd=1)
-            heading.pack(anchor="w",fill="x")
+                font=("Microsoft YaHei",14,"bold"),
+                anchor="w",justify="left",padx=8,pady=4,
+                relief="raised",bd=1)
+            heading.pack(side="left")
             var=a.tk.StringVar(value="—")
-            rebate = side == "current" and i == 9
+            rebate = side == "current" and name == REBATE
+            # One summary line, on the same row and to the right of the title.
             summary=ttk.Label(
                 line,textvariable=var,foreground="#56616b",
-                font=("Microsoft YaHei",18),justify="left",
-                anchor="w",wraplength=popup_w-90,
+                font=("Microsoft YaHei",13),justify="left",
+                anchor="w",wraplength=popup_w-330,
                 relief="solid" if rebate else "flat",
-                padding=6 if rebate else 2)
-            summary.pack(anchor="w",fill="x",padx=6,pady=(2,5))
+                padding=4 if rebate else 2)
+            summary.pack(side="left",fill="x",expand=True,padx=(12,4))
             self.summary_vars[side,i]=var
-            detail_frame=ttk.Frame(row,padding=(12,5,8,12))
+            detail_frame=ttk.Frame(row,padding=(28,4,8,8))
             if rebate:
                 self.refresh_rebates = build_rebate_panel(a, win, detail_frame, var)
                 # The rebate table and its buttons belong to this popup and
@@ -209,23 +214,19 @@ class FeatureHubs43:
                         for control in child.winfo_children():
                             if isinstance(control,ttk.Button):
                                 control.configure(style="FeatureHubToolbarLarge.TButton")
-            for n,(desc,action) in enumerate(details,1):
-                text=f"{n}）{desc}"
-                if action:
-                    btn=a.tk.Button(
-                        detail_frame,text=text,
-                        font=("Microsoft YaHei",17,"bold"),
-                        anchor="w",justify="left",padx=10,pady=7,
-                        wraplength=popup_w-115,
-                        command=lambda key=action:self._run(key))
-                    btn.pack(anchor="w",fill="x",pady=3)
-                    a.action_widgets.append(btn)
-                else:
-                    ttk.Label(detail_frame,text=text,
-                              font=("Microsoft YaHei",17),
-                              wraplength=popup_w-115,justify="left",
-                              foreground="#475569").pack(
-                                  anchor="w",fill="x",pady=3)
+            # Buttons in three equal columns: aligned top-to-bottom and
+            # left-to-right, one button per function.
+            columns=3
+            for column in range(columns):
+                detail_frame.columnconfigure(column,weight=1,uniform="hub-buttons")
+            for n,(desc,action) in enumerate(details):
+                btn=a.tk.Button(
+                    detail_frame,text=desc,
+                    font=("Microsoft YaHei",13),
+                    anchor="w",justify="left",padx=8,pady=4,
+                    command=lambda key=action:self._run(key))
+                btn.grid(row=n//columns,column=n%columns,sticky="ew",padx=3,pady=2)
+                a.action_widgets.append(btn)
             # Deliberately avoid per-row <Configure> callbacks: resizing a
             # wrapped label inside the handler recursively changes row geometry.
             # Popup-width-based wraplength above gives readable, stable text.
@@ -237,7 +238,7 @@ class FeatureHubs43:
                     frame.pack(fill="x",pady=(1,3))
                     button.configure(text=prefix+" ▾")
             heading.configure(command=fold)
-            ttk.Separator(row,orient="horizontal").pack(fill="x",pady=(4,0))
+            ttk.Separator(row,orient="horizontal").pack(fill="x",pady=(3,0))
             self.groups[side].append((detail_frame,heading,name))
         def wheel(e):
             delta=getattr(e,"delta",0)
@@ -282,28 +283,21 @@ class FeatureHubs43:
         virtual=view["virtual"]
         selected=getattr(getattr(self.app.modification_ui,"dynamic_panel",None),"selected",{}) or {}
         def m(value):return whole(value)
+        b9=cur.get("b9") or {}
         current_summary=[
-            f'第{cur["money_number"]}资金回合｜{cur["money_hands"]}口',
-            f'账户{m(view["funds"])}｜最高动用{m(cur["max_assets"])}',
-            f'真实{m(cur["money_profit"])}｜虚拟{m(virtual["combined_profit"])}',
+            f'第{cur["money_number"]}资金回合｜{cur["money_hands"]}口｜账户{m(view["funds"])}｜最高动用{m(cur["max_assets"])}',
             f'均负{m(cur["average"])}｜所选注额{m(selected.get("stake"))}',
-            f'自动{m(virtual["auto_added"])}｜手动{m(virtual["manual_added"])}',
-            f'庄闲差{cur["diff"]}｜最大下风{abs(cur["money_max_downwind"])}口',
-            f'历史总有效{state["S"]}口｜B/P在主界面录入',
-            f'每小时{mod["settings"]["clock.rate"]}口',
-            '定盘令、窗口与运行状态'
+            f'自动{m(virtual["auto_added"])}｜手动{m(virtual["manual_added"])}｜合计{m(virtual["combined_added"])}',
+            f'预盈{m(mod["settings"]["current.goal"])}｜B9{"开" if b9.get("enabled") else "关"}',
+            f'庄闲差{cur["diff"]}｜最大下风{abs(cur["money_max_downwind"])}口｜每小时{mod["settings"]["clock.rate"] or "—"}口',
+            '',
         ]
         history_summary=[
-            f'完成{len(cur["money_rounds"])}个资金回合',
-            '历史四档注码、动态档位与均负',
-            '历史手动及自动虚拟追加明细',
-            f'已记录{len(mod["recovery"]["rows"])}轮庄闲回归',
+            f'完成{len(cur["money_rounds"])}个资金回合｜{len(mod["recovery"]["rows"])}轮庄闲回归',
             f'历史总有效{state["S"]}口',
             f'综合时薪{m(mod["wage_total"]["hourly"])}',
-            '按日期和分期查询真实下注流水',
-            '历史资金、盈亏与庄闲曲线',
-            '按口号修改、删除与撤销',
-            '完整备份、导入、恢复及自检'
+            '',
+            '',
         ]
         for side,values in (("current",current_summary),("history",history_summary)):
             for i,value in enumerate(values):

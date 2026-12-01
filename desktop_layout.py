@@ -326,11 +326,10 @@ def build(app,root,directory):
     add=ttk.Button(virtual_head,text='＋',width=2,style='Fold.TButton',command=app.quick_add_virtual);add.pack(side='left')
     app.dashboard_virtual_actions['＋追加']=add;app.action_widgets.append(add)
     virtual_menu=tk.Menu(root,tearoff=False);app.dashboard_virtual_menu=virtual_menu
+    # Enter any amount; 0 clears it. One entry each, no duplicate zero items.
     for caption, action in [
         ('修改手动追加', app.edit_virtual_total),
-        ('手动追加归零', app.zero_virtual_total),
         ('修改自动追加', app.edit_auto_virtual_total),
-        ('自动追加归零', app.zero_auto_virtual_total),
     ]:
         virtual_menu.add_command(label=caption, command=action)
     ttk.Menubutton(virtual_head,text='▸',width=1,style='Fold.TButton',menu=virtual_menu).pack(side='left')
