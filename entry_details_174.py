@@ -94,12 +94,18 @@ class EntryDetails:
         if changed:
             self.listbox.delete(0,'end')
             colors = {'庄':'#bd1935','闲':'#1558bb','停':'#E8791A'}
-            for i,(side,name) in enumerate(rows,1):
+            for i,row in enumerate(rows,1):
+                side, name = row[:2]
+                if len(row) > 2:
+                    amount, progression = row[2:]
+                    name += '  ' + (amount or '未设注码')
+                    if progression:
+                        name += '（自动胜进）'
                 label = '买'+side if side in ('庄','闲') else '不打'
                 self.listbox.insert('end',f'{i}. {label}  {name}')
                 self.listbox.itemconfigure(i-1,foreground=colors[side])
             self.listbox.configure(height=min(len(rows),10))
-            conflict = {'庄','闲'}.issubset({side for side,_ in rows})
+            conflict = {'庄','闲'}.issubset({row[0] for row in rows})
             self.title.configure(text=f'买点明细 {len(rows)}项'+('｜庄闲冲突' if conflict else ''))
             if len(rows)>=2:
                 self.expand()

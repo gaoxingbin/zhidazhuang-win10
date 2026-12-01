@@ -146,7 +146,7 @@ class Controller:
             delta=-stake
         return self.record(None,cash=delta,quick_result=True)
 
-    def record(self,result,bet=None,manual=False,cash=None,request_id=None,bet_source=None,*,quick_result=False):
+    def record(self,result,bet=None,manual=False,cash=None,request_id=None,bet_source=None,*,quick_result=False,entry_rules_206=False):
         if self.blocked:raise ValueError('上一批备份未完成，请先点“重试备份”或选择其他备份目录')
         if result=='T':return self.snapshot()
         if result not in ('B','P',None):raise ValueError('结果只能为B或P')
@@ -158,6 +158,8 @@ class Controller:
             if bet_source and bet_source not in EIGHT_NAMES:
                 raise ValueError('未知八式买点来源，拒绝写入')
             event['_seven_source']=bet_source
+            if entry_rules_206:
+                event['_entry_rules_206']=True
         if cash is not None:event['u']=amount(cash)
         if quick_result:event['_quick_result']=True
         # Timestamp metadata is ignored by the existing accounting engine.
@@ -318,7 +320,7 @@ class Controller:
             if len(rows)==1 and rows[0][0]==newest:
                 event=json.loads(rows[0][1])
                 if not is_finance_only(event):
-                    cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'), event.get('_seven_source'))
+                    cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'), event.get('_seven_source'), entry_rules_206=event.get('_entry_rules_206', False))
                 self._six_model_ledger_count = count
                 self._six_model_last_id=newest
                 return cache.preview()
@@ -329,7 +331,7 @@ class Controller:
                 'ORDER BY global_count,id'):
             event=json.loads(raw)
             if not is_finance_only(event):
-                cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'), event.get('_seven_source'))
+                cache.consume(event.get('a'), event.get('b'), event.get('_direction','B'), event.get('_seven_source'), entry_rules_206=event.get('_entry_rules_206', False))
         self._six_model_ledger_count = count
         self._six_model_cache=cache
         self._six_model_revision=revision

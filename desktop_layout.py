@@ -214,6 +214,11 @@ def build(app,root,directory):
         app.six_model_ui.compact_bank_caption,
         app.six_model_ui.compact_player_caption)
     app.entry_strip.frame.grid(row=2,column=0,columnspan=7,sticky='ew',padx=(1,5),pady=(1,0))
+    from entry_details_174 import EntryDetails
+    if app.six_model_ui.rules_206:
+        strip = app.entry_strip
+        app.banker_details_206 = EntryDetails(root, strip.frame, strip.frame)
+        app.banker_details_206.button.grid(row=0,column=4,sticky='ns',padx=(2,0))
     from pattern_entry_ui_121 import PatternEntryUI
     app.pattern_entry_ui = PatternEntryUI(
         analysis_bar, directory, root,

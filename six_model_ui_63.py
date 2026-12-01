@@ -49,6 +49,10 @@ class SixModelUI:
         self.upgrade_preferences = Preferences(self.switch_directory)
         self.unified_amounts = self.upgrade_preferences.data.get("unified_amounts", {})
         self.third_banker_amount = self.upgrade_preferences.data.get("third_banker_amount", "")
+        from edition import DIRECTION
+        self.rules_206 = DIRECTION == 'B'
+        self.player_enabled = self.upgrade_preferences.data.get('player_enabled_206') is True
+        self._last_auto_amount = None
         from player_entry_165 import load as load_player_amounts
         self.player_amounts = load_player_amounts(self.switch_directory)
         from entry_ratio_154 import load as load_entry_ratio
@@ -187,6 +191,27 @@ class SixModelUI:
             w.bind('<Button-4>', scroll_settings, add='+')
             w.bind('<Button-5>', scroll_settings, add='+')
         self.settings_canvas = canvas
+        self.player_setting_widgets = []
+        if self.rules_206:
+            player_toggle = tk.BooleanVar(content, value=self.player_enabled)
+
+            def toggle_player():
+                previous = self.player_enabled
+                requested = bool(player_toggle.get())
+                try:
+                    self.upgrade_preferences.save(player_enabled_206=requested)
+                except OSError as error:
+                    player_toggle.set(previous)
+                    self.app.messagebox.showerror('买闲总开关', str(error), parent=w)
+                    return
+                self.player_enabled = requested
+                self.show_player_settings()
+                if getattr(self.app, 'view', None):
+                    view = self.app.view
+                    self.update(view['six_model'], view['modification']['current'], view['three_bead_road'])
+
+            ttk.Checkbutton(content, text='买闲总开关', variable=player_toggle,
+                            command=toggle_player).pack(anchor='w', padx=16, pady=6)
         from upgrade_ui_181 import add_unified_amounts
         add_unified_amounts(self, content)
         panel = ttk.Frame(content, padding=(12,8,12,4))
@@ -235,7 +260,9 @@ class SixModelUI:
         graph_inputs = {}
         ttk.Label(panel, text="后三式：各自独立注码", font=("Microsoft YaHei", 9, "bold")).grid(
             row=4, column=0, columnspan=7, sticky="w", padx=7, pady=(6, 0))
-        for i, name in enumerate(GRAPH_NAMES):
+        configurable_graphs = tuple(name for name in GRAPH_NAMES
+                                    if not self.rules_206 or name != '单拍连')
+        for i, name in enumerate(configurable_graphs):
             ttk.Label(panel, text=name.replace("拍拍连", "拍拍庄")).grid(row=5, column=2*i, sticky="w", padx=(7,1), pady=3)
             var = tk.StringVar(value=(graph_ui.values.get(name, "") if graph_ui else ""))
             ttk.Entry(panel, textvariable=var, width=7, justify="center").grid(
@@ -247,16 +274,17 @@ class SixModelUI:
         from all_board_three_133 import DEFAULT_AMOUNT as FULL_DEFAULT
         full_var = tk.StringVar(
             value=getattr(self.app, "full_board_amount", FULL_DEFAULT))
-        ttk.Label(panel, text="第八式：全盘三珠路（独立注码）",
-                  font=("Microsoft YaHei", 9, "bold")).grid(
-            row=6, column=0, columnspan=3, sticky="w", padx=7, pady=(7, 1))
-        ttk.Entry(panel, textvariable=full_var, width=12, justify="center").grid(
-            row=6, column=3, sticky="w", pady=(7, 1))
+        if not self.rules_206:
+            ttk.Label(panel, text="第八式：全盘三珠路（独立注码）",
+                      font=("Microsoft YaHei", 9, "bold")).grid(
+                row=6, column=0, columnspan=3, sticky="w", padx=7, pady=(7, 1))
+            ttk.Entry(panel, textvariable=full_var, width=12, justify="center").grid(
+                row=6, column=3, sticky="w", pady=(7, 1))
 
         # B141: separate advisory settings; never save to a ledger or legacy tier.
         casino_var = tk.StringVar(value=self.casino_amount)
         casino_on = tk.BooleanVar(value=self.casino_enabled)
-        ttk.Label(panel, text="赌场图形（五个买庄图形及庄庄闲闲买闲提示）",
+        ttk.Label(panel, text="赌场图形（共用开关与注码）",
                   font=("Microsoft YaHei", 9, "bold")).grid(
                       row=7, column=0, columnspan=3, sticky="w", padx=7, pady=3)
         ttk.Entry(panel, textvariable=casino_var, width=12, justify="center").grid(
@@ -276,8 +304,10 @@ class SixModelUI:
                             view.get("three_bead_road"))
         ttk.Button(panel, text="保存赌场图形", command=save_casino).grid(
             row=7, column=6, padx=3)
-        ttk.Label(panel, text="图形显示参考注码，买闲包含拍拍闲、突破打单跳及庄庄闲闲买点。",
-                  foreground="#1558bb", wraplength=340, justify="left").grid(row=8, column=0, columnspan=7, sticky="w", padx=7)
+        player_help = ttk.Label(panel, text="买闲提示包含拍拍闲、突破打单跳及庄庄闲闲买点。",
+                                foreground="#1558bb", wraplength=340, justify="left")
+        player_help.grid(row=8, column=0, columnspan=7, sticky="w", padx=7)
+        self.player_setting_widgets.append(player_help)
 
         # B134: all eight switch rows together; checkbox checked=ON,
         # unchecked=OFF. This NEVER alters stake tiers, history or money.
@@ -302,7 +332,7 @@ class SixModelUI:
         from entry_catalog_ui_153 import build_catalogue
         self.entry_catalogue, self.switch_vars, self.entry_cells, self.entry_amount_vars = build_catalogue(
             self.app, content, self.enabled, switch_one, self.pat_count_label, self.entry_amounts,
-            banker_only=DIRECTION == 'B')
+            banker_only=DIRECTION == 'B', rules_206=self.rules_206)
 
         def save_entry_amounts():
             from entry_amounts_153 import save as save_amounts
@@ -324,6 +354,8 @@ class SixModelUI:
         player_slot = ttk.Frame(self.entry_catalogue)
         player_slot.grid(row=player_row, column=2, sticky='ew')
         self.player_settings = player_settings(self, player_slot, w, pat_only=DIRECTION == 'B')
+        self.player_setting_widgets.append(player_slot)
+        self.show_player_settings()
         ttk.Button(self.entry_catalogue, text="保存买点注码", command=save_entry_amounts).grid(
             row=self.entry_catalogue.grid_size()[1], column=0, columnspan=3, pady=(5, 0))
         self.entry_catalogue.pack_configure(before=panel)
@@ -357,20 +389,21 @@ class SixModelUI:
                     from pattern_entry_121 import save as save_graph
                     from all_board_three_133 import save as save_full
                     view = self.app.controller.set_six_model_stakes(values)
-                    saved = save_graph(graph_ui.directory, graph_values)
-                    new_full = save_full(graph_ui.directory, full_amount)
+                    saved = save_graph(graph_ui.directory, {**graph_ui.values, **graph_values})
+                    new_full = full_amount if self.rules_206 else save_full(graph_ui.directory, full_amount)
                     return saved, new_full, view
                 def done(result):
                     graph_ui.values = result[0]
                     self.app.full_board_amount = result[1]
                     self.full_board_manual_stake = result[1]
-                    graph_ui.update(result[2].get("pattern_entry", ()))
+                    graph_ui.update(self.visible_graph_models(result[2].get("six_model"), result[2].get("pattern_entry", ())))
                     self._last_signal_signature = None
                     self.app.render(result[2])
                 self.app.submit(task, done, "正在分别保存八式买点注码……")
-        ttk.Button(panel, text="保存八式注码",command=save).grid(
+        ttk.Button(panel, text="保存共用注码",command=save).grid(
             row=2,column=6,padx=(4,3))
-        ttk.Label(panel,text="前四式可填1～3档，按已填顺序胜进；任一注输或末档赢回首档。后三式及全盘三珠路各自独立，不推进前四式档位。",
+        ttk.Label(panel,text=("三珠路、打不同和二加一共用1～3档胜进注码。输或末档赢后回首档。"
+                  if self.rules_206 else "前四式可填1～3档。后三式和全盘三珠路注码各自独立。"),
                   font=("Microsoft YaHei",9), wraplength=340, justify="left").grid(
             row=3,column=0,columnspan=7,sticky="w",padx=7,pady=(0,3))
         explanation = ttk.Frame(content, padding=(12,0,12,4))
@@ -391,6 +424,14 @@ class SixModelUI:
             "突破打单跳：前三个单庄建立条件，从第四个庄组的第一口起提示下一口买闲；间隔闲口数不限，两连庄清零。",
             "下注框可随时手动更改，结算按框内实际数额；和牌不新增K线。"
         )
+        if self.rules_206:
+            lines = (
+                "赌场图形第一式：每录一口有效牌滚动检查闲庄闲，符合时提示下一口买庄。",
+                "打不同、二加一、拍拍庄、闲转庄和单闲买庄沿用原有识别条件。",
+                "三珠路买庄：从第一口起每三口固定分组，和牌不计。BBP／BPB／BPP／PBP／PPB／PPP六种图形按组完成后判断。",
+                "任意买庄买点遇连续三闲及以上统一屏蔽。庄出现后恢复识别。",
+                "买闲总开关关闭时，多项同时命中会逐条显示。请手动填写实际注码。",
+            )
         for line in lines:
             ttk.Label(body, text=line, wraplength=790, justify="left").pack(anchor="w", pady=1)
         def toggle_help():
@@ -419,6 +460,20 @@ class SixModelUI:
         # Deliberately NO grab_set: the main B/P panel must remain clickable
         # while this settings window is open for live three-bead updates.
 
+    def show_player_settings(self):
+        if self.rules_206:
+            for widget in self.player_setting_widgets:
+                if self.player_enabled:
+                    widget.grid()
+                else:
+                    widget.grid_remove()
+
+    def visible_graph_models(self, state, previous):
+        if not self.rules_206:
+            return previous
+        from entry_rules_206 import banker_state
+        return (banker_state(state) or {}).get('graph_models', ())
+
     def _sync_original_bet(self, state, road=None):
         """Recompute nineteen-mode suggestion for the NEXT hand only.
 
@@ -443,7 +498,11 @@ class SixModelUI:
         average = getattr(self, 'ratio_average', '—')
         player_amounts = getattr(self, 'player_amounts', {})
         unified = getattr(self, 'unified_amounts', {})
-        if DIRECTION == 'B':
+        rules_206 = getattr(self, 'rules_206', False)
+        player_enabled = not rules_206 or self.player_enabled
+        if rules_206 and not player_enabled:
+            self._player_quotes = ()
+        elif DIRECTION == 'B':
             breakthrough = {'reverse_single_signal': bool((state or {}).get('reverse_single_signal'))}
             self._player_quotes = pat_quotes(state, average, player_amounts, unified.get('P', '')) + player_quotes(
                 breakthrough, average, getattr(self, 'entry_amounts', {}), player_amounts,
@@ -456,9 +515,12 @@ class SixModelUI:
                 casino_enabled, self.enabled.get('布林线买点', False), self.enabled,
                 self.source_basis(), getattr(self, 'ratio_percent', None), unified.get('P', ''))
         bank_state = banker_state(state)
+        if rules_206:
+            from entry_rules_206 import banker_state as banker_state_206
+            bank_state = banker_state_206(state)
         manual_amounts = getattr(self, 'entry_amounts', {})
         full_manual = getattr(self, 'full_board_manual_stake', '')
-        if full_manual:
+        if full_manual and not rules_206:
             from all_board_three_133 import NAME as FULL
             if not manual_amounts.get(FULL):
                 manual_amounts = dict(manual_amounts, **{FULL: full_manual})
@@ -478,9 +540,18 @@ class SixModelUI:
                             amount=manual or linked or '', entry_amount_override=True,
                             manual_stake=bool(manual))
         from boll_entry_161 import quote as boll_quote, label as boll_label
-        self._boll_quote = boll_quote(state, self.enabled, getattr(self, "entry_amounts", {}),
+        boll_state = state
+        if rules_206:
+            from entry_rules_206 import bollinger_state
+            boll_state = bollinger_state(state, player_enabled)
+        self._boll_quote = boll_quote(boll_state, self.enabled, getattr(self, "entry_amounts", {}),
                                       self.source_basis(), getattr(self, "ratio_percent", None))
         if DIRECTION == 'B' and self._boll_quote and self._boll_quote["direction"] == "P":
+            if rules_206 and player_enabled:
+                from player_entry_165 import stake
+                explicit = manual_amounts.get('布林线买点', '') or unified.get('P', '')
+                tracks = '／'.join(self._boll_quote['boll_tracks'])
+                self._player_quotes += (('布林线'+tracks, stake(average, explicit)),)
             self._boll_quote = None
         if selected and selected.get("direction") == "P":
             selected = None
@@ -492,7 +563,8 @@ class SixModelUI:
             selected, self._player_quotes, self._boll_quote,
             {'B': unified['B']} if 'B' in unified else {})
         from banker_rules_205 import banker_offer, trailing_effective_road
-        recent = trailing_effective_road(self.app, state)
+        recent = ((state or {}).get('casino_rolling_tail', '')[-3:].encode('ascii')
+                  if rules_206 else trailing_effective_road(self.app, state))
         self._banker_filtered = DIRECTION == 'B' and recent.endswith(b'PPP')
         if DIRECTION == 'B':
             progression = getattr(self, 'third_banker_amount', '')
@@ -500,7 +572,16 @@ class SixModelUI:
             self._boll_quote = banker_offer(self._boll_quote, recent, progression)
             if self._banker_filtered:
                 self._single_player_signal = False
+        self._banker_quotes = ()
+        if rules_206:
+            from entry_rules_206 import banker_quotes
+            self._banker_quotes = banker_quotes(
+                bank_state, self.enabled, amounts, manual_amounts, casino_amount, casino_enabled,
+                ratio_basis[2], ratio_basis[0], unified.get('B'), recent,
+                getattr(self, 'third_banker_amount', ''), self._single_player_signal, self._boll_quote)
+        manual_choice = rules_206 and not player_enabled and len(self._banker_quotes) > 1
         signature = (
+            manual_choice,
             boll_label(self._boll_quote) if self._boll_quote and self._boll_quote["direction"] == "B" else "",
             getattr(self, "ratio_percent", None),
             getattr(self, 'ratio_source', 'average') if getattr(self, "ratio_percent", None) else None,
@@ -521,7 +602,15 @@ class SixModelUI:
         )
         if self._last_signal_signature != signature:
             self._last_signal_signature = signature
-            self.app.bet.set(input_amount(selected))
+            if manual_choice:
+                if self.app.bet.get() == self._last_auto_amount:
+                    self.app.bet.set('')
+                self._last_auto_amount = None
+            else:
+                suggested = input_amount(selected)
+                self.app.bet.set(suggested)
+                if rules_206:
+                    self._last_auto_amount = suggested
         self.selected_entry = selected
         self.selected_source = ledger_source(selected)
         self.app.direction.set("闲" if DIRECTION == "P" else "庄")
@@ -543,6 +632,18 @@ class SixModelUI:
         players = getattr(self, '_player_quotes', ()) if state else ()
         names = () if getattr(self, '_banker_filtered', False) else bank_signals(
             state, self.enabled, getattr(self, 'casino_enabled', True), boll)
+        if getattr(self, 'rules_206', False):
+            from entry_rules_206 import detail_rows
+            quotes = getattr(self, '_banker_quotes', ())
+            details = getattr(self.app, 'banker_details_206', None)
+            if details is not None and not _:
+                details.update(detail_rows(quotes, players), state.get('count'))
+            if not self.player_enabled:
+                labels = [quote['name']+' '+(quote.get('amount') or '未设注码')+
+                          ('（自动胜进）' if quote.get('automatic_progression') else '') for quote in quotes]
+                self.compact_bank_caption.set(' / '.join(labels))
+                self.compact_player_caption.set('')
+                return
         if getattr(self, '_single_player_signal', False):
             from single_player_entry_193 import NAME as SINGLE_PLAYER
             names += (SINGLE_PLAYER,)
@@ -603,6 +704,9 @@ class SixModelUI:
             reference_text = boll_text if not selected or selected['name'] == BOLL else reference_text + ' / ' + boll_text
         # B173: show both directions without changing actual wager arbitration.
         self._caption_state = state or {}
+        if getattr(self, 'rules_206', False):
+            from entry_rules_206 import banker_state
+            self._caption_state = banker_state(state) or {}
         self.refresh_dual_caption()
         if player_text:
             reference_text = ' / '.join(x for x in (reference_text, player_text) if x)

@@ -160,7 +160,7 @@ class Desktop:
             self.six_model_ui.update(view.get('six_model'),view['modification']['current'],view.get('three_bead_road'))
         self.notice.set(view.get('warning') or ('本口已保存，但本批归档/校验未成功；当前记录保留，已停止继续录入。请重试备份：'+view['backup'].get('error','') if view['backup_blocked'] else '记录已自动保存。开发验收版：Windows 10实机验收尚未完成。'))
         if not finance_only:
-            self.pattern_entry_ui.update(view.get('pattern_entry', ()))
+            self.pattern_entry_ui.update(self.six_model_ui.visible_graph_models(view.get('six_model'), view.get('pattern_entry', ())))
             if hasattr(self,'small_round_ui'):self.small_round_ui.render(view.get('small_round'))
             self.refresh_commission()
             if hasattr(self, 'daily_capital_curves'):
@@ -368,6 +368,7 @@ class Desktop:
         bet=self.bet.get()
         manual=self.manual.get();goal=self.expected_profit.get()
         bet_source=self.six_model_ui.selected_source
+        entry_rules_206=self.six_model_ui.rules_206
         current=[v.get() for v in self.tiers['current']];history=[v.get() for v in self.tiers['history']]
         from edition import DIRECTION
         from result_symbols import actual_result
@@ -375,7 +376,8 @@ class Desktop:
         def task():
             self.controller.set_tiers(current,history)
             self.controller.modification.set('current.goal',goal)
-            return self.controller.record(actual,bet,manual,bet_source=bet_source),self.controller.batch_rows()
+            return self.controller.record(actual,bet,manual,bet_source=bet_source,
+                                          entry_rules_206=entry_rules_206),self.controller.batch_rows()
         def done(data):
             if result in ('B','P'):self.manual.set(False)
             self.render(data[0]);self.render_rows(data[1])

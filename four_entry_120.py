@@ -81,6 +81,7 @@ class FourEntryTracker:
         if state["player_pat_signal"]:
             state["all_nineteen_models"] += (PLAYER_PAT,)
         state["pat_success_count"] = self.pat_success_count
+        state["shared_tier_stake"] = self.active_stakes[self.tier]
         state.update(active=bool(modes) or state["active"], paused=not modes and state["paused"],
                      pattern=(state["pattern"] or modes[0]) if modes else "",
                      models=modes, direction="庄" if modes else "",
@@ -92,12 +93,15 @@ class FourEntryTracker:
             state["pause_reason"] = ""
         return state
 
-    def consume(self, outcome, actual_stake=_UNSPECIFIED, direction="B", bet_source=None):
+    def consume(self, outcome, actual_stake=_UNSPECIFIED, direction="B", bet_source=None, *, entry_rules_206=False):
         if outcome in ("T", None):
             return self.preview()
         if outcome not in ("B", "P"):
             raise ValueError("历史结果只接受B、P或和局T")
         pending = self.preview()
+        if entry_rules_206 and direction == 'B':
+            from entry_rules_206 import banker_state
+            pending = banker_state(pending)
         amount = Decimal("0")
         if pending["models"]:
             try:

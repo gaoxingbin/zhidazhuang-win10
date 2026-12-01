@@ -31,7 +31,7 @@ def buy_side(key):
     return 'B'
 
 
-def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts, *, banker_only=False):
+def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts, *, banker_only=False, rules_206=False):
     """Reuse the eight persisted switches and the ONE shared casino switch."""
     tk, ttk = app.tk, app.ttk
     box = ttk.LabelFrame(parent, text='买点设置', padding=(8, 6))
@@ -41,12 +41,17 @@ def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts, *, ban
     colors = {'B': '#bd1935', 'P': '#1558bb', None: '#586474'}
     next_row = {'B': 1, 'P': 1}
     for side, column, heading in (('B', 0, '买庄'), ('P', 2, '买闲')):
-        ttk.Label(box, text=heading, foreground=colors[side],
-                  font=('Microsoft YaHei', 10, 'bold')).grid(
-                      row=0, column=column, sticky='w', padx=3)
+        label = ttk.Label(box, text=heading, foreground=colors[side], font=('Microsoft YaHei', 10, 'bold'))
+        label.grid(row=0, column=column, sticky='w', padx=3)
+        if rules_206 and side == 'P':
+            app.six_model_ui.player_setting_widgets.append(label)
     variables, cells, amount_vars = {}, [], {}
     rows = tuple(row for row in catalogue()
                  if not banker_only or buy_side(row[2]) != 'P' or row[2] in ('突破打单跳', 'P:PPBB'))
+    if rules_206:
+        from entry_rules_206 import BEAD, BEAD_LABEL, REMOVED
+        rows = tuple((BEAD_LABEL if key == BEAD else title, kind, key)
+                     for title, kind, key in rows if key not in REMOVED)
     for index, (title, kind, key) in enumerate(rows):
         side = buy_side(key)
         cell = ttk.Frame(box, padding=(3, 3))
@@ -57,6 +62,8 @@ def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts, *, ban
             cell.grid(row=next_row[side], column=0 if side == 'B' else 2,
                       sticky='ew', pady=1)
             next_row[side] += 1
+            if rules_206 and side == 'P':
+                app.six_model_ui.player_setting_widgets.append(cell)
         cell.columnconfigure(0, weight=1)
         caption = '{:02d}. {}'.format(index+1, title)
         label = ttk.Label(cell, text=caption, foreground=colors[side], font=('Microsoft YaHei', 10, 'bold'))
