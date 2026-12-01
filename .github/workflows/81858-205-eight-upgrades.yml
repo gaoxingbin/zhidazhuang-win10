@@ -34,6 +34,48 @@ jobs:
         run: |
           python -c "from edition import DIRECTION,NAME,PROFILE; assert DIRECTION=='B' and NAME=='只打庄81858-205' and PROFILE=='ZhiDaZhuang81858-B-77'; print(NAME,PROFILE)"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build Windows executable independently of all prior versions
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaZhuang81858-B-205 --paths core --distpath dist205 --workpath build-work205 --specpath build-spec205 desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist205/ZhiDaZhuang81858-B-205/ZhiDaZhuang81858-B-205.exe')) { throw 'Missing B205 executable' }
+      - name: Test packaged native executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          & 'dist205/ZhiDaZhuang81858-B-205/ZhiDaZhuang81858-B-205.exe' --ui-smoke-test 'delivery_reports/81858-B-205-eight-upgrades-ui-smoke.json'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $status=Get-Content 'delivery_reports/81858-B-205-eight-upgrades-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
+          if ($status.status -ne 'passed') { throw "UI smoke test failed: $($status.reason)" }
+      - name: Compile isolated installer
+        shell: pwsh
+        run: |
+          $compiler=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) { throw 'Inno Setup unavailable' }
+          & $compiler "/DBuildRoot=$((Get-Location).Path)" "build/installer-205.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $f=Get-ChildItem installer205 -Filter '*Setup.exe'
+          if ($f.Count -ne 1) { throw 'Exactly one B205 installer required' }
+          Get-FileHash -Algorithm SHA256 -Path $f[0].FullName
+      - name: Install and launch the Windows setup
+        shell: pwsh
+        run: |
+          $installed = Join-Path $env:RUNNER_TEMP '81858-205-installed'
+          $setup = Start-Process -FilePath (Resolve-Path 'installer205/ZhiDaZhuang81858-B-205-Setup.exe').Path -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$installed`"" -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Setup failed: $($setup.ExitCode)" }
+          $program = Join-Path $installed 'ZhiDaZhuang81858-B-205.exe'
+          if (!(Test-Path -LiteralPath $program)) { throw 'Missing installed executable' }
+          $report = Join-Path $env:RUNNER_TEMP '81858-205-installed-smoke.json'
+          $launch = Start-Process -FilePath $program -WorkingDirectory $installed -ArgumentList '--ui-smoke-test',"`"$report`"" -Wait -PassThru
+          if (!(Test-Path -LiteralPath $report)) { throw "Installed application produced no report (exit $($launch.ExitCode))" }
+          $result = Get-Content -LiteralPath $report -Raw -Encoding utf8 | ConvertFrom-Json
+          if ($launch.ExitCode -ne 0 -or $result.status -ne 'passed') { throw "Installed application failed ($($launch.ExitCode)): $($result.reason)" }
       - name: Verify startup BB viewport on Windows with 1760 recorded hands
         shell: pwsh
         run: |
@@ -361,48 +403,6 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_entry_catalogue_153.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Install build dependencies
-        shell: pwsh
-        run: |
-          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Build Windows executable independently of all prior versions
-        shell: pwsh
-        run: |
-          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaZhuang81858-B-205 --paths core --distpath dist205 --workpath build-work205 --specpath build-spec205 desktop_app.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (!(Test-Path 'dist205/ZhiDaZhuang81858-B-205/ZhiDaZhuang81858-B-205.exe')) { throw 'Missing B205 executable' }
-      - name: Test packaged native executable
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
-          & 'dist205/ZhiDaZhuang81858-B-205/ZhiDaZhuang81858-B-205.exe' --ui-smoke-test 'delivery_reports/81858-B-205-eight-upgrades-ui-smoke.json'
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $status=Get-Content 'delivery_reports/81858-B-205-eight-upgrades-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
-          if ($status.status -ne 'passed') { throw "UI smoke test failed: $($status.reason)" }
-      - name: Compile isolated installer
-        shell: pwsh
-        run: |
-          $compiler=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
-          if (!(Test-Path $compiler)) { throw 'Inno Setup unavailable' }
-          & $compiler "/DBuildRoot=$((Get-Location).Path)" "build/installer-205.iss"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $f=Get-ChildItem installer205 -Filter '*Setup.exe'
-          if ($f.Count -ne 1) { throw 'Exactly one B205 installer required' }
-          Get-FileHash -Algorithm SHA256 -Path $f[0].FullName
-      - name: Install and launch the Windows setup
-        shell: pwsh
-        run: |
-          $installed = Join-Path $env:RUNNER_TEMP '81858-205-installed'
-          $setup = Start-Process -FilePath (Resolve-Path 'installer205/ZhiDaZhuang81858-B-205-Setup.exe').Path -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$installed`"" -Wait -PassThru
-          if ($setup.ExitCode -ne 0) { throw "Setup failed: $($setup.ExitCode)" }
-          $program = Join-Path $installed 'ZhiDaZhuang81858-B-205.exe'
-          if (!(Test-Path -LiteralPath $program)) { throw 'Missing installed executable' }
-          $report = Join-Path $env:RUNNER_TEMP '81858-205-installed-smoke.json'
-          $launch = Start-Process -FilePath $program -WorkingDirectory $installed -ArgumentList '--ui-smoke-test',"`"$report`"" -Wait -PassThru
-          if (!(Test-Path -LiteralPath $report)) { throw "Installed application produced no report (exit $($launch.ExitCode))" }
-          $result = Get-Content -LiteralPath $report -Raw -Encoding utf8 | ConvertFrom-Json
-          if ($launch.ExitCode -ne 0 -or $result.status -ne 'passed') { throw "Installed application failed ($($launch.ExitCode)): $($result.reason)" }
       - name: Upload verified Windows installer
         uses: actions/upload-artifact@v4
         with:

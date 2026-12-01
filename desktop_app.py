@@ -1039,7 +1039,9 @@ def main():
                         root.destroy=lambda:finish('passed');app.close();return
                     stage[0]+=1;root.after(100,drive);return
                 stage[0]+=1;root.after(100,drive)
-            except Exception as error:finish('failed',repr(error))
+            except Exception:
+                from traceback import format_exc
+                finish('failed', f'Smoke stage {stage[0]}\n'+format_exc())
         root.after(100,drive);root.mainloop();return exitcode[0]
     # The v0.5.2 derivative MUST NOT open or modify v0.5.1's live records.
     # Only the startup data directory differs; all financial algorithms are unchanged.
