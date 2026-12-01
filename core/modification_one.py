@@ -32,7 +32,7 @@ def goal_nodes(goal):
     result.append((20,left))
     return tuple(result)
 
-DEFAULT_DISCIPLINE=['利润来自于下风中的码动与胜率的回归。','做好应对下风六百口、历时三百小时的思想与资金准备。','以上两点是只打{side}操盘的核心理论，请务必悟透并执行。']
+DEFAULT_DISCIPLINE=['利润来自于下风中的码洞与胜率的回归。','做好应对下风六百口、历时三百小时的思想与资金准备。','以上两点是只打{side}操盘的核心理论，请务必悟透并执行。']
 def integer(x):return int(D(str(x)).quantize(D(1),rounding=ROUND_HALF_UP))
 def positive(value):
     try:v=D(str(value))
