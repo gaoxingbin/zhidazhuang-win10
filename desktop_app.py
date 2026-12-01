@@ -872,7 +872,7 @@ def main():
                     for preview in (app.current_code_hole.preview, small.code_hole_preview):
                         assert all(label.cget('text') == '—' for label in preview.labels)
                     app.small_round_ui.toggle()
-                    root.update_idletasks()
+                    root.update()
                     assert app.current_assets_window.state()!='withdrawn'
                     assert app.current_asset_panel.winfo_rootx()<app.asset_separator.winfo_rootx()<app.small_asset_panel.winfo_rootx()
                     assert app.small_asset_panel.winfo_ismapped()

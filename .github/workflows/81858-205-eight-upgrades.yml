@@ -72,10 +72,11 @@ jobs:
           $program = Join-Path $installed 'ZhiDaZhuang81858-B-205.exe'
           if (!(Test-Path -LiteralPath $program)) { throw 'Missing installed executable' }
           $report = Join-Path $env:RUNNER_TEMP '81858-205-installed-smoke.json'
-          $launch = Start-Process -FilePath $program -WorkingDirectory $installed -ArgumentList '--ui-smoke-test',"`"$report`"" -Wait -PassThru
-          if (!(Test-Path -LiteralPath $report)) { throw "Installed application produced no report (exit $($launch.ExitCode))" }
+          & $program --ui-smoke-test $report
+          $launchExit = $LASTEXITCODE
+          if (!(Test-Path -LiteralPath $report)) { throw "Installed application produced no report (exit $launchExit)" }
           $result = Get-Content -LiteralPath $report -Raw -Encoding utf8 | ConvertFrom-Json
-          if ($launch.ExitCode -ne 0 -or $result.status -ne 'passed') { throw "Installed application failed ($($launch.ExitCode)): $($result.reason)" }
+          if ($launchExit -ne 0 -or $result.status -ne 'passed') { throw "Installed application failed ($launchExit): $($result.reason)" }
       - name: Verify startup BB viewport on Windows with 1760 recorded hands
         shell: pwsh
         run: |
