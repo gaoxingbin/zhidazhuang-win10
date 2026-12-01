@@ -153,7 +153,7 @@ class CurrentCodeHole:
         entry.bind('<Return>', self.save)
         app.ttk.Button(current, text='保存', command=self.save).pack(side='left')
 
-        self.average_reading = app.ttk.Label(self.frame, text='平均码动：—')
+        self.average_reading = app.ttk.Label(self.frame, text='平均码洞：—')
         self.average_reading.pack(anchor='w')
         self.preview = CodeHolePreview(app, self.frame)
         self.preview.frame.pack(anchor='w', pady=(2, 0))
@@ -177,7 +177,7 @@ class CurrentCodeHole:
         self.reading.configure(text=label, foreground=color)
         avg_source = dict(stats, active=True) if stats else None
         average, average_color = code_hole.average_present(avg_source, self.preferences.data.get('current_code_hole', '150'))
-        self.average_reading.configure(text='平均码动：'+average, foreground=average_color)
+        self.average_reading.configure(text='平均码洞：'+average, foreground=average_color)
         self.preview.render(stats, self.preferences.data.get('current_code_hole', '150'))
 
 

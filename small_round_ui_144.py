@@ -93,7 +93,7 @@ class SmallRoundUI:
         self.code_hole_detail.grid_remove()
         self.code_hole_preview = CodeHolePreview(app, panel)
         self.code_hole_preview.frame.grid(row=7, column=0, columnspan=2, sticky='w', pady=(2, 0))
-        self.average_code_hole_label=ttk.Label(panel,text='平均码动：—',font=self.stats_font)
+        self.average_code_hole_label=ttk.Label(panel,text='平均码洞：—',font=self.stats_font)
         self.average_code_hole_label.grid(row=8,column=0,columnspan=2,sticky='w')
         cumulative = ttk.Frame(panel)
         cumulative.grid(row=9,column=0,columnspan=2,sticky='w')
@@ -171,7 +171,7 @@ class SmallRoundUI:
         self.code_hole_text.set(value)
         self.code_hole_label.configure(fg=color)
         average, average_color = code_hole.average_present(self._code_hole_view,self.code_hole_base.get())
-        self.average_code_hole_label.configure(text='平均码动：'+average,foreground=average_color)
+        self.average_code_hole_label.configure(text='平均码洞：'+average,foreground=average_color)
         p=code_hole.projection(self._code_hole_view,self.code_hole_base.get())
         if p is None:
             detail='小回合未启动或数据不可用'
