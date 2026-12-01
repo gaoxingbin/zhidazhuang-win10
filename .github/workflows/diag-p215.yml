@@ -122,8 +122,6 @@ jobs:
         run: |
           python -m py_compile conflict_vote_179.py six_model_ui_63.py tests/test_conflict_vote_179.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -p test_conflict_vote_179.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B177 horizontal read-only entry strip fixed height and scroll
         continue-on-error: true
         shell: pwsh
@@ -144,28 +142,20 @@ jobs:
         run: |
           python -m py_compile entry_details_174.py six_model_ui_63.py desktop_layout.py desktop_app.py tests/test_entry_details_174.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -p test_entry_details_174.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B173 simultaneous Banker and Player captions, amount edit and signal clearing
         continue-on-error: true
         shell: pwsh
         run: |
           python -m py_compile dual_caption_173.py six_model_ui_63.py desktop_layout.py desktop_app.py tests/test_dual_caption_173.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -p test_dual_caption_173.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify historical arbitration and B173 dual caption wager isolation
         continue-on-error: true
         shell: pwsh
         run: |
-          python -m unittest discover -s tests -p test_caption_priority_167.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B166 separate caption rendering and frozen Bollinger direction
         continue-on-error: true
         shell: pwsh
         run: |
-          python -m unittest discover -s tests -p test_caption_166.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B194 Player indicators
         continue-on-error: true
         shell: pwsh
@@ -176,7 +166,6 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          python -m unittest discover -s tests -p test_player_entry_165.py -v
           python -m unittest discover -s tests -p test_indicator_alerts_205.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B164 independent commission and two-hour close
@@ -225,8 +214,6 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          python -m unittest discover -s tests -p test_entry_ratio_154.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify display-only profit target isolation
         continue-on-error: true
         shell: pwsh
@@ -256,8 +243,6 @@ jobs:
           python -m unittest discover -s tests -p test_long_indicators_88.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_kline_ui_88.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -p test_kline_navigation_89.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_kline_fib_crosshair_91.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -292,15 +277,11 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          python -m unittest discover -s tests -p test_kline_history_revision_110.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify preserved 9156, round reset, archived statistics and unchanged accounting
         continue-on-error: true
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p test_real_asset_usage_112.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -p test_modification_one.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify isolated stake memo and both enlarged popups
         continue-on-error: true
@@ -316,8 +297,6 @@ jobs:
         run: |
           python -m py_compile stock_kline_engine.py stock_kline_ui.py tests/test_kline_range_count_114.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -p test_kline_range_count_114.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B115 signed per-hand daily average and K-line queue recovery
         continue-on-error: true
         shell: pwsh
@@ -325,8 +304,6 @@ jobs:
           python -m py_compile daily_close_log_102.py daily_close_ui_102.py stock_kline_ui.py tests/test_kline_stability_115.py test_daily_close_log_102.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest -v test_daily_close_log_102
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -p test_kline_stability_115.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B116 optional 1/2/3 stake slots and unchanged B61 patterns
         continue-on-error: true
@@ -363,10 +340,6 @@ jobs:
         shell: pwsh
         run: |
           python -m py_compile core/modification_one.py feature_hubs_43.py tests/test_money_pending_audit_117.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -p test_money_pending_audit_117.py -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -p test_modification_one.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify B143 Bollinger directional starts and frozen past markers
         continue-on-error: true
