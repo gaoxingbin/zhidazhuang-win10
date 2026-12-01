@@ -161,6 +161,15 @@ class Desktop:
         self.notice.set(view.get('warning') or ('本口已保存，但本批归档/校验未成功；当前记录保留，已停止继续录入。请重试备份：'+view['backup'].get('error','') if view['backup_blocked'] else '记录已自动保存。开发验收版：Windows 10实机验收尚未完成。'))
         if not finance_only:
             self.pattern_entry_ui.update(self.six_model_ui.visible_graph_models(view.get('six_model'), view.get('pattern_entry', ())))
+            # 210: one sound per new hand that shows a buy point (display only).
+            from entry_sound_210 import EntryChime, ring
+            chime=getattr(self,'entry_chime',None)
+            if chime is None:chime=self.entry_chime=EntryChime()
+            panel=getattr(self,'strength_panel',None)
+            enabled=getattr(panel,'entry_sound_enabled',None)
+            if chime.should_ring(s.get('S'),self.six_model_ui.compact_bank_caption.get(),
+                                 self.six_model_ui.compact_player_caption.get()) and (enabled is None or enabled.get()):
+                ring(self.root)
             if hasattr(self,'small_round_ui'):self.small_round_ui.render(view.get('small_round'))
             self.refresh_commission()
             if hasattr(self, 'daily_capital_curves'):

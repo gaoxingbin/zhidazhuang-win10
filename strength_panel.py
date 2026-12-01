@@ -63,6 +63,8 @@ class StrengthPanel(ttk.Frame):
         self.indicator_alerts_enabled = BooleanVar(self, value=True)
         self.bollinger_lower_enabled = BooleanVar(self, value=True)
         self.bollinger_upper_enabled = BooleanVar(self, value=True)
+        self.entry_sound_enabled = BooleanVar(self, value=True)
+        self.options_menu.add_checkbutton(label="买点到达提示音", variable=self.entry_sound_enabled)
         self.options_menu.add_checkbutton(label="指标切换提醒", variable=self.indicator_alerts_enabled)
         self.options_menu.add_checkbutton(label="布林线下轨超卖提醒", variable=self.bollinger_lower_enabled)
         self.options_menu.add_checkbutton(label="布林线上轨突破提醒", variable=self.bollinger_upper_enabled)
