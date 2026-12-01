@@ -8,7 +8,8 @@ def boot(*args,**kwargs):
  c=boot_current(*args,**kwargs);c.modification.set_b9(False,'15');return c
 class Requirements(unittest.TestCase):
  def test_edit_and_clear_automatic_virtual_target(self):
-  with tempfile.TemporaryDirectory() as root:
+  # Windows can keep the audit journal briefly locked after close.
+  with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
    c=boot(root)
    for _ in range(5):c.record('P',15)
    c.append_virtual(25)
