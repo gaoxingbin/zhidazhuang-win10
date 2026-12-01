@@ -219,6 +219,14 @@ def build(app,root,directory):
         strip = app.entry_strip
         app.banker_details_206 = EntryDetails(root, strip.frame, strip.frame)
         app.banker_details_206.button.grid(row=0,column=4,sticky='ns',padx=(2,0))
+    # 216: buy-point sound switch on the 买点明细 row. Controls ONLY the
+    # buy-point chime; indicator alerts (强弱/LSI/CHOP/翻牌率/布林) keep their
+    # own sound. Remembered across restarts; off until switched on.
+    from entry_sound_210 import attach_switch
+    app.entry_sound_toggle = attach_switch(app.entry_strip.frame,
+        app.strength_panel.entry_sound_enabled,
+        app.six_model_ui.upgrade_preferences)
+    app.entry_sound_toggle.grid(row=0,column=5,sticky='ns',padx=(4,2))
     from pattern_entry_ui_121 import PatternEntryUI
     app.pattern_entry_ui = PatternEntryUI(
         analysis_bar, directory, root,
