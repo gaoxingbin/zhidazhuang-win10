@@ -36,7 +36,7 @@ class EightUpgradeTests(TestCase):
 
     def test_signed_cumulative_profit_and_clear(self):
         from app_controller import Controller
-        with TemporaryDirectory() as folder:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             controller = Controller(folder)
             try:
                 controller.restart_small_round()
