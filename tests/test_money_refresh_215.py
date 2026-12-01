@@ -1,4 +1,4 @@
-"""214: a 0.2 entry keeps every chart and panel still (original design)."""
+"""215: 0.2 dilutes averages: K-line and buy-point signals stay still, every money panel on the right updates at once."""
 import sys
 import tempfile
 import unittest
@@ -22,8 +22,7 @@ def fake_app():
 
 
 class MoneyRefresh213Test(unittest.TestCase):
-    def test_finance_only_entry_leaves_every_panel_still(self):
-        """0.2 is designed to stay still: no K-line, no account panel moves."""
+    def test_finance_only_entry_refreshes_money_but_not_signals(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             controller = Controller(folder)
             try:
@@ -32,17 +31,35 @@ class MoneyRefresh213Test(unittest.TestCase):
                 self.assertTrue(view['finance_only_record'])
                 app = fake_app()
                 desktop_app.Desktop.render(app, view)
-                app.small_round_ui.render.assert_not_called()
-                app.daily_capital_curves.refresh_open_windows.assert_not_called()
-                app.current_code_hole.render.assert_not_called()
-                app.feature_hubs.refresh.assert_not_called()
+                # Money-linked displays redraw at once.
+                app.small_round_ui.render.assert_called_once()
+                app.daily_capital_curves.refresh_open_windows.assert_called_once()
+                app.current_code_hole.render.assert_called_once()
+                app.feature_hubs.refresh.assert_called_once()
+                app.stock_kline_window.on_main_refresh.assert_called_once()
                 scheduled = [call.args[1] for call in app.root.after.call_args_list]
-                self.assertNotIn(app.summary_windows[0][1], scheduled)
-                self.assertNotIn(app.chart_windows[0][1], scheduled)
+                self.assertIn(app.summary_windows[0][1], scheduled)
+                self.assertIn(app.chart_windows[0][1], scheduled)
+                # Buy-point signal panels stay untouched by a 0.2 entry.
                 app.six_model_ui.update.assert_not_called()
                 app.pattern_entry_ui.update.assert_not_called()
                 app.strength_panel.render.assert_not_called()
-                self.assertEqual(controller.kline_read()['symbols'], 'B')
+            finally:
+                controller.close(False)
+
+    def test_point_two_dilutes_average_and_keeps_kline_still(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            controller = Controller(folder)
+            try:
+                for result in 'PPBP':
+                    view = controller.record(result, '100')
+                before = abs(float(view['display']['current']['average']))
+                kline = controller.kline_read()['symbols']
+                for _ in range(10):
+                    view = controller.record('P', '0.2')
+                after = abs(float(view['display']['current']['average']))
+                self.assertLess(after, before)
+                self.assertEqual(controller.kline_read()['symbols'], kline)
             finally:
                 controller.close(False)
 

@@ -170,13 +170,16 @@ class Desktop:
             if chime.should_ring(s.get('S'),self.six_model_ui.compact_bank_caption.get(),
                                  self.six_model_ui.compact_player_caption.get()) and (enabled is None or enabled.get()):
                 ring(self.root)
-            if hasattr(self,'small_round_ui'):self.small_round_ui.render(view.get('small_round'))
-            self.refresh_commission()
-            if hasattr(self, 'daily_capital_curves'):
-                self.daily_capital_curves.refresh_open_windows()
-            stats=view.get('asset_statistics',{})
-            self.current_code_hole.render(stats.get('current'))
-            if hasattr(self,'history_asset_stats'):self.history_asset_stats.render(stats.get('history'))
+        # 213: a 0.2 entry is excluded from buy-point signals only. It still
+        # changes real money, so every money-linked panel and chart redraws
+        # at once (previously they waited for the next normal hand).
+        if hasattr(self,'small_round_ui'):self.small_round_ui.render(view.get('small_round'))
+        self.refresh_commission()
+        if hasattr(self, 'daily_capital_curves'):
+            self.daily_capital_curves.refresh_open_windows()
+        stats=view.get('asset_statistics',{})
+        self.current_code_hole.render(stats.get('current'))
+        if hasattr(self,'history_asset_stats'):self.history_asset_stats.render(stats.get('history'))
         from edition import DIRECTION
         for side in ('current','history'):
             current=side=='current';count=s['G'] if current else s['S'];banker=s['H'] if current else s['J']
@@ -242,8 +245,6 @@ class Desktop:
         stock_chart = getattr(self, "stock_kline_window", None)
         if stock_chart is not None and stock_chart.alive():
             stock_chart.on_main_refresh(view)
-        if finance_only:
-            return
         if hasattr(self,'feature_hubs'):self.feature_hubs.refresh()
         for window,load in list(getattr(self,'summary_windows',[])):
             if window.winfo_exists():self.root.after(150,load)
