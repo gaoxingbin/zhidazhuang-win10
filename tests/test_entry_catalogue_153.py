@@ -129,7 +129,14 @@ class NativeCatalogueTests(unittest.TestCase):
             self.root.update()
             expected_keys = {key for _, _, key in catalogue()
                              if buy_side(key) != 'P' or key in ('突破打单跳', 'P:PPBB')}
-            self.assertEqual(set(ui.entry_amount_vars), expected_keys)
+            from entry_rules_206 import REMOVED
+            self.assertEqual(set(ui.entry_amount_vars), expected_keys - REMOVED)
+            self.assertFalse(ui.player_enabled)
+            self.assertTrue(all(not widget.winfo_ismapped() for widget in ui.player_setting_widgets))
+            ui.player_enabled = True
+            ui.show_player_settings()
+            self.root.update()
+            self.assertTrue(all(widget.winfo_ismapped() for widget in ui.player_setting_widgets))
             self.assertIn(SINGLE_PLAYER, ui.entry_amount_vars)
             self.assertEqual({key for key in ui.entry_amount_vars if key.startswith('P:')}, {'P:PPBB'})
             ui.entry_amount_vars['二加一'].set('100')

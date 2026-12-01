@@ -218,7 +218,7 @@ class SixModelUI:
         panel.pack(fill="x")
         ttk.Label(panel, textvariable=self.text, foreground="#bd1935").grid(
             row=2, column=0, columnspan=6, sticky="w", padx=7)
-        ttk.Label(panel, text='前四式：共用胜进注码', font=('Microsoft YaHei', 9, 'bold')).grid(
+        ttk.Label(panel, text='共用胜进注码', font=('Microsoft YaHei', 9, 'bold')).grid(
             row=0, column=0, columnspan=6, sticky='w', padx=7)
         inputs = []
         for i, amount in enumerate(self.stakes):
@@ -258,7 +258,7 @@ class SixModelUI:
         from pattern_entry_121 import NAMES as GRAPH_NAMES, validate as graph_validate
         graph_ui = getattr(self.app, "pattern_entry_ui", None)
         graph_inputs = {}
-        ttk.Label(panel, text="后三式：各自独立注码", font=("Microsoft YaHei", 9, "bold")).grid(
+        ttk.Label(panel, text="图形买点独立注码", font=("Microsoft YaHei", 9, "bold")).grid(
             row=4, column=0, columnspan=7, sticky="w", padx=7, pady=(6, 0))
         configurable_graphs = tuple(name for name in GRAPH_NAMES
                                     if not self.rules_206 or name != '单拍连')
@@ -332,7 +332,8 @@ class SixModelUI:
         from entry_catalog_ui_153 import build_catalogue
         self.entry_catalogue, self.switch_vars, self.entry_cells, self.entry_amount_vars = build_catalogue(
             self.app, content, self.enabled, switch_one, self.pat_count_label, self.entry_amounts,
-            banker_only=DIRECTION == 'B', rules_206=self.rules_206)
+            banker_only=DIRECTION == 'B',
+            player_widgets=self.player_setting_widgets if self.rules_206 else None)
 
         def save_entry_amounts():
             from entry_amounts_153 import save as save_amounts
