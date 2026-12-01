@@ -26,8 +26,8 @@ def build(app,root,directory):
     # heavier font on normal/high-resolution Windows screens.
     sizes={'base':8 if laptop else 9,'stats':8 if laptop else 11,
            'fund':8 if laptop else 11,'fund_compact':8 if laptop else 10,
-           'asset_caption':7 if laptop else 9,'asset_value':7 if laptop else 10,
-           'asset_final':7 if laptop else 9,
+           'asset_caption':11,'asset_value':11,
+           'asset_final':11,
            'rows':9,'head':9,
            'core_title':9 if laptop else 11,'core_label':8 if laptop else 10,
            'core_value':9 if laptop else 11,

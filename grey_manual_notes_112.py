@@ -53,7 +53,7 @@ class GreyManualNotes(ttk.Frame):
             justify="center", insertbackground="#202020")
         self.entry.grid(row=0, column=1, sticky="ew", padx=(0, 5))
         self.clear_button = ttk.Button(self, text="清除", width=5,
-                                       command=self.clear)
+                                       command=self.clear, style="AnalysisCompact.TButton")
         self.clear_button.grid(row=0, column=2, sticky="e", padx=(0, 3))
         self.entry.bind("<FocusOut>", self.save_now, add="+")
         self.entry.bind("<Return>", self.save_now, add="+")

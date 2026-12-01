@@ -44,9 +44,9 @@ CURRENT = [
   ("保存四档注码", "save_tiers"),
   ("下一口输赢预览", "preview")]),
  ("虚拟追加", [
-  ("修改手动追加（任意数字，0为清零）", "virtual_edit_total"),
-  ("修改自动追加（任意数字，0为清零）", "virtual_edit_auto"),
-  ("逐笔追加记录（查询／修改／删除）", "virtual_history")]),
+  ("修改手动追加（0为清零）", "virtual_edit_total"),
+  ("修改自动追加（0为清零）", "virtual_edit_auto"),
+  ("逐笔追加记录", "virtual_history")]),
  ("预盈与B9", [
   ("设置预盈目标", "goal"),
   ("B9比例追加与节点记录", "b9")]),
