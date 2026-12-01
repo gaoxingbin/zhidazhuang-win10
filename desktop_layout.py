@@ -389,7 +389,7 @@ def build(app,root,directory):
     app.current_asset_panel=asset_wrapper
     asset_title=ttk.Frame(asset_wrapper)
     asset_title.grid(row=0,column=0,columnspan=4,sticky='w',pady=(0,4))
-    ttk.Label(asset_title,text='本回合资产',font=app.ui_fonts['core_title']).pack(side='left')
+    ttk.Label(asset_title,text='本回合资产',font=('Microsoft YaHei',14,'bold')).pack(side='left')
     app.daily_close_button=ttk.Button(asset_title,text='收盘日志 ▸',command=app.daily_close_ui.open,style='RecordTools.TButton')
     app.daily_close_button.pack(side='left',padx=(14,0))
     app.action_widgets.append(app.daily_close_button)
@@ -488,6 +488,15 @@ def build(app,root,directory):
     ttk.Label(max_row,textvariable=app.max_available_text,style='CoreValue.TLabel').pack(side='left')
     app.current_code_hole=CurrentCodeHole(app,asset_wrapper,directory)
     app.current_code_hole.frame.grid(row=4,column=0,columnspan=4,sticky='w')
+    # 211: same readable size for every text line in this window's left
+    # half (labels only; buttons, colours and values are unchanged).
+    def readable(widget):
+        for child in widget.winfo_children():
+            if isinstance(child,(tk.Label,ttk.Label)) and not isinstance(child,ttk.Button):
+                try:child.configure(font=app.ui_fonts['asset_value'])
+                except tk.TclError:pass
+            readable(child)
+    for part in (reserve_row,max_row,app.current_code_hole.frame):readable(part)
     from asset_stats_ui_148 import AssetStatsPanel
     from borrowed_note import attach
     attach(app,count_line,directory,placement='pack')
