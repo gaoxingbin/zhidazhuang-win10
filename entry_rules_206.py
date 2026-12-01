@@ -76,7 +76,7 @@ def banker_quotes(state, enabled, graph_amounts, manual, casino_amount, casino_e
             append(name, manual.get(name, '') or graph_amounts.get(name, ''))
     if casino_enabled:
         matches = state.get('casino_rolling_matches') or ()
-        for index, pattern in enumerate(PATTERNS['B'], 1):
+        for index, pattern in zip('一二三四五', PATTERNS['B']):
             if ('B', pattern) in matches:
                 shape = ''.join('庄' if char == 'B' else '闲' for char in pattern)
                 append(f'赌场图形第{index}式（{shape}）', manual.get('B:'+pattern, '') or casino_amount)
