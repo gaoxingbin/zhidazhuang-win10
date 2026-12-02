@@ -5,7 +5,7 @@ const engine = fs.readFileSync(here('./engine.mjs'), 'utf8').replace(/^export /g
 const tpl = fs.readFileSync(here('./template.html'), 'utf8');
 const b64 = (f) => fs.readFileSync(here(f)).toString('base64');
 const art = { DRAGON: b64('./dragon_png.png'), TIGER: b64('./tiger_png.png'), PLAQUE: b64('./approved_plaque_image.png') };
-const VERSION = '215';
+const VERSION = '221';
 fs.mkdirSync(here('./dist/'), { recursive: true });
 for (const [dir, side, other, file] of [['B', '庄', '闲', 'zhuang.html'], ['P', '闲', '庄', 'xian.html']]) {
   let html = tpl.replaceAll('%%TITLE%%', `只打${side}81858手机版-${VERSION}`).replaceAll('%%SIDE%%', side).replaceAll('%%OTHER%%', other)
