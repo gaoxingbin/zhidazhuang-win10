@@ -17,8 +17,10 @@ for (let i = 0; i < data.ops.length; i++) {
     else if (op[0] === 'auto') r = ses.setAutoTarget(op[1]);
     else if (op[0] === 'quick') r = ses.quick(op[1], op[2]);
     else if (op[0] === 'rec') r = ses.record(op[1], op[2], { restart: op[3] });
+    else if (op[0] === 'sr') r = ses.restartSmallRound();
+    else if (op[0] === 'srclear') r = ses.clearSmallRoundProfit();
     if (r && r.rebuild) ses.rebuild();
-    if (process.env.FULL) { const full = e.replay(book), inc = ses.view(); if (e.serialize(book) && JSON.stringify(full, big) !== JSON.stringify(inc, big)) { console.log(i, 'incremental != full', JSON.stringify(op)); bad++; } }
+    if (process.env.FULL) { const fe = new e.Engine(book).catchUp(), full = { v: fe.view(), sr: fe.smallRound(), a: fe.assetStats(), st: fe.strengthView().double_cycles }, inc = { v: ses.view(), sr: ses.engine.smallRound(), a: ses.engine.assetStats(), st: ses.engine.strengthView().double_cycles }; if (e.serialize(book) && JSON.stringify(full, big) !== JSON.stringify(inc, big)) { console.log(i, 'incremental != full', JSON.stringify(op)); bad++; } }
   } catch (err) { if (op[0] !== 'skip') { console.log(i, 'JS threw', err.message, op); bad++; } }
   const v = ses.view(); const p = data.snaps[i];
   const pv = e.preview(v.strategy, 10000n, '庄'), pv2 = e.preview(v.strategy, 10000n, '闲');
@@ -31,6 +33,8 @@ for (let i = 0; i < data.ops.length; i++) {
     icur: v.interval.current.text, ihis: v.interval.history.text,
     pv: Object.fromEntries(['B5', 'B6', 'I7', 'K7', 'I9', 'K9'].map((k) => [k, qn(pv[k])])),
     pv2: Object.fromEntries(['B5', 'B6', 'I7', 'K7', 'I9', 'K9'].map((k) => [k, qn(pv2[k])])) };
+  if (p.ast) { const A = ses.engine.assetStats(); mine.ast = Object.fromEntries(Object.entries(A).map(([k, w]) => [k, Object.fromEntries(Object.entries(w).map(([f, x]) => [f, qn(x)]))]));
+    const S = ses.engine.smallRound(); mine.sr = Object.fromEntries(Object.entries(S).map(([f, x]) => [f, typeof x === 'boolean' ? (x ? 'True' : 'False') : qn(x)])); }
   const norm = (o) => JSON.parse(JSON.stringify(o, (k, x) => (typeof x === 'string' || typeof x === 'number') && k !== 'icur' && k !== 'ihis' ? num(x) : x));
   const a = JSON.stringify(norm(mine)), b = JSON.stringify(norm({ ...p, cur: { ...p.cur, cd: p.cur.cd.map((x) => x === null ? null : num(x)) } }));
   if (a !== b) {

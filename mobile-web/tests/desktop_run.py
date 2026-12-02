@@ -24,7 +24,9 @@ def snap():
       cprofit=v['virtual']['combined_profit'],cassets=v['virtual']['combined_assets'],max_assets=str(cur['max_assets']),
       icur=v['display']['current']['text'],ihis=v['display']['history']['text'],
       pv={k:dv(v['display']['preview'][k]) for k in ('B5','B6','I7','K7','I9','K9')},
-      pv2={k:dv(v2['preview'][k]) for k in ('B5','B6','I7','K7','I9','K9')})
+      pv2={k:dv(v2['preview'][k]) for k in ('B5','B6','I7','K7','I9','K9')},
+      ast={k:{f:str(x) for f,x in v['asset_statistics'][k].items()} for k in ('current','history')},
+      sr={f:str(x) for f,x in v['small_round'].items() if f not in ('win_rate','loss_rate','banker_rate','player_rate','avg_net_loss','avg_losing_hand')})
 for i in range(n):
     r=rnd.random()
     try:
@@ -35,6 +37,8 @@ for i in range(n):
             op=['close']; c.finish_money_round()
         elif r<0.06: op=['quick',rnd.random()<0.5,rnd.choice(['100','35.5'])]; c.adjust_quick_result(op[1],op[2])
         elif r<0.065: op=['auto',rnd.choice(['0','200','1500'])]; c.set_auto_virtual_total(op[1])
+        elif r<0.068: op=['sr']; c.restart_small_round()
+        elif r<0.069: op=['srclear']; c.clear_small_round_cumulative_profit()
         else:
             bias=float(__import__('os').environ.get('BIAS','0.56'))
             res=lose if rnd.random()<(bias if (i//400)%2==0 else 1-bias) else win

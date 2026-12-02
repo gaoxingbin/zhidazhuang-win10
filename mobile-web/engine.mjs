@@ -313,7 +313,10 @@ export class Engine {
     for (const a of b.autoTargets) put(a.anchor, 'auto_target', a.amount, a.order);
     this.closeAt = new Map(); for (const c of b.closes) this.closeAt.set(c.anchor, Math.max(this.closeAt.get(c.anchor) || 0, c.at ?? c.anchor));
     this.sum = { current: new Summary(this.dir, b.goal), history: new Summary(this.dir, b.goal) };
-    this.entry = new EntryTracker((b.entry || defaultEntrySettings()).stakes);
+    this.entry = new EntryTracker((b.entry || defaultEntrySettings()).stakes); this.strength = new StrengthTracker();
+    const win = (start) => ({ start, b: 0, p: 0, w: 0, l: 0, net: 0n, first: null });
+    this.newWin = win; this.hw = win(0); this.aw = win(0);
+    const sr = b.notes?.smallRound; this.sr = sr ? { ...win(0), marker: sr, start: sr.anchorId ? null : 0, initial: sr.initial, found: !sr.anchorId, lost: false, quick: 0n, zero: 0, gained: 0n, lostAmt: 0n, stakeSum: 0n, stakeHands: 0 } : null;
     this.currentRound = null; this.assetRef = null; this.assetRounds = []; this.peak = 0n; this.moneyNo = 1; this.switchAt = null;
     this.anchored(0);
   }
@@ -338,7 +341,11 @@ export class Engine {
     const sum = this.sum;
     if (valid) {
       this.lastValidId = ev.id; if (s.Y) this.ended++;
-      if (st.amt[i] !== 20) { const sym = this.dir === 'P' ? (ev.a === 'B' ? 'P' : 'B') : ev.a; this.entry.consume(sym, money(ev.b), SRC_NAME(st.src[i])); }   // 0.2 不进买点
+      if (st.amt[i] !== 20) { const sym = this.dir === 'P' ? (ev.a === 'B' ? 'P' : 'B') : ev.a; this.entry.consume(sym, money(ev.b), SRC_NAME(st.src[i])); this.strength.consume(sym); }   // 0.2 不进买点、强弱
+      for (const w of [this.hw, this.aw]) { if (s.S <= w.start) continue; if (w.first === null) w.first = this.initial + s.L + s.V - s.D; if (s.E === 'B') w.b++; else w.p++; if (s.D > 0n) w.w++; else if (s.D < 0n) w.l++; w.net += s.D; }
+      const r = this.sr;
+      if (r && r.found && !r.lost && s.S > r.start) { if (s.E === 'B') r.b++; else r.p++; if (s.D !== 0n) { if (ev.b > 0n) { r.stakeSum += ev.b; r.stakeHands++; } } if (s.D > 0n) { r.w++; r.gained += s.D; } else if (s.D < 0n) { r.l++; r.lostAmt -= s.D; } else r.zero++; }
+      if (r && !r.found && ev.id === r.marker.anchorId) { r.found = true; r.start = s.S; r.initial = r.marker.initial + (s.L + s.V - r.marker.anchorDelta); }
       this.rows.push({ id: ev.id, count: s.S, result: s.E, bet: ev.b, profit: s.D, round: s.R, diff: s.F, roundProfit: s.I, funds: funds(s, this.initial), end: s.Y, t: ev.t });
       if (this.rows.length > 1200) this.rows.splice(0, 200);
       if (s.R !== this.currentRound) { if (this.currentRound !== null) sum.current.resetCurrent(); this.currentRound = s.R; }
@@ -347,7 +354,7 @@ export class Engine {
       const extra = cur.b9_enabled ? cur.auto_target - before : 0n;
       sum.history.record(s.E, s.D, extra, !cur.b9_enabled);
       if (s.F === 0) sum.current.resetCurrent();
-    } else if (ev.quick) { for (const x of Object.values(sum)) { x.real += ev.u; x.real_for_average += ev.u; x.money_real += ev.u; if (-x.money_real > x.money_peak) x.money_peak = -x.money_real; } }
+    } else if (ev.quick) { if (this.sr && ev.id > this.sr.marker.quickFrom) this.sr.quick += ev.u; for (const x of Object.values(sum)) { x.real += ev.u; x.real_for_average += ev.u; x.money_real += ev.u; if (-x.money_real > x.money_peak) x.money_peak = -x.money_real; } }
     // 电脑版是“记完这一口就观察一次资产”，之后挂在这一口上的操作（如结束资金回合）再观察一次
     if (this.timeline.has(ev.id)) { this.observeAssets(ev.id); this.anchored(ev.id); }
     this.observeAssets(ev.id);
@@ -360,10 +367,25 @@ export class Engine {
     if (this.assetRef === null) this.assetRef = cv.count > cv.money_start ? this.initial : balance;
     const used = this.assetRef - balance > 0n ? this.assetRef - balance : 0n, cap = this.assetRef > 0n ? this.assetRef : 0n;
     let u = used < cap ? used : cap; if (this.moneyNo === 1 && u > this.initial) u = this.initial; if (u > this.peak) this.peak = u;
+    const start = this.state.S - (cv.count - cv.money_start); if (start !== this.aw.start) this.aw = this.newWin(start);   // 本资金回合统计窗口（电脑版 asset_stats_148）
+  }
+  assetStats() {
+    const f = funds(this.state, this.initial), v = (w, initial) => ({ initial, account_assets: f, hands: w.b + w.p, banker: w.b, player: w.p, wins: w.w, losses: w.l, net: w.net });
+    return { current: v(this.aw, this.aw.first !== null ? this.aw.first : f), history: v(this.hw, this.initial) };
+  }
+  smallRound() {   // 电脑版 small_round_144.view
+    const r = this.sr, f = funds(this.state, this.initial);
+    const empty = (initial) => ({ hands: 0, banker: 0, player: 0, wins: 0, losses: 0, zero: 0, gained: 0n, lost: 0n, net: 0n, initial, code_hole_stake_sum: 0n, code_hole_stake_hands: 0, code_hole_complete: true });
+    if (!r) return { ...empty(f), status: '未启动：点击重启', active: false };
+    if (!r.found || r.lost) return { ...empty(r.marker.initial), account_assets: f, status: '无法核实小回合起点，请核对历史或重启', active: false };
+    const net = r.gained - r.lostAmt + r.quick, hands = r.b + r.p;
+    return { hands, banker: r.b, player: r.p, wins: r.w, losses: r.l, zero: r.zero, gained: r.gained, lost: r.lostAmt, net, initial: r.initial, code_hole_stake_sum: r.stakeSum, code_hole_stake_hands: r.stakeHands, code_hole_complete: true,
+      status: '统计中', active: true, cumulative_profit: r.marker.cumulative || 0n, start_count: r.start, account_assets: f };
   }
   // 补算到账本末尾；onProgress 可显示进度（每 chunk 口让出一次）
   catchUp() { const st = this.book.store; while (this.pos < st.length) this.feed(this.pos); return this; }
   async catchUpAsync(onProgress, chunk = 20000) { const st = this.book.store; while (this.pos < st.length) { const end = Math.min(st.length, this.pos + chunk); while (this.pos < end) this.feed(this.pos); if (onProgress) onProgress(this.pos, st.length); await new Promise((r) => setTimeout(r, 0)); } return this; }
+  strengthView() { const v = this.strength.view(); return v; }
   entryView() {
     const a = entryAdvice(this.entry.state(), this.entry.roadSymbols(), this.book.entry || defaultEntrySettings());
     return { ...a, caption: mirrorText(a.caption, this.dir) };
@@ -434,6 +456,16 @@ export class Session {
     if (patch.stakes) { const v = patch.stakes.map((x) => String(x).trim()); if (v.length !== 3 || !v.some(Boolean)) throw Error('三珠路下注至少填写一档金额'); for (const x of v) if (x && !(decOk(x, true) > 0)) throw Error('每档金额须大于0'); next.stakes = v; }
     const rebuild = JSON.stringify(e.stakes) !== JSON.stringify(next.stakes); this.book.entry = next; return { rebuild, from: null };
   }
+  restartSmallRound() {   // 小回合重启：从当前口起重新统计；累计盈利加上上一小回合的实际盈亏
+    const e = this.engine, prev = e.smallRound(), st = this.book.store; let li = st.length - 1; while (li >= 0 && !st.isValid(li)) li--;
+    const cumulative = (this.book.notes.smallRound?.cumulative || 0n) + (prev.active ? prev.net : 0n);
+    const anchorId = li >= 0 ? st.id[li] : 0, s = e.state;
+    const marker = { anchorId, anchorDelta: anchorId ? s.L + s.V : 0n, initial: funds(s, e.initial), cumulative, quickFrom: st.lastId(), count: s.S };
+    this.book.notes = { ...this.book.notes, smallRound: marker };
+    e.sr = { ...e.newWin(0), marker, start: s.S, initial: marker.initial, found: true, lost: false, quick: 0n, zero: 0, gained: 0n, lostAmt: 0n, stakeSum: 0n, stakeHands: 0 };
+    return { from: null };
+  }
+  clearSmallRoundProfit() { const m = this.book.notes.smallRound; if (m) { m.cumulative = 0n; } return { from: null }; }
   setInitial(yuan) { this.book.initial = cents(yuan); return { rebuild: true, from: null }; }
   rebuild() { this.engine = new Engine(this.book); this.engine.catchUp(); }
   async rebuildAsync(onProgress) { this.engine = new Engine(this.book); await this.engine.catchUpAsync(onProgress); }
@@ -674,3 +706,140 @@ export function entryAdvice(st, road, S) {
   return { caption, quotes, suggested: quotes.length > 1 ? null : inputAmount(selected), source: selected && EIGHT_NAMES.includes(selected.name) ? selected.name : '', selected, tier: st.tier_index, stake: st.stake };
 }
 export const mirrorText = (t, dir) => (dir === 'P' ? t.replace(/[庄闲]/g, (c) => (c === '庄' ? '闲' : '庄')) : t);
+
+// ---------- 庄闲强弱（电脑版 strength_tracker：86主强弱、85融合、近5口、波段、周期统计）+ CHOP20 / LSI60 / 翻牌率 ----------
+class Grow { constructor(T) { this.T = T; this.a = new T(1024); this.n = 0; } push(v) { if (this.n === this.a.length) { const b = new this.T(this.a.length * 2); b.set(this.a); this.a = b; } this.a[this.n++] = v; } at(i) { return this.a[i]; } last() { return this.n ? this.a[this.n - 1] : 0; } set(i, v) { this.a[i] = v; } view() { return this.a.subarray(0, this.n); } }
+class SignalSide {
+  constructor(side) { Object.assign(this, { side, right: 0, wrong: 0, last_success: null, pending_errors: 0, consecutive_wrong: 0, groups: 0, error_hist: new Map(), gap_hist: new Map(), total_gap: 0, shortest: 0, longest: 0,
+    three_hist: new Map(), three_completed: 0, three_net: 0, three_peak: 0, three_max_drawdown: 0, three_loss_run: 0, three_max_loss_run: 0, first: 0 }); }
+  settled(correct, hand) {
+    if (!correct) { this.consecutive_wrong++; this.wrong++; if (this.last_success !== null) this.pending_errors++; return; }
+    this.consecutive_wrong = 0; this.right++;
+    if (this.last_success !== null) { const gap = hand - this.last_success, errors = this.pending_errors; if (!this.groups) this.first = this.last_success; this.groups++;
+      this.error_hist.set(errors, (this.error_hist.get(errors) || 0) + 1); this.gap_hist.set(gap, (this.gap_hist.get(gap) || 0) + 1); this.total_gap += gap;
+      this.shortest = Math.min(this.shortest || gap, gap); this.longest = Math.max(this.longest, gap); }
+    this.last_success = hand; this.pending_errors = 0;
+  }
+  finish_three(wins, profit) {
+    this.three_completed++; this.three_hist.set(wins, (this.three_hist.get(wins) || 0) + 1); this.three_net += profit; this.three_peak = Math.max(this.three_peak, this.three_net);
+    this.three_max_drawdown = Math.max(this.three_max_drawdown, this.three_peak - this.three_net);
+    if (profit < -1e-9) { this.three_loss_run++; this.three_max_loss_run = Math.max(this.three_max_loss_run, this.three_loss_run); } else this.three_loss_run = 0;
+  }
+  view(hand) { const t = this.right + this.wrong;
+    return { right: this.right, wrong: this.wrong, rate: t ? this.right / t : null, pending: this.pending_errors, consecutive_wrong: this.consecutive_wrong,
+      live: this.last_success !== null ? hand - this.last_success : null, last_success: this.last_success, first: this.groups ? this.first : 0, last: this.last_success || 0,
+      shortest: this.shortest, longest: this.longest, histogram: this.error_hist, gap_hist: this.gap_hist, total_gap: this.total_gap, groups: this.groups,
+      triple: { completed: this.three_completed, histogram: this.three_hist, net: this.three_net, max_drawdown: this.three_max_drawdown, loss_run: this.three_loss_run, max_loss_run: this.three_max_loss_run } }; }
+}
+class StrengthStatistics {
+  constructor() { this.sides = { 1: new SignalSide(1), '-1': new SignalSide(-1) }; this.pending_first = null; this.three_active = []; }
+  consume(actual, hand) {
+    if (this.pending_first) { const [side] = this.pending_first; this.sides[side].settled(actual === side, hand); this.pending_first = null; }
+    const keep = [];
+    for (const t of this.three_active) { const [side] = t; t[2] += actual === side ? 1 : 0; t[3] += actual === side ? (side === 1 ? 0.95 : 1.0) : -1.0; t[1]++; if (t[1] === 3) this.sides[side].finish_three(t[2], t[3]); else keep.push(t); }
+    this.three_active = keep;
+  }
+  signal(side, hand) { this.pending_first = [side, hand]; this.three_active.push([side, 0, 0, 0]); }
+  view(hand) { return { 1: this.sides[1].view(hand), '-1': this.sides[-1].view(hand) }; }
+}
+const fusionStrength = (r, p) => { const t = r + p; return r >= 6 && t >= 12 && r - p >= 2 ? 1 : r <= 4 && t <= 8 && p - r >= 2 ? -1 : 0; };
+const doubleSixty = (r, p) => { const t = r + p; return r >= 6 && t >= 11 ? 1 : r <= 4 && t <= 9 ? -1 : 0; };
+const rollingStrength = (r, p) => (r >= 6 && r - p >= 2 ? 1 : r <= 4 && p - r >= 2 ? -1 : 0);
+class ShortBankerRegion {
+  constructor() { this.banker = this.player = this.banker_run = this.regional_hands = 0; this.following = false; this.window = []; }
+  consume(r) {
+    if (r === 'B') { this.banker_run = Math.min(3, this.banker_run + 1); this.following = false; if (this.banker_run === 3) { this.window = []; this.regional_hands = 0; } }
+    else { if (this.banker_run) { this.following = this.banker_run < 3; if (this.following) { this.banker += this.banker_run; this.regional_hands += this.banker_run; for (let i = 0; i < this.banker_run; i++) this.window.push(1); } this.banker_run = 0; }
+      if (this.following) { this.player++; this.regional_hands++; this.window.push(0); } }
+    if (this.window.length > 20) this.window.splice(0, this.window.length - 20);
+  }
+  view() { const w = this.window, recent = w.slice(Math.max(0, w.length - 10)).reduce((a, b) => a + b, 0), previous = w.length === 20 ? w.slice(0, 10).reduce((a, b) => a + b, 0) : null;
+    return { banker: this.banker, player: this.player, hands: this.regional_hands, previous, recent, signal: previous !== null ? rollingStrength(recent, previous) : 0 }; }
+}
+export function chop20(sym) {   // sym: 'B'/'P' 字符串最后20个
+  if (sym.length < 20) return NaN; let at = 0, hi = 0, lo = 0;
+  for (const c of sym.slice(-20)) { at += c === 'B' ? 1 : -1; if (at > hi) hi = at; if (at < lo) lo = at; }
+  const spread = hi - lo; if (!spread) return NaN; return Math.min(100, Math.max(0, 100 * Math.log(20 / spread) / Math.log(20)));
+}
+export function flipRate(sym) { if (sym.length < 21) return null; const r = sym.slice(-21); let f = 0; for (let i = 1; i < 21; i++) if (r[i] !== r[i - 1]) f++;
+  return { flips: f, percent: f * 5, shape: f >= 12 ? '短路' : f >= 9 ? '混合' : '长路' }; }
+export class StrengthTracker {
+  constructor() {
+    this.count = 0; this.sbr = new ShortBankerRegion(); this.window = []; this.points = new Grow(Int8Array); this.openings = new Grow(Int8Array);
+    this.markers = new Grow(Int8Array); this.double_markers = new Grow(Int8Array); this.results = new Grow(Uint8Array);
+    this.statistics = new StrengthStatistics(); this.double_statistics = new StrengthStatistics();
+    this.double_signal = 0; this.signal = this.wave = this.peak = this.side = this.remaining = 0; this.tail = '';
+    this.m60 = []; this.m60b = 0; this.medium_state = 0; this.lsi60 = NaN;
+  }
+  consume(result) {
+    this.count++; this.sbr.consume(result);
+    const v = result === 'B' ? 1 : -1; this.statistics.consume(v, this.count); this.double_statistics.consume(v, this.count);
+    this.window.push(result === 'B' ? 1 : 0); if (this.window.length > 20) this.window.shift();
+    const w = this.window, recent = w.slice(-10).reduce((a, b) => a + b, 0), net = recent * 2 - Math.min(10, this.count);
+    this.openings.push(this.points.n ? this.points.last() : 0); this.points.push(net); this.results.push(result === 'B' ? 66 : 80); this.markers.push(0); this.double_markers.push(0);
+    this.tail = (this.tail + result).slice(-21);
+    // LSI60
+    if (this.m60.length === 60 && this.m60[0] === 'B') this.m60b--; this.m60.push(result); if (this.m60.length > 60) this.m60.shift(); if (result === 'B') this.m60b++;
+    if (this.m60.length === 60) { const b = this.m60b, p = 60 - b; this.lsi60 = 100 * (b - p) / 60;
+      if (this.medium_state === 1 && b <= 31) this.medium_state = 0; else if (this.medium_state === -1 && p <= 30) this.medium_state = 0;
+      if (this.medium_state === 0) { if (b >= 34) this.medium_state = 1; else if (p >= 33) this.medium_state = -1; } }
+    if (this.count < 20) return;
+    const total = w.reduce((a, b) => a + b, 0);
+    const dc = doubleSixty(recent, total - recent);
+    if (dc !== this.double_signal) { this.double_signal = dc; if (dc) { this.double_markers.set(this.double_markers.n - 1, dc); this.double_statistics.signal(dc, this.count); } }
+    const cand = fusionStrength(recent, total - recent), prev = this.signal;
+    if (this.signal === 1 && total <= 9) this.signal = 0; else if (this.signal === -1 && total >= 11) this.signal = 0;
+    if (!this.signal && cand) { this.signal = cand; this.markers.set(this.markers.n - 1, cand); this.statistics.signal(cand, this.count); }
+    const signal = this.signal; this.remaining = Math.max(0, this.remaining - 1);
+    if (signal && signal !== prev) { this.wave = signal; this.peak = signal * net; if (!this.remaining || this.side !== signal) { this.side = signal; this.remaining = 3; } }
+    if (this.wave) this.peak = Math.max(this.peak, this.wave * net);
+  }
+  view() {
+    const w = this.window, sum = (a) => a.reduce((x, y) => x + y, 0);
+    return { count: this.count, double_signal: this.double_signal, fusion_signal: this.signal, fusion_new_signal: this.markers.n ? this.markers.last() : 0,
+      double_cycles: this.double_statistics.view(this.count), fusion_cycles: this.statistics.view(this.count), short_banker_region: this.sbr.view(),
+      points: this.points.view(), openings: this.openings.view(), markers: this.markers.view(), double_markers: this.double_markers.view(), results: this.results.view(),
+      recent: sum(w.slice(-10)), previous: w.length === 20 ? sum(w.slice(0, 10)) : null, total: sum(w), short: sum(w.slice(-5)),
+      signal: this.signal, side: this.side, remaining: this.remaining, wave: this.wave, peak: this.peak,
+      chop: chop20(this.tail), flip: flipRate(this.tail), lsi60: this.lsi60, lsi60_state: this.medium_state };
+  }
+}
+
+// ---------- 码洞（电脑版 code_hole_169，只打闲：闲为赢方）与资产统计显示（asset_stats_148）----------
+export const OVERFLOW = '负溢出', WIN_OVERFLOW = '胜溢出';
+export function codeHoleProjection(view, baseYuan, dir) {
+  if (!view || !view.active) return null;
+  const net = view.net, wins = dir === 'P' ? view.player : view.banker, losses = dir === 'P' ? view.banker : view.player;
+  let base = null; try { if (/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(String(baseYuan)) && String(baseYuan) !== '' && String(baseYuan) !== '.') { const c = cents(String(baseYuan)); if (c > 0n) base = c; } } catch {}
+  const count = losses - wins, theoretical = base !== null ? base * BigInt(Math.max(0, count)) : null;
+  let result;
+  if (count < 0) result = net < 0n ? WIN_OVERFLOW : net; else if (count === 0) result = net < 0n ? OVERFLOW : net;
+  else if (theoretical === null) result = null; else { const gap = -net - theoretical; result = gap > 0n ? OVERFLOW : gap; }
+  return { net, wins, losses, net_losses: count, theoretical, result };
+}
+const RED = '#bd1935', BLUE = '#1558bb', INK = '#222222';
+export function codeHolePresent(view, base, dir) {
+  const p = codeHoleProjection(view, base, dir), n = p ? p.result : null;
+  if (n === null) return ['—', INK]; if (n === OVERFLOW) return [OVERFLOW, BLUE]; if (n === WIN_OVERFLOW) return [WIN_OVERFLOW, RED];
+  if (n === 0n) return ['0', INK]; return [money(n).replace(/\.?0+$/, ''), n > 0n ? RED : BLUE];
+}
+export function codeHoleAverage(view, base, dir) {
+  if (!view || !view.active) return ['—', INK]; const p = codeHoleProjection(view, base, dir); if (!p) return ['—', INK];
+  if (typeof p.result !== 'bigint') return codeHolePresent(view, base, dir); if (p.net_losses <= 0) return ['—', INK];
+  const v = Number(new Q(p.result, BigInt(p.net_losses) * 100n).roundTo(0)); return [String(v), v > 0 ? RED : v < 0 ? BLUE : INK];
+}
+export function codeHolePreviews(stats, base, stakeYuan, dir) {   // 假如赢 / 假如输 后的码洞
+  let stake = null; try { if (/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(stakeYuan) && stakeYuan) { const c = cents(stakeYuan); if (c > 0n) stake = c; } } catch {}
+  if (!stats || stake === null) return [['—', INK], ['—', INK]];
+  const payout = dir === 'P' ? stake : (stake * 95n + 50n) / 100n, winKey = dir === 'P' ? 'player' : 'banker', lossKey = dir === 'P' ? 'banker' : 'player';
+  const win = { ...stats, active: true, net: stats.net + payout, [winKey]: stats[winKey] + 1 }, loss = { ...stats, active: true, net: stats.net - stake, [lossKey]: stats[lossKey] + 1 };
+  return [codeHolePresent(win, base, dir), codeHolePresent(loss, base, dir)];
+}
+const num2 = (c) => { const t = money(c); return t.includes('.') ? t.replace(/\.?0+$/, '') : t; };
+export function assetDisplay(v, dir, outcomeCounts = false) {
+  const b = v.banker, p = v.player, mine = dir === 'P' ? p : b, other = dir === 'P' ? b : p, hands = b + p;
+  const netHands = outcomeCounts ? mine - other : v.wins - v.losses, net = v.net;
+  const avg = netHands < 0 && net > 0n ? WIN_OVERFLOW : netHands > 0 && net < 0n ? OVERFLOW : !netHands ? (net === 0n ? '0' : '—') : num2(new Q(net, BigInt(Math.abs(netHands))).roundTo(0));
+  const rate = hands ? (other > mine ? '-' : '') + String(Number(new Q(BigInt(mine) * 100n, BigInt(hands)).roundTo(0))) + '%' : '—';
+  return { initial: num2(v.initial), account_assets: v.account_assets != null ? num2(v.account_assets) : '—', hands: String(v.hands ?? hands), bp: `${b} / ${p}`, rate, net_hands: String(netHands), net: num2(net), average: avg };
+}

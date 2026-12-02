@@ -71,6 +71,10 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 #entryTier{flex:none;color:#586474;font-size:12px}
 .eset h4{margin:10px 0 4px;font-size:14px}.eset .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .eset .row label{display:flex;align-items:center;gap:4px;font-size:13px;margin:0;white-space:nowrap;width:auto}.eset .row input:not([type]){width:64px;margin:0;font-size:16px;padding:6px}.eset .row input[type=checkbox]{width:auto;margin:0}
+.rdbox{overflow-x:auto;background:#fff;padding:4px 0;width:100%;max-width:100vw;min-width:0;flex:none}.kl .rdbox canvas{display:block;position:static;inset:auto}
+.stt{border-collapse:collapse;margin:4px 0;font-size:12px}.stt td,.stt th{border:1px solid #334155;padding:2px 6px;text-align:center}
+.kl .kh button:disabled{opacity:.4}
+#stCycles{max-height:40vh;overflow:auto}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:6px;background:#fff;border-bottom:1px solid var(--cellb)}
 .chips button{flex:none;font-weight:700;font-size:15px;font-family:inherit;border:1px solid var(--cellb);border-radius:16px;background:#f6f7f9;padding:6px 12px;min-height:34px}
 #top.small .tools,#top.small details,#top.small .start{display:none}
@@ -149,7 +153,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div class="mid"><button class="rec w" id="btnWin">记录赢 B</button><button class="rec l" id="btnLose">记录输 P</button></div>
     <div class="right"><select id="dir" aria-label="预览方向"><option>庄</option><option>闲</option></select></div>
   </div>
-  <div class="entry"><button id="entryBtn">买点 ▾</button><div id="entryCap" class="idle">等待信号</div><span id="entryTier"></span></div>
+  <div class="entry"><button id="entryBtn">买点 ▾</button><button id="roadBtn">三珠路</button><div id="entryCap" class="idle">等待信号</div><span id="entryTier"></span></div>
   <div class="chips" id="chips" hidden></div>
   <div class="grid">
     <div class="c tap" data-open="cur-dyn"><div class="t">加权平均负 ▸</div><div class="v" id="g-avg">—</div></div>
@@ -170,6 +174,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div>
   <details class="quick" id="quickbox"><summary id="quicksum">▸ 快速盈亏 · 码洞 —</summary>
     <div class="in"><input id="qamt" inputmode="decimal" placeholder="金额"><button class="rec w" id="qWin" style="padding:0 14px">快速赢</button><button class="rec l" id="qLose" style="padding:0 14px">快速输</button><span class="sync">不记口，只调整真实盈亏</span></div>
+    <div class="in"><span id="holeLine">码洞 —</span></div><div class="in"><span>码洞基础注码</span><input id="holeBase" inputmode="decimal" style="width:80px"></div>
   </details>
 </div>
 <div id="bottom">
@@ -187,6 +192,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <button id="kSub">副图：MACD</button><button id="kMA" class="on">均线</button><button id="kBB" class="on">布林</button><button id="kRange">区间</button><button id="kClose">关闭</button></div>
   <div class="kinfo" id="kinfo"></div><div class="kc" id="kc"><canvas id="kcv"></canvas></div>
   <div class="kf">庄赢 +1（红）、闲 −1（蓝）作收盘价；0.2 记账口不出K线。左右拖动看历史，点一下看那一根。均线：1/3/5小时（每小时110口），口数够了才出现。</div></div>
+<div class="kl" id="stv"><div class="kh"><b id="stTitle">庄闲强弱</b>
+  <button id="stMode">86版主强弱</button><button id="stCyc">周期统计</button><button id="stLatest">最新</button><button id="stClose">关闭</button></div>
+  <div class="kinfo" id="stInfo"></div><div class="kc" id="stc"><canvas id="stcv"></canvas></div>
+  <div class="kinfo" id="stSel">点一根K线查看那一口的庄闲净差</div>
+  <div class="kf" id="stCycles" hidden></div></div>
+<div class="kl" id="rdv"><div class="kh"><b>三珠路图 · 固定三口一组</b><button id="rdPrev">◀ 前90组</button><button id="rdNext">后90组 ▶</button><button id="rdLatest">最新</button><button id="rdClose">关闭</button></div>
+  <div class="kinfo" id="rdInfo"></div><div class="rdbox" id="rdbox"><canvas id="rdcv"></canvas></div>
+  <div class="kf">只记庄闲，0.2 记账口与和牌不计；从第1口起每三口一组。</div></div>
 <dialog id="dlg"><form method="dialog"><h3 id="dlgtitle" style="margin:0 0 6px"></h3><div id="dlgbody"></div><div class="dlgbtn" id="dlgbtns"></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="importfile" accept=".json,application/json" hidden>
@@ -507,7 +520,10 @@ class Engine {
     for (const a of b.autoTargets) put(a.anchor, 'auto_target', a.amount, a.order);
     this.closeAt = new Map(); for (const c of b.closes) this.closeAt.set(c.anchor, Math.max(this.closeAt.get(c.anchor) || 0, c.at ?? c.anchor));
     this.sum = { current: new Summary(this.dir, b.goal), history: new Summary(this.dir, b.goal) };
-    this.entry = new EntryTracker((b.entry || defaultEntrySettings()).stakes);
+    this.entry = new EntryTracker((b.entry || defaultEntrySettings()).stakes); this.strength = new StrengthTracker();
+    const win = (start) => ({ start, b: 0, p: 0, w: 0, l: 0, net: 0n, first: null });
+    this.newWin = win; this.hw = win(0); this.aw = win(0);
+    const sr = b.notes?.smallRound; this.sr = sr ? { ...win(0), marker: sr, start: sr.anchorId ? null : 0, initial: sr.initial, found: !sr.anchorId, lost: false, quick: 0n, zero: 0, gained: 0n, lostAmt: 0n, stakeSum: 0n, stakeHands: 0 } : null;
     this.currentRound = null; this.assetRef = null; this.assetRounds = []; this.peak = 0n; this.moneyNo = 1; this.switchAt = null;
     this.anchored(0);
   }
@@ -532,7 +548,11 @@ class Engine {
     const sum = this.sum;
     if (valid) {
       this.lastValidId = ev.id; if (s.Y) this.ended++;
-      if (st.amt[i] !== 20) { const sym = this.dir === 'P' ? (ev.a === 'B' ? 'P' : 'B') : ev.a; this.entry.consume(sym, money(ev.b), SRC_NAME(st.src[i])); }   // 0.2 不进买点
+      if (st.amt[i] !== 20) { const sym = this.dir === 'P' ? (ev.a === 'B' ? 'P' : 'B') : ev.a; this.entry.consume(sym, money(ev.b), SRC_NAME(st.src[i])); this.strength.consume(sym); }   // 0.2 不进买点、强弱
+      for (const w of [this.hw, this.aw]) { if (s.S <= w.start) continue; if (w.first === null) w.first = this.initial + s.L + s.V - s.D; if (s.E === 'B') w.b++; else w.p++; if (s.D > 0n) w.w++; else if (s.D < 0n) w.l++; w.net += s.D; }
+      const r = this.sr;
+      if (r && r.found && !r.lost && s.S > r.start) { if (s.E === 'B') r.b++; else r.p++; if (s.D !== 0n) { if (ev.b > 0n) { r.stakeSum += ev.b; r.stakeHands++; } } if (s.D > 0n) { r.w++; r.gained += s.D; } else if (s.D < 0n) { r.l++; r.lostAmt -= s.D; } else r.zero++; }
+      if (r && !r.found && ev.id === r.marker.anchorId) { r.found = true; r.start = s.S; r.initial = r.marker.initial + (s.L + s.V - r.marker.anchorDelta); }
       this.rows.push({ id: ev.id, count: s.S, result: s.E, bet: ev.b, profit: s.D, round: s.R, diff: s.F, roundProfit: s.I, funds: funds(s, this.initial), end: s.Y, t: ev.t });
       if (this.rows.length > 1200) this.rows.splice(0, 200);
       if (s.R !== this.currentRound) { if (this.currentRound !== null) sum.current.resetCurrent(); this.currentRound = s.R; }
@@ -541,7 +561,7 @@ class Engine {
       const extra = cur.b9_enabled ? cur.auto_target - before : 0n;
       sum.history.record(s.E, s.D, extra, !cur.b9_enabled);
       if (s.F === 0) sum.current.resetCurrent();
-    } else if (ev.quick) { for (const x of Object.values(sum)) { x.real += ev.u; x.real_for_average += ev.u; x.money_real += ev.u; if (-x.money_real > x.money_peak) x.money_peak = -x.money_real; } }
+    } else if (ev.quick) { if (this.sr && ev.id > this.sr.marker.quickFrom) this.sr.quick += ev.u; for (const x of Object.values(sum)) { x.real += ev.u; x.real_for_average += ev.u; x.money_real += ev.u; if (-x.money_real > x.money_peak) x.money_peak = -x.money_real; } }
     // 电脑版是“记完这一口就观察一次资产”，之后挂在这一口上的操作（如结束资金回合）再观察一次
     if (this.timeline.has(ev.id)) { this.observeAssets(ev.id); this.anchored(ev.id); }
     this.observeAssets(ev.id);
@@ -554,10 +574,25 @@ class Engine {
     if (this.assetRef === null) this.assetRef = cv.count > cv.money_start ? this.initial : balance;
     const used = this.assetRef - balance > 0n ? this.assetRef - balance : 0n, cap = this.assetRef > 0n ? this.assetRef : 0n;
     let u = used < cap ? used : cap; if (this.moneyNo === 1 && u > this.initial) u = this.initial; if (u > this.peak) this.peak = u;
+    const start = this.state.S - (cv.count - cv.money_start); if (start !== this.aw.start) this.aw = this.newWin(start);   // 本资金回合统计窗口（电脑版 asset_stats_148）
+  }
+  assetStats() {
+    const f = funds(this.state, this.initial), v = (w, initial) => ({ initial, account_assets: f, hands: w.b + w.p, banker: w.b, player: w.p, wins: w.w, losses: w.l, net: w.net });
+    return { current: v(this.aw, this.aw.first !== null ? this.aw.first : f), history: v(this.hw, this.initial) };
+  }
+  smallRound() {   // 电脑版 small_round_144.view
+    const r = this.sr, f = funds(this.state, this.initial);
+    const empty = (initial) => ({ hands: 0, banker: 0, player: 0, wins: 0, losses: 0, zero: 0, gained: 0n, lost: 0n, net: 0n, initial, code_hole_stake_sum: 0n, code_hole_stake_hands: 0, code_hole_complete: true });
+    if (!r) return { ...empty(f), status: '未启动：点击重启', active: false };
+    if (!r.found || r.lost) return { ...empty(r.marker.initial), account_assets: f, status: '无法核实小回合起点，请核对历史或重启', active: false };
+    const net = r.gained - r.lostAmt + r.quick, hands = r.b + r.p;
+    return { hands, banker: r.b, player: r.p, wins: r.w, losses: r.l, zero: r.zero, gained: r.gained, lost: r.lostAmt, net, initial: r.initial, code_hole_stake_sum: r.stakeSum, code_hole_stake_hands: r.stakeHands, code_hole_complete: true,
+      status: '统计中', active: true, cumulative_profit: r.marker.cumulative || 0n, start_count: r.start, account_assets: f };
   }
   // 补算到账本末尾；onProgress 可显示进度（每 chunk 口让出一次）
   catchUp() { const st = this.book.store; while (this.pos < st.length) this.feed(this.pos); return this; }
   async catchUpAsync(onProgress, chunk = 20000) { const st = this.book.store; while (this.pos < st.length) { const end = Math.min(st.length, this.pos + chunk); while (this.pos < end) this.feed(this.pos); if (onProgress) onProgress(this.pos, st.length); await new Promise((r) => setTimeout(r, 0)); } return this; }
+  strengthView() { const v = this.strength.view(); return v; }
   entryView() {
     const a = entryAdvice(this.entry.state(), this.entry.roadSymbols(), this.book.entry || defaultEntrySettings());
     return { ...a, caption: mirrorText(a.caption, this.dir) };
@@ -628,6 +663,16 @@ class Session {
     if (patch.stakes) { const v = patch.stakes.map((x) => String(x).trim()); if (v.length !== 3 || !v.some(Boolean)) throw Error('三珠路下注至少填写一档金额'); for (const x of v) if (x && !(decOk(x, true) > 0)) throw Error('每档金额须大于0'); next.stakes = v; }
     const rebuild = JSON.stringify(e.stakes) !== JSON.stringify(next.stakes); this.book.entry = next; return { rebuild, from: null };
   }
+  restartSmallRound() {   // 小回合重启：从当前口起重新统计；累计盈利加上上一小回合的实际盈亏
+    const e = this.engine, prev = e.smallRound(), st = this.book.store; let li = st.length - 1; while (li >= 0 && !st.isValid(li)) li--;
+    const cumulative = (this.book.notes.smallRound?.cumulative || 0n) + (prev.active ? prev.net : 0n);
+    const anchorId = li >= 0 ? st.id[li] : 0, s = e.state;
+    const marker = { anchorId, anchorDelta: anchorId ? s.L + s.V : 0n, initial: funds(s, e.initial), cumulative, quickFrom: st.lastId(), count: s.S };
+    this.book.notes = { ...this.book.notes, smallRound: marker };
+    e.sr = { ...e.newWin(0), marker, start: s.S, initial: marker.initial, found: true, lost: false, quick: 0n, zero: 0, gained: 0n, lostAmt: 0n, stakeSum: 0n, stakeHands: 0 };
+    return { from: null };
+  }
+  clearSmallRoundProfit() { const m = this.book.notes.smallRound; if (m) { m.cumulative = 0n; } return { from: null }; }
   setInitial(yuan) { this.book.initial = cents(yuan); return { rebuild: true, from: null }; }
   rebuild() { this.engine = new Engine(this.book); this.engine.catchUp(); }
   async rebuildAsync(onProgress) { this.engine = new Engine(this.book); await this.engine.catchUpAsync(onProgress); }
@@ -869,6 +914,143 @@ function entryAdvice(st, road, S) {
 }
 const mirrorText = (t, dir) => (dir === 'P' ? t.replace(/[庄闲]/g, (c) => (c === '庄' ? '闲' : '庄')) : t);
 
+// ---------- 庄闲强弱（电脑版 strength_tracker：86主强弱、85融合、近5口、波段、周期统计）+ CHOP20 / LSI60 / 翻牌率 ----------
+class Grow { constructor(T) { this.T = T; this.a = new T(1024); this.n = 0; } push(v) { if (this.n === this.a.length) { const b = new this.T(this.a.length * 2); b.set(this.a); this.a = b; } this.a[this.n++] = v; } at(i) { return this.a[i]; } last() { return this.n ? this.a[this.n - 1] : 0; } set(i, v) { this.a[i] = v; } view() { return this.a.subarray(0, this.n); } }
+class SignalSide {
+  constructor(side) { Object.assign(this, { side, right: 0, wrong: 0, last_success: null, pending_errors: 0, consecutive_wrong: 0, groups: 0, error_hist: new Map(), gap_hist: new Map(), total_gap: 0, shortest: 0, longest: 0,
+    three_hist: new Map(), three_completed: 0, three_net: 0, three_peak: 0, three_max_drawdown: 0, three_loss_run: 0, three_max_loss_run: 0, first: 0 }); }
+  settled(correct, hand) {
+    if (!correct) { this.consecutive_wrong++; this.wrong++; if (this.last_success !== null) this.pending_errors++; return; }
+    this.consecutive_wrong = 0; this.right++;
+    if (this.last_success !== null) { const gap = hand - this.last_success, errors = this.pending_errors; if (!this.groups) this.first = this.last_success; this.groups++;
+      this.error_hist.set(errors, (this.error_hist.get(errors) || 0) + 1); this.gap_hist.set(gap, (this.gap_hist.get(gap) || 0) + 1); this.total_gap += gap;
+      this.shortest = Math.min(this.shortest || gap, gap); this.longest = Math.max(this.longest, gap); }
+    this.last_success = hand; this.pending_errors = 0;
+  }
+  finish_three(wins, profit) {
+    this.three_completed++; this.three_hist.set(wins, (this.three_hist.get(wins) || 0) + 1); this.three_net += profit; this.three_peak = Math.max(this.three_peak, this.three_net);
+    this.three_max_drawdown = Math.max(this.three_max_drawdown, this.three_peak - this.three_net);
+    if (profit < -1e-9) { this.three_loss_run++; this.three_max_loss_run = Math.max(this.three_max_loss_run, this.three_loss_run); } else this.three_loss_run = 0;
+  }
+  view(hand) { const t = this.right + this.wrong;
+    return { right: this.right, wrong: this.wrong, rate: t ? this.right / t : null, pending: this.pending_errors, consecutive_wrong: this.consecutive_wrong,
+      live: this.last_success !== null ? hand - this.last_success : null, last_success: this.last_success, first: this.groups ? this.first : 0, last: this.last_success || 0,
+      shortest: this.shortest, longest: this.longest, histogram: this.error_hist, gap_hist: this.gap_hist, total_gap: this.total_gap, groups: this.groups,
+      triple: { completed: this.three_completed, histogram: this.three_hist, net: this.three_net, max_drawdown: this.three_max_drawdown, loss_run: this.three_loss_run, max_loss_run: this.three_max_loss_run } }; }
+}
+class StrengthStatistics {
+  constructor() { this.sides = { 1: new SignalSide(1), '-1': new SignalSide(-1) }; this.pending_first = null; this.three_active = []; }
+  consume(actual, hand) {
+    if (this.pending_first) { const [side] = this.pending_first; this.sides[side].settled(actual === side, hand); this.pending_first = null; }
+    const keep = [];
+    for (const t of this.three_active) { const [side] = t; t[2] += actual === side ? 1 : 0; t[3] += actual === side ? (side === 1 ? 0.95 : 1.0) : -1.0; t[1]++; if (t[1] === 3) this.sides[side].finish_three(t[2], t[3]); else keep.push(t); }
+    this.three_active = keep;
+  }
+  signal(side, hand) { this.pending_first = [side, hand]; this.three_active.push([side, 0, 0, 0]); }
+  view(hand) { return { 1: this.sides[1].view(hand), '-1': this.sides[-1].view(hand) }; }
+}
+const fusionStrength = (r, p) => { const t = r + p; return r >= 6 && t >= 12 && r - p >= 2 ? 1 : r <= 4 && t <= 8 && p - r >= 2 ? -1 : 0; };
+const doubleSixty = (r, p) => { const t = r + p; return r >= 6 && t >= 11 ? 1 : r <= 4 && t <= 9 ? -1 : 0; };
+const rollingStrength = (r, p) => (r >= 6 && r - p >= 2 ? 1 : r <= 4 && p - r >= 2 ? -1 : 0);
+class ShortBankerRegion {
+  constructor() { this.banker = this.player = this.banker_run = this.regional_hands = 0; this.following = false; this.window = []; }
+  consume(r) {
+    if (r === 'B') { this.banker_run = Math.min(3, this.banker_run + 1); this.following = false; if (this.banker_run === 3) { this.window = []; this.regional_hands = 0; } }
+    else { if (this.banker_run) { this.following = this.banker_run < 3; if (this.following) { this.banker += this.banker_run; this.regional_hands += this.banker_run; for (let i = 0; i < this.banker_run; i++) this.window.push(1); } this.banker_run = 0; }
+      if (this.following) { this.player++; this.regional_hands++; this.window.push(0); } }
+    if (this.window.length > 20) this.window.splice(0, this.window.length - 20);
+  }
+  view() { const w = this.window, recent = w.slice(Math.max(0, w.length - 10)).reduce((a, b) => a + b, 0), previous = w.length === 20 ? w.slice(0, 10).reduce((a, b) => a + b, 0) : null;
+    return { banker: this.banker, player: this.player, hands: this.regional_hands, previous, recent, signal: previous !== null ? rollingStrength(recent, previous) : 0 }; }
+}
+function chop20(sym) {   // sym: 'B'/'P' 字符串最后20个
+  if (sym.length < 20) return NaN; let at = 0, hi = 0, lo = 0;
+  for (const c of sym.slice(-20)) { at += c === 'B' ? 1 : -1; if (at > hi) hi = at; if (at < lo) lo = at; }
+  const spread = hi - lo; if (!spread) return NaN; return Math.min(100, Math.max(0, 100 * Math.log(20 / spread) / Math.log(20)));
+}
+function flipRate(sym) { if (sym.length < 21) return null; const r = sym.slice(-21); let f = 0; for (let i = 1; i < 21; i++) if (r[i] !== r[i - 1]) f++;
+  return { flips: f, percent: f * 5, shape: f >= 12 ? '短路' : f >= 9 ? '混合' : '长路' }; }
+class StrengthTracker {
+  constructor() {
+    this.count = 0; this.sbr = new ShortBankerRegion(); this.window = []; this.points = new Grow(Int8Array); this.openings = new Grow(Int8Array);
+    this.markers = new Grow(Int8Array); this.double_markers = new Grow(Int8Array); this.results = new Grow(Uint8Array);
+    this.statistics = new StrengthStatistics(); this.double_statistics = new StrengthStatistics();
+    this.double_signal = 0; this.signal = this.wave = this.peak = this.side = this.remaining = 0; this.tail = '';
+    this.m60 = []; this.m60b = 0; this.medium_state = 0; this.lsi60 = NaN;
+  }
+  consume(result) {
+    this.count++; this.sbr.consume(result);
+    const v = result === 'B' ? 1 : -1; this.statistics.consume(v, this.count); this.double_statistics.consume(v, this.count);
+    this.window.push(result === 'B' ? 1 : 0); if (this.window.length > 20) this.window.shift();
+    const w = this.window, recent = w.slice(-10).reduce((a, b) => a + b, 0), net = recent * 2 - Math.min(10, this.count);
+    this.openings.push(this.points.n ? this.points.last() : 0); this.points.push(net); this.results.push(result === 'B' ? 66 : 80); this.markers.push(0); this.double_markers.push(0);
+    this.tail = (this.tail + result).slice(-21);
+    // LSI60
+    if (this.m60.length === 60 && this.m60[0] === 'B') this.m60b--; this.m60.push(result); if (this.m60.length > 60) this.m60.shift(); if (result === 'B') this.m60b++;
+    if (this.m60.length === 60) { const b = this.m60b, p = 60 - b; this.lsi60 = 100 * (b - p) / 60;
+      if (this.medium_state === 1 && b <= 31) this.medium_state = 0; else if (this.medium_state === -1 && p <= 30) this.medium_state = 0;
+      if (this.medium_state === 0) { if (b >= 34) this.medium_state = 1; else if (p >= 33) this.medium_state = -1; } }
+    if (this.count < 20) return;
+    const total = w.reduce((a, b) => a + b, 0);
+    const dc = doubleSixty(recent, total - recent);
+    if (dc !== this.double_signal) { this.double_signal = dc; if (dc) { this.double_markers.set(this.double_markers.n - 1, dc); this.double_statistics.signal(dc, this.count); } }
+    const cand = fusionStrength(recent, total - recent), prev = this.signal;
+    if (this.signal === 1 && total <= 9) this.signal = 0; else if (this.signal === -1 && total >= 11) this.signal = 0;
+    if (!this.signal && cand) { this.signal = cand; this.markers.set(this.markers.n - 1, cand); this.statistics.signal(cand, this.count); }
+    const signal = this.signal; this.remaining = Math.max(0, this.remaining - 1);
+    if (signal && signal !== prev) { this.wave = signal; this.peak = signal * net; if (!this.remaining || this.side !== signal) { this.side = signal; this.remaining = 3; } }
+    if (this.wave) this.peak = Math.max(this.peak, this.wave * net);
+  }
+  view() {
+    const w = this.window, sum = (a) => a.reduce((x, y) => x + y, 0);
+    return { count: this.count, double_signal: this.double_signal, fusion_signal: this.signal, fusion_new_signal: this.markers.n ? this.markers.last() : 0,
+      double_cycles: this.double_statistics.view(this.count), fusion_cycles: this.statistics.view(this.count), short_banker_region: this.sbr.view(),
+      points: this.points.view(), openings: this.openings.view(), markers: this.markers.view(), double_markers: this.double_markers.view(), results: this.results.view(),
+      recent: sum(w.slice(-10)), previous: w.length === 20 ? sum(w.slice(0, 10)) : null, total: sum(w), short: sum(w.slice(-5)),
+      signal: this.signal, side: this.side, remaining: this.remaining, wave: this.wave, peak: this.peak,
+      chop: chop20(this.tail), flip: flipRate(this.tail), lsi60: this.lsi60, lsi60_state: this.medium_state };
+  }
+}
+
+// ---------- 码洞（电脑版 code_hole_169，只打闲：闲为赢方）与资产统计显示（asset_stats_148）----------
+const OVERFLOW = '负溢出', WIN_OVERFLOW = '胜溢出';
+function codeHoleProjection(view, baseYuan, dir) {
+  if (!view || !view.active) return null;
+  const net = view.net, wins = dir === 'P' ? view.player : view.banker, losses = dir === 'P' ? view.banker : view.player;
+  let base = null; try { if (/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(String(baseYuan)) && String(baseYuan) !== '' && String(baseYuan) !== '.') { const c = cents(String(baseYuan)); if (c > 0n) base = c; } } catch {}
+  const count = losses - wins, theoretical = base !== null ? base * BigInt(Math.max(0, count)) : null;
+  let result;
+  if (count < 0) result = net < 0n ? WIN_OVERFLOW : net; else if (count === 0) result = net < 0n ? OVERFLOW : net;
+  else if (theoretical === null) result = null; else { const gap = -net - theoretical; result = gap > 0n ? OVERFLOW : gap; }
+  return { net, wins, losses, net_losses: count, theoretical, result };
+}
+const RED = '#bd1935', BLUE = '#1558bb', INK = '#222222';
+function codeHolePresent(view, base, dir) {
+  const p = codeHoleProjection(view, base, dir), n = p ? p.result : null;
+  if (n === null) return ['—', INK]; if (n === OVERFLOW) return [OVERFLOW, BLUE]; if (n === WIN_OVERFLOW) return [WIN_OVERFLOW, RED];
+  if (n === 0n) return ['0', INK]; return [money(n).replace(/\.?0+$/, ''), n > 0n ? RED : BLUE];
+}
+function codeHoleAverage(view, base, dir) {
+  if (!view || !view.active) return ['—', INK]; const p = codeHoleProjection(view, base, dir); if (!p) return ['—', INK];
+  if (typeof p.result !== 'bigint') return codeHolePresent(view, base, dir); if (p.net_losses <= 0) return ['—', INK];
+  const v = Number(new Q(p.result, BigInt(p.net_losses) * 100n).roundTo(0)); return [String(v), v > 0 ? RED : v < 0 ? BLUE : INK];
+}
+function codeHolePreviews(stats, base, stakeYuan, dir) {   // 假如赢 / 假如输 后的码洞
+  let stake = null; try { if (/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(stakeYuan) && stakeYuan) { const c = cents(stakeYuan); if (c > 0n) stake = c; } } catch {}
+  if (!stats || stake === null) return [['—', INK], ['—', INK]];
+  const payout = dir === 'P' ? stake : (stake * 95n + 50n) / 100n, winKey = dir === 'P' ? 'player' : 'banker', lossKey = dir === 'P' ? 'banker' : 'player';
+  const win = { ...stats, active: true, net: stats.net + payout, [winKey]: stats[winKey] + 1 }, loss = { ...stats, active: true, net: stats.net - stake, [lossKey]: stats[lossKey] + 1 };
+  return [codeHolePresent(win, base, dir), codeHolePresent(loss, base, dir)];
+}
+const num2 = (c) => { const t = money(c); return t.includes('.') ? t.replace(/\.?0+$/, '') : t; };
+function assetDisplay(v, dir, outcomeCounts = false) {
+  const b = v.banker, p = v.player, mine = dir === 'P' ? p : b, other = dir === 'P' ? b : p, hands = b + p;
+  const netHands = outcomeCounts ? mine - other : v.wins - v.losses, net = v.net;
+  const avg = netHands < 0 && net > 0n ? WIN_OVERFLOW : netHands > 0 && net < 0n ? OVERFLOW : !netHands ? (net === 0n ? '0' : '—') : num2(new Q(net, BigInt(Math.abs(netHands))).roundTo(0));
+  const rate = hands ? (other > mine ? '-' : '') + String(Number(new Q(BigInt(mine) * 100n, BigInt(hands)).roundTo(0))) + '%' : '—';
+  return { initial: num2(v.initial), account_assets: v.account_assets != null ? num2(v.account_assets) : '—', hands: String(v.hands ?? hands), bp: `${b} / ${p}`, rate, net_hands: String(netHands), net: num2(net), average: avg };
+}
+
 
 const DIRECTION = 'B';
 const OWN = DIRECTION === 'P' ? '闲' : '庄', OTHER = DIRECTION === 'P' ? '庄' : '闲';
@@ -909,6 +1091,7 @@ function render() {
   view = ses.view();
   const v = view, s = v.state, cur = v.current;
   entryFill(v.entry, s.S);
+  if (typeof stMain === 'function') { stMain(ses.engine.strengthView()); holeRender(); stDraw(); rdDraw(); }
   const b9 = book.b9[book.b9.length - 1]; $('startStake').textContent = money(b9.stake);
   $('g-avg').textContent = cur.average === null ? '—' : String(cur.average);
   $('g-vp').textContent = W(v.virtual.combined_profit);
@@ -956,7 +1139,7 @@ function renderChips() {
   $('chips').innerHTML = list.map((x) => `<button data-v="${esc(x)}">${esc(x)}</button>`).join('');
 }
 
-const kv = (k, val) => `<div class="kv"><span>${esc(k)}</span><b>${esc(val)}</b></div>`;
+const kv = (k, val, html = false) => `<div class="kv"><span>${esc(k)}</span><b>${html ? val : esc(val)}</b></div>`;
 function fillCur() {
   const v = view, s = v.state, cur = v.current;
   const stake = stakeCents(), side = $('dir').value; const p = stake && stake > 0n ? preview(v.strategy, stake, side) : null;
@@ -976,7 +1159,8 @@ function fillCur() {
   <h3 id="cur-virtual">虚拟追加</h3>${kv('本回合虚拟追加', W(v.virtual.combined_added))}${kv('自动 / 手动', W(v.virtual.auto_added) + ' / ' + W(v.virtual.manual_added))}
   <div class="ops"><button data-op="add">＋手动虚拟追加</button><button data-op="auto">修改自动追加</button><button data-op="reset">重新做盘（仅虚拟）</button><button data-op="start">修改起始注</button></div>
   <h3 id="cur-wind">庄闲差与上下风</h3>${kv('本回合' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.F : s.F))}${kv('本回合口数 / ' + OWN + '赢', s.G + ' / ' + (DIRECTION === 'P' ? s.G - s.H : s.H))}
-  ${kv('资金回合最大下风', dw ? OTHER + '多' + Math.abs(dw) + '口' : '0口')}${kv('资金回合最大上风', OWN + '多' + cur.money_max_upwind + '口')}`;
+  ${kv('资金回合最大下风', dw ? OTHER + '多' + Math.abs(dw) + '口' : '0口')}${kv('资金回合最大上风', OWN + '多' + cur.money_max_upwind + '口')}
+  ${srSection()}`;
 }
 function fillHis() {
   const v = view, s = v.state, his = v.history;
@@ -985,6 +1169,7 @@ function fillHis() {
   ${kv('历史有效口数', String(s.S))}${kv('历史庄 / 闲', s.J + ' / ' + (s.S - s.J))}${kv('历史' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.K : s.K))}
   ${kv('历史均负', his.average === null ? '—' : String(his.average))}${kv('历史注码区间', v.interval.history.text)}
   ${kv('历史真实盈亏', W(s.L))}${kv('累计存取款', W(s.V))}${kv('历史回归零轴次数', String(s.M))}${kv('历史虚拟追加', W(his.target))}
+  <h3>历史统计</h3>${(() => { const d = assetDisplay(ses.engine.assetStats().history, DIRECTION); return [['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均输', 'average']].map(([l, k]) => kv(l, d[k])).join(''); })()}
   <h3>已结束资金回合</h3>${closed.length ? closed.map((r) => kv('第' + r.number + '回合 · ' + r.hands + '口 · ' + (r.type === 'manual' ? '手动' : '自动'), '盈亏 ' + W(r.real_profit) + ' / 目标 ' + W(r.virtual_goal))).join('') : '<p class="sync" style="text-align:left">还没有结束的资金回合</p>'}
   <h3>最大动用资产（各资金回合）</h3>${v.asset_rounds.slice().reverse().map((r) => kv('第' + r.number + '回合', W(r.max_assets))).join('')}${kv('当前回合', W(v.max_assets))}
   <h3>备份与恢复</h3><div class="ops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button></div>
@@ -1072,7 +1257,6 @@ $('shrink').onclick = () => { $('top').classList.toggle('small'); showZoom(); fi
 function showFinish() { $('ended').textContent = '结束：' + ($('restart').checked ? '1' : '0'); $('ended').classList.toggle('on', $('restart').checked); }
 $('ended').onclick = () => { $('restart').checked = !$('restart').checked; showFinish(); };
 $('restart').onchange = showFinish;
-$('quickbox').ontoggle = () => { $('quicksum').textContent = ($('quickbox').open ? '▾' : '▸') + ' 快速盈亏 · 码洞 —'; };
 const DEFAULT_RULES = ['利润来自于下风中的码洞、胜率的回归，以及胜进金额与加权平均负之间的码差。', '做好应对下风六百口、历时三百小时的思想与资金准备。', '以上两点是只打' + OWN + '操盘的核心理论，请务必悟透并执行。'];
 const rulesText = () => (book.notes?.discipline ?? DEFAULT_RULES.join('\n'));
 function showRules() { $('rulesList').innerHTML = rulesText().split('\n').filter((x) => x.trim()).map((x) => `<li>${esc(x)}</li>`).join(''); }
@@ -1144,7 +1328,6 @@ $('kClose').onclick = () => $('kl').classList.remove('on');
       else KL.pick = KL.pick === i ? null : i; klDraw(); } } sx = null; });
   window.addEventListener('resize', () => { if ($('kl').classList.contains('on')) klDraw(); });
 })();
- $('tStrength').onclick = () => toast('庄闲强弱在第二期加入');
 $('borrowed').onchange = () => { book.notes = { ...(book.notes || {}), borrowed: $('borrowed').value }; save(); };
 $('qWin').onclick = guard(() => { apply(ses.quick(true, $('qamt').value || '0'), '快速赢已记入'); $('qamt').value = ''; });
 $('qLose').onclick = guard(() => { apply(ses.quick(false, $('qamt').value || '0'), '快速输已记入'); $('qamt').value = ''; });
@@ -1171,6 +1354,9 @@ const OPS = {
   tiers: guard(async () => { const f = (side, name) => book.tiers[side].map((x, i) => ({ label: name + '第' + (i + 1) + '档', value: x }));
     const r = await ask('四档注码', [...f('current', '本回合'), ...f('history', '历史')]); if (r) apply(ses.setTiers(r.values.slice(0, 4), r.values.slice(4)), '注码已保存'); }),
   download: guard(async () => { const dl = await claude.use('downloads'); if (!dl) return toast('这里不能下载，请用“复制备份文字”'); try { await dl.save({ filename: `只打${OWN}81858手机版备份-${new Date().toISOString().slice(0, 10)}.json`, data: serialize(book) }); } catch { toast('下载被取消'); } }),
+  srRestart: guard(async () => { const r = await ask('重启小回合？', [], [['取消', ''], ['重启', 'ok', 'danger']], '<p>从当前口起重新统计小回合；当前回合及资金账本不变。上一小回合的实际盈亏加进累计盈利。</p>'); if (r) { await apply(ses.restartSmallRound(), '小回合已重启；当前回合及资金账本不变。'); fillCur(); } }),
+  srClear: guard(async () => { const r = await ask('清空累计盈利？', [], [['取消', ''], ['清空', 'ok', 'danger']]); if (r) { await apply(ses.clearSmallRoundProfit(), '累计盈利已清空'); fillCur(); } }),
+  srBase: guard(async () => { const r = await ask('小回合码洞基础码', [{ label: '基础码（空=不填）', value: srBase() }]); if (!r) return; const raw = r.values[0]; if (raw !== '' && !(/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) && Number(raw) > 0)) throw Error('请输入有效的基础码'); book.notes = { ...book.notes, smallRoundHoleBase: raw }; save(); fillCur(); }),
   copy: guard(async () => { try { await navigator.clipboard.writeText(serialize(book)); toast('已复制，可粘贴到备忘录保存'); } catch { toast('复制失败'); } }),
   import: guard(async () => { const r = await ask('导入备份？', [], [['取消', ''], ['选择文件', 'ok', 'danger']], '<p>导入会替换当前账本。建议先下载一份当前备份。</p>'); if (r) $('importfile').click(); }),
 };
@@ -1204,6 +1390,125 @@ $('importfile').onchange = guard(async (ev) => {
   if (next.direction !== DIRECTION) throw Error('这是只打' + (next.direction === 'P' ? '闲' : '庄') + '的备份，不能导入这里');
   await openBook(next, '正在导入'); save(0); toast('备份已导入，共' + view.state.S + '口');
 });
+
+// ---------- 庄闲强弱（电脑版 86主强弱 / 85融合）----------
+const M = (t) => mirrorText(t, DIRECTION);
+const ST = { mode: '86', first: null, sel: null, cyc: false, data: null };
+const SC = { red: '#ff5b6e', blue: '#5b9dff', redText: '#b3233c', blueText: '#1558bb', yellow: '#F5B800' };
+function stSignalText(sv) { const sig = sv.count >= 20 ? sv.double_signal : 0; return sig === 1 ? M('庄强') : sig === -1 ? M('闲强') : ''; }
+function stMain(sv) {   // 主界面：工具栏上的强弱按钮带上当前信号
+  const sig = sv.double_signal, t = $('tStrength'); t.innerHTML = '庄闲强弱↗' + (sig && sv.count >= 20 ? ` <span style="color:${sig === 1 ? SC.redText : SC.blueText}">${M(sig === 1 ? '庄强' : '闲强')}</span>` : '');
+}
+function stOpen() { ST.first = null; ST.sel = null; $('stv').classList.add('on'); stDraw(); }
+function stInfo(sv) {
+  const mode86 = ST.mode === '86', sig = mode86 ? sv.double_signal : sv.fusion_signal, ind = mode86 ? '86主强弱' : '85融合', label = { 1: M('庄强'), '-1': M('闲强') }[sig] || '';
+  let status; if (sv.count < 20) status = `${ind}强弱｜有效口 ${sv.count}/20`;
+  else { const sum = M(`最近10口 ${sv.recent}庄${10 - sv.recent}闲｜最近20口 ${sv.total}庄${20 - sv.total}闲`); status = label ? `${ind} ${label}｜${sum}` : `${ind}强弱｜${sum}`; }
+  const parts = [sv.count >= 5 ? M(`近5口 ${sv.short}庄${5 - sv.short}闲`) : '近5口待满'];
+  if (sv.wave) { const cur = sv.wave * sv.points[sv.count - 1]; parts.push(M(sv.wave === 1 ? '庄' : '闲') + `波 峰${sv.peak}／现${cur}／回落${sv.peak - cur}`); }
+  const chop = sv.chop, chopTxt = Number.isNaN(chop) ? `CHOP(20) ${Math.min(sv.count, 20)}/20` : `CHOP(20) ${Math.floor(chop + 0.5)} · ${chop < 30 ? '集中' : chop <= 45 ? '一般' : '曲折'}`;
+  const chopColor = Number.isNaN(chop) ? '#94a3b8' : chop < 30 ? SC.red : chop <= 45 ? SC.yellow : SC.blue;
+  const lsi = sv.count < 60 ? `LSI60 ${sv.count}/60` : `LSI60 ${sv.lsi60 >= 0 ? '+' : ''}${sv.lsi60.toFixed(1)} · ${M({ 1: '偏庄', '-1': '偏闲', 0: '中性' }[sv.lsi60_state])}`;
+  const lsiColor = sv.count < 60 ? '#cbd5e1' : { 1: SC.red, '-1': SC.blue, 0: SC.yellow }[sv.lsi60_state];
+  const fl = sv.flip, flTxt = fl ? `翻牌率 ${fl.percent}%｜${fl.shape}` : '翻牌率：等待', flColor = fl ? (fl.shape === '短路' ? SC.blue : fl.shape === '混合' ? SC.yellow : SC.red) : '#94a3b8';
+  const warn = [[1, '庄强'], [-1, '闲强']].map(([side, name]) => { const m = sv.fusion_cycles[side].consecutive_wrong; return m >= 5 ? `<span style="color:#f59e0b">● 85${M(name)}连错${m}次${sv.fusion_new_signal === side ? '｜新信号已出现，下一有效口待验证' : '｜等待下次新信号'}（仅提醒）</span>` : ''; }).filter(Boolean);
+  $('stInfo').innerHTML = `${esc(status)}<br>${esc(parts.join('｜'))}<br><span style="color:${chopColor}">${chopTxt}</span>　<span style="color:${lsiColor}">${esc(lsi)}</span>　<span style="color:${flColor}">${flTxt}</span>${warn.length ? '<br>' + warn.join('<br>') : ''}`;
+}
+function stCycles(sv) {
+  const data = ST.mode === '86' ? sv.double_cycles : sv.fusion_cycles;
+  $('stCycles').innerHTML = '下一有效口判对错。连错后判对才结算该档；0次表示直接判对。' + [[1, '庄转强'], [-1, '闲转强']].map(([side, name]) => {
+    const d = data[side], h = d.histogram; let run = 0, rows = '';
+    const maxK = Math.max(-1, ...h.keys()); for (let m = 0; m <= maxK; m++) { const c = h.get(m) || 0; run += c; rows += `<tr><td>${m}</td><td>${c}</td><td>${(c / d.right * 100).toFixed(2)}%</td><td>${(run / d.right * 100).toFixed(2)}%</td></tr>`; }
+    const t = d.triple;
+    return `<h4 style="margin:8px 0 2px">${M(name)}</h4>已判 ${d.right + d.wrong} 次｜对 ${d.right}｜错 ${d.wrong}｜待转对连错 ${d.pending} 次<br>已结束顺向段：最短 ${d.shortest || '—'} 口｜最长 ${d.longest || '—'} 口｜进行中最长 ${d.live ?? 'None'} 口<br>
+    三口试验：完成 ${t.completed} 组｜净 ${t.net.toFixed(2)} 注｜最大回撤 ${t.max_drawdown.toFixed(2)}｜最长连亏 ${t.max_loss_run} 组
+    <table class="stt"><tr><th>错几次后对</th><th>发生次数</th><th>占比</th><th>累计占比</th></tr>${rows}</table>`;
+  }).join('');
+}
+function stDraw() {
+  if (!$('stv').classList.contains('on')) return;
+  const sv = ST.data = ses.engine.strengthView(); stInfo(sv); $('stMode').textContent = ST.mode === '86' ? '86版主强弱' : '85版融合'; if (ST.cyc) stCycles(sv);
+  const cv = $('stcv'), box = $('stc'), dpr = window.devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  if (!sv.count) { c.fillStyle = '#94a3b8'; c.fillText('录入首口后绘图', 20, 30); return; }
+  const left = 30, right = W - 8, mid = H / 2, count = sv.count, vis = Math.min(count, Math.max(1, Math.floor((right - left) / 8)));
+  const latestFirst = count - vis, first = ST.first === null ? latestFirst : Math.min(ST.first, latestFirst); ST.view = { first, vis, left, right };
+  const step = (right - left) / vis, bw = Math.max(2, Math.min(12, step * 0.62)), x = (i) => left + (i + 0.5) * step, y = (n) => mid - n * (mid - 23) / 10;
+  c.strokeStyle = '#475569'; c.beginPath(); c.moveTo(left, mid); c.lineTo(right, mid); c.stroke();
+  c.fillStyle = '#94a3b8'; c.font = '11px sans-serif'; c.textAlign = 'right'; for (const lv of [10, 0, -10]) c.fillText(String(lv), left - 4, y(lv) + 4);
+  c.textAlign = 'left'; c.fillText(`第${first + 1}口`, left, H - 4); c.textAlign = 'right'; c.fillText(`第${first + vis}口`, right, H - 4); c.textAlign = 'center';
+  const marks = ST.mode === '86' ? sv.double_markers : sv.markers;
+  for (let i = 0; i < vis; i++) {
+    const k = first + i; let top = y(Math.max(sv.openings[k], sv.points[k])), bot = y(Math.min(sv.openings[k], sv.points[k])); if (bot - top < 3) { top -= 1.5; bot += 1.5; }
+    const cx = x(i); c.fillStyle = sv.results[k] === 66 ? '#ca263c' : '#2061b6';
+    if (k === ST.sel) { c.strokeStyle = '#a9a9a9'; c.beginPath(); c.moveTo(cx, 9); c.lineTo(cx, H - 19); c.stroke(); }
+    c.fillRect(cx - bw / 2, top, bw, bot - top);
+    const mk = marks[k]; if (mk) { c.fillStyle = mk === 1 ? SC.red : SC.blue; c.font = 'bold 11px sans-serif'; c.fillText(M(mk === 1 ? '庄强' : '闲强'), cx, mk === 1 ? Math.max(10, top - 6) : Math.min(H - 20, bot + 13)); }
+  }
+  if (ST.sel !== null && ST.sel < count) { const k = ST.sel, size = Math.min(10, k + 1), net = sv.points[k], prior = sv.openings[k], banker = (size + net) / 2;
+    const diff = net ? M(`${net > 0 ? '庄' : '闲'}多${Math.abs(net)}口`) : M('庄闲打平'); $('stSel').textContent = `第${k + 1}口｜` + M(`近${size}口 ${banker}庄${size - banker}闲`) + `｜${diff}｜${prior ? (prior > 0 ? '+' : '') + prior : 0} → ${net ? (net > 0 ? '+' : '') + net : 0}`; }
+  else $('stSel').textContent = `共${count}口 · ${ST.mode === '86' ? '86版' : '85版'} · ${M('红色庄强、蓝色闲强')}为首次出现位置。点一根K线查看那一口的庄闲净差`;
+}
+(() => { const box = $('stc'); let sx = null, sf = 0, moved = false;
+  box.addEventListener('pointerdown', (e) => { if (!ST.view) return; sx = e.clientX; sf = ST.view.first; moved = false; box.setPointerCapture(e.pointerId); });
+  box.addEventListener('pointermove', (e) => { if (sx === null) return; const per = (ST.view.right - ST.view.left) / ST.view.vis, d = Math.round((e.clientX - sx) / per); if (Math.abs(e.clientX - sx) > 8) moved = true;
+    if (moved) { const lf = ST.data.count - ST.view.vis, f = Math.max(0, Math.min(lf, sf - d)); ST.first = f >= lf ? null : f; stDraw(); } });
+  box.addEventListener('pointerup', (e) => { if (sx !== null && !moved && ST.view) { const r = box.getBoundingClientRect(), px = e.clientX - r.left; if (px >= ST.view.left && px < ST.view.right) { ST.sel = ST.view.first + Math.floor((px - ST.view.left) * ST.view.vis / (ST.view.right - ST.view.left)); stDraw(); } } sx = null; });
+})();
+$('tStrength').onclick = stOpen; $('stClose').onclick = () => $('stv').classList.remove('on'); $('stLatest').onclick = () => { ST.first = null; stDraw(); };
+$('stMode').onclick = () => { ST.mode = ST.mode === '86' ? '85' : '86'; stDraw(); };
+$('stCyc').onclick = () => { ST.cyc = !ST.cyc; $('stCycles').hidden = !ST.cyc; $('stCyc').classList.toggle('on', ST.cyc); stDraw(); };
+window.addEventListener('resize', () => { stDraw(); rdDraw(); });
+
+// ---------- 三珠路图（电脑版 three_bead_road_63：每页90组）----------
+const RD = { first: null };
+function rdOpen() { RD.first = null; $('rdv').classList.add('on'); rdDraw(); }
+function rdDraw() {
+  if (!$('rdv').classList.contains('on')) return;
+  const sym = klineSymbols(book), total = sym.length, groups = Math.floor((total + 2) / 3), newest = Math.max(0, groups - 90);
+  const first = RD.first === null ? newest : Math.min(RD.first, newest), start = first * 3, end = Math.min(total, (first + 90) * 3), page = sym.slice(start, end);
+  const cols = Math.floor((page.length + 2) / 3), step = 34, gap = 34, top = 26, r = 12, W = Math.max($('rdbox').clientWidth, 12 + Math.max(3, cols) * step), H = top + 3 * gap;
+  const cv = $('rdcv'), dpr = window.devicePixelRatio || 1; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.textAlign = 'center';
+  for (let j = 0; j < Math.max(cols, 1); j++) { const x = 6 + j * step + step / 2; c.fillStyle = '#596574'; c.font = '10px sans-serif'; c.fillText(String(first + j + 1), x, 14);
+    for (let row = 0; row < 3; row++) { const yy = top + row * gap; c.strokeStyle = '#e0e4e9'; c.strokeRect(6 + j * step, yy - 16, step, gap); const ch = page[j * 3 + row];
+      if (ch) { c.fillStyle = ch === 'B' ? '#c82335' : '#1768c9'; c.beginPath(); c.arc(x, yy + 1, r, 0, Math.PI * 2); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 12px sans-serif'; c.fillText(M(ch === 'B' ? '庄' : '闲'), x, yy + 5); } } }
+  if (!cols) { c.fillStyle = '#7b8794'; c.font = '13px sans-serif'; c.fillText(M('暂无庄闲记录'), 120, 70); }
+  const status = total && total % 3 === 0 ? '当前组三口已满' : total ? `当前组第${total % 3}/3口` : '等待第1口';
+  $('rdInfo').textContent = `有效${total}口｜第${cols ? first + 1 : 0}—${first + cols}组／共${groups}组｜${status}`;
+  $('rdPrev').disabled = first <= 0; $('rdNext').disabled = $('rdLatest').disabled = first >= newest;
+  const box = $('rdbox'); box.scrollLeft = RD.first === null ? box.scrollWidth : 0;
+}
+$('rdPrev').onclick = () => { const sym = klineSymbols(book).length, newest = Math.max(0, Math.floor((sym + 2) / 3) - 90), cur = RD.first === null ? newest : RD.first; RD.first = Math.max(0, cur - 90); rdDraw(); };
+$('rdNext').onclick = () => { const sym = klineSymbols(book).length, newest = Math.max(0, Math.floor((sym + 2) / 3) - 90), cur = RD.first === null ? newest : RD.first; const t = Math.min(newest, cur + 90); RD.first = t >= newest ? null : t; rdDraw(); };
+$('rdLatest').onclick = () => { RD.first = null; rdDraw(); }; $('rdClose').onclick = () => $('rdv').classList.remove('on'); $('roadBtn').onclick = rdOpen;
+
+// ---------- 码洞（本资金回合，电脑版 CurrentCodeHole，基础注码默认150）----------
+const holeBase = () => book.notes?.codeHoleBase ?? '150';
+function holeRender() {
+  const st = ses.engine.assetStats().current, src = { ...st, active: st.hands > 0 };
+  const [t, col] = codeHolePresent(src, holeBase(), DIRECTION), [a, acol] = codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION);
+  const [pw, pl] = codeHolePreviews(st, holeBase(), $('stake').value.trim(), DIRECTION);
+  $('quicksum').innerHTML = ($('quickbox').open ? '▾' : '▸') + ` 快速盈亏 · 码洞 <b style="color:${col}">${esc(t)}</b>`;
+  $('holeLine').innerHTML = `码洞 <b style="color:${col}">${esc(t)}</b>　平均码洞 <b style="color:${acol}">${esc(a)}</b>　假如赢 <b style="color:#bd1935">${esc(pw[0])}</b>　假如输 <b style="color:#1558bb">${esc(pl[0])}</b>`;
+}
+$('quickbox').ontoggle = holeRender;
+$('holeBase').value = holeBase();
+$('holeBase').onchange = () => { const raw = $('holeBase').value.trim(); if (!/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) || !(Number(raw) > 0)) { toast('请输入有效的码洞基础注码'); $('holeBase').value = holeBase(); return; } book.notes = { ...book.notes, codeHoleBase: raw }; save(); holeRender(); };
+
+// ---------- 小回合（电脑版 small_round_144：重启后重新统计，累计盈利可清空）----------
+const srBase = () => book.notes?.smallRoundHoleBase ?? '';
+function srSection() {
+  const r = ses.engine.smallRound(), d = assetDisplay(r, DIRECTION, true), col = (t) => (t === WIN_OVERFLOW ? '#b71932' : t === OVERFLOW || t.startsWith('-') ? '#1767aa' : /^\d/.test(t) && Number(t) > 0 ? '#b71932' : '#222');
+  const [ht, hc] = codeHolePresent(r, srBase(), DIRECTION), [ha, hac] = codeHoleAverage(r, srBase(), DIRECTION), [pw, pl] = codeHolePreviews(r.active ? r : null, srBase(), $('stake').value.trim(), DIRECTION);
+  const p = codeHoleProjection(r, srBase(), DIRECTION);
+  const detail = !p ? '小回合未启动或数据不可用' : p.net_losses <= 0 ? `盈亏口数：${-p.net_losses}｜实际盈亏：${money(p.net)}　码洞：${ht}` : p.theoretical === null ? '请输入基础码' : `净输口数：${p.net_losses}｜实际盈亏：${money(p.net)}｜理论亏损：${money(p.theoretical)}｜码洞：${ht}`;
+  return `<h3 id="cur-small">小回合资产</h3>${kv(r.status, '累计盈利 ' + money(r.cumulative_profit || 0n))}
+  ${[['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均盈亏', 'average']].map(([l, k]) => kv(l, `<span style="color:${['net_hands', 'net', 'average'].includes(k) ? col(d[k]) : '#222'}">${esc(d[k])}</span>`, true)).join('')}
+  ${kv('码洞 / 平均码洞', `<span style="color:${hc}">${esc(ht)}</span> / <span style="color:${hac}">${esc(ha)}</span>`, true)}${kv('假如赢 / 假如输（按注额）', `<span style="color:#bd1935">${esc(pw[0])}</span> / <span style="color:#1558bb">${esc(pl[0])}</span>`, true)}
+  <p class="sync" style="text-align:left">${esc(detail)}</p>
+  <div class="ops"><button data-op="srRestart">重启小回合</button><button data-op="srClear">清空累计盈利</button><button data-op="srBase">小回合基础码 ${esc(srBase() || '未设')}</button></div>`;
+}
 
 (async () => {
   render();
