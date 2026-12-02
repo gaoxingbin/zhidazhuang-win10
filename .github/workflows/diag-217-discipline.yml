@@ -23,5 +23,5 @@ jobs:
           Copy-Item scripts/diag_discipline_217.py ../measure.py
           Write-Host "== 216"
           Push-Location ../v216; python ../measure.py (Get-Location).Path; Pop-Location
-          Write-Host "== 217"
+          Write-Host "== 218候选(5行)"
           python ../measure.py (Get-Location).Path

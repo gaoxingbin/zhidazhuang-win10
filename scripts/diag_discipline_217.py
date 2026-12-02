@@ -16,7 +16,7 @@ for w,h in [(1600,900),(1920,1080)]:
     def m(tag):
         cells=list(app.summary_cells.values())
         top=min(c.winfo_rooty() for c in cells);bot=max(c.winfo_rooty()+c.winfo_height() for c in cells)
-        print(w,h,tag,'grey_top',top,'grey_height',bot-top,'tree_top',app.tree.winfo_rooty(),'tree_h',app.tree.winfo_height(),'box_h',app.modification_ui.discipline.winfo_height() if app.modification_ui.discipline.winfo_ismapped() else 0,flush=True)
+        print(w,h,tag,'grey_top',top,'grey_height',bot-top,'tree_top',app.tree.winfo_rooty(),'tree_h',app.tree.winfo_height(),'box_h',app.modification_ui.discipline.winfo_height() if app.modification_ui.discipline.winfo_ismapped() else 0,'lines_needed',app.modification_ui.discipline.count('1.0','end','displaylines'),'box_w',app.modification_ui.discipline.winfo_width(),flush=True)
     m('closed')
     app.modification_ui.toggle_discipline();settle();m('open')
     app.modification_ui.toggle_discipline();settle();m('closed-again')
