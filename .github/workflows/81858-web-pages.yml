@@ -1,21 +1,15 @@
-name: 只打庄81858网页版（GitHub Pages）
+name: 只打庄81858网页版打包检查
+# 网页版分支只做打包检查；发布由 main 上的“只打庄81858网页版发布”在本流程成功后自动进行
+# （GitHub Pages 只允许默认分支发布）。
 on:
   push:
     branches: [81858-B-222-web]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-24.04
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,11 +17,3 @@ jobs:
           node-version: '22'
       - name: Build three modes (只打庄 / 只打闲 / 庄闲通用)
         run: node web/src/build.mjs
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: web/dist
-      - id: deployment
-        uses: actions/deploy-pages@v4
