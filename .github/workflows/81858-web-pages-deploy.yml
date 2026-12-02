@@ -1,0 +1,40 @@
+name: 只打庄81858网页版发布
+# 从网页版分支 81858-B-222-web 取最新程序，打包三个模式后发布到 GitHub Pages。
+# 网页版分支每次推送、打包检查成功后自动运行；也可手动运行。
+on:
+  workflow_run:
+    workflows: [只打庄81858网页版打包检查]
+    types: [completed]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/81858-web-pages-deploy.yml']
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == '81858-B-222-web')
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 81858-B-222-web
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build three modes (只打庄 / 只打闲 / 庄闲通用)
+        run: node web/src/build.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
