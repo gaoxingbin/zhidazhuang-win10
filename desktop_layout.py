@@ -987,6 +987,9 @@ def build(app,root,directory):
     app.feature_hubs = FeatureHubs43(app, header_tools, header_right)
     from small_round_ui_144 import SmallRoundUI
     app.small_round_ui=SmallRoundUI(app,header_tools,app.current_assets_window,app.small_asset_panel)
+    # 220: ▸ hidden box beside 重启 with the live 本回合资金曲线图 (display only).
+    from round_curve_220 import RoundCurvePopup
+    app.round_curve=RoundCurvePopup(app,header_tools)
     app.dashboard_expanded=False
     def toggle_dashboard_size():
         app.dashboard_expanded=not app.dashboard_expanded

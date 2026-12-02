@@ -136,6 +136,28 @@ class Controller:
     def clear_small_round_cumulative_profit(self):
         return self.small_round.clear_cumulative_profit()
 
+    def current_round_curve(self):
+        """B220 read-only: 本回合 (current 回合号) total-funds curve.
+
+        Reuses the existing 'funds' chart series from the last hand of the
+        previous 回合 (the round's starting funds) to now. Writes nothing.
+        """
+        status=self.ledger.store.status();state=status['state']
+        if not state or not state['S']:
+            points=self.chart('funds',0,status['count'])
+            return {'round':1,'ended':False,'start':0,'base':points[0][1] if points else str(self.ledger.initial),'points':points}
+        current=state['R']
+        previous=self.ledger.store.db.execute(
+            "SELECT global_count,state FROM events WHERE valid=1 AND json_extract(state,'$.R')!=? ORDER BY id DESC LIMIT 1",
+            (current,)).fetchone()
+        start=int(previous[0]) if previous else 0
+        points=self.chart('funds',start,status['count'])
+        if not previous and (not points or points[0][0]!=0):
+            # First 回合: start from the funds before the first hand.
+            points=[(0,str(funds(zero(),self.ledger.initial)))]+points
+        base=points[0][1] if points else str(funds(state,self.ledger.initial))
+        return {'round':current,'ended':state['F']==0,'start':start,'base':str(base),'points':points}
+
     def adjust_quick_result(self, won, value):
         stake=Decimal(str(amount(value)))
         if stake<0:raise ValueError('请输入非负金额')

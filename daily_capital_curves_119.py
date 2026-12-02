@@ -8,6 +8,7 @@ import os
 import tempfile
 import tkinter as tk
 from tkinter import ttk, messagebox
+import click_readout
 from daily_close_log_102 import number, shown
 from capital_curve_corrections_139 import raw_segments, combined_history
 
@@ -253,6 +254,7 @@ def draw_curve(canvas, points, absolute=False):
     width = max(200, canvas.winfo_width())
     height = max(160, canvas.winfo_height())
     if not points:
+        click_readout.attach(canvas, [])
         canvas.create_text(width/2, height/2,
                            text="暂无有效收盘记录", tags=("curve_empty",))
         return
@@ -361,3 +363,15 @@ def draw_curve(canvas, points, absolute=False):
         canvas.create_text(right, bottom+25, text=points[-1][0][:10],
                            anchor="e", fill="#475569",
                            tags=("curve_end_date",))
+    # B220: click a point to read time, balance and win/loss vs the start.
+    first = number(points[0][1])
+    readout = []
+    for (stamp, value), x, py in zip(points, coords[::2], coords[1::2]):
+        lines = [str(stamp)[:16].replace("T", " ")]
+        if absolute:
+            lines.append("资金：$" + click_readout.money(value))
+            lines.append(click_readout.outcome(number(value) - first))
+        else:
+            lines.append(click_readout.outcome(value))
+        readout.append((x, py, lines))
+    click_readout.attach(canvas, readout, (left, top, right, bottom))
