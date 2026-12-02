@@ -137,7 +137,8 @@ class StaleTests(unittest.TestCase):
 class LedgerCountTests(unittest.TestCase):
     def test_point_one_counts_in_pattern_point_two_does_not(self):
         from app_controller import Controller
-        with tempfile.TemporaryDirectory() as folder:
+        # Windows keeps the audit log open briefly; ignore temp cleanup only.
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             controller = Controller(folder)
             try:
                 for outcome in 'PBPBPBP':
