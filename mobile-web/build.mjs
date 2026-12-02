@@ -9,7 +9,7 @@ const VERSION = '215';
 fs.mkdirSync(here('./dist/'), { recursive: true });
 for (const [dir, side, other, file] of [['B', '庄', '闲', 'zhuang.html'], ['P', '闲', '庄', 'xian.html']]) {
   let html = tpl.replaceAll('%%TITLE%%', `只打${side}81858手机版-${VERSION}`).replaceAll('%%SIDE%%', side).replaceAll('%%OTHER%%', other)
-    .replaceAll('%%DIRECTION%%', dir);
+    .replaceAll('%%DIRECTION%%', dir).replaceAll('%%OWNCOLOR%%', dir === 'P' ? '#1558bb' : '#bd1935');
   for (const [k, v] of Object.entries(art)) html = html.replaceAll(`%%${k}%%`, v);
   html = html.replace('%%ENGINE%%', () => engine);
   fs.writeFileSync(here('./dist/' + file), html);
