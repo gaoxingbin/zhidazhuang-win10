@@ -174,6 +174,15 @@ td{text-align:center;padding:7px 2px;border:1px solid #e1e4e9;font-size:16px}
 td.r{font-weight:900;font-size:18px}
 .W{color:var(--win)}.L{color:var(--lose)}
 td.m{color:#888;letter-spacing:2px;cursor:pointer}
+#rows tr.sel td{background:#cfe0fb}
+body.selmode #rows tr:not(.blank){cursor:cell;user-select:none;-webkit-user-select:none}
+#selBar{display:none;position:sticky;bottom:0;z-index:3;background:#24507b;color:#fff;padding:6px 8px;gap:6px;align-items:center;flex-wrap:wrap}
+body.selmode #selBar{display:flex}
+#selBar b{flex:1;min-width:80px;font-size:14px}
+#selBar button{font:inherit;font-size:14px;min-height:34px;border:0;border-radius:6px;padding:0 10px;background:#fff;color:#24507b}
+#selBar button.danger{background:#c92336;color:#fff}
+.ireport{white-space:pre-wrap;font:inherit;font-size:15px;line-height:1.6;margin:4px 0}
+.rv{max-height:45vh;overflow:auto}.rv table{width:100%;border-collapse:collapse;font-size:14px}.rv td,.rv th{border:1px solid #d7dce3;padding:3px 6px;text-align:right}
 .empty{padding:20px;color:var(--mute);text-align:center}
 tr.blank td{height:38px}
 .sync{font-size:12px;color:var(--mute);padding:4px 10px;text-align:right}
@@ -272,6 +281,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div>
   <table><thead><tr><th>本口</th><th>开B/P</th><th>押注金额</th><th>本口输赢</th><th>庄闲差</th><th>修改</th></tr></thead><tbody id="rows"></tbody></table>
   <div class="sync" id="sync">正在读取账本……</div>
+  <div id="selBar"><b id="selText">点一口开始，再点一口选中一段</b><button id="selStat">统计</button><button id="selRange">起末口</button><button id="selDel" class="danger">删除</button><button id="selExit">退出</button></div>
 </div>
 
 <div class="sheet" id="sheetCur"><div class="panel" id="panelCur"></div></div>
@@ -388,7 +398,7 @@ function render() {
   const bot = $('bottom'), atBottom = latestVisible();
   $('rows').innerHTML = rows.length ? rows.map((r) => {
     const won = r.result === WIN;
-    return `<tr><td>${r.count}${SHARED && r.dev ? `<small class="who">${esc(r.dev.slice(0, 4))}</small>` : ''}</td><td class="r ${won ? 'W' : 'L'}">${sym(r.result)}${MODE === 'U' && won ? `<small class="sd">${r.side === 'P' ? '闲' : '庄'}</small>` : ''}</td><td>${esc(W(r.bet))}</td><td class="${r.profit > 0n ? 'W' : r.profit < 0n ? 'L' : ''}">${esc(r.profit % 100n ? money(r.profit) : W(r.profit))}</td><td>${r.diff}</td><td class="m" data-id="${r.id}">···</td></tr>`;
+    return `<tr data-id="${r.id}" data-c="${r.count}"${SEL.ids.has(r.id) ? ' class="sel"' : ''}><td>${r.count}${SHARED && r.dev ? `<small class="who">${esc(r.dev.slice(0, 4))}</small>` : ''}</td><td class="r ${won ? 'W' : 'L'}">${sym(r.result)}${MODE === 'U' && won ? `<small class="sd">${r.side === 'P' ? '闲' : '庄'}</small>` : ''}</td><td>${esc(W(r.bet))}</td><td class="${r.profit > 0n ? 'W' : r.profit < 0n ? 'L' : ''}">${esc(r.profit % 100n ? money(r.profit) : W(r.profit))}</td><td>${r.diff}</td><td class="m" data-id="${r.id}">···</td></tr>`;
   }).join('') : '';
   if (atBottom || !render.done) fillBlank(); else { const keep = bot.scrollTop; fillBlank(); bot.scrollTop = keep; } render.done = true;
   if ($('sheetCur').classList.contains('on')) fillCur(); if ($('sheetHis').classList.contains('on')) fillHis();
@@ -448,6 +458,7 @@ function fillCur() {
   <div class="ops"><button data-op="kline">百家乐K线</button><button data-op="close">结束资金回合</button><button data-op="cash">资金存取</button><button data-op="initial">初始资金</button><button data-op="tiers">四档注码</button></div>
   <h3 id="cur-virtual">虚拟追加</h3>${kv('本回合虚拟追加', W(v.virtual.combined_added))}${kv('自动 / 手动', W(v.virtual.auto_added) + ' / ' + W(v.virtual.manual_added))}
   <div class="ops"><button data-op="add">＋手动虚拟追加</button><button data-op="auto">修改自动追加</button><button data-op="reset">重新做盘（仅虚拟）</button><button data-op="start">修改起始注</button></div>
+  <h3>庄闲录入</h3><div class="ops"><button data-op="tie">和局 T（不计口）</button><button data-op="undon">撤销最近N口</button></div>
   <h3 id="cur-wind">庄闲差与上下风</h3>${kv('本回合' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.F : s.F))}${kv('本回合口数 / ' + OWN + '赢', s.G + ' / ' + (DIRECTION === 'P' ? s.G - s.H : s.H))}
   ${kv('资金回合最大下风', dw ? OTHER + '多' + Math.abs(dw) + '口' : '0口')}${kv('资金回合最大上风', OWN + '多' + cur.money_max_upwind + '口')}
   ${srSection()}`;
@@ -462,9 +473,11 @@ function fillHis() {
   <h3>历史统计</h3>${(() => { const d = assetDisplay(ses.engine.assetStats().history, DIRECTION); return [['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均输', 'average']].map(([l, k]) => kv(l, d[k])).join(''); })()}
   <h3>已结束资金回合</h3>${closed.length ? closed.map((r) => kv('第' + r.number + '回合 · ' + r.hands + '口 · ' + (r.type === 'manual' ? '手动' : '自动'), '盈亏 ' + W(r.real_profit) + ' / 目标 ' + W(r.virtual_goal))).join('') : '<p class="sync" style="text-align:left">还没有结束的资金回合</p>'}
   <h3>最大动用资产（各资金回合）</h3>${v.asset_rounds.slice().reverse().map((r) => kv('第' + r.number + '回合', W(r.max_assets))).join('')}${kv('当前回合', W(v.max_assets))}
+  <h3>逐口记录与区间查询</h3><div class="ops"><button data-op="selmode">选中区间统计</button><button data-op="selrange">按起末口统计</button></div>
+  <h3>更正与撤销</h3><div class="ops"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button><button data-op="undon">撤销最近N口</button></div>
   <h3>走势图与收盘日志</h3><div class="ops"><button data-op="graph">走势图</button><button data-op="closelog">收盘日志 · 资金曲线</button><button data-op="stats">历史回合 · 流水 · 统计</button></div>
   <h3>备份与恢复</h3><div class="ops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button></div>
-  <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-215 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
+  <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-221 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
 }
 function openSheet(which, anchor) {
   const sh = $(which === 'his' ? 'sheetHis' : 'sheetCur'); (which === 'his' ? fillHis : fillCur)(); sh.classList.add('on');
@@ -810,21 +823,112 @@ $('kClose').onclick = () => $('kl').classList.remove('on');
 $('borrowed').onchange = () => { act('setNotes', { borrowed: $('borrowed').value }); save(); };
 $('qWin').onclick = guard(() => { apply(act('quick', true, $('qamt').value || '0', $('dir').value === '闲' ? 'P' : 'B'), '快速赢已记入'); $('qamt').value = ''; });
 $('qLose').onclick = guard(() => { apply(act('quick', false, $('qamt').value || '0'), '快速输已记入'); $('qamt').value = ''; });
-$('rangeStats').onclick = () => { const r = view.rows.slice(-50); const w = r.filter((x) => x.result === WIN).length; const net = r.reduce((a, x) => a + x.profit, 0n);
-  ask('最近' + r.length + '口统计', [], [['关闭', '']], `<p>${OWN}赢 ${w} 口，${OTHER} ${r.length - w} 口<br>实际盈亏 ${esc(W(net))}<br>平均每口 ${esc(r.length ? whole(new Q(net, BigInt(r.length)).roundTo(0)) : '—')}</p>`); };
-$('rows').onclick = guard(async (ev) => {
-  const td = ev.target.closest('td[data-id]'); if (!td) return; if (VIEW_ONLY) return toast('只看模式：不能修改或删除'); const id = Number(td.dataset.id);
+// ---------- 227：B/P 表选中区间（电脑版：拖选 → 右键：区间统计、复制区间统计、修改所选（单口）、删除所选）----------
+// 点“区间统计”进入选择：点一口开始，再点一口选中这一段；Ctrl/⌘ 点单口加减（不连续）；电脑上可按住鼠标拖选、右键直接出菜单。
+var SEL = { on: false, ids: new Set(), anchor: null, drag: null };
+const RESULT_OPTS = () => (MODE === 'U' ? [['B', 'B 赢'], ['P', 'P 输']] : DIRECTION === 'P' ? [['B', 'B 闲赢'], ['P', 'P 庄输']] : [['B', 'B 庄'], ['P', 'P 闲']]);
+const actualOf = (vis) => (DIRECTION === 'P' ? (vis === 'B' ? 'P' : 'B') : vis);   // 电脑版 actual_result：只打闲 B=闲赢
+function selRows() { return view.rows.filter((r) => SEL.ids.has(r.id)); }
+function selPaint() {
+  document.querySelectorAll('#rows tr[data-id]').forEach((tr) => tr.classList.toggle('sel', SEL.ids.has(Number(tr.dataset.id))));
+  const rs = selRows(); $('selText').textContent = rs.length ? '已选' + rs.length + '口' + (rs.length > 1 ? '（第' + rs[0].count + '—' + rs[rs.length - 1].count + '口）' : '（第' + rs[0].count + '口）') : '点一口开始，再点一口选中一段';
+  $('selDel').textContent = '删除' + (rs.length ? rs.length + '口' : '');
+}
+function selMode(on) { SEL.on = on; document.body.classList.toggle('selmode', on); $('rangeStats').textContent = on ? '退出选择' : '区间统计'; if (!on) { SEL.ids.clear(); SEL.anchor = null; } selPaint(); }
+function selBetween(a, b) { const lo = Math.min(a, b), hi = Math.max(a, b); SEL.ids = new Set(view.rows.filter((r) => r.count >= lo && r.count <= hi).map((r) => r.id)); }
+$('rangeStats').onclick = () => { selMode(!SEL.on); if (SEL.on) toast('点一口开始，再点一口选中一段；电脑上可拖选、右键'); };
+$('selExit').onclick = () => selMode(false);
+$('selStat').onclick = () => { if (!SEL.ids.size) return toast('请先在B/P表中选择至少一口'); selMenu(); };
+$('selDel').onclick = guard(async () => { if (!SEL.ids.size) return toast('请先选择需要删除的记录'); await deleteRows(selRows(), '删除'); });
+$('selRange').onclick = guard(async () => {
+  const r = await ask('按口号选区间', [{ label: '起口（全局口数）', value: String(selRows()[0]?.count || 1) }, { label: '末口', value: String(view.state.S) }]); if (!r) return;
+  const a = Number(r.values[0]), b = Number(r.values[1]); if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || b < 1 || a > view.state.S || b > view.state.S) throw Error('口号须在 1～' + view.state.S + ' 之间');
+  if (!SEL.on) selMode(true); selBetween(a, b); SEL.anchor = null; selPaint(); selMenu();
+});
+function rowOf(ev) { const tr = ev.target.closest('#rows tr[data-id]'); return tr ? { id: Number(tr.dataset.id), count: Number(tr.dataset.c) } : null; }
+$('rows').addEventListener('pointerdown', (ev) => { if (!SEL.on || ev.pointerType !== 'mouse' || ev.button !== 0) return; const r = rowOf(ev); if (!r) return;
+  if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; SEL.drag = { start: r.count, moved: false }; });
+$('rows').addEventListener('pointerover', (ev) => { if (!SEL.drag) return; const r = rowOf(ev); if (!r || r.count === SEL.drag.start && !SEL.drag.moved) return; SEL.drag.moved = true; selBetween(SEL.drag.start, r.count); SEL.anchor = null; selPaint(); });
+window.addEventListener('pointerup', () => { if (SEL.drag && SEL.drag.moved) SEL.justDragged = true; SEL.drag = null; });
+$('rows').addEventListener('contextmenu', (ev) => { const r = rowOf(ev); if (!r) return; ev.preventDefault(); if (!SEL.on) selMode(true); if (!SEL.ids.has(r.id)) { SEL.ids = new Set([r.id]); SEL.anchor = r.count; } selPaint(); selMenu(); });
+async function selMenu() {
+  const rs = selRows(); if (!rs.length) return toast('请先在B/P表中选择至少一口');
+  const content = intervalReport(intervalSummary(rs));
+  const r = await ask('区间统计（选中' + rs.length + '口）', [], [['关闭', ''], ['复制区间统计', 'copy'], ...(rs.length === 1 ? [['修改所选记录（单口）', 'edit']] : []), ['删除所选记录（' + rs.length + '口）', 'del', 'danger']],
+    `<pre class="ireport">${esc(content)}</pre><p class="sync" style="text-align:left">只读统计：只算真实盈亏，不含虚拟追加和做盘利润，不改任何记录。</p>`);
+  if (!r) return;
+  if (r.action === 'copy') { try { await navigator.clipboard.writeText(content); toast('B/P选中区间统计已复制'); } catch { toast('复制失败'); } }
+  else if (r.action === 'edit') await guard(() => editRow(rs[0].id))();
+  else if (r.action === 'del') await guard(() => deleteRows(rs, '删除'))();
+}
+// 删除前列出全部所选（电脑版 review_table）；网页版删除先进回收站，可恢复
+async function deleteRows(rs, why) {
+  if (VIEW_ONLY) throw Error('只看模式：不能修改或删除');
+  if (!rs.length) throw Error('请先选择需要删除的记录');
+  const body = rs.slice().sort((a, b) => a.count - b.count).map((x) => `<tr><td>${x.count}</td><td style="text-align:center">${sym(x.result)}</td><td>${esc(W(x.bet))}</td><td>${esc(W(x.profit))}</td></tr>`).join('');
+  const r = await ask((why === '撤销' ? '撤销最近 ' : '确认删除 ') + rs.length + ' 口', [], [['取消，保留原历史', ''], ['确认并继续', 'ok', 'danger']],
+    `<p style="color:#a52a2a">共选中 ${rs.length} 口。删除后这些口不再计数，后续自动连续编号；删除的记录先进回收站，可以恢复。关联资金存取流水保留，挂在这些口上的虚拟追加照样保留。${SHARED ? '<br>共享账本：其他设备也会同步这次改动，并留操作记录。' : ''}</p>
+    <div class="rv"><table><thead><tr><th>全局口数</th><th>${MODE === 'U' ? '赢/输' : DIRECTION === 'P' ? '闲赢/庄输' : '庄/闲'}</th><th>注额</th><th>本口盈亏</th></tr></thead><tbody>${body}</tbody></table></div>`);
+  if (!r) return;
+  await apply(act('deleteIds', rs.map((x) => x.id), why), (why === '撤销' ? '已撤销' : '已删除') + rs.length + '口（在回收站可恢复），后面的口号和数字已重算');
+  if (SEL.on) selMode(false);
+}
+async function editRow(id) {
+  if (VIEW_ONLY) return toast('只看模式：不能修改或删除');
   const idx = book.store.indexOf(id), e = book.store.get(idx), row = view.rows.find((x) => x.id === id);
-  const fields = [{ label: '结果', type: 'select', value: e.a, options: MODE === 'U' ? [['B', '赢 B'], ['P', '输 P']] : [[WIN, '赢 ' + sym(WIN) + '（' + OWN + '）'], [LOSE, '输 ' + sym(LOSE) + '（' + OTHER + '）']] }, { label: '押注金额', value: money(e.b) }];
+  const fields = [{ label: '结果', type: 'select', value: e.a, options: MODE === 'U' ? [['B', '赢 B'], ['P', '输 P']] : [[WIN, '赢 ' + sym(WIN) + '（' + OWN + '）'], [LOSE, '输 ' + sym(LOSE) + '（' + OTHER + '）']] }, { label: '押注金额（0仍计口）', value: money(e.b) }];
   if (MODE === 'U') fields.push({ label: '赢的时候押的是', type: 'select', value: e.side, options: [['B', '押庄（扣5%）'], ['P', '押闲（不扣）']] });
-  const r = await ask('第' + row.count + '口', fields,
-    [['取消', ''], ['删除这一口', 'del', 'danger'], ['保存修改', 'ok', 'primary']]);
+  const r = await ask('第' + row.count + '口', fields, [['取消', ''], ['删除这一口', 'del', 'danger'], ['保存修改', 'ok', 'primary']]);
   if (!r) return;
   if (r.action === 'del') { if (SHARED && !(await confirmShared('确认删除第' + row.count + '口？（先进回收站，可恢复）'))) return; await apply(act('deleteIds', [id], '删除'), '已删除（在回收站可恢复），后面的口号和数字已重算'); }
   else if (SHARED && !(await confirmShared('确认修改第' + row.count + '口？'))) return;
   else await apply(act('editEvent', id, { a: r.values[0], b: r.values[1], side: r.values[2] }), '已修改，后面的数字已重算');
+  if (SEL.on) selMode(false);
+}
+$('rows').onclick = guard(async (ev) => {
+  const tr = ev.target.closest('#rows tr[data-id]'); if (!tr) return; const id = Number(tr.dataset.id), count = Number(tr.dataset.c);
+  if (SEL.on) {
+    if (SEL.justDragged) { SEL.justDragged = false; return; }
+    if (ev.ctrlKey || ev.metaKey) { if (SEL.ids.has(id)) SEL.ids.delete(id); else SEL.ids.add(id); SEL.anchor = count; }
+    else if (SEL.anchor !== null && (ev.shiftKey || SEL.ids.size === 1)) { selBetween(SEL.anchor, count); SEL.anchor = null; }
+    else { SEL.ids = new Set([id]); SEL.anchor = count; }
+    selPaint(); return;
+  }
+  if (!ev.target.closest('td[data-id]')) return;
+  await editRow(id);
 });
+// 按口号更正（电脑版：输入全局口数 → 正确结果 B/P → 正确注额，留空保留原注额）
+async function correctByCount() {
+  if (VIEW_ONLY) throw Error('只看模式：不能修改或删除');
+  if (!view.state.S) throw Error('目前没有可更正的记录');
+  const fields = [{ label: '要修改的全局口数', value: '' }, { label: '正确结果', type: 'select', value: 'B', options: RESULT_OPTS() }, { label: '正确注额（留空保留原注额）', value: '' }];
+  if (MODE === 'U') fields.push({ label: '赢的时候押的是', type: 'select', value: 'B', options: [['B', '押庄（扣5%）'], ['P', '押闲（不扣）']] });
+  const r = await ask('按口号更正', fields); if (!r) return;
+  const k = Number(r.values[0]); if (!Number.isInteger(k) || k < 1) throw Error('请输入要修改的全局口数');
+  const row = view.rows.find((x) => x.count === k); if (!row) throw Error('没有找到该口，请核对当前历史编号');
+  const stake = r.values[2]; if (stake !== '') { if (cents(stake) < 0n) throw Error('金额不能为负数'); }
+  const patch = { a: actualOf(r.values[1]), ...(stake !== '' ? { b: stake } : {}), ...(MODE === 'U' ? { side: r.values[3] } : {}) };
+  const ok = await ask('确认更正', [], [['取消', ''], ['更正', 'ok', 'danger']], `<p>第${k}口：${sym(row.result)} ${esc(W(row.bet))} → ${esc(r.values[1])} ${esc(stake !== '' ? stake : W(row.bet))}<br>更正后从这一口起重算后面全部资金和回合。${SHARED ? '<br>共享账本：其他设备也会同步这次改动，并留操作记录。' : ''}</p>`);
+  if (!ok) return;
+  await apply(act('editEvent', row.id, patch), '第' + k + '口已更正，后面的数字已重算');
+}
+// 撤销最近N口：先列出完整选择再删（电脑版 undo_recent）
+async function undoRecent() {
+  if (VIEW_ONLY) throw Error('只看模式：不能修改或删除');
+  const total = view.state.S; if (!total) throw Error('目前没有可撤销的正式记录。');
+  const r = await ask('撤销最近N口', [{ label: '撤销最近多少口？（1～' + total + '，删除前会展示完整选择）', value: '1' }]); if (!r) return;
+  const n = Number(r.values[0]); if (!Number.isInteger(n) || n < 1 || n > total) throw Error('请输入 1～' + total + ' 的口数');
+  await deleteRows(view.rows.slice(-n), '撤销');
+}
+// 和局（不计口）：电脑版点和局不记任何记录，口数、资金、买点都不变，“下一口重开”也保持
+function tieHand() { toast('和局：不计口，口数、资金和买点都不变'); }
+const closeSheets = () => { $('sheetCur').classList.remove('on'); $('sheetHis').classList.remove('on'); };
 const OPS = {
+  tie: () => tieHand(), undon: guard(undoRecent), correct: guard(correctByCount),
+  selmode: () => { closeSheets(); selMode(true); toast('点一口开始，再点一口选中一段；电脑上可拖选、右键'); },
+  selrange: () => { closeSheets(); $('selRange').onclick(); },
+  seledit: guard(async () => { if (SEL.ids.size === 1) return editRow([...SEL.ids][0]); closeSheets(); selMode(true); toast('在B/P表里点选一口，再点“统计”→ 修改所选记录'); }),
+  seldel: guard(async () => { if (SEL.ids.size) return deleteRows(selRows(), '删除'); closeSheets(); selMode(true); toast('在B/P表里选好要删除的口，再点下面的“删除”'); }),
   kline: () => { $('sheetCur').classList.remove('on'); klOpen(); },
   add: guard(async () => { const r = await ask('手动虚拟追加', [{ label: '本次增加金额（元）', value: '100' }], undefined, '<p class="sync" style="text-align:left">只增加虚拟做盘目标，不改变真实账户。</p>'); if (r) apply(act('addVirtual', r.values[0]), '已追加'); }),
   auto: guard(async () => { const r = await ask('修改自动虚拟追加', [{ label: '本回合自动追加（填0清零）', value: money(view.virtual.auto_added) }]); if (r) apply(act('setAutoTarget', r.values[0]), '自动追加已修改'); }),

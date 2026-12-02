@@ -310,13 +310,16 @@ export class Engine {
     const b = this.book; this.mode = b.direction; this.dir = b.direction === 'P' ? 'P' : 'B'; this.initial = b.initial;
     this.state = zero(); this.inputRow = 10; this.lastValidId = 0; this.pos = 0; this.rows = []; this.ended = 0;
     this.timeline = new Map();
-    const put = (anchor, kind, value, seq) => { if (!this.timeline.has(anchor)) this.timeline.set(anchor, []); this.timeline.get(anchor).push({ seq, kind, value }); };
+    // 227：挂靠的那一口被删除（撤销/删除）时，追加等条目照电脑版保留在原来的位置：挂到它前面最近的一条记录上（电脑版删除只把那一口标成无效，不改后面的数字）
+    const st = b.store, fix = (a) => { if (!a || st.indexOf(a) >= 0) return a; let lo = 0, hi = st.length; while (lo < hi) { const m = (lo + hi) >> 1; if (st.id[m] < a) lo = m + 1; else hi = m; } return lo ? st.id[lo - 1] : 0; };
+    this.fixAnchor = fix;
+    const put = (anchor, kind, value, seq) => { anchor = fix(anchor); if (!this.timeline.has(anchor)) this.timeline.set(anchor, []); this.timeline.get(anchor).push({ seq, kind, value }); };
     for (const x of b.b9) put(x.anchor, 'b9', x, x.order);
     for (const v of b.virtual) put(v.anchor, 'addition', v.amount, v.order);
     for (const r of b.resets) put(r.anchor, 'reset', null, r.order);
     for (const c of b.closes) put(c.anchor, 'money_close', null, c.order);
     for (const a of b.autoTargets) put(a.anchor, 'auto_target', a.amount, a.order);
-    this.closeAt = new Map(); for (const c of b.closes) this.closeAt.set(c.anchor, Math.max(this.closeAt.get(c.anchor) || 0, c.at ?? c.anchor));
+    this.closeAt = new Map(); for (const c of b.closes) { const a = fix(c.anchor); this.closeAt.set(a, Math.max(this.closeAt.get(a) || 0, c.at ?? c.anchor)); }
     this.sum = { current: new Summary(this.dir, b.goal), history: new Summary(this.dir, b.goal) };
     this.entry = new EntryTracker((b.entry || defaultEntrySettings()).stakes); this.strength = new StrengthTracker();
     const win = (start) => ({ start, b: 0, p: 0, w: 0, l: 0, net: 0n, first: null });
@@ -350,7 +353,7 @@ export class Engine {
       for (const w of [this.hw, this.aw]) { if (s.S <= w.start) continue; if (w.first === null) w.first = this.initial + s.L + s.V - s.D; if (s.E === 'B') w.b++; else w.p++; if (s.D > 0n) w.w++; else if (s.D < 0n) w.l++; w.net += s.D; }
       const r = this.sr;
       if (r && r.found && !r.lost && s.S > r.start) { if (s.E === 'B') r.b++; else r.p++; if (s.D !== 0n) { if (ev.b > 0n) { r.stakeSum += ev.b; r.stakeHands++; } } if (s.D > 0n) { r.w++; r.gained += s.D; } else if (s.D < 0n) { r.l++; r.lostAmt -= s.D; } else r.zero++; }
-      if (r && !r.found && ev.id === r.marker.anchorId) { r.found = true; r.start = s.S; r.initial = r.marker.initial + (s.L + s.V - r.marker.anchorDelta); }
+      if (r && !r.found && ev.id === this.fixAnchor(r.marker.anchorId)) { r.found = true; r.start = s.S; r.initial = r.marker.initial + (s.L + s.V - r.marker.anchorDelta); }
       this.rows.push({ id: ev.id, count: s.S, result: s.E, side: ev.side, dev: this.book.store.dev[i] ? (this.book.devNames || [])[this.book.store.dev[i] - 1] || '' : '', bet: ev.b, profit: s.D, round: s.R, diff: s.F, roundProfit: s.I, funds: funds(s, this.initial), end: s.Y, t: ev.t });
       if (this.rows.length > 1200) this.rows.splice(0, 200);
       if (s.R !== this.currentRound) { if (this.currentRound !== null) sum.current.resetCurrent(); this.currentRound = s.R; }
@@ -1230,6 +1233,31 @@ export function turnoverByPeriod(book, period = null, fromDay = '', toDay = '') 
   const begin = fromDay || first, finish = toDay || last, days = begin && finish && begin <= finish ? Math.round((Date.parse(finish) - Date.parse(begin)) / 86400000) + 1 : 0;
   return { total, selected, unknown, count, periods: periods.map((p) => ({ ...p, total: totals.get(p.id) })), active: periods.find((p) => p.end === null)?.id,
     daily: [...daily.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)), start: begin || '未知', end: finish || '未知', days };
+}
+// 227：B/P 表选中区间统计（电脑版 interval_selection.summarize / report，只读，不改账本）
+// 金额显示照 Python f'{Decimal:,.2f}'：先按 28 位有效数字算，再四舍六入五成双到分，千位加逗号
+export function money2(q) {
+  if (q === null || q === undefined) return '—';
+  q = dec28(Q.of(q)); const n = q.n * 100n, d = q.d, neg = n < 0n, a = neg ? -n : n; let i = a / d; const r = a - i * d;
+  if (2n * r > d || (2n * r === d && i % 2n === 1n)) i += 1n;
+  const s = (i / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + String(i % 100n).padStart(2, '0');
+  return (neg && i ? '-' : '') + s;
+}
+export function intervalSummary(rows) {   // rows：{ id, count, profit（分） }
+  if (!rows.length) throw Error('请先在B/P表中选择至少一口');
+  const unique = new Map(rows.map((r) => [r.id, r])), ordered = [...unique.values()].sort((a, b) => a.count - b.count);
+  const values = ordered.map((r) => BigInt(r.profit)), wins = values.filter((v) => v > 0n), losses = values.filter((v) => v < 0n);
+  const sum = (a) => a.reduce((x, y) => x + y, 0n), total = sum(values), avg = (a) => (a.length ? Q.cents(sum(a)).div(BigInt(a.length)) : null);
+  return { start: ordered[0].count, end: ordered[ordered.length - 1].count, count: values.length, profit: total,
+    win_count: wins.length, win_total: sum(wins), win_average: avg(wins), loss_count: losses.length, loss_total: sum(losses), loss_average: avg(losses),
+    mean: Q.cents(total).div(BigInt(values.length)), other_count: values.length - wins.length - losses.length,
+    is_contiguous: values.length === ordered[ordered.length - 1].count - ordered[0].count + 1, ids: ordered.map((r) => r.id) };
+}
+export function intervalReport(s) {
+  const m = (v) => (v === null ? '—' : money2(typeof v === 'bigint' ? Q.cents(v) : v));
+  return `选中口数：${s.count}（第${s.start}—${s.end}口）` + (s.is_contiguous ? '' : '\n含非连续选择：只统计蓝色选中记录') +
+    `\n区间真实净盈亏：${m(s.profit)}\n盈利：${s.win_count}口　合计 +${m(s.win_total)}\n平均每赢一口：+${m(s.win_average)}` +
+    `\n亏损：${s.loss_count}口　合计 ${m(s.loss_total)}\n平均每输一口：${m(s.loss_average)}\n所有选中每口平均净盈亏：${m(s.mean)}\n持平：${s.other_count}口`;
 }
 export function exportHistoryCsv(book) {   // 电脑版 export_history 同样的列
   const lines = [['事件序号', '全局有效口数', book.direction === 'P' ? '记号（B=闲赢，P=庄输）' : '庄闲（B=庄，P=闲）', '本口盈亏', '所属回合', '本回合差', '历史差', '历史盈亏', '累计资金存取'].join(',')];
