@@ -319,7 +319,7 @@ function render() {
   if (!$('chips').hidden) renderChips();
   const rows = v.rows.slice(-300);
   $('tcount').textContent = '共 ' + s.S + ' 口 · 最新在下';
-  const bot = $('bottom'), atBottom = bot.scrollHeight - bot.scrollTop - bot.clientHeight < 40;
+  const bot = $('bottom'), atBottom = latestVisible();
   $('rows').innerHTML = rows.length ? rows.map((r) => {
     const won = r.result === WIN;
     return `<tr><td>${r.count}</td><td class="r ${won ? 'W' : 'L'}">${sym(r.result)}</td><td>${esc(W(r.bet))}</td><td class="${r.profit > 0n ? 'W' : r.profit < 0n ? 'L' : ''}">${esc(r.profit % 100n ? money(r.profit) : W(r.profit))}</td><td>${r.diff}</td><td class="m" data-id="${r.id}">···</td></tr>`;
@@ -334,9 +334,26 @@ function fillBlank() {
   const head = document.querySelector('.thead').offsetHeight + document.querySelector('table thead').offsetHeight + $('sync').offsetHeight + 2;
   const capacity = Math.max(1, Math.floor((bot.clientHeight - head) / rowH));
   const have = body.querySelectorAll('tr').length;
-  const need = have < capacity ? capacity - have : 1;   // 没满一屏：补满空格；满了：最后留一格空的
+  // 下面补一屏空格子：最后一口可以一直往上推到表格第一行的位置，下面露出空白（像记录纸）。
+  const need = Math.max(capacity - have, capacity - 1);
   body.insertAdjacentHTML('beforeend', '<tr class="blank"><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(need));
-  if (have >= capacity) bot.scrollTop = bot.scrollHeight; else bot.scrollTop = 0;
+  showLatest(rowH);
+}
+// 最新一口和它下面一格空白要看得见：已经看得见就不动（推上去的位置保持），被挡住才滚一下。
+function showLatest(rowH) {
+  const bot = $('bottom'), real = $('rows').querySelectorAll('tr:not(.blank)'), last = real[real.length - 1];
+  if (!last) { bot.scrollTop = 0; return; }
+  const b = bot.getBoundingClientRect(), r = last.getBoundingClientRect();
+  const headH = document.querySelector('.thead').offsetHeight + document.querySelector('table thead').offsetHeight;
+  const below = r.bottom + rowH - b.bottom;
+  if (below > 0) bot.scrollTop += below;
+  else if (r.top < b.top + headH) bot.scrollTop -= b.top + headH - r.top;
+}
+function latestVisible() {
+  const bot = $('bottom'), real = $('rows').querySelectorAll('tr:not(.blank)'), last = real[real.length - 1];
+  if (!last) return true;
+  const b = bot.getBoundingClientRect(), r = last.getBoundingClientRect();
+  return r.bottom > b.top && r.top < b.bottom;
 }
 function setHead() { document.documentElement.style.setProperty('--hh', document.querySelector('.thead').offsetHeight + 'px'); }
 window.addEventListener('resize', () => { setHead(); fillBlank(); });
