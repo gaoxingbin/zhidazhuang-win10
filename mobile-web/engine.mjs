@@ -1099,7 +1099,7 @@ function eachState(book, fn) {   // 只重放账本（不做投影），给走�
     const row = boundary ? 11 : inputRow + 1; const prev = { ...state }; if (row === 11) prev.AE = 0; const [s, valid] = step(prev, { ...ev, dir: book.direction }, row, book.initial); inputRow = row; state = s; fn(s, valid, ev, i); }
   return state;
 }
-export function chartSeries(book, series, buckets = 500) {
+export function chartSeries(book, series, buckets = 500, from = null) {
   const yuan = (c) => Number(c) / 100;
   if (series === 'recent_settled_profit' || series === 'recent_settled_total' || series === 'recent_settled_history') {
     const ring = []; const last = eachState(book, (s, valid) => { if (valid && s.W !== '') { ring.push(s); if (ring.length > 30) ring.shift(); } });
@@ -1107,7 +1107,7 @@ export function chartSeries(book, series, buckets = 500) {
     const a = ring.map((s) => [s.W, yuan(s.X)]), b = ring.map((s) => [s.W, yuan(s.AD)]);
     return series === 'recent_settled_history' ? [a, b] : series === 'recent_settled_profit' ? a : b;
   }
-  const funds_ = series === 'funds', field = CHART_FIELD[series], start = funds_ ? 0 : 1;
+  const funds_ = series === 'funds', field = CHART_FIELD[series], start = from ?? (funds_ ? 0 : 1);
   let count = 0; eachState(book, (s) => { count = s.S; });
   if (count < start) return [];
   const width = Math.max(1, Math.floor((count - start + 1 + buckets - 1) / buckets)), out = []; let bucket = null, sel = [];
@@ -1123,6 +1123,16 @@ export function chartSeries(book, series, buckets = 500) {
   finish();
   if (funds_) { const live = [count, yuan(funds(last, book.initial))]; const e = out[out.length - 1]; if (!e || e[0] !== live[0] || e[1] !== live[1]) out.push(live); }
   return out;
+}
+
+// 220：本回合（当前回合号）资金曲线 —— 电脑版 controller.current_round_curve
+export function currentRoundCurve(book) {
+  const fin = eachState(book, () => {});
+  if (!fin.S) { const pts = chartSeries(book, 'funds'); return { round: 1, ended: false, start: 0, base: pts.length ? pts[0][1] : Number(book.initial) / 100, points: pts }; }
+  let prevS = null; eachState(book, (st, valid) => { if (valid && st.R !== fin.R) prevS = st.S; });
+  const start = prevS ?? 0; let pts = chartSeries(book, 'funds', 500, start);
+  if (prevS === null && (!pts.length || pts[0][0] !== 0)) pts = [[0, Number(funds(zero(), book.initial)) / 100], ...pts];
+  return { round: fin.R, ended: fin.F === 0, start, base: pts.length ? pts[0][1] : Number(funds(fin, book.initial)) / 100, points: pts };
 }
 
 // ---------- 收盘日志（电脑版 daily_close_log_102）----------
