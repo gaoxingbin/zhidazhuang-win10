@@ -46,10 +46,10 @@ function parseDb(db) {
   if (has('virtual_sessions') && has('virtual_provenance')) for (const [anchor, ns] of rows("SELECT s.anchor_event,s.created_ns FROM virtual_sessions s JOIN virtual_provenance p ON p.session_id=s.id WHERE p.kind='manual'")) put('reset', anchor, ns, null);
   if (has('money_manual_closures')) for (const [anchor, ns] of rows('SELECT anchor_event,created_ns FROM money_manual_closures')) put('money_close', anchor, ns, null);
   if (has('b9_changes')) for (const [anchor, ns, v] of rows('SELECT anchor_event,created_ns,value FROM b9_changes ORDER BY id')) { const x = JSON.parse(v); put('b9', anchor, ns, { enabled: !!x.enabled, stake: cents(x.stake) }); }
+  if (has('reserve_budget_changes')) for (const [anchor, ns, v] of rows('SELECT anchor_event,created_ns,amount FROM reserve_budget_changes ORDER BY id')) put('reserve_budget', anchor, ns, cents(v));   // 228：可动用注码的总资产
   if (has('virtual_auto_overrides')) for (const [anchor, ns, v] of rows('SELECT anchor_event,created_ns,amount FROM virtual_auto_overrides ORDER BY id')) put('auto_target', anchor, ns, cents(v));
   let tiers = null;
   if (has('money_tier_changes')) { const t = rows('SELECT tiers FROM money_tier_changes ORDER BY created_ns DESC, id DESC LIMIT 1'); if (t.length) tiers = JSON.parse(t[0][0]); if (rows('SELECT COUNT(*) FROM money_tier_changes')[0][0] > 1) warnings.push('电脑版改过多次四档注码，网页版只用最后一次的设置（只影响注码区间显示）'); }
-  if (has('reserve_budget_changes') && rows('SELECT COUNT(*) FROM reserve_budget_changes')[0][0]) warnings.push('电脑版的“备用资金”设置网页版暂不支持，未导入');
   if (has('dynamic_choice_changes') && rows("SELECT COUNT(*) FROM dynamic_choice_changes WHERE value!='count:80:0'")[0][0]) warnings.push('电脑版“动态档位选择”网页版在买点设置里单独选择，未导入');
   if (mod['current.goal'] && mod['history.goal'] && mod['current.goal'] !== mod['history.goal']) warnings.push('电脑版本回合与历史的预盈目标不同，网页版共用本回合的目标');
   timeline.sort((a, b) => (a.ns < b.ns ? -1 : a.ns > b.ns ? 1 : (a.kind === 'reset' ? 0 : 1) - (b.kind === 'reset' ? 0 : 1)));

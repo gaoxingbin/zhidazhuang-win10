@@ -157,6 +157,24 @@ function countQuotes(deficit, needQ, b, dir) {
   });
 }
 
+// ---------- 228：可动用注码（电脑版 available_stakes.py）：只看真实资金，虚拟追加不进来 ----------
+// 剩余资产＝总资产＋本资金回合真实净盈亏；可动用注数＝剩余资产÷真实平均输，向下取整（金额单位：分）
+export function availableStakes(budget, realProfit, netHands) {
+  const loss = realProfit < 0n ? -realProfit : 0n, deficit = Math.max(0, -netHands);
+  const avg = loss > 0n && deficit ? Q.cents(loss).div(deficit) : null;
+  const remaining = budget === null || budget === undefined ? null : (budget + realProfit > 0n ? budget + realProfit : 0n);
+  const capacity = avg === null || remaining === null ? null : Number(remaining * BigInt(deficit) / loss);
+  return { total: budget ?? null, remaining, real_average: avg === null ? null : avg.roundTo(2), capacity, deficit, real_loss: loss };
+}
+export function budgetValue(value) {   // 电脑版 budget_value
+  const s = String(value ?? '').trim(); let c; try { c = cents(s); } catch { throw Error('总资产须为非负金额，最多两位小数且不超过十亿'); }
+  if (c < 0n || c > 100000000000n) throw Error('总资产须为非负金额，最多两位小数且不超过十亿'); return c;
+}
+export function capacityText(value, details = null, partial = false) {   // 电脑版 statistics_display.capacity_text
+  if (value === null || value === undefined) return '未记录（总资产或真实平均输未知）';
+  let label = value + '注'; if (details) label += '（真实平均输' + dec28(details.stake).roundTo(0).toString() + '）';
+  if (partial) label += '〔仅总资产已知期间〕'; return label;
+}
 // ---------- 一侧统计（modification_one.Summary）----------
 class Summary {
   constructor(direction, goalCents) {
@@ -164,16 +182,29 @@ class Summary {
       auto_target: 0n, target_auto: 0n, reached: new Set(), money_diff: 0, money_number: 1, money_real: 0n, money_target: 0n,
       money_manual_added: 0n, money_stage_added: 0n, money_b9_added: 0n, money_other_auto_added: 0n, money_peak: 0n,
       money_active: false, money_start: 0, money_max_downwind: 0, money_max_upwind: 0, money_rounds: [], money_max_average: 0,
-      b9_enabled: false, b9_stake: 1500n, b9_baseline: null, b9_max_deficit: 0, count_boundaries: {} });
+      b9_enabled: false, b9_stake: 1500n, b9_baseline: null, b9_max_deficit: 0, count_boundaries: {},
+      reserve_budget: null, money_max_capacity: null, money_capacity_partial: false, money_max_capacity_details: null });
   }
   resetB9() { this.count_boundaries = {}; this.b9_baseline = null; this.b9_max_deficit = 0; }
   resetCurrent() { Object.assign(this, { diff: 0, real: 0n, real_for_average: 0n, target: 0n, target_auto: 0n, manual_target: 0n, auto_target: 0n, reached: new Set() }); this.resetB9(); }
+  observeCapacity() {   // 电脑版 observe_capacity：只在本资金回合有新口后观察；总资产未知的期间标“仅总资产已知期间”
+    if (this.count <= this.money_start) return;
+    if (this.reserve_budget === null) { this.money_capacity_partial = true; return; }
+    const r = availableStakes(this.reserve_budget, this.money_real, this.money_diff);
+    if (r.capacity !== null && (this.money_max_capacity === null || r.capacity > this.money_max_capacity)) {
+      this.money_max_capacity = r.capacity;
+      this.money_max_capacity_details = { basis: 'real_average', stake: dec28(Q.cents(r.real_loss).div(r.deficit)), real_loss: r.real_loss, deficit: r.deficit, remaining: r.remaining, count: this.count };
+    }
+  }
   closeMoney(reason, eventId) {
     if (this.count <= this.money_start) return;
-    this.money_rounds.push({ number: this.money_number, max_assets: this.money_peak, end: this.count, end_event: eventId, type: reason,
+    this.observeCapacity();
+    const reserve = availableStakes(this.reserve_budget, this.money_real, this.money_diff);
+    this.money_rounds.push({ max_capacity: this.money_max_capacity, capacity_partial: this.money_capacity_partial, number: this.money_number, max_assets: this.money_peak, end: this.count, end_event: eventId, type: reason,
       hands: this.count - this.money_start, real_profit: this.money_real, virtual_goal: this.money_target,
       max_downwind: -this.money_max_downwind, max_upwind: this.money_max_upwind, max_average: this.money_max_average });
-    Object.assign(this, { money_diff: 0, money_number: this.money_number + 1, money_start: this.count, money_max_downwind: 0, money_max_upwind: 0,
+    if (reserve.remaining !== null) this.reserve_budget = reserve.remaining;
+    Object.assign(this, { money_max_capacity: null, money_capacity_partial: false, money_max_capacity_details: null, money_diff: 0, money_number: this.money_number + 1, money_start: this.count, money_max_downwind: 0, money_max_upwind: 0,
       money_real: 0n, money_target: 0n, money_manual_added: 0n, money_stage_added: 0n, money_b9_added: 0n, money_other_auto_added: 0n,
       money_peak: 0n, money_active: false, money_max_average: 0 });
   }
@@ -210,6 +241,7 @@ class Summary {
     this.b9_max_deficit = Math.max(this.b9_max_deficit, deficit);
     this.observeAverage();
     if (-this.money_real > this.money_peak) this.money_peak = -this.money_real;
+    this.observeCapacity();   // 这一口的自动追加都结算完再观察
     const outstanding = this.money_target - this.money_real;
     if (outstanding > 0n) this.money_active = true;
     if (this.money_active && outstanding <= 0n) this.closeMoney('automatic');
@@ -226,7 +258,9 @@ class Summary {
       money_pending: this.money_target - this.money_real > 0n ? this.money_target - this.money_real : 0n,
       money_max_downwind: this.money_max_downwind, money_max_upwind: this.money_max_upwind, money_rounds: this.money_rounds,
       max_average: this.money_max_average, money_peak: this.money_peak, reached: [...this.reached].sort((a, b) => a - b), distribution,
-      b9: { enabled: this.b9_enabled, stake: this.b9_stake, baseline: this.b9_baseline, max_deficit: this.b9_max_deficit } };
+      b9: { enabled: this.b9_enabled, stake: this.b9_stake, baseline: this.b9_baseline, max_deficit: this.b9_max_deficit },
+      reserve: availableStakes(this.reserve_budget, this.money_real, this.money_diff), money_max_capacity: this.money_max_capacity,
+      money_capacity_partial: this.money_capacity_partial, money_max_capacity_details: this.money_max_capacity_details };
   }
 }
 
@@ -298,7 +332,7 @@ const now = () => NOW_OVERRIDE ?? Math.floor(Date.now() / 1000);
 // ---------- 账本 ----------
 export function newBook(direction, initialYuan = '2000') {
   return { schema: 2, direction, initial: cents(initialYuan), goal: 100000n, nextId: 1, store: new EventStore(), virtual: [], resets: [], closes: [],
-    autoTargets: [], b9: [{ anchor: 0, enabled: true, stake: 1500n, order: 0 }], tiers: { current: ['30', '100', '200', '300'], history: ['30', '100', '200', '300'] },
+    autoTargets: [], reserves: [], b9: [{ anchor: 0, enabled: true, stake: 1500n, order: 0 }], tiers: { current: ['30', '100', '200', '300'], history: ['30', '100', '200', '300'] },
     notes: {}, entry: defaultEntrySettings(), _order: 0 };
 }
 const nextOrder = (book) => (book._order = (book._order || 0) + 1, book._order);
@@ -319,7 +353,8 @@ export class Engine {
     for (const r of b.resets) put(r.anchor, 'reset', null, r.order);
     for (const c of b.closes) put(c.anchor, 'money_close', null, c.order);
     for (const a of b.autoTargets) put(a.anchor, 'auto_target', a.amount, a.order);
-    this.closeAt = new Map(); for (const c of b.closes) { const a = fix(c.anchor); this.closeAt.set(a, Math.max(this.closeAt.get(a) || 0, c.at ?? c.anchor)); }
+    for (const r of b.reserves || []) put(r.anchor, 'reserve_budget', r.amount, r.order);
+    this.closeAt = new Map(); this.closeT = new Map(); for (const c of b.closes) { const a = fix(c.anchor); this.closeAt.set(a, Math.max(this.closeAt.get(a) || 0, c.at ?? c.anchor)); if (c.t) this.closeT.set(a, c.t); }
     this.sum = { current: new Summary(this.dir, b.goal), history: new Summary(this.dir, b.goal) };
     this.entry = new EntryTracker((b.entry || defaultEntrySettings()).stakes); this.strength = new StrengthTracker();
     const win = (start) => ({ start, b: 0, p: 0, w: 0, l: 0, net: 0n, first: null });
@@ -332,6 +367,7 @@ export class Engine {
     const cur = this.sum.current;
     if (kind === 'auto_target') { cur.target += value - cur.target_auto; cur.target_auto = value; cur.auto_target = value; cur.observeAverage(); }
     else if (kind === 'b9') { cur.b9_enabled = value.enabled; cur.b9_stake = value.stake; }
+    else if (kind === 'reserve_budget') { for (const s of Object.values(this.sum)) s.reserve_budget = value; }
     else if (kind === 'money_close') { for (const s of Object.values(this.sum)) if (s.count > s.money_start) s.closeMoney('manual', eid); }
     else if (kind === 'reset') { cur.real = 0n; cur.target = 0n; cur.target_auto = 0n; cur.manual_target = 0n; }
     else for (const s of Object.values(this.sum)) s.virtual(value);
@@ -340,9 +376,11 @@ export class Engine {
     const list = this.timeline.get(eid); if (!list) return;
     const items = list.slice().sort((x, y) => (x.seq - y.seq) || ((x.kind === 'reset' ? 0 : 1) - (y.kind === 'reset' ? 0 : 1)));
     for (const { kind, value } of items) this.applyItem(kind, value, eid);
+    this.observeCapacity();
   }
+  observeCapacity() { for (const s of Object.values(this.sum)) s.observeCapacity(); }   // 电脑版每条记录之后都观察一次（快速盈亏也算）
   feed(i) {
-    const st = this.book.store, ev = st.get(i), prevS = this.state;
+    const st = this.book.store, ev = st.get(i), prevS = this.state; this.curT = ev.t;
     const boundary = prevS.S > 0 && prevS.S % BATCH === 0 && (prevS.E === 'B' || prevS.E === 'P');
     const row = boundary ? 11 : this.inputRow + 1; const prev = { ...prevS }; if (row === 11) prev.AE = 0;
     const [s, valid] = step(prev, { ...ev, dir: this.dir }, row, this.initial); this.inputRow = row; this.state = s;
@@ -364,14 +402,16 @@ export class Engine {
       if (s.F === 0) sum.current.resetCurrent();
     } else if (ev.quick) { if (this.sr && ev.id > this.sr.marker.quickFrom) this.sr.quick += ev.u; for (const x of Object.values(sum)) { x.real += ev.u; x.real_for_average += ev.u; x.money_real += ev.u; if (-x.money_real > x.money_peak) x.money_peak = -x.money_real; } }
     // 电脑版是“记完这一口就观察一次资产”，之后挂在这一口上的操作（如结束资金回合）再观察一次
-    if (this.timeline.has(ev.id)) { this.observeAssets(ev.id); this.anchored(ev.id); }
+    if (this.timeline.has(ev.id)) { this.observeAssets(ev.id); this.anchored(ev.id); } else this.observeCapacity();
     this.observeAssets(ev.id);
     this.pos = i + 1;
   }
   observeAssets(eid) {
     const balance = funds(this.state, this.initial), cv = this.sum.current;
-    if (cv.money_number !== this.moneyNo && this.switchAt === null) this.switchAt = this.closeAt.has(eid) ? this.closeAt.get(eid) : eid;
-    if (this.switchAt !== null && eid >= this.switchAt) { this.assetRounds.push({ number: this.moneyNo, max_assets: this.peak, ending_balance: balance }); this.moneyNo = cv.money_number; this.peak = 0n; this.assetRef = balance; this.switchAt = null; }
+    if (cv.money_number !== this.moneyNo && this.switchAt === null) { this.switchAt = this.closeAt.has(eid) ? this.closeAt.get(eid) : eid; this.switchT = this.closeT.get(eid) || this.curT || 0; }
+    if (this.switchAt !== null && eid >= this.switchAt) {   // 228：动用统计表另记已打口数、结束类型、结束时间
+      const mr = cv.money_rounds.findLast((r) => r.number === this.moneyNo);
+      this.assetRounds.push({ number: this.moneyNo, max_assets: this.peak, ending_balance: balance, hands: mr ? mr.hands : null, reason: mr ? mr.type : null, t: this.switchT || 0 }); this.moneyNo = cv.money_number; this.peak = 0n; this.assetRef = balance; this.switchAt = null; }
     if (this.assetRef === null) this.assetRef = cv.count > cv.money_start ? this.initial : balance;
     const used = this.assetRef - balance > 0n ? this.assetRef - balance : 0n, cap = this.assetRef > 0n ? this.assetRef : 0n;
     let u = used < cap ? used : cap; if (this.moneyNo === 1 && u > this.initial) u = this.initial; if (u > this.peak) this.peak = u;
@@ -401,7 +441,7 @@ export class Engine {
   view() {
     const state = this.state, initial = this.initial;
     let peak = this.peak, assetRounds = this.assetRounds;
-    if (this.switchAt !== null) { assetRounds = [...assetRounds, { number: this.moneyNo, max_assets: peak, ending_balance: funds(state, initial) }]; peak = 0n; }
+    if (this.switchAt !== null) { const mr = this.sum.current.money_rounds.findLast((r) => r.number === this.moneyNo); assetRounds = [...assetRounds, { number: this.moneyNo, max_assets: peak, ending_balance: funds(state, initial), hands: mr ? mr.hands : null, reason: mr ? mr.type : null, t: this.switchT || 0 }]; peak = 0n; }
     const cur = this.sum.current.view(), hist = this.sum.history.view();
     const strategy = { ...state, I: cur.profit, L: hist.profit };
     const combined = cur.auto_target + cur.manual_target;
@@ -442,16 +482,18 @@ export class Session {
   _anchorItem(list, item, kind, value) {   // 新条目挂在最后一口上：引擎已算到最后一口，直接补上这一条即可
     const b = this.book; item.order = nextOrder(b); list.push(item);
     const e = this.engine; if (!e.timeline.has(item.anchor)) e.timeline.set(item.anchor, []); e.timeline.get(item.anchor).push({ seq: item.order, kind, value });
-    e.applyItem(kind, value, item.anchor); e.observeAssets(item.anchor); return { from: null };
+    e.applyItem(kind, value, item.anchor); e.observeCapacity(); e.observeAssets(item.anchor); return { from: null };
   }
   addVirtual(yuan) { const v = cents(yuan); if (v <= 0n) throw Error('追加须为正数'); return this._anchorItem(this.book.virtual, { id: 'v' + nextOrder(this.book), anchor: this.book.store.lastId(), amount: v, t: now() }, 'addition', v); }
   resetVirtual() { return this._anchorItem(this.book.resets, { anchor: this.book.store.lastId() }, 'reset', null); }
   setAutoTarget(yuan) { const t = cents(yuan); if (t < 0n) throw Error('自动虚拟追加不得小于0'); if (this.view().current.auto_target === t) return { from: null }; return this._anchorItem(this.book.autoTargets, { anchor: this.book.store.lastId(), amount: t }, 'auto_target', t); }
+  // 电脑版改总资产后整本重算：挂在最后一口上的总资产排在这一口之后的观察之前，所以这里也从头重算
+  setReserve(yuan) { const v = budgetValue(yuan); const b = this.book; b.reserves = b.reserves || []; b.reserves.push({ anchor: b.store.lastId(), amount: v, order: nextOrder(b) }); return { rebuild: true, from: null }; }
   setStartStake(yuan, enabled = true) { const s = cents(yuan); if (s <= 0n) throw Error('起始注必须为正数'); const item = { anchor: this.book.store.lastId(), enabled, stake: s }; return this._anchorItem(this.book.b9, item, 'b9', item); }
   finishMoneyRound() {
     const v = this.view(); if (v.current.money_hands <= 0) throw Error('本资金回合没有新增有效口数');
     const b = this.book; if (b.closes.some((c) => c.anchor === v.lastValidId)) throw Error('当前口数的资金回合已经手动结束，请先记录下一口');
-    b.closes.push({ anchor: v.lastValidId, at: b.store.lastId(), order: nextOrder(b) });
+    const ct = now(); b.closes.push({ anchor: v.lastValidId, at: b.store.lastId(), order: nextOrder(b), t: ct }); this.engine.closeT.set(v.lastValidId, ct);
     if (v.lastValidId === b.store.lastId()) { this.engine.closeAt.set(v.lastValidId, b.store.lastId()); this.engine.applyItem('money_close', null, v.lastValidId); this.engine.observeAssets(v.lastValidId);
       const e = this.engine; if (!e.timeline.has(v.lastValidId)) e.timeline.set(v.lastValidId, []); e.timeline.get(v.lastValidId).push({ seq: b._order, kind: 'money_close', value: null }); return { from: null }; }
     return { rebuild: true, from: null };   // 结束点之后还有存取款或快速盈亏：从头重算以与电脑版一致
@@ -1296,6 +1338,7 @@ export function bookFromImport(data, mode) {
     else if (it.kind === 'reset') b.resets.push({ anchor, order });
     else if (it.kind === 'money_close') b.closes.push({ anchor, at: anchor, order });
     else if (it.kind === 'auto_target') b.autoTargets.push({ anchor, amount: BigInt(it.value), order });
+    else if (it.kind === 'reserve_budget') (b.reserves = b.reserves || []).push({ anchor, amount: BigInt(it.value), order });
     else if (it.kind === 'b9') b9.push({ anchor, enabled: it.value.enabled, stake: BigInt(it.value.stake), order });
   }
   if (b9.length) b.b9 = b9;

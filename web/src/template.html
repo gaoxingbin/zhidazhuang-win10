@@ -370,7 +370,7 @@ $('entryCap').onclick = () => {   // 买点明细：逐条编号
 const PAIRNAME = (n) => String(n).replaceAll('庄图形2', '庄庄闲闲买点').replaceAll('闲图形2', '庄庄闲闲买点');
 function stakeCents() { try { return cents($('stake').value || '0'); } catch { return null; } }
 function render() {
-  view = ses.view();
+  view = ses.view(); idleObserve();
   const v = view, s = v.state, cur = v.current;
   ses.engine.strengthMode = typeof ST !== 'undefined' && ST.mode === '85' ? '85版' : '86版';
   if (!skipEntry) { entryFill(v.entry); chimeCheck(s.S); } skipEntry = false;   // 记 0.2 不刷新买点（与电脑版相同）
@@ -452,9 +452,11 @@ function fillCur() {
   ${p ? kv('假如赢 / 平均', W(v.strategy.I + p.B9) + ' / ' + Qt(p.B5)) + kv('假如输 / 平均', W(v.strategy.I - stake) + ' / ' + Qt(p.B6)) + kv('历史盈亏（赢 / 输）', W(p.I7) + ' / ' + W(p.K7)) + kv('历史平均（赢 / 输）', Qt(p.I9) + ' / ' + Qt(p.K9)) : kv('假如赢 / 假如输', '请输入注额')}
   ${kv('本回合注码区间', v.interval.current.text)}
   <h3 id="cur-assets">本回合资产</h3>
-  ${kv('本回合账户资产', W(v.funds))}${kv('初始账户资产', W(v.initial))}${kv('本回合最大动用资产', W(v.max_assets))}
+  ${kv('本回合账户资产', W(v.funds))}${kv('2小时留存', idleText())}${kv('初始账户资产', W(v.initial))}${kv('本回合最大动用资产', W(v.max_assets))}
   ${kv('账户回合实盈亏', W(s.I))}${kv('做盘虚拟资产', W(v.virtual.combined_assets))}
   ${kv('资金回合', '第' + cur.money_number + '回合 · 已打' + cur.money_hands + '口')}${kv('资金回合目标 / 真实盈亏', W(cur.money_goal) + ' / ' + W(cur.money_profit))}${kv('尚未追回', W(cur.money_pending))}
+  ${kv('可动用注码余额', (cur.reserve.capacity === null ? '—' : cur.reserve.capacity) + '注')}${kv('本回合最大可动用注码数', capacityText(cur.money_max_capacity, cur.money_max_capacity_details, cur.money_capacity_partial))}
+  <div class="ops"><button data-op="source">计算来源</button><button data-op="usage">动用统计 ▸</button><button data-op="reserve">可动用注码设置 ▸</button></div>
   <div class="ops"><button data-op="kline">百家乐K线</button><button data-op="close">结束资金回合</button><button data-op="cash">资金存取</button><button data-op="initial">初始资金</button><button data-op="tiers">四档注码</button></div>
   <h3 id="cur-virtual">虚拟追加</h3>${kv('本回合虚拟追加', W(v.virtual.combined_added))}${kv('自动 / 手动', W(v.virtual.auto_added) + ' / ' + W(v.virtual.manual_added))}
   <div class="ops"><button data-op="add">＋手动虚拟追加</button><button data-op="auto">修改自动追加</button><button data-op="reset">重新做盘（仅虚拟）</button><button data-op="start">修改起始注</button></div>
@@ -549,7 +551,7 @@ async function apply(result, msg = '') {
 // 每次改动账本（记一口、修改、删除、设置……）都变成一条“操作”，按服务器时间排好，各台设备按同样顺序执行，结果一致。
 // 操作攒到约1500条时打包进历史分段（每段2500口），只写有变化的分段，保证在 Firebase 免费额度内。
 const TEST_COMPACT = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('compact')) || 0 : 0;   // 只在本机测试时用
-const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setEntry: '买点设置', setStartStake: '起始注', setInitial: '初始资金', setAutoTarget: '自动虚拟追加' };
+const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAutoTarget: '自动虚拟追加' };
 const NOTE_LABEL = { discipline: '定盘令条文', borrowed: '已借', holeBase: '码洞基础注码' };
 const fnv = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const opKey = (o) => String(o.atMs).padStart(15, '0') + '|' + o.id;
@@ -923,7 +925,41 @@ async function undoRecent() {
 // 和局（不计口）：电脑版点和局不记任何记录，口数、资金、买点都不变，“下一口重开”也保持
 function tieHand() { toast('和局：不计口，口数、资金和买点都不变'); }
 const closeSheets = () => { $('sheetCur').classList.remove('on'); $('sheetHis').classList.remove('on'); };
+// ---------- 228：计算来源、动用统计、可动用注码余额、2小时留存 ----------
+function showSource() {   // 电脑版 show_asset_source
+  const v = view, s = v.state;
+  ask('本回合账户资产｜计算来源', [], [['知道了', '']], `<p class="ireport">初始账户资产：${esc(W(v.initial))}\n全部历史真实盈亏：${esc(W(s.L))}\n累计存取款净额：${esc(W(s.V))}\n当前账户资产：${esc(W(v.funds))}\n\n账户资产＝初始资金＋全部历史真实盈亏＋累计存取款净额。\n本回合盈亏只是历史盈亏的一部分；虚拟追加和“已借”备忘不计入账户资产。</p>`);
+}
+function showUsage() {   // 电脑版 show_asset_usage_statistics：各资金回合最大动用资产
+  const v = view, rows = v.asset_rounds.slice().reverse();
+  const when = (t) => (t ? new Date(t * 1000).toLocaleString('zh-CN', { hour12: false }) : '—');
+  ask('最大动用资产｜资金回合统计', [], [['关闭', '']], `<p><b>当前第${v.current.money_number}资金回合：最大动用资产 ${esc(W(v.max_assets))}</b></p>
+    <p class="sync" style="text-align:left">按本回合实际资产计算，最大值只增不减；点“结束资金回合”后归档并从0重新开始。</p>
+    <div class="rv"><table><thead><tr><th>回合号</th><th>最大动用资产</th><th>已打口数</th><th>结束时余额</th><th>结束类型</th><th>结束日期</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r.number}</td><td>${esc(W(r.max_assets))}</td><td>${r.hands ?? '—'}</td><td>${esc(W(r.ending_balance))}</td><td style="text-align:center">${r.reason === 'manual' ? '手动结束' : '自动结束'}</td><td style="text-align:center">${when(r.t)}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center">还没有结束的资金回合</td></tr>'}</tbody></table></div>`);
+}
+async function reserveDialog() {   // 电脑版 toggle_reserve：总资产 → 剩余资产、真实平均输、可动用注数
+  const r0 = view.current.reserve;
+  const r = await ask('可动用注码余额', [{ label: '总资产', value: r0.total === null ? '' : money(r0.total) }], [['关闭', ''], ['保存总资产', 'ok', 'primary']],
+    `<p>剩余资产：<b>${r0.remaining === null ? '—' : esc(W(r0.remaining))}</b>　真实平均输：<b>${r0.real_average === null ? '—' : esc(W(r0.real_average))}</b>　可动用：<b>${r0.capacity === null ? '—' : r0.capacity}注</b></p>
+    <p class="sync" style="text-align:left">剩余资产＝总资产＋本资金回合真实净盈亏。<br>可动用注数＝剩余资产÷真实平均输，向下取整。<br>不计虚拟追加；切换动态档位不会改变可动用注数。资金回合结束时，剩余资产自动成为下一回合的总资产。</p>`);
+  if (!r) return;
+  await apply(act('setReserve', r.values[0]), '总资产已保存');
+  if ($('sheetCur').classList.contains('on')) fillCur();
+}
+// 2小时留存：真实账户资产连续两小时没变，就存下这个数（只存本机，与电脑版一样另存，不进账本）
+function idleObserve() {
+  if (!view) return null; let d = {}; try { d = JSON.parse(localStorage.getItem((CACHE + '/idle2h'))) || {}; } catch {}
+  const cur = String(view.funds), ts = Date.now() / 1000; let changed = false;
+  if (cur !== d.current) { d = { ...d, current: cur, since: ts, captured: false }; changed = true; }
+  else if (d.since == null || ts < d.since) { d.since = ts; d.captured = false; changed = true; }
+  else if (!d.captured && ts - d.since >= 7200) { d.snapshot = cur; d.at = ts; d.captured = true; changed = true; }
+  if (changed) try { localStorage.setItem((CACHE + '/idle2h'), JSON.stringify(d)); } catch {}
+  return d.snapshot ?? null;
+}
+function idleText() { const s = idleObserve(); return s === null ? '—' : W(BigInt(s)); }
+setInterval(() => { if (view) { const before = localStorage.getItem((CACHE + '/idle2h')); idleObserve(); if (before !== localStorage.getItem((CACHE + '/idle2h')) && $('sheetCur').classList.contains('on')) fillCur(); } }, 5000);
 const OPS = {
+  source: () => showSource(), usage: () => showUsage(), reserve: guard(reserveDialog),
   tie: () => tieHand(), undon: guard(undoRecent), correct: guard(correctByCount),
   selmode: () => { closeSheets(); selMode(true); toast('点一口开始，再点一口选中一段；电脑上可拖选、右键'); },
   selrange: () => { closeSheets(); $('selRange').onclick(); },
