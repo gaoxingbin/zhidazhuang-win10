@@ -1,0 +1,1217 @@
+// 只打庄/只打闲/庄闲通用 81858 网页版 —— 核心计算（移植自电脑版 221，逐口对照验证）。
+// 庄闲通用：B=赢、P=输；赢的那口押庄按0.95、押闲按1倍，与电脑版逐口方向（_direction）的结算公式相同。
+// 金额一律用 BigInt「分」或精确分数计算，不用浮点数。
+// 账本是唯一来源：所有数字都从第一口开始重放得到。
+
+// ---------- 精确分数 ----------
+const big = (v) => (typeof v === 'bigint' ? v : BigInt(v));
+function gcd(a, b) { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) { [a, b] = [b, a % b]; } return a || 1n; }
+export class Q {
+  constructor(n, d = 1n) { n = big(n); d = big(d); if (d < 0n) { n = -n; d = -d; } const g = gcd(n, d); this.n = n / g; this.d = d / g; }
+  static of(v) { return v instanceof Q ? v : new Q(big(v)); }
+  static cents(c) { return new Q(big(c), 100n); }
+  add(o) { o = Q.of(o); return new Q(this.n * o.d + o.n * this.d, this.d * o.d); }
+  sub(o) { o = Q.of(o); return new Q(this.n * o.d - o.n * this.d, this.d * o.d); }
+  mul(o) { o = Q.of(o); return new Q(this.n * o.n, this.d * o.d); }
+  div(o) { o = Q.of(o); if (o.n === 0n) throw Error('除数为0'); return new Q(this.n * o.d, this.d * o.n); }
+  neg() { return new Q(-this.n, this.d); }
+  cmp(o) { o = Q.of(o); const l = this.n * o.d, r = o.n * this.d; return l < r ? -1 : l > r ? 1 : 0; }
+  gt(o) { return this.cmp(o) > 0; } lt(o) { return this.cmp(o) < 0; } ge(o) { return this.cmp(o) >= 0; } le(o) { return this.cmp(o) <= 0; }
+  eq(o) { return this.cmp(o) === 0; } isZero() { return this.n === 0n; } sign() { return this.n < 0n ? -1 : this.n > 0n ? 1 : 0; }
+  abs() { return this.n < 0n ? this.neg() : this; }
+  // 四舍五入（远离0），places 位小数，返回该精度下的整数（例如 places=2 返回「分」）
+  roundTo(places = 0) { const scale = 10n ** big(places); const n = this.n * scale, d = this.d; const s = n < 0n ? -1n : 1n; const a = n < 0n ? -n : n; return s * ((2n * a + d) / (2n * d)); }
+  ceilTo(places = 0) { const scale = 10n ** big(places); const n = this.n * scale, d = this.d; if (n >= 0n) return (n + d - 1n) / d; return -((-n) / d); }
+  toString() { return decimalText(this); }
+}
+// 精确小数文字（有限小数照写，无限小数保留 28 位有效，近似 Python Decimal）
+export function decimalText(q) {
+  q = Q.of(q); let d = q.d, two = 0n, five = 0n;
+  while (d % 2n === 0n) { d /= 2n; two++; } while (d % 5n === 0n) { d /= 5n; five++; }
+  if (d === 1n) { const p = two > five ? two : five; return fixed(q.n * (10n ** p) / q.d, Number(p)); }
+  return fixed(q.roundTo(20), 20).replace(/0+$/, '').replace(/\.$/, '');
+}
+function fixed(intScaled, places) { const neg = intScaled < 0n; let s = (neg ? -intScaled : intScaled).toString(); if (places > 0) { s = s.padStart(places + 1, '0'); s = s.slice(0, -places) + '.' + s.slice(-places); } return (neg ? '-' : '') + s; }
+
+
+// 电脑版 Python Decimal 默认精度：每步运算保留 28 位有效数字、四舍六入五成双。
+// 用它复现电脑版在 .5 边界上的取整结果（例如 13 档动态注码）。
+export function dec28(q) {
+  q = Q.of(q); if (q.n === 0n) return q;
+  const neg = q.n < 0n; const n = neg ? -q.n : q.n, d = q.d;
+  // 求 k 使 10^(k-1) <= n/d < 10^k
+  const geP = (k) => (k >= 0 ? n >= d * 10n ** BigInt(k) : n * 10n ** BigInt(-k) >= d);   // n/d >= 10^k
+  let k = n.toString().length - d.toString().length; while (geP(k)) k++; while (!geP(k - 1)) k--;
+  const shift = 28 - k;   // 缩放后保留 28 位整数
+  const num = shift >= 0 ? n * pow10(shift) : n, den = shift >= 0 ? d : d * pow10(-shift);
+  let qi = num / den; const r = num - qi * den;
+  if (2n * r > den || (2n * r === den && qi % 2n === 1n)) qi += 1n;
+  const out = shift >= 0 ? new Q(qi, pow10(shift)) : new Q(qi * pow10(-shift));
+  return neg ? out.neg() : out;
+}
+function pow10(k) { return 10n ** BigInt(k < 0 ? 0 : k); }
+
+// ---------- 金额 ----------
+export function cents(value) {
+  const s = String(value ?? 0).trim();
+  if (!/^-?\d+(\.\d{1,2})?$/.test(s)) throw Error('金额须为有效数字，最多两位小数');
+  const neg = s.startsWith('-'); const [a, b = ''] = s.replace('-', '').split('.');
+  const c = BigInt(a) * 100n + BigInt(b.padEnd(2, '0')); return neg ? -c : c;
+}
+export function money(c) { return fixed(big(c), 2); }
+export function whole(c) { const q = Q.cents(c).roundTo(0); return q.toString(); }   // 主界面整数显示（四舍五入）
+const ZERO_STAKE_FINANCE = 20n;   // 0.2 = 20 分
+
+// ---------- 账本一步（ledger_engine.step）----------
+export const FIELDS = 'D E F G H I J K L M N R S T V W X Y Z AA AB AC AD AE'.split(' ');
+const MONEY = new Set('D I L T V X AC AD'.split(' '));
+const EMPTY = new Set('D E W X Y Z AB AC AD'.split(' '));
+export function zero() { return Object.fromEntries(FIELDS.map((k) => [k, EMPTY.has(k) ? '' : MONEY.has(k) ? 0n : 0])); }
+
+export function step(prev, ev, row, initialCents) {
+  const q = { ...prev };
+  const norm = String(ev.a || '').trim().toUpperCase();
+  const bet = ev.b == null ? 0n : (big(ev.b) < 0n ? 0n : big(ev.b));   // 新规则：注额≥0，0 也算一口
+  const valid = norm === 'B' || norm === 'P';
+  q.E = valid ? norm : '';
+  const dir = ev.dir || 'B';
+  // 庄赢：分 × 0.95 四舍五入到分；闲赢（只打闲）：注额 × 1；输：−注额
+  q.D = valid ? (norm === dir ? (dir === 'B' && ev.side !== 'P' ? (bet * 95n + 50n) / 100n : bet) : -bet) : '';
+  q.V = prev.V + (ev.u != null ? big(ev.u) : 0n);
+  for (const c of 'W X Y Z AB AC AD'.split(' ')) q[c] = '';
+  if (valid) {
+    const delta = norm === 'B' ? 1 : -1;
+    const manual = ev.c === 1;
+    const restart = manual || prev.F === 0;
+    q.F = (restart ? 0 : prev.F) + delta;
+    q.G = q.F === 0 ? 0 : (restart ? 1 : prev.G + 1);
+    q.H = q.F === 0 ? 0 : (restart ? Number(delta === 1) : prev.H + Number(delta === 1));
+    q.I = q.F === 0 ? 0n : (restart ? q.D : prev.I + q.D);
+    q.J = prev.J + Number(delta === 1); q.K = prev.K + delta; q.L = prev.L + q.D;
+    q.M = prev.M + Number(q.K === 0 && prev.K !== 0);
+    q.N = (manual ? 0 : prev.N) + delta;
+    q.R = prev.S === 0 ? 1 : prev.R + Number(restart);
+    q.S = prev.S + 1;
+    q.T = prev.S === 0 || restart ? q.D : prev.T + q.D;
+    q.AA = prev.S === 0 || restart ? 1 : prev.AA + 1;
+    if ((manual && prev.S > 0 && prev.F !== 0) || q.F === 0) {
+      const end = manual ? prev : q;
+      q.W = manual && prev.S > 0 && prev.F !== 0 ? prev.R : q.R;
+      q.X = end.T; q.Y = manual ? '手动提前结算' : '庄闲相等归零';
+      q.Z = end.S; q.AB = end.AA; q.AD = end.L;
+      q.AC = initialCents + end.L + end.V; q.AE = row;
+    }
+  }
+  return [q, valid];
+}
+export const funds = (s, initialCents) => initialCents + s.L + s.V;
+export const isFinanceOnly = (ev) => (ev.a === 'B' || ev.a === 'P') && big(ev.b ?? 0) === ZERO_STAKE_FINANCE;
+
+// ---------- 自动追加节点、B9 ----------
+const NODES = [[5, 1000n], [10, 2000n], [15, 7000n], [20, 100000n]];   // 分
+export function goalNodes(goalCents) {
+  if (goalCents === 100000n) return NODES;
+  const total = new Q(goalCents * 105n, 100n).roundTo(0);
+  let left = total; const out = [];
+  for (const [t, a] of NODES.slice(0, 3)) {
+    const v = new Q(a * goalCents, 100000n).roundTo(0);
+    const alloc = left < v ? left : v; out.push([t, alloc]); left -= alloc;
+  }
+  out.push([20, left]); return out;
+}
+export function b9Nodes(stakeCents) {
+  const ratio = new Q(stakeCents, 1500n);
+  const m = (v) => new Q(v * 100n).mul(ratio).roundTo(0);
+  const early = [[5, m(10n)], [10, m(20n)], [15, m(70n)]];
+  return [...early, [20, m(1100n) - early.reduce((s, [, v]) => s + v, 0n)]];
+}
+function b9Target(node, baseline, stakeCents) {
+  const ceiling = new Q(130n * stakeCents, 1500n);
+  if (node < 30 || node % 10) return null;
+  if (node <= 100) { if (baseline.ge(ceiling)) return null; return baseline.add(ceiling.sub(baseline).mul(new Q(node - 20, 80))); }
+  return ceiling;
+}
+function b9Addition(node, baseline, needQ, denominator, stakeCents) {
+  const goal = b9Target(node, baseline, stakeCents);
+  if (goal === null || denominator <= 0) return 0n;
+  let gap = goal.mul(denominator).sub(needQ); if (gap.lt(0)) gap = new Q(0);
+  return gap.ceilTo(2);   // 分，向上取整
+}
+export function dynamicTiers(avgQ) { if (!avgQ) return []; const out = []; for (let i = 13; i < 26; i++) out.push(Number(dec28(dec28(avgQ.mul(i)).div(10)).roundTo(0))); return out; }
+
+// ---------- 按口数回收（count_dynamic）----------
+const RATES = [90, 80, 70, 60, 50, 40];
+function advanceCounts(b, deficit, lost) {
+  if (deficit <= 0) { for (const k of Object.keys(b)) delete b[k]; return; }
+  if ((!Object.keys(b).length && deficit >= 20) || (Object.keys(b).length && lost))
+    for (const r of RATES) b[r] = deficit - Number(new Q(deficit * r, 100).roundTo(0));
+}
+function countQuotes(deficit, needQ, b, dir) {
+  const need = needQ.lt(0) ? new Q(0) : needQ;
+  return RATES.map((rate) => {
+    const edge = b[rate]; const remaining = edge == null ? null : deficit - edge;
+    const status = edge == null ? '未到下风20口' : (need.isZero() ? '已追回' : (remaining <= 0 ? '需重设目标' : '进行中'));
+    let stake = null;
+    if (status === '进行中') stake = dec28(dec28(need.div(remaining)).div(dir === 'B' ? new Q(95, 100) : new Q(1))).ceilTo(2);
+    return { rate, boundary: edge ?? null, remaining, stake: stake === null ? null : money(stake), status };
+  });
+}
+
+// ---------- 一侧统计（modification_one.Summary）----------
+class Summary {
+  constructor(direction, goalCents) {
+    Object.assign(this, { direction, goal: goalCents, count: 0, diff: 0, real: 0n, real_for_average: 0n, target: 0n, manual_target: 0n,
+      auto_target: 0n, target_auto: 0n, reached: new Set(), money_diff: 0, money_number: 1, money_real: 0n, money_target: 0n,
+      money_manual_added: 0n, money_stage_added: 0n, money_b9_added: 0n, money_other_auto_added: 0n, money_peak: 0n,
+      money_active: false, money_start: 0, money_max_downwind: 0, money_max_upwind: 0, money_rounds: [], money_max_average: 0,
+      b9_enabled: false, b9_stake: 1500n, b9_baseline: null, b9_max_deficit: 0, count_boundaries: {} });
+  }
+  resetB9() { this.count_boundaries = {}; this.b9_baseline = null; this.b9_max_deficit = 0; }
+  resetCurrent() { Object.assign(this, { diff: 0, real: 0n, real_for_average: 0n, target: 0n, target_auto: 0n, manual_target: 0n, auto_target: 0n, reached: new Set() }); this.resetB9(); }
+  closeMoney(reason, eventId) {
+    if (this.count <= this.money_start) return;
+    this.money_rounds.push({ number: this.money_number, max_assets: this.money_peak, end: this.count, end_event: eventId, type: reason,
+      hands: this.count - this.money_start, real_profit: this.money_real, virtual_goal: this.money_target,
+      max_downwind: -this.money_max_downwind, max_upwind: this.money_max_upwind, max_average: this.money_max_average });
+    Object.assign(this, { money_diff: 0, money_number: this.money_number + 1, money_start: this.count, money_max_downwind: 0, money_max_upwind: 0,
+      money_real: 0n, money_target: 0n, money_manual_added: 0n, money_stage_added: 0n, money_b9_added: 0n, money_other_auto_added: 0n,
+      money_peak: 0n, money_active: false, money_max_average: 0 });
+  }
+  needQ() { return Q.cents(this.manual_target + this.auto_target - this.real_for_average); }
+  weightedAverage() { const need = this.manual_target + this.auto_target - this.real_for_average; return this.diff < 0 && need > 0n ? dec28(Q.cents(need).div(-this.diff)) : null; }
+  observeAverage() { if (this.count <= this.money_start || this.diff >= 0) return; const need = this.manual_target + this.auto_target - this.real_for_average; if (need <= 0n) return; const den = BigInt(-this.diff) * 100n; const v = Number((2n * need + den) / (2n * den)); if (v > this.money_max_average) this.money_max_average = v; }
+  virtual(amount, source = 'manual', kind = null) {
+    this.target += amount; this.money_target += amount;
+    if (source === 'automatic') { this.auto_target += amount; this.target_auto += amount; if (kind === 'stage') this.money_stage_added += amount; else if (kind === 'b9') this.money_b9_added += amount; else this.money_other_auto_added += amount; }
+    else { this.manual_target += amount; this.money_manual_added += amount; }
+    if (this.money_target - this.money_real > 0n) this.money_active = true;
+    this.observeAverage();
+  }
+  record(result, profit, extra = 0n, autoStages = true) {
+    this.count++; const d = result === this.direction ? 1 : -1; this.diff += d; this.money_diff += d;
+    this.money_max_downwind = Math.min(this.money_max_downwind, this.money_diff);
+    this.money_max_upwind = Math.max(this.money_max_upwind, this.money_diff);
+    advanceCounts(this.count_boundaries, Math.max(0, -this.diff), result !== this.direction);
+    this.real += profit; this.real_for_average += profit; this.money_real += profit;
+    const deficit = Math.max(0, -this.diff);
+    if (deficit >= 5 && this.reached.size < NODES.length) {
+      for (const [t, add] of (this.b9_enabled ? b9Nodes(this.b9_stake) : goalNodes(this.goal)))
+        if (deficit >= t && !this.reached.has(t)) { this.reached.add(t); if (autoStages) this.virtual(add, 'automatic', 'stage'); }
+    }
+    if (deficit >= 20 && this.b9_baseline === null) {
+      const need = this.manual_target + this.auto_target - this.real_for_average;
+      this.b9_baseline = dec28(Q.cents(need > 0n ? need : 0n).div(deficit));
+    }
+    if (this.b9_enabled && this.b9_baseline !== null && deficit > this.b9_max_deficit && deficit >= 30 && deficit % 10 === 0) {
+      const extraB9 = (deficit <= this.b9_max_deficit) ? 0n : b9Addition(deficit, this.b9_baseline, this.needQ(), deficit, this.b9_stake);
+      if (extraB9) this.virtual(extraB9, 'automatic', 'b9');
+    }
+    if (extra) this.virtual(extra, 'automatic', 'b9');
+    this.b9_max_deficit = Math.max(this.b9_max_deficit, deficit);
+    this.observeAverage();
+    if (-this.money_real > this.money_peak) this.money_peak = -this.money_real;
+    const outstanding = this.money_target - this.money_real;
+    if (outstanding > 0n) this.money_active = true;
+    if (this.money_active && outstanding <= 0n) this.closeMoney('automatic');
+  }
+  view() {
+    const deficit = Math.max(0, -this.diff); const avg = this.weightedAverage();
+    let total = 0n; const distribution = [];
+    for (const [t, a] of (this.b9_enabled ? b9Nodes(this.b9_stake) : goalNodes(this.goal))) { total += a; distribution.push({ deficit: t, addition: a, cumulative: total }); }
+    return { count: this.count, diff: this.diff, real: this.real, real_for_average: this.real_for_average, target: this.target,
+      manual_target: this.manual_target, auto_target: this.auto_target, profit: this.real - this.target,
+      average: avg ? Number(avg.roundTo(0)) : null, average_exact: avg, dynamic: dynamicTiers(avg),
+      count_dynamic: countQuotes(deficit, this.needQ(), this.count_boundaries, this.direction),
+      money_number: this.money_number, money_hands: this.count - this.money_start, money_profit: this.money_real, money_goal: this.money_target,
+      money_pending: this.money_target - this.money_real > 0n ? this.money_target - this.money_real : 0n,
+      money_max_downwind: this.money_max_downwind, money_max_upwind: this.money_max_upwind, money_rounds: this.money_rounds,
+      max_average: this.money_max_average, money_peak: this.money_peak, reached: [...this.reached].sort((a, b) => a - b), distribution,
+      b9: { enabled: this.b9_enabled, stake: this.b9_stake, baseline: this.b9_baseline, max_deficit: this.b9_max_deficit } };
+  }
+}
+
+// ---------- 注码区间与预览（dynamic_controls）----------
+function sideAverage(I, diff, current, count) {   // 返回 Q（两位小数）或文字
+  if (current) return diff === 0 ? Q.cents(I) : new Q(dec28(Q.cents(I).div(Math.abs(diff))).roundTo(2), 100n);
+  if (count === 0) return '—';
+  return diff === 0 ? '已归零' : new Q(dec28(Q.cents(I).div(Math.abs(diff))).roundTo(2), 100n);
+}
+export function interval(strategy, tiers, current) {
+  const avg = sideAverage(current ? strategy.I : strategy.L, current ? strategy.F : strategy.K, current, strategy.S);
+  const upper = dec28(new Q(cents(tiers[2]) * 85n, 100n * 100n * 10n)).roundTo(0) * 10n;   // 元
+  const lower = avg instanceof Q ? new Q(avg.abs().mul(new Q(3, 2)).roundTo(2), 100n) : null;
+  let text;
+  if (!lower) text = '—'; else if (lower.gt(upper)) text = '超出常规区间';
+  else { const l = lower.roundTo(0); text = (new Q(l).eq(lower) ? l.toString() : money(lower.roundTo(2))) + '～' + upper.toString() + '元'; }
+  return { average: avg, lower, upper, text };
+}
+export function preview(strategy, amountCents, direction) {
+  const empty = { B5: '', B6: '', B9: '', I7: '', K7: '', I9: '', K9: '' };
+  if (!(amountCents > 0n) || !['庄', '闲'].includes(direction)) return empty;
+  const d = direction === '庄' ? 1 : -1;
+  const net = direction === '庄' ? new Q(amountCents * 95n, 100n).roundTo(0) : amountCents;
+  const profit = strategy.I, diff = strategy.F, history = strategy.L, histdiff = strategy.K;
+  const avg = (p, k) => (k === 0 ? '自动归零' : new Q(dec28(Q.cents(p).div(Math.abs(k))).roundTo(2), 100n));
+  const I7 = direction === '庄' ? new Q(history * 100n + amountCents * 95n, 10000n).roundTo(2) : history + amountCents;
+  const K7 = history - amountCents;
+  const I8 = histdiff + d, K8 = histdiff - d;
+  return { B5: avg(profit + net, diff + d), B6: avg(profit - amountCents, diff - d), B9: net, I7, K7,
+    I9: I8 === 0 ? '' : new Q(dec28(Q.cents(I7).div(Math.abs(I8))).roundTo(2), 100n), K9: K8 === 0 ? '' : new Q(dec28(Q.cents(K7).div(Math.abs(K8))).roundTo(2), 100n) };
+}
+
+// ---------- 容量：手机版先做50万口（电脑版为300万口） ----------
+export let RECORD_LIMIT = 500000, LIMIT_TEXT = '已达到当前版本50万口容量，历史数据保留，请等待经验证的升级版本'; export const BATCH = 2500;
+export function setRecordLimit(n) { RECORD_LIMIT = n; LIMIT_TEXT = '已达到当前版本' + (n >= 10000 ? n / 10000 + '万' : n) + '口容量，历史数据保留，请等待经验证的升级版本'; }
+
+// ---------- 紧凑账本（类型数组，50万口也不占多少内存）----------
+// kind: 1=B 2=P 3=存取款 4=快速盈亏；amount: 注额或金额（分）；flag: 1=下一口重开；t: 时间（秒）
+const KIND = { B: 1, P: 2, U: 3, Q: 4 }, KCH = ['', 'B', 'P', 'U', 'Q'];
+export class EventStore {
+  constructor(cap = 1024) { this.n = 0; this._alloc(cap); }
+  _alloc(cap) { const o = this; const id = new Int32Array(cap), kind = new Uint8Array(cap), amt = new Float64Array(cap), flag = new Uint8Array(cap), t = new Uint32Array(cap), src = new Uint8Array(cap);
+    if (o.id) { id.set(o.id.subarray(0, o.n)); kind.set(o.kind.subarray(0, o.n)); amt.set(o.amt.subarray(0, o.n)); flag.set(o.flag.subarray(0, o.n)); t.set(o.t.subarray(0, o.n)); src.set(o.src.subarray(0, o.n)); }
+    Object.assign(o, { id, kind, amt, flag, t, src, cap }); }
+  get length() { return this.n; }
+  push(e) { if (this.n === this.cap) this._alloc(this.cap * 2); const i = this.n++; this.id[i] = e.id; this.kind[i] = KIND[e.k]; this.amt[i] = Number(e.amt); this.flag[i] = (e.flag ? 1 : 0) | (e.side === 'P' ? 2 : 0); this.t[i] = e.t || 0; this.src[i] = e.src || 0; return i; }
+  get(i) { const k = KCH[this.kind[i]], amt = BigInt(this.amt[i]);
+    return k === 'B' || k === 'P' ? { id: this.id[i], a: k, b: amt, c: this.flag[i] & 1, side: this.flag[i] & 2 ? 'P' : 'B', t: this.t[i] } : { id: this.id[i], a: null, b: null, u: amt, quick: k === 'Q', t: this.t[i] }; }
+  isValid(i) { return this.kind[i] === 1 || this.kind[i] === 2; }
+  lastId() { return this.n ? this.id[this.n - 1] : 0; }
+  indexOf(id) { let lo = 0, hi = this.n - 1; while (lo <= hi) { const m = (lo + hi) >> 1, v = this.id[m]; if (v === id) return m; if (v < id) lo = m + 1; else hi = m - 1; } return -1; }
+  removeAt(i) { for (const a of [this.id, this.kind, this.amt, this.flag, this.t, this.src]) a.copyWithin(i, i + 1, this.n); this.n--; }
+  // 每块2500口编码成短文字：类型+金额(36进制)+[!重开]+[^通用模式押闲赢]+[#编号差]+[@时间差]+[~买点来源]
+  encode(from, to) { const out = []; let pid = from ? this.id[from - 1] : 0, pt = from ? this.t[from - 1] : 0;
+    for (let i = from; i < to; i++) { const a = this.amt[i]; let s = KCH[this.kind[i]] + (a < 0 ? '-' + (-a).toString(36) : a.toString(36));
+      if (this.flag[i] & 1) s += '!'; if (this.flag[i] & 2) s += '^'; const d = this.id[i] - pid; if (d !== 1) s += '#' + d.toString(36); const dt = this.t[i] - pt; if (dt) s += '@' + (dt < 0 ? '-' + (-dt).toString(36) : dt.toString(36)); if (this.src[i]) s += '~' + this.src[i].toString(36); out.push(s); pid = this.id[i]; pt = this.t[i]; }
+    return out.join(','); }
+  decodeAppend(text) { if (!text) return; let pid = this.lastId(), pt = this.n ? this.t[this.n - 1] : 0;
+    for (const tok of text.split(',')) { const m = /^([BPUQ])(-?[0-9a-z]+)(!?)(\^?)(?:#([0-9a-z]+))?(?:@(-?[0-9a-z]+))?(?:~([0-9a-z]+))?$/.exec(tok); if (!m) throw Error('账本数据损坏，无法读取');
+      const amt = parseInt(m[2], 36), id = pid + (m[5] ? parseInt(m[5], 36) : 1), t = pt + (m[6] ? parseInt(m[6], 36) : 0);
+      this.push({ id, k: m[1], amt, flag: m[3] === '!', side: m[4] ? 'P' : 'B', t, src: m[7] ? parseInt(m[7], 36) : 0 }); pid = id; pt = t; } }
+}
+const now = () => Math.floor(Date.now() / 1000);
+
+// ---------- 账本 ----------
+export function newBook(direction, initialYuan = '2000') {
+  return { schema: 2, direction, initial: cents(initialYuan), goal: 100000n, nextId: 1, store: new EventStore(), virtual: [], resets: [], closes: [],
+    autoTargets: [], b9: [{ anchor: 0, enabled: true, stake: 1500n, order: 0 }], tiers: { current: ['30', '100', '200', '300'], history: ['30', '100', '200', '300'] },
+    notes: {}, entry: defaultEntrySettings(), _order: 0 };
+}
+const nextOrder = (book) => (book._order = (book._order || 0) + 1, book._order);
+
+// ---------- 计算引擎：平时只算新的一口；修改以前的口才从头重算 ----------
+export class Engine {
+  constructor(book) { this.book = book; this.reset(); }
+  reset() {
+    const b = this.book; this.mode = b.direction; this.dir = b.direction === 'P' ? 'P' : 'B'; this.initial = b.initial;
+    this.state = zero(); this.inputRow = 10; this.lastValidId = 0; this.pos = 0; this.rows = []; this.ended = 0;
+    this.timeline = new Map();
+    const put = (anchor, kind, value, seq) => { if (!this.timeline.has(anchor)) this.timeline.set(anchor, []); this.timeline.get(anchor).push({ seq, kind, value }); };
+    for (const x of b.b9) put(x.anchor, 'b9', x, x.order);
+    for (const v of b.virtual) put(v.anchor, 'addition', v.amount, v.order);
+    for (const r of b.resets) put(r.anchor, 'reset', null, r.order);
+    for (const c of b.closes) put(c.anchor, 'money_close', null, c.order);
+    for (const a of b.autoTargets) put(a.anchor, 'auto_target', a.amount, a.order);
+    this.closeAt = new Map(); for (const c of b.closes) this.closeAt.set(c.anchor, Math.max(this.closeAt.get(c.anchor) || 0, c.at ?? c.anchor));
+    this.sum = { current: new Summary(this.dir, b.goal), history: new Summary(this.dir, b.goal) };
+    this.entry = new EntryTracker((b.entry || defaultEntrySettings()).stakes); this.strength = new StrengthTracker();
+    const win = (start) => ({ start, b: 0, p: 0, w: 0, l: 0, net: 0n, first: null });
+    this.newWin = win; this.hw = win(0); this.aw = win(0);
+    const sr = b.notes?.smallRound; this.sr = sr ? { ...win(0), marker: sr, start: sr.anchorId ? null : 0, initial: sr.initial, found: !sr.anchorId, lost: false, quick: 0n, zero: 0, gained: 0n, lostAmt: 0n, stakeSum: 0n, stakeHands: 0 } : null;
+    this.currentRound = null; this.assetRef = null; this.assetRounds = []; this.peak = 0n; this.moneyNo = 1; this.switchAt = null;
+    this.anchored(0);
+  }
+  applyItem(kind, value, eid) {
+    const cur = this.sum.current;
+    if (kind === 'auto_target') { cur.target += value - cur.target_auto; cur.target_auto = value; cur.auto_target = value; cur.observeAverage(); }
+    else if (kind === 'b9') { cur.b9_enabled = value.enabled; cur.b9_stake = value.stake; }
+    else if (kind === 'money_close') { for (const s of Object.values(this.sum)) if (s.count > s.money_start) s.closeMoney('manual', eid); }
+    else if (kind === 'reset') { cur.real = 0n; cur.target = 0n; cur.target_auto = 0n; cur.manual_target = 0n; }
+    else for (const s of Object.values(this.sum)) s.virtual(value);
+  }
+  anchored(eid) {
+    const list = this.timeline.get(eid); if (!list) return;
+    const items = list.slice().sort((x, y) => (x.seq - y.seq) || ((x.kind === 'reset' ? 0 : 1) - (y.kind === 'reset' ? 0 : 1)));
+    for (const { kind, value } of items) this.applyItem(kind, value, eid);
+  }
+  feed(i) {
+    const st = this.book.store, ev = st.get(i), prevS = this.state;
+    const boundary = prevS.S > 0 && prevS.S % BATCH === 0 && (prevS.E === 'B' || prevS.E === 'P');
+    const row = boundary ? 11 : this.inputRow + 1; const prev = { ...prevS }; if (row === 11) prev.AE = 0;
+    const [s, valid] = step(prev, { ...ev, dir: this.dir }, row, this.initial); this.inputRow = row; this.state = s;
+    const sum = this.sum;
+    if (valid) {
+      this.lastValidId = ev.id; if (s.Y) this.ended++;
+      if (st.amt[i] !== 20) { const sym = this.dir === 'P' ? (ev.a === 'B' ? 'P' : 'B') : ev.a; this.entry.consume(sym, money(ev.b), SRC_NAME(st.src[i])); this.strength.consume(sym); }   // 0.2 不进买点、强弱
+      for (const w of [this.hw, this.aw]) { if (s.S <= w.start) continue; if (w.first === null) w.first = this.initial + s.L + s.V - s.D; if (s.E === 'B') w.b++; else w.p++; if (s.D > 0n) w.w++; else if (s.D < 0n) w.l++; w.net += s.D; }
+      const r = this.sr;
+      if (r && r.found && !r.lost && s.S > r.start) { if (s.E === 'B') r.b++; else r.p++; if (s.D !== 0n) { if (ev.b > 0n) { r.stakeSum += ev.b; r.stakeHands++; } } if (s.D > 0n) { r.w++; r.gained += s.D; } else if (s.D < 0n) { r.l++; r.lostAmt -= s.D; } else r.zero++; }
+      if (r && !r.found && ev.id === r.marker.anchorId) { r.found = true; r.start = s.S; r.initial = r.marker.initial + (s.L + s.V - r.marker.anchorDelta); }
+      this.rows.push({ id: ev.id, count: s.S, result: s.E, side: ev.side, bet: ev.b, profit: s.D, round: s.R, diff: s.F, roundProfit: s.I, funds: funds(s, this.initial), end: s.Y, t: ev.t });
+      if (this.rows.length > 1200) this.rows.splice(0, 200);
+      if (s.R !== this.currentRound) { if (this.currentRound !== null) sum.current.resetCurrent(); this.currentRound = s.R; }
+      const cur = sum.current, before = cur.auto_target;
+      cur.record(s.E, s.D);
+      const extra = cur.b9_enabled ? cur.auto_target - before : 0n;
+      sum.history.record(s.E, s.D, extra, !cur.b9_enabled);
+      if (s.F === 0) sum.current.resetCurrent();
+    } else if (ev.quick) { if (this.sr && ev.id > this.sr.marker.quickFrom) this.sr.quick += ev.u; for (const x of Object.values(sum)) { x.real += ev.u; x.real_for_average += ev.u; x.money_real += ev.u; if (-x.money_real > x.money_peak) x.money_peak = -x.money_real; } }
+    // 电脑版是“记完这一口就观察一次资产”，之后挂在这一口上的操作（如结束资金回合）再观察一次
+    if (this.timeline.has(ev.id)) { this.observeAssets(ev.id); this.anchored(ev.id); }
+    this.observeAssets(ev.id);
+    this.pos = i + 1;
+  }
+  observeAssets(eid) {
+    const balance = funds(this.state, this.initial), cv = this.sum.current;
+    if (cv.money_number !== this.moneyNo && this.switchAt === null) this.switchAt = this.closeAt.has(eid) ? this.closeAt.get(eid) : eid;
+    if (this.switchAt !== null && eid >= this.switchAt) { this.assetRounds.push({ number: this.moneyNo, max_assets: this.peak, ending_balance: balance }); this.moneyNo = cv.money_number; this.peak = 0n; this.assetRef = balance; this.switchAt = null; }
+    if (this.assetRef === null) this.assetRef = cv.count > cv.money_start ? this.initial : balance;
+    const used = this.assetRef - balance > 0n ? this.assetRef - balance : 0n, cap = this.assetRef > 0n ? this.assetRef : 0n;
+    let u = used < cap ? used : cap; if (this.moneyNo === 1 && u > this.initial) u = this.initial; if (u > this.peak) this.peak = u;
+    const start = this.state.S - (cv.count - cv.money_start); if (start !== this.aw.start) this.aw = this.newWin(start);   // 本资金回合统计窗口（电脑版 asset_stats_148）
+  }
+  assetStats() {
+    const f = funds(this.state, this.initial), v = (w, initial) => ({ initial, account_assets: f, hands: w.b + w.p, banker: w.b, player: w.p, wins: w.w, losses: w.l, net: w.net });
+    return { current: v(this.aw, this.aw.first !== null ? this.aw.first : f), history: v(this.hw, this.initial) };
+  }
+  smallRound() {   // 电脑版 small_round_144.view
+    const r = this.sr, f = funds(this.state, this.initial);
+    const empty = (initial) => ({ hands: 0, banker: 0, player: 0, wins: 0, losses: 0, zero: 0, gained: 0n, lost: 0n, net: 0n, initial, code_hole_stake_sum: 0n, code_hole_stake_hands: 0, code_hole_complete: true });
+    if (!r) return { ...empty(f), status: '未启动：点击重启', active: false };
+    if (!r.found || r.lost) return { ...empty(r.marker.initial), account_assets: f, status: '无法核实小回合起点，请核对历史或重启', active: false };
+    const net = r.gained - r.lostAmt + r.quick, hands = r.b + r.p;
+    return { hands, banker: r.b, player: r.p, wins: r.w, losses: r.l, zero: r.zero, gained: r.gained, lost: r.lostAmt, net, initial: r.initial, code_hole_stake_sum: r.stakeSum, code_hole_stake_hands: r.stakeHands, code_hole_complete: true,
+      status: '统计中', active: true, cumulative_profit: r.marker.cumulative || 0n, start_count: r.start, account_assets: f };
+  }
+  // 补算到账本末尾；onProgress 可显示进度（每 chunk 口让出一次）
+  catchUp() { const st = this.book.store; while (this.pos < st.length) this.feed(this.pos); return this; }
+  async catchUpAsync(onProgress, chunk = 20000) { const st = this.book.store; while (this.pos < st.length) { const end = Math.min(st.length, this.pos + chunk); while (this.pos < end) this.feed(this.pos); if (onProgress) onProgress(this.pos, st.length); await new Promise((r) => setTimeout(r, 0)); } return this; }
+  strengthView() { const v = this.strength.view(); return v; }
+  entryView(cur = this.sum.current.view()) {   // 221 买点（电脑版 SixModelUI 206 规则 + 221 每口审核）
+    const S = this.book.entry || defaultEntrySettings();
+    return entryAdvice221(this.entry.state(), this.entry.roadSymbols(), S, linkBasis(cur, settings221(S)), this.strength.view(), this.strengthMode || '86版');
+  }
+  view() {
+    const state = this.state, initial = this.initial;
+    let peak = this.peak, assetRounds = this.assetRounds;
+    if (this.switchAt !== null) { assetRounds = [...assetRounds, { number: this.moneyNo, max_assets: peak, ending_balance: funds(state, initial) }]; peak = 0n; }
+    const cur = this.sum.current.view(), hist = this.sum.history.view();
+    const strategy = { ...state, I: cur.profit, L: hist.profit };
+    const combined = cur.auto_target + cur.manual_target;
+    return { state, rows: this.rows, ended: this.ended, funds: funds(state, initial), initial, lastValidId: this.lastValidId, current: cur, history: hist, strategy,
+      virtual: { auto_added: cur.auto_target, manual_added: cur.manual_target, combined_added: combined,
+        combined_profit: cur.real_for_average - combined, combined_assets: initial + cur.real_for_average - combined },
+      max_assets: peak, asset_rounds: assetRounds, entry: this.entryView(cur),
+      interval: { current: interval(strategy, this.book.tiers.current, true), history: interval(strategy, this.book.tiers.history, false) } };
+  }
+}
+export function replay(book) { return new Engine(book).catchUp().view(); }
+
+// ---------- 操作：直接改账本，再让引擎补算（不复制整本账）----------
+// 每个操作返回 { rebuild: 是否需要从头重算, from: 云端需要重存的起始口序号 }
+export class Session {
+  constructor(book) { this.book = book; this.engine = new Engine(book); }
+  view() { return this.engine.view(); }
+  _validCount() { return this.engine.state.S; }
+  record(result, stakeYuan, { restart = false, side = 'B' } = {}) {
+    if (result === 'T') return { from: null };
+    if (!['B', 'P'].includes(result)) throw Error('结果只能为B或P');
+    const stake = cents(stakeYuan === '' || stakeYuan == null ? '0' : stakeYuan); if (stake < 0n) throw Error('下注金额不能小于0');
+    if (this._validCount() + 1 > RECORD_LIMIT) throw Error(LIMIT_TEXT);
+    const src = SRC_CODE(this.engine.entryView().source);   // 记下这一口按哪个买点下注（四式胜进注码要用，与电脑版相同）
+    const i = this.book.store.push({ id: this.book.nextId++, k: result, amt: stake, flag: restart, side: this.book.direction === 'U' && result === 'B' ? side : 'B', t: now(), src }); this.engine.catchUp(); return { from: i };
+  }
+  cash(yuan) { const v = cents(yuan); const i = this.book.store.push({ id: this.book.nextId++, k: 'U', amt: v, t: now() }); this.engine.catchUp(); return { from: i }; }
+  quick(won, yuan, side = 'B') {
+    const stake = cents(yuan); if (stake < 0n) throw Error('请输入非负金额');
+    const banker = this.book.direction === 'B' || (this.book.direction === 'U' && side !== 'P');
+    const delta = won ? (banker ? (stake * 95n + 50n) / 100n : stake) : -stake;
+    const i = this.book.store.push({ id: this.book.nextId++, k: 'Q', amt: delta, t: now() }); this.engine.catchUp(); return { from: i };
+  }
+  _anchorItem(list, item, kind, value) {   // 新条目挂在最后一口上：引擎已算到最后一口，直接补上这一条即可
+    const b = this.book; item.order = nextOrder(b); list.push(item);
+    const e = this.engine; if (!e.timeline.has(item.anchor)) e.timeline.set(item.anchor, []); e.timeline.get(item.anchor).push({ seq: item.order, kind, value });
+    e.applyItem(kind, value, item.anchor); e.observeAssets(item.anchor); return { from: null };
+  }
+  addVirtual(yuan) { const v = cents(yuan); if (v <= 0n) throw Error('追加须为正数'); return this._anchorItem(this.book.virtual, { id: 'v' + nextOrder(this.book), anchor: this.book.store.lastId(), amount: v, t: now() }, 'addition', v); }
+  resetVirtual() { return this._anchorItem(this.book.resets, { anchor: this.book.store.lastId() }, 'reset', null); }
+  setAutoTarget(yuan) { const t = cents(yuan); if (t < 0n) throw Error('自动虚拟追加不得小于0'); if (this.view().current.auto_target === t) return { from: null }; return this._anchorItem(this.book.autoTargets, { anchor: this.book.store.lastId(), amount: t }, 'auto_target', t); }
+  setStartStake(yuan, enabled = true) { const s = cents(yuan); if (s <= 0n) throw Error('起始注必须为正数'); const item = { anchor: this.book.store.lastId(), enabled, stake: s }; return this._anchorItem(this.book.b9, item, 'b9', item); }
+  finishMoneyRound() {
+    const v = this.view(); if (v.current.money_hands <= 0) throw Error('本资金回合没有新增有效口数');
+    const b = this.book; if (b.closes.some((c) => c.anchor === v.lastValidId)) throw Error('当前口数的资金回合已经手动结束，请先记录下一口');
+    b.closes.push({ anchor: v.lastValidId, at: b.store.lastId(), order: nextOrder(b) });
+    if (v.lastValidId === b.store.lastId()) { this.engine.closeAt.set(v.lastValidId, b.store.lastId()); this.engine.applyItem('money_close', null, v.lastValidId); this.engine.observeAssets(v.lastValidId);
+      const e = this.engine; if (!e.timeline.has(v.lastValidId)) e.timeline.set(v.lastValidId, []); e.timeline.get(v.lastValidId).push({ seq: b._order, kind: 'money_close', value: null }); return { from: null }; }
+    return { rebuild: true, from: null };   // 结束点之后还有存取款或快速盈亏：从头重算以与电脑版一致
+  }
+  deleteIds(ids) { const st = this.book.store; let first = st.length; for (const id of ids) { const i = st.indexOf(id); if (i >= 0) { st.removeAt(i); first = Math.min(first, i); } } return { rebuild: true, from: first }; }
+  editEvent(id, patch) {
+    const st = this.book.store, i = st.indexOf(id); if (i < 0) throw Error('找不到该口');
+    if (patch.a) { if (!['B', 'P'].includes(patch.a)) throw Error('结果必须为B或P'); st.kind[i] = KIND[patch.a]; }
+    if (patch.b != null) { const v = cents(patch.b); if (v < 0n) throw Error('下注金额不能小于0'); st.amt[i] = Number(v); }
+    if (this.book.direction === 'U') { const sd = patch.side || (st.flag[i] & 2 ? 'P' : 'B'); st.flag[i] = (st.flag[i] & 1) | (KCH[st.kind[i]] === 'B' && sd === 'P' ? 2 : 0); }
+    return { rebuild: true, from: i };
+  }
+  setTiers(current, history) { for (const v of [...current, ...history]) cents(v); this.book.tiers = { current: current.map(String), history: history.map(String) }; return { from: null }; }
+  setEntry(patch) {
+    const e = { ...defaultEntrySettings(), ...(this.book.entry || {}) }, next = { ...e, ...patch, enabled: { ...e.enabled, ...(patch.enabled || {}) }, manual: { ...e.manual, ...(patch.manual || {}) }, graph: { ...e.graph, ...(patch.graph || {}) }, player: { ...(e.player || {}), ...(patch.player || {}) }, unified: patch.unified ? { ...patch.unified } : { ...(e.unified || {}) } };
+    if (patch.stakes) { const v = patch.stakes.map((x) => String(x).trim()); if (v.length !== 3 || !v.some(Boolean)) throw Error('三珠路下注至少填写一档金额'); for (const x of v) if (x && !(decOk(x, true) > 0)) throw Error('每档金额须大于0'); next.stakes = v; }
+    const rebuild = JSON.stringify(e.stakes) !== JSON.stringify(next.stakes); this.book.entry = next; return { rebuild, from: null };
+  }
+  restartSmallRound() {   // 小回合重启：从当前口起重新统计；累计盈利加上上一小回合的实际盈亏
+    const e = this.engine, prev = e.smallRound(), st = this.book.store; let li = st.length - 1; while (li >= 0 && !st.isValid(li)) li--;
+    const cumulative = (this.book.notes.smallRound?.cumulative || 0n) + (prev.active ? prev.net : 0n);
+    const anchorId = li >= 0 ? st.id[li] : 0, s = e.state;
+    const marker = { anchorId, anchorDelta: anchorId ? s.L + s.V : 0n, initial: funds(s, e.initial), cumulative, quickFrom: st.lastId(), count: s.S };
+    this.book.notes = { ...this.book.notes, smallRound: marker };
+    e.sr = { ...e.newWin(0), marker, start: s.S, initial: marker.initial, found: true, lost: false, quick: 0n, zero: 0, gained: 0n, lostAmt: 0n, stakeSum: 0n, stakeHands: 0 };
+    return { from: null };
+  }
+  clearSmallRoundProfit() { const m = this.book.notes.smallRound; if (m) { m.cumulative = 0n; } return { from: null }; }
+  setInitial(yuan) { this.book.initial = cents(yuan); return { rebuild: true, from: null }; }
+  rebuild() { this.engine = new Engine(this.book); this.engine.catchUp(); }
+  async rebuildAsync(onProgress) { this.engine = new Engine(this.book); await this.engine.catchUpAsync(onProgress); }
+}
+
+// ---------- 保存格式：账本信息（JSON）+ 每2500口一块的紧凑文字 ----------
+const enc = (v) => JSON.stringify(v, (k, x) => (typeof x === 'bigint' ? { $c: x.toString() } : x));
+const dec = (t) => JSON.parse(t, (k, x) => (x && typeof x === 'object' && '$c' in x && Object.keys(x).length === 1 ? BigInt(x.$c) : x));
+export function metaOf(book) { const { store, ...rest } = book; return JSON.parse(enc({ ...rest, eventCount: store.length, batch: BATCH })); }
+export function chunkCount(book) { return Math.ceil(book.store.length / BATCH); }
+export function chunkText(book, i) { return book.store.encode(i * BATCH, Math.min(book.store.length, (i + 1) * BATCH)); }
+export function bookFrom(meta, chunks) {
+  const { eventCount, batch, ...rest } = dec(JSON.stringify(meta)); const store = new EventStore(Math.max(1024, eventCount || 0));
+  for (const c of chunks) store.decodeAppend(c);
+  if (!rest.entry) rest.entry = defaultEntrySettings();
+  if (eventCount != null && store.length !== eventCount) throw Error('账本块数不完整，请稍后重试或用备份恢复');
+  return { ...rest, store };
+}
+export function serialize(book) { const parts = []; for (let i = 0; i < chunkCount(book); i++) parts.push(chunkText(book, i)); return JSON.stringify({ format: 'zdz81858-mobile-2', meta: metaOf(book), chunks: parts }); }
+// 读取备份：新格式，或第一版（events 数组）
+export function deserialize(text) {
+  const o = JSON.parse(text);
+  if (o.format === 'zdz81858-mobile-2') return bookFrom(o.meta, o.chunks);
+  return fromLegacy(dec(text));
+}
+export function fromLegacy(old) {   // 第一版手机网页（schema 1）的账本
+  const store = new EventStore(Math.max(1024, (old.events || []).length));
+  for (const e of old.events || []) {
+    const t = e.at ? Math.floor(Date.parse(e.at) / 1000) || 0 : 0;
+    if (e.a === 'B' || e.a === 'P') store.push({ id: e.id, k: e.a, amt: e.b ?? 0n, flag: e.c === 1, t });
+    else store.push({ id: e.id, k: e.quick ? 'Q' : 'U', amt: e.u ?? 0n, t });
+  }
+  const { events, ...rest } = old; return { ...rest, schema: 2, store, notes: rest.notes || {}, entry: rest.entry || defaultEntrySettings(), _order: rest._order || 0 };
+}
+export function isFinanceOnlyAt(store, i) { return store.isValid(i) && store.amt[i] === 20; }
+
+// ---------- 百家乐K线（移植自电脑版 stock_kline_engine.py）----------
+// 庄 +1、闲 −1 作收盘价；0.2 记账口不出K线。只打闲按电脑版镜像：闲为向上。
+export const MA_HOURS = [1, 3, 5, 20, 30, 60, 144, 200], HANDS_PER_HOUR = 110;
+export const MA_PERIODS = MA_HOURS.map((h) => h * HANDS_PER_HOUR);
+export function klineSymbols(book) {   // 0.2 只分摊平均数，不产生K线
+  const st = book.store, flip = book.direction === 'P', out = [];
+  for (let i = 0; i < st.length; i++) { if (!st.isValid(i) || st.amt[i] === 20) continue; const k = st.kind[i] === 1 ? 'B' : 'P'; out.push(flip ? (k === 'B' ? 'P' : 'B') : k); }
+  return out;
+}
+export function kline(symbols) {
+  const n = symbols.length, NaNv = NaN;
+  const k = { count: n, symbols, closes: new Int32Array(n), highs: new Int32Array(n), lows: new Int32Array(n), ma: {},
+    bbMid: new Float64Array(n), bbUp: new Float64Array(n), bbLow: new Float64Array(n), dif: new Float64Array(n), dea: new Float64Array(n), hist: new Float64Array(n),
+    K: new Float64Array(n), D: new Float64Array(n), J: new Float64Array(n), rsi: new Float64Array(n), pb: new Float64Array(n), bdir: { 3: new Int8Array(n), 4: new Int8Array(n), 5: new Int8Array(n) } };
+  const win = {}, sums = {}; for (const p of MA_PERIODS) { k.ma[p] = new Float64Array(n); win[p] = []; sums[p] = 0; }
+  const boll = []; let bs = 0, bq = 0, e12 = null, e26 = null, dea = 0, kk = 50, dd = 50, g = 0, l = 0, ag = null, al = null, prev = 0;
+  for (let i = 0; i < n; i++) {
+    const close = prev + (symbols[i] === 'B' ? 1 : -1);
+    k.closes[i] = close; k.highs[i] = Math.max(prev, close); k.lows[i] = Math.min(prev, close);
+    for (const p of MA_PERIODS) { if (i >= p) sums[p] -= k.closes[i - p]; sums[p] += close; k.ma[p][i] = i + 1 >= p ? sums[p] / p : NaNv; }
+    if (i >= 20) { const o = k.closes[i - 20]; bs -= o; bq -= o * o; }
+    bs += close; bq += close * close;
+    if (i >= 19) { const m = bs / 20, sg = Math.sqrt(Math.max(0, bq / 20 - m * m)); k.bbMid[i] = m; k.bbUp[i] = m + 2 * sg; k.bbLow[i] = m - 2 * sg; }
+    else { k.bbMid[i] = k.bbUp[i] = k.bbLow[i] = NaNv; }
+    const pb = Number.isFinite(k.bbLow[i]) && k.bbUp[i] > k.bbLow[i] ? (close - k.bbLow[i]) / (k.bbUp[i] - k.bbLow[i]) : NaNv;
+    for (const side of [3, 4, 5]) {
+      let sig = 0;
+      if (Number.isFinite(pb) && i >= side) { let ok = true; for (let j = i - side; j < i; j++) { const v = k.pb[j]; if (!(Number.isFinite(v) && v >= 0.25 && v <= 0.75)) { ok = false; break; } } if (ok) sig = (pb > 0.75 ? 1 : 0) - (pb < 0.25 ? 1 : 0); }
+      k.bdir[side][i] = sig;
+    }
+    k.pb[i] = pb;
+    if (e12 === null) { e12 = e26 = close; dea = 0; } else { e12 += (close - e12) * 2 / 13; e26 += (close - e26) * 2 / 27; }
+    const dif = e12 - e26; dea += (dif - dea) * 2 / 10; k.dif[i] = dif; k.dea[i] = dea; k.hist[i] = 2 * (dif - dea);
+    let hi = -Infinity, lo = Infinity; for (let j = Math.max(0, i - 8); j <= i; j++) { if (k.highs[j] > hi) hi = k.highs[j]; if (k.lows[j] < lo) lo = k.lows[j]; }
+    const rsv = hi === lo ? 50 : 100 * (close - lo) / (hi - lo); kk = 2 * kk / 3 + rsv / 3; dd = 2 * dd / 3 + kk / 3; k.K[i] = kk; k.D[i] = dd; k.J[i] = 3 * kk - 2 * dd;
+    const mv = close - prev, gain = Math.max(0, mv), loss = Math.max(0, -mv), cnt = i + 1;
+    if (cnt <= 14) { g += gain; l += loss; if (cnt === 14) { ag = g / 14; al = l / 14; } } else { ag = (13 * ag + gain) / 14; al = (13 * al + loss) / 14; }
+    k.rsi[i] = ag === null ? NaNv : al === 0 ? (ag ? 100 : 50) : 100 - 100 / (1 + ag / al);
+    prev = close;
+  }
+  return k;
+}
+export function klineRange(k, a, b) {
+  const first = Math.min(a, b), last = Math.max(a, b); const hands = last - first + 1;
+  const difference = k.closes[last] - (first ? k.closes[first - 1] : 0); const banker = (hands + difference) / 2;
+  return { start: first + 1, end: last + 1, hands, banker, player: hands - banker, difference };
+}
+
+// ---------- 买点（电脑版215，206规则：三珠路买庄、打不同、二加一、拍拍连、闲转庄、赌场图形、单闲买庄）----------
+// 只打闲：买点引擎读镜像路单（庄↔闲），文字再把庄/闲对调，与电脑版P215相同。0.2 不进买点。
+export const FOUR_NAMES = ['三珠路', '单跳', '打不同', '二加一'], GRAPH_NAMES = ['拍拍连', '单拍连', '闲转庄'];
+export const EIGHT_NAMES = [...FOUR_NAMES, ...GRAPH_NAMES, '全盘三珠路'];
+const SINGLE_NAME = '单闲买庄', CASINO_NAME = '赌场图形', BEAD_LABEL = '三珠路买庄';
+const REMOVED_206 = new Set(['单跳', '单拍连', '全盘三珠路']), FIXED_206 = new Set(['BBP', 'BPB', 'BPP', 'PBP', 'PPB', 'PPP']);
+export const CASINO_PATTERNS = { B: ['PBP', 'BBPP', 'PBBBP', 'PBBPBBBB', 'PBPBBPBB'], P: ['BPB', 'PPBB', 'BPPPB', 'PPPPPBBB', 'PBPPPBBB'] };
+export const SRC_CODE = (name) => (name == null ? 0 : name === '' ? 1 : EIGHT_NAMES.indexOf(name) + 2);
+export const SRC_NAME = (code) => (code === 0 ? null : code === 1 ? '' : EIGHT_NAMES[code - 2]);
+export function defaultEntrySettings() {
+  const manual = {}; for (const k of [...EIGHT_NAMES, ...Object.entries(CASINO_PATTERNS).flatMap(([s, ps]) => ps.map((p) => s + ':' + p)), '突破打单跳', '两庄打闲', '布林线买点', SINGLE_NAME]) manual[k] = '';
+  const enabled = {}; for (const k of [...EIGHT_NAMES, '突破打单跳', '两庄打闲']) enabled[k] = true; enabled['布林线买点'] = false; enabled[SINGLE_NAME] = true;
+  return { stakes: ['10', '20', '40'], enabled, manual, graph: { 拍拍连: '', 单拍连: '', 闲转庄: '' }, casinoAmount: '', casinoEnabled: true, progression: '' };
+}
+const decOk = (raw, positive) => { const s = String(raw ?? '').trim(); if (!/^\d+(\.\d+)?$|^\d*\.\d+$/.test(s)) return null; const v = Number(s); return positive ? (v > 0 ? v : null) : v; };
+
+class PatternModels {   // pattern_entry_121.PatternModelTracker
+  constructor() { Object.assign(this, { symbol: null, length: 0, pat_multi: 0, pat_armed: false, ppr: 0, ppready: false, ppactive: false, player_phase: 0, player_armed: false, player_overlap: false, single_phase: 0, single_armed: false, single_overlap: false }); }
+  _close(symbol, length) {
+    if (symbol === 'B') {
+      if (this.single_phase === 0 && length === 1) { this.single_phase = 1; this.single_overlap = false; }
+      else if (this.single_phase === 1 && length >= 2) { this.single_phase = 2; this.single_overlap = false; }
+      else if (this.single_phase === 2 && length === 1) { this.single_armed = true; this.single_phase = 1; this.single_overlap = true; }
+      else if (this.single_phase === 1 && length === 1 && this.single_overlap) { this.single_overlap = false; }
+      else { this.single_armed = false; this.single_phase = length === 1 ? 1 : 0; this.single_overlap = false; }
+      if (length >= 2) this.pat_multi++; else { this.pat_armed = this.pat_multi >= 2; this.pat_multi = 0; }
+    } else {
+      if (this.ppactive) { if (length === 1) { this.ppactive = false; this.ppready = false; this.ppr = 0; } }
+      else if (this.ppready) { if (length >= 2) this.ppactive = true; }
+      else if (length >= 2) this.ppr = Math.min(2, this.ppr + 1);
+      else { this.ppready = this.ppr === 2; this.ppr = 0; }
+      const single = length === 1;
+      if (this.player_phase === 0 && single) { this.player_phase = 1; this.player_overlap = false; }
+      else if (this.player_phase === 1 && !single) { this.player_phase = 2; this.player_overlap = false; }
+      else if (this.player_phase === 2 && single) { this.player_armed = true; this.player_phase = 1; this.player_overlap = true; }
+      else if (this.player_phase === 1 && single && this.player_overlap) { this.player_overlap = false; }
+      else { this.player_armed = false; this.player_phase = single ? 1 : 0; this.player_overlap = false; }
+    }
+  }
+  consume(symbol) { if (this.symbol === symbol) this.length++; else { if (this.symbol !== null) this._close(this.symbol, this.length); this.symbol = symbol; this.length = 1; } }
+  pat() { return this.pat_armed && this.pat_multi >= 1 && this.symbol === 'B' && this.length === 1; }
+  single_pat() { return this.single_armed && this.single_phase === 2 && this.symbol === 'B' && this.length === 1; }
+  player_turn() { return this.player_armed && this.player_phase === 2 && this.symbol === 'P' && this.length === 1; }
+  player_pat() { return this.ppactive && this.symbol === 'P' && this.length === 1; }
+}
+
+// 电脑版 boll_entry_161：庄闲各三条布林线买点（20口，±2倍标准差），只读已出的牌
+class BollSide {
+  constructor() { this.prev = null; this.prev_low = false; this.outer_armed = this.opposite_seen = this.mid_armed = false; }
+  consume(same, d, sd) {
+    const lo = d <= -2 * sd + 1e-10, hi = d >= 2 * sd - 1e-10;
+    const lower = same && (lo || this.prev_low), second = this.outer_armed && this.opposite_seen && same, upper = (hi && same) || second;
+    if (second) this.outer_armed = this.opposite_seen = false;
+    if (hi && !this.outer_armed) { this.outer_armed = true; this.opposite_seen = false; }
+    if (this.outer_armed && !same) this.opposite_seen = true;
+    const crossDown = this.prev !== null && this.prev > 0 && d <= 0, crossUp = this.prev !== null && this.prev < 0 && d >= 0;
+    if (crossDown) this.mid_armed = true;
+    const middle = same && (crossUp || this.mid_armed); if (middle) this.mid_armed = false;
+    this.prev = d; this.prev_low = lo; return [upper, middle, lower];
+  }
+}
+class BollEntry {
+  constructor() { this.window = []; this.close = 0; this.banker = new BollSide(); this.player = new BollSide(); this.signal = null; }
+  consume(symbol) {
+    this.close += symbol === 'B' ? 1 : -1; this.window.push(this.close); if (this.window.length > 20) this.window.shift();
+    this.signal = null; if (this.window.length < 20) return null;
+    let sum = 0, sq = 0; for (const x of this.window) { sum += x; sq += x * x; }
+    const mid = sum / 20, sd = Math.sqrt(Math.max(0, sq / 20 - mid * mid)), d = this.close - mid;
+    for (const [side, tr, delta, names] of [['B', this.banker, d, ['上轨', '中轨', '下轨']], ['P', this.player, -d, ['下轨', '中轨', '上轨']]]) {
+      const flags = tr.consume(symbol === side, delta, sd);
+      if (flags.some(Boolean)) this.signal = [side, names.filter((_, i) => flags[i])];
+    }
+    return this.signal;
+  }
+}
+// 电脑版 player_entry_188：三穿八买闲、庄闲强弱买闲
+function playerBuySignals(road) {
+  if (!road.endsWith('P')) return [];
+  const above = (r) => [...r.slice(-3)].filter((c) => c === 'P').length * 8 > [...r.slice(-8)].filter((c) => c === 'P').length * 3;
+  const strong = (r) => r.length >= 20 && [...r.slice(-20)].filter((c) => c === 'P').length >= 11 && [...r.slice(-10)].filter((c) => c === 'P').length >= 6;
+  const prev = road.slice(0, -1), out = [];
+  if (prev.length >= 8 && above(road) && !above(prev)) out.push('三穿八买闲');
+  if (strong(road) && !strong(prev)) out.push('庄闲强弱买闲');
+  return out;
+}
+
+export class EntryTracker {   // four_entry_120.FourEntryTracker，只保留206规则用到的部分
+  constructor(stakes = ['10', '20', '40']) {
+    this.active_stakes = stakes.filter((v) => String(v).trim() !== '');
+    this.runs = []; this.different_chain = 0; this.different_ready = false;
+    this.tp_single = 0; this.tp_ref = false; this.tp_multi = false;
+    this.pm = new PatternModels(); this.count = 0; this.tier = 0; this.tail8 = ''; this.page = '';
+    this.single_count = 0; this.double_ready = false; this.boll = new BollEntry(); this.ptail = '';   // 221：突破打单跳、两庄打闲、布林线、闲方指标
+  }
+  state() {   // = entry_rules_206.banker_state(FourEntryTracker.preview())
+    const runs = this.runs, last = runs[runs.length - 1], tail = this.tail8, blocked = tail.endsWith('PPP');
+    const models = [];
+    if (this.count && this.count % 3 === 0 && FIXED_206.has(tail.slice(-3))) models.push('三珠路');
+    if (last && last[0] === 'B' && last[1] === 1) { if (this.different_ready) models.push('打不同'); if (this.tp_ref && this.tp_single === 2) models.push('二加一'); }
+    const graph = []; if (this.pm.pat()) graph.push('拍拍连'); if (this.pm.player_turn()) graph.push('闲转庄');
+    const t8 = tail.slice(-8), casino = blocked ? [] : CASINO_PATTERNS.B.filter((p) => t8.endsWith(p)).map((p) => ['B', p]);
+    const stake = this.active_stakes[this.tier];
+    return { count: this.count, models: blocked ? [] : models, graph_models: blocked ? [] : graph, casino_rolling_matches: casino, casino_rolling_tail: tail,
+      active: !blocked && models.length > 0, stake, tier_index: this.tier, full_board_pattern: '',
+      // 221：电脑版 FourEntryTracker.preview 里买闲与布林线用到的原始字段
+      reverse_single_signal: this.single_count >= 4 && !!last && last[0] === 'B' && last[1] === 1,
+      reverse_double_signal: this.double_ready && !!last && last[0] === 'B' && last[1] === 2,
+      casino_all: ['B', 'P'].flatMap((sd) => CASINO_PATTERNS[sd].filter((p) => t8.endsWith(p)).map((p) => [sd, p])),
+      boll_entry_161: this.boll.signal, player_pat_signal: this.pm.player_pat(), player_indicator_signals: playerBuySignals(this.ptail) };
+  }
+  consume(outcome, actualStake, source) {   // source: null=旧记录（不知来源）
+    const pending = this.state();
+    if (pending.models.length) {
+      const amount = decOk(actualStake, false);
+      const fourSelected = source == null || pending.models.includes(source);
+      if (amount !== null && amount > 0 && fourSelected) {
+        if (outcome === 'B') { if (this.tier === this.active_stakes.length - 1) this.tier = 0; else this.tier++; } else this.tier = 0;
+      }
+    }
+    const runs = this.runs, last = runs[runs.length - 1];
+    const lastSide = last ? last[0] : null, lastSize = last ? last[1] : 0;
+    if (outcome === 'B') { if (lastSide !== 'B') this.single_count++; else { this.single_count = 0; if (lastSize >= 2) this.double_ready = false; } }
+    else if (lastSide === 'B' && lastSize === 2) this.double_ready = true;
+    this.boll.consume(outcome); this.ptail = (this.ptail + outcome).slice(-21);
+    this.pm.consume(outcome); this.count++;
+    this.tail8 = (this.tail8 + outcome).slice(-8);
+    this.page = (this.page + outcome); if (this.page.length > 600) this.page = this.page.slice(-300);
+    if (last && last[0] === outcome) last[1]++;
+    else {
+      if (last && last[0] === 'B') {
+        const length = last[1];
+        if (length === 1) { this.tp_single = Math.min(3, this.tp_single + 1); this.tp_multi = false; }
+        else { if (!this.tp_multi) this.tp_ref = this.tp_single >= 2; this.tp_single = 0; this.tp_multi = true; }
+        if (length === 1) { this.different_ready = this.different_chain === 2; this.different_chain = 1; }
+        else { this.different_ready = false; if (this.different_chain) this.different_chain = 2; }
+      }
+      runs.push([outcome, 1]); if (runs.length > 12) runs.shift();
+    }
+  }
+  roadSymbols() {   // 三珠路最新一页（90组）的符号，单闲买庄用
+    const total = this.count, first = Math.max(0, Math.floor((total + 2) / 3) - 90), n = total - first * 3;
+    return this.page.slice(Math.max(0, this.page.length - n));
+  }
+}
+
+const bankerOffer = (q, tail, progression) => {
+  if (!q || q.direction !== 'B') return q; if (tail.endsWith('PPP')) return null;
+  if (progression && tail.endsWith('BB') && !tail.endsWith('BBB')) return { ...q, amount: progression, automatic_progression: true };
+  return q;
+};
+// 电脑版 SixModelUI._sync_original_bet + refresh_dual_caption（206规则、买闲总开关关闭、不用比例联动）
+export function entryAdvice(st, road, S) {
+  const en = (n) => S.enabled[n] !== false, manual = S.manual, graph = S.graph;
+  const mval = (k) => manual[k] || '';
+  // ratio_proposal → configured_proposal
+  let selected = null;
+  if (st.graph_models.includes('拍拍连') && en('拍拍连')) { const raw = mval('拍拍连') || graph['拍拍连'] || ''; selected = { name: '拍拍连', amount: raw, direction: 'B', count: 1, pat_priority: true, manual_stake: raw !== '' }; }
+  else {
+    const models = st.models.filter(en), graphs = st.graph_models.filter(en);
+    let old = null; const props = [];
+    const four = st.active ? models : [];
+    if (four.length) { const a = decOk(st.stake, true); if (a !== null) for (const n of FOUR_NAMES) if (four.includes(n)) props.push([n, String(st.stake), a]); }
+    for (const n of GRAPH_NAMES) if (graphs.includes(n)) { const a = decOk(graph[n], true); if (a !== null) props.push([n, String(graph[n]).trim(), a]); }
+    if (props.length) { let w = props[0]; for (const p of props) if (p[2] > w[2]) w = p; old = { name: w[0], amount: w[1] }; }
+    if (EIGHT_NAMES.some((n) => mval(n) !== '')) {
+      let best = null;
+      for (const n of EIGHT_NAMES) { if (!en(n)) continue;
+        const active = FOUR_NAMES.includes(n) ? st.active && st.models.includes(n) : GRAPH_NAMES.includes(n) ? st.graph_models.includes(n) : false; if (!active) continue;
+        const ex = mval(n), raw = ex !== '' ? ex : FOUR_NAMES.includes(n) ? (st.stake ?? '') : GRAPH_NAMES.includes(n) ? (graph[n] || '') : '20';
+        const v = decOk(raw, false); if (v !== null && (v > 0 || (v === 0 && ex !== '')) && (!best || v > best[0])) best = [v, n, String(raw)]; }
+      old = best ? { name: best[1], amount: best[2] } : null;
+    }
+    const active = new Set(); if (st.active) for (const n of st.models) if (FOUR_NAMES.includes(n) && en(n)) active.add(n);
+    for (const n of st.graph_models) if (GRAPH_NAMES.includes(n) && en(n)) active.add(n);
+    const side = S.casinoEnabled && st.casino_rolling_matches.length ? 'B' : '';
+    if (side) active.add(CASINO_NAME);
+    let ordinary = null;
+    if (active.has('拍拍连')) ordinary = { name: '拍拍连', amount: graph['拍拍连'] || '', direction: 'B' };
+    else if (active.has(CASINO_NAME)) ordinary = { name: CASINO_NAME, amount: S.casinoAmount, direction: side };
+    else if (old) ordinary = { ...old, direction: 'B' };
+    if (ordinary) { ordinary.count = active.size;
+      const explicit = { ...graph }; for (const [k, v] of Object.entries(manual)) if (v !== '') explicit[k] = v;
+      let key = ordinary.name, label = key, ok = true;
+      if (key === CASINO_NAME) { const i = CASINO_PATTERNS.B.findIndex((p) => st.casino_rolling_matches.some((m) => m[1] === p)); if (i < 0) ok = false; else { key = 'B:' + CASINO_PATTERNS.B[i]; label = '庄图形' + (i + 1); } }
+      const amt = ok ? explicit[key] || '' : '';
+      selected = amt === '' ? ordinary : { ...ordinary, name: label, amount: amt, entry_amount_override: true, manual_stake: true, stake_key: key };
+      if (selected.name === CASINO_NAME && S.casinoAmount) selected = { ...selected, manual_stake: true, stake_key: CASINO_NAME };
+    }
+  }
+  const tail = st.casino_rolling_tail.slice(-3);
+  let single = en(SINGLE_NAME) && /BPB{2,}P$/.test(road);
+  if (single) selected = { name: SINGLE_NAME, direction: 'B', count: 1 + (selected?.count || 0), amount: mval(SINGLE_NAME), entry_amount_override: true, manual_stake: !!mval(SINGLE_NAME) };
+  selected = bankerOffer(selected, tail, S.progression);
+  if (tail.endsWith('PPP')) single = false;
+  const quotes = [];
+  if (!tail.endsWith('PPP')) {
+    const append = (name, explicit, fallback = '') => quotes.push(bankerOffer({ direction: 'B', name, amount: explicit || fallback, manual_stake: !!explicit }, tail, S.progression));
+    for (const n of st.models) if (en(n)) append(n === '三珠路' ? BEAD_LABEL : n, mval(n), st.stake ?? '');
+    for (const n of st.graph_models) if (en(n)) append(n, mval(n) || graph[n] || '');
+    if (S.casinoEnabled) CASINO_PATTERNS.B.forEach((p, i) => { if (st.casino_rolling_matches.some((m) => m[1] === p)) append(`赌场图形第${'一二三四五'[i]}式（${[...p].map((c) => (c === 'B' ? '庄' : '闲')).join('')}）`, mval('B:' + p) || S.casinoAmount); });
+    if (single) append(SINGLE_NAME, mval(SINGLE_NAME));
+  }
+  const caption = quotes.map((q) => q.name + ' ' + (q.amount || '未设注码') + (q.automatic_progression ? '（自动胜进）' : '')).join(' / ');
+  const inputAmount = (c) => { if (!c) return ''; const raw = String(c.amount || '').trim(); return decOk(raw, false) !== null ? raw : ''; };
+  return { caption, quotes, suggested: quotes.length > 1 ? null : inputAmount(selected), source: selected && EIGHT_NAMES.includes(selected.name) ? selected.name : '', selected, tier: st.tier_index, stake: st.stake };
+}
+// ---------- 221 买点显示（电脑版 SixModelUI._sync_original_bet / refresh_dual_caption，206 规则 + 221 每口审核）----------
+// 金额判断照 Python Decimal：用精确分数，不用浮点数。
+const qOf = (raw) => { const t = String(raw ?? '').trim(); const m = /^([+-]?)(\d+)?(?:\.(\d*))?$/.exec(t); if (!m || (m[2] === undefined && !m[3])) return null;
+  const frac = m[3] || '', n = BigInt((m[2] || '0') + frac) * (m[1] === '-' ? -1n : 1n); return new Q(n, 10n ** BigInt(frac.length)); };
+export const RATIOS = [50, 60, 70, 80, 90, 100];
+export function ratioAmount(average, percent) {   // entry_ratio_154.amount：联动金额四舍五入到十位
+  if (percent == null) return null; const v = qOf(average); if (!v || v.sign() < 0) return null;
+  return String(v.mul(percent).div(100).div(10).roundTo(0) * 10n);
+}
+export function playerStake(average, manual = '') {   // player_entry_165.stake：自动买闲注码 = 加权平均负 × 0.4，四舍五入到 5
+  if (manual !== '') return String(manual).trim(); const v = qOf(average); if (!v || v.sign() < 0) return '';
+  return String(v.mul(new Q(2n, 5n)).div(5).roundTo(0) * 5n);
+}
+const PAIR = '庄庄闲闲买点', displayName = (t) => String(t || '').replaceAll('庄图形2', PAIR).replaceAll('闲图形2', PAIR);
+export const playerLabel = (items) => items.map(([n, a]) => (n.endsWith('买闲') ? displayName(n) : displayName(n) + ' 买闲') + (a ? ' ' + a : '')).join(' / ');
+const inputAmount = (c) => { if (!c) return ''; const raw = String(c.amount || '').trim(); const v = qOf(raw); return v && v.sign() >= 0 ? raw : ''; };
+function patPriority(st, en, amounts, graph) {
+  if (!st.graph_models.includes('拍拍连') || !en('拍拍连')) return null;
+  let raw = amounts['拍拍连'] || ''; if (raw === '') raw = graph['拍拍连'] || '';
+  return { name: '拍拍连', amount: raw, direction: 'B', count: 1, entry_amount_override: true, pat_priority: true, manual_stake: raw !== '' };
+}
+function chooseEight(st, graph, en) {   // eight_entry_133 + seven_entry_132（全盘三珠路在206规则下不出现）
+  const four = st.active ? st.models.filter(en) : [], graphs = st.graph_models.filter(en), props = [];
+  if (four.length) { const a = qOf(st.stake); if (a && a.sign() > 0) for (const n of FOUR_NAMES) if (four.includes(n)) props.push([n, String(st.stake), a]); }
+  for (const n of GRAPH_NAMES) if (graphs.includes(n)) { const o = String(graph[n] || '').trim(), a = qOf(o); if (a && a.sign() > 0) props.push([n, o, a]); }
+  if (!props.length) return null; let w = props[0]; for (const q of props) if (q[2].gt(w[2])) w = q; return { name: w[0], amount: w[1] };
+}
+function casinoHint(st, graph, en, casinoAmount, casinoEnabled, legacy) {   // casino_road_141.hint
+  const active = new Set(); if (st.active) for (const n of st.models) if (FOUR_NAMES.includes(n) && en(n)) active.add(n);
+  for (const n of st.graph_models) if (GRAPH_NAMES.includes(n) && en(n)) active.add(n);
+  let side = ''; if (casinoEnabled) { const sides = [...new Set(st.casino_rolling_matches.map((m) => m[0]))]; side = sides.length === 1 ? sides[0] : ''; }
+  if (side) active.add(CASINO_NAME);
+  let chosen; if (active.has('拍拍连')) chosen = { name: '拍拍连', amount: graph['拍拍连'] || '', direction: 'B' };
+  else if (active.has(CASINO_NAME)) chosen = { name: CASINO_NAME, amount: casinoAmount, direction: side };
+  else if (legacy) chosen = { ...legacy, direction: 'B' }; else return null;
+  chosen.count = active.size; return chosen;
+}
+function applyAmount(chosen, st, amounts) {   // entry_amounts_153.apply_amount
+  if (!chosen) return chosen; let key = chosen.name, label = key;
+  if (key === CASINO_NAME) { const sd = chosen.direction, i = CASINO_PATTERNS[sd].findIndex((q) => st.casino_rolling_matches.some((m) => m[0] === sd && m[1] === q)); if (i < 0) return chosen;
+    key = sd + ':' + CASINO_PATTERNS[sd][i]; label = (sd === 'B' ? '庄' : '闲') + '图形' + (i + 1); }
+  const amount = amounts[key] ?? ''; if (amount === '') return chosen;
+  return { ...chosen, name: label, amount, entry_amount_override: true, manual_stake: true, stake_key: key };
+}
+function configuredProposal(st, graph, fullAmount, en, casinoAmount, casinoEnabled, amounts) {   // entry_amounts_153.configured_proposal
+  const pr = patPriority(st, en, amounts, graph); if (pr) return pr;
+  let old = chooseEight(st, graph, en);
+  if (EIGHT_NAMES.some((n) => (amounts[n] ?? '') !== '')) {
+    let best = null;
+    for (const n of EIGHT_NAMES) { if (!en(n)) continue;
+      const active = FOUR_NAMES.includes(n) ? st.active && st.models.includes(n) : GRAPH_NAMES.includes(n) ? st.graph_models.includes(n) : false; if (!active) continue;
+      const ex = amounts[n] ?? '', raw = ex !== '' ? ex : FOUR_NAMES.includes(n) ? (st.stake ?? '') : GRAPH_NAMES.includes(n) ? (graph[n] || '') : fullAmount;
+      const v = qOf(raw); if (v && (v.sign() > 0 || (v.sign() === 0 && ex !== '')) && (!best || v.gt(best[0]))) best = [v, n, String(raw)]; }
+    old = best ? { name: best[1], amount: best[2] } : null;
+  }
+  const ordinary = casinoHint(st, graph, en, casinoAmount, casinoEnabled, old);
+  const explicit = { ...graph }; for (const [k, v] of Object.entries(amounts)) if (v !== '') explicit[k] = v;
+  const sel = applyAmount(ordinary, st, explicit);
+  if (sel && sel.name === CASINO_NAME && casinoAmount) return { ...sel, manual_stake: true, stake_key: CASINO_NAME };
+  return sel;
+}
+function ratioProposal(st, graph, en, casinoAmount, casinoEnabled, manual, average, percent) {   // entry_ratio_154.proposal
+  const pr = patPriority(st, en, manual, graph);
+  if (pr) return pr.manual_stake || percent == null ? pr : { ...pr, amount: ratioAmount(average, percent) || '' };
+  if (percent == null) return configuredProposal(st, graph, '20', en, casinoAmount, casinoEnabled, manual);
+  const linked = ratioAmount(average, percent), ref = linked !== null ? linked : '0';
+  const amounts = {}; for (const k of ENTRY_KEYS) amounts[k] = ref;
+  let chosen = configuredProposal(st, graph, ref, en, ref, casinoEnabled, amounts);
+  if (chosen) { const explicit = { ...graph }; for (const [k, v] of Object.entries(manual)) if (v !== '') explicit[k] = v;
+    const key = chosen.stake_key || chosen.name; let m = explicit[key] || '';
+    if (!m && (key === CASINO_NAME || key.startsWith('B:') || key.startsWith('P:'))) m = casinoAmount;
+    chosen = { ...chosen, amount: m || linked || '', manual_stake: !!m, ratio_percent: percent, ratio_average_available: linked !== null }; }
+  return chosen;
+}
+export const ENTRY_KEYS = [...EIGHT_NAMES, ...['B', 'P'].flatMap((sd) => CASINO_PATTERNS[sd].map((q) => sd + ':' + q)), '突破打单跳', '两庄打闲', '布林线买点', SINGLE_NAME];
+export const PLAYER_KEYS = ['P:BPPBP', 'P:PBBPPBP', 'P:PBPPBPP', 'P:pat', 'P:three_over_eight', 'P:strength'];
+export function settings221(S) {   // 手机版设置补齐电脑版 221 的各项（旧账本没有的项用电脑版默认值）
+  const manual = {}; for (const k of ENTRY_KEYS) manual[k] = (S.manual || {})[k] ?? '';
+  const player = {}; for (const k of PLAYER_KEYS) player[k] = (S.player || {})[k] ?? '';
+  const enabled = { ...defaultEntrySettings().enabled, ...(S.enabled || {}) };
+  return { ...S, manual, player, enabled, graph: { 拍拍连: '', 单拍连: '', 闲转庄: '', ...(S.graph || {}) }, unified: { ...(S.unified || {}) },
+    playerEnabled: S.playerEnabled === true, ratioPercent: S.ratioPercent ?? null, ratioSource: S.ratioSource || 'average',
+    dynRate: S.dynRate ?? 80, dynIndex: S.dynIndex ?? 0, casinoEnabled: S.casinoEnabled !== false, casinoAmount: S.casinoAmount || '', progression: S.progression || '' };
+}
+// 联动来源：加权平均负 / 注码动态（按口数回收，选定比例）/ 资金动态（13档中选定一档）—— entry_source_155.dynamic_values
+export function linkBasis(cur, S) {
+  const whole0 = (v) => { if (v == null || v === '') return '—'; const q = qOf(v); if (!q) return String(v); const r = q.roundTo(0); return r === 0n ? '0' : String(r); };
+  const row = (cur.count_dynamic || []).find((r) => r.rate === S.dynRate), amt = (cur.dynamic || [])[S.dynIndex];
+  return { average: cur.average == null ? '—' : String(cur.average), count: row && row.stake != null ? whole0(row.stake) : '—', amount: amt != null ? whole0(amt) : '—' };
+}
+// 强弱冲突投票（conflict_vote_179）：强弱与翻牌率同色优先，否则翻牌率、CHOP、LSI60 三取二
+export function conflictVotes(sv, mode) {
+  if (!sv) return null; const strength = mode === '85版' ? sv.fusion_signal : sv.double_signal;
+  const flip = !sv.flip ? 0 : sv.flip.flips >= 12 ? -1 : sv.flip.flips >= 9 ? 0 : 1;
+  const chop = Number.isNaN(sv.chop) ? 0 : sv.chop < 30 ? 1 : sv.chop <= 45 ? 0 : -1;
+  return [strength, flip, chop, sv.count >= 60 ? sv.lsi60_state : 0];
+}
+function chooseVote([strength, flip, chop, lsi]) { if ((strength === 1 || strength === -1) && strength === flip) return strength; const v = [flip, chop, lsi]; for (const sd of [1, -1]) if (v.filter((x) => x === sd).length >= 2) return sd; return 0; }
+const PREFIX = '庄闲冲突｜';
+// 一口牌的买点建议（不含“下一注”的状态，见 BetFollower）
+export function entryAdvice221(raw, road, S0, basis, strengthView = null, strengthMode = '86版') {
+  const S = settings221(S0), en = (n) => S.enabled[n] !== false, manual = S.manual, graph = S.graph, unified = S.unified;
+  const percent = S.ratioPercent, sourceBasis = S.ratioSource === 'average' ? basis.average : basis[S.ratioSource] ?? '—', average = basis.average;
+  const playerOn = S.playerEnabled, uP = unified.P ?? '';
+  const breakActive = raw.reverse_single_signal && en('突破打单跳');
+  // 221：最新这一口的庄方视图；二加一突破成立时不显示打不同
+  const bank = { ...raw, models: breakActive ? raw.models.filter((n) => n !== '打不同') : raw.models };
+  bank.active = bank.models.length > 0;
+  // 买闲（电脑版只打庄 206：总开关关时只留突破打单跳）
+  const reverse = (key, flag) => { if (!raw[flag] || !en(key)) return null; const ex = manual[key] || uP;
+    return [key, percent != null ? (ex || ratioAmount(sourceBasis, percent) || '') : playerStake(average, ex)]; };
+  let players = [];
+  if (!playerOn) { const r = reverse('突破打单跳', 'reverse_single_signal'); if (r) players.push(r); }
+  else {
+    if (raw.player_pat_signal) players.push(['拍拍闲', playerStake(average, S.player['P:pat'] || uP)]);
+    const r = reverse('突破打单跳', 'reverse_single_signal'); if (r) players.push(r);
+    if (S.casinoEnabled && raw.casino_all.some((m) => m[0] === 'P' && m[1] === 'PPBB')) players.push(['闲图形2', playerStake(average, manual['P:PPBB'] || uP)]);
+  }
+  let selected = ratioProposal(bank, graph, en, S.casinoAmount, S.casinoEnabled, manual, sourceBasis, percent);
+  const linked = ratioAmount(sourceBasis, percent);
+  let single = en(SINGLE_NAME) && /BPB{2,}P$/.test(road);
+  if (single) { const m = manual[SINGLE_NAME] || ''; selected = { name: SINGLE_NAME, direction: 'B', count: 1 + (selected?.count || 0), amount: m || linked || '', entry_amount_override: true, manual_stake: !!m }; }
+  // 布林线（庄方去掉中轨；买闲总开关关时不出闲方）
+  let bs = raw.boll_entry_161; if (bs) { let [sd, tr] = bs; if (sd === 'B') tr = tr.filter((t) => t !== '中轨'); else if (!playerOn) tr = []; bs = tr.length ? [sd, tr] : null; }
+  let boll = null; if (en('布林线买点') && bs) { const ex = manual['布林线买点'] || ''; boll = { name: '布林线买点', direction: bs[0], amount: ex || ratioAmount(sourceBasis, percent) || '', count: 1, manual_stake: !!ex, entry_amount_override: true, boll_tracks: bs[1] }; }
+  if (boll && boll.direction === 'P') { if (playerOn) players.push(['布林线' + boll.boll_tracks.join('／'), playerStake(average, manual['布林线买点'] || uP)]); boll = null; }
+  if (selected && selected.direction === 'P') selected = null;
+  if (!selected && boll && boll.direction === 'B') selected = boll;
+  if ('B' in unified) { const adj = (q) => (q && !q.manual_stake ? { ...q, amount: unified.B } : q); selected = adj(selected); boll = adj(boll); }
+  const tail3 = raw.casino_rolling_tail.slice(-3), filtered = tail3.endsWith('PPP');
+  selected = bankerOffer(selected, tail3, S.progression); boll = bankerOffer(boll, tail3, S.progression); if (filtered) single = false;
+  // 庄方买点明细（entry_rules_206.banker_quotes）
+  let quotes = [];
+  if (!filtered) {
+    const lk = percent != null ? linked : null;
+    const append = (name, explicit, fallback = '') => { const o = { direction: 'B', name, amount: explicit || lk || fallback, manual_stake: !!explicit }; if ('B' in unified && !explicit) o.amount = unified.B; quotes.push(bankerOffer(o, tail3, S.progression)); };
+    for (const n of bank.models) if (en(n)) append(n === '三珠路' ? BEAD_LABEL : n, manual[n] || '', percent == null ? bank.stake ?? '' : '');
+    for (const n of bank.graph_models) if (en(n)) append(n, manual[n] || graph[n] || '');
+    if (S.casinoEnabled) CASINO_PATTERNS.B.forEach((q, i) => { if (bank.casino_rolling_matches.some((m) => m[1] === q)) append(`赌场图形第${'一二三四五'[i]}式（${[...q].map((c) => (c === 'B' ? '庄' : '闲')).join('')}）`, manual['B:' + q] || S.casinoAmount); });
+    if (single) append(SINGLE_NAME, manual[SINGLE_NAME] || '');
+    if (boll && boll.direction === 'B') for (const t of boll.boll_tracks) quotes.push({ ...boll, name: '布林线' + t + '买庄' });
+  }
+  // 221 每口审核：被这一口破坏的买点作废；二加一突破 → 下一注为闲
+  let breakthrough = null;
+  if (breakActive) { quotes = quotes.filter((q) => q.name !== '打不同'); const hit = players.find((x) => x[0] === '突破打单跳'); if (hit) { breakthrough = { name: '突破打单跳', direction: 'P', amount: hit[1] || '' }; selected = null; } }
+  if (!breakthrough && selected) {
+    if (selected.direction !== 'B' || !quotes.length) selected = null;
+    else if (FOUR_NAMES.includes(selected.name) && !(bank.active && bank.models.includes(selected.name))) selected = null;
+    else if (GRAPH_NAMES.includes(selected.name) && !bank.graph_models.includes(selected.name)) selected = null;
+  }
+  const manualChoice = !playerOn && !breakthrough && quotes.length > 1;
+  const details = []; const seen = new Set();
+  for (const r of [...quotes.map((q) => ['庄', q.name, q.amount || '', !!q.automatic_progression]), ...players.map(([n, a]) => ['闲', n, a, false])]) { const k = JSON.stringify(r); if (!seen.has(k)) { seen.add(k); details.push(r); } }
+  const sig = JSON.stringify([manualChoice, boll && boll.direction === 'B' ? '布林线买庄 ' + boll.amount : '', percent, percent != null ? S.ratioSource : null, percent != null ? sourceBasis : null,
+    raw.count, selected ? Object.entries(selected).sort() : [], breakthrough ? Object.entries(breakthrough).sort() : [], quotes.map((q) => q.name)]);
+  // 庄方信号名（dual_caption_173.bank_signals）
+  let names = [];
+  if (!filtered) { for (const n of EIGHT_NAMES) { const act = FOUR_NAMES.includes(n) ? bank.active && bank.models.includes(n) : GRAPH_NAMES.includes(n) ? bank.graph_models.includes(n) : false; if (act && en(n)) names.push(n); }
+    if (S.casinoEnabled) CASINO_PATTERNS.B.forEach((q, i) => { if (bank.casino_rolling_matches.some((m) => m[1] === q)) names.push('庄图形' + (i + 1)); });
+    if (boll && boll.direction === 'B') names.push('布林线买点'); names = [...new Set(names)]; if (single) names.push(SINGLE_NAME); }
+  return { selected, quotes, players, breakthrough, manualChoice, details, sig, count: raw.count, names, playerOn, votes: strengthView && strengthView.count === raw.count ? conflictVotes(strengthView, strengthMode) : null,
+    source: selected && EIGHT_NAMES.includes(selected.name) ? selected.name : '', direction: breakthrough ? 'P' : 'B', tier: raw.tier_index, stake: raw.stake };
+}
+// 买点明细两行文字（买庄 / 买闲），bet = 当前注额框
+export function entryCaptions(a, bet) {
+  if (!a.playerOn) return { bank: a.quotes.map((q) => q.name + ' ' + (q.amount || '未设注码') + (q.automatic_progression ? '（自动胜进）' : '')).join(' / '), player: a.players.length ? playerLabel(a.players) : '' };
+  const names = [...a.names], parts = [], sel = a.selected, nm = sel?.name;
+  if (sel) { parts.push('买庄 ' + nm + ' ' + bet); const i = names.indexOf(nm); if (i >= 0) names.splice(i, 1); }
+  if (names.length) parts.push('庄信号：' + names.join(' / '));
+  let bank = parts.join('｜'); let player = playerLabel(a.players);
+  if (player && (names.length || sel)) bank = PREFIX + bank;
+  if (nm === CASINO_NAME && a.names.includes('庄图形2')) bank = bank.replaceAll(CASINO_NAME, PAIR);
+  bank = displayName(bank);
+  if (sel && sel.automatic_progression) bank += '｜自动胜进';
+  if (bank.startsWith(PREFIX) && player && a.votes) { const sd = chooseVote(a.votes);
+    if (sd === 1) { bank = PREFIX + '选择买庄｜' + bank.slice(PREFIX.length); player = ''; }
+    else if (sd === -1) { player = PREFIX + '选择买闲｜' + player; bank = ''; }
+    else bank = PREFIX + '待确认｜' + bank.slice(PREFIX.length); }
+  const pair = a.players.filter((x) => x[0] === '闲图形2'); if (pair.length && !player) player = '冲突参考：' + playerLabel(pair);
+  return { bank: bank.replaceAll('三珠路', '三珠路买庄').replaceAll('拍拍连', '拍拍庄'), player: player.replaceAll('拍拍连', '拍拍庄') };
+}
+// “下一注”跟着买点走（221）：新一口不沿用上一口的注额；同一口手动改的保留
+export class BetFollower {
+  constructor() { this.sig = null; this.lastAuto = null; this.hand = undefined; }
+  apply(a, bet) {
+    const newHand = a.count !== this.hand; this.hand = a.count;
+    if (this.sig !== a.sig) { this.sig = a.sig;
+      if (a.manualChoice) { if (newHand || bet === this.lastAuto) bet = ''; this.lastAuto = null; }
+      else if (a.breakthrough) { bet = inputAmount(a.breakthrough); this.lastAuto = bet; }
+      else { bet = inputAmount(a.selected); this.lastAuto = bet; } }
+    return { bet, direction: a.direction };
+  }
+}
+export const mirrorText = (t, dir) => (dir === 'P' ? t.replace(/[庄闲]/g, (c) => (c === '庄' ? '闲' : '庄')) : t);
+
+// ---------- 庄闲强弱（电脑版 strength_tracker：86主强弱、85融合、近5口、波段、周期统计）+ CHOP20 / LSI60 / 翻牌率 ----------
+class Grow { constructor(T) { this.T = T; this.a = new T(1024); this.n = 0; } push(v) { if (this.n === this.a.length) { const b = new this.T(this.a.length * 2); b.set(this.a); this.a = b; } this.a[this.n++] = v; } at(i) { return this.a[i]; } last() { return this.n ? this.a[this.n - 1] : 0; } set(i, v) { this.a[i] = v; } view() { return this.a.subarray(0, this.n); } }
+class SignalSide {
+  constructor(side) { Object.assign(this, { side, right: 0, wrong: 0, last_success: null, pending_errors: 0, consecutive_wrong: 0, groups: 0, error_hist: new Map(), gap_hist: new Map(), total_gap: 0, shortest: 0, longest: 0,
+    three_hist: new Map(), three_completed: 0, three_net: 0, three_peak: 0, three_max_drawdown: 0, three_loss_run: 0, three_max_loss_run: 0, first: 0, records: [] }); }
+  settled(correct, hand) {
+    if (!correct) { this.consecutive_wrong++; this.wrong++; if (this.last_success !== null) this.pending_errors++; return; }
+    this.consecutive_wrong = 0; this.right++;
+    if (this.last_success !== null) { const gap = hand - this.last_success, errors = this.pending_errors; if (!this.groups) this.first = this.last_success; this.groups++;
+      this.records.push([this.last_success, hand, errors, gap]); this.error_hist.set(errors, (this.error_hist.get(errors) || 0) + 1); this.gap_hist.set(gap, (this.gap_hist.get(gap) || 0) + 1); this.total_gap += gap;
+      this.shortest = Math.min(this.shortest || gap, gap); this.longest = Math.max(this.longest, gap); }
+    this.last_success = hand; this.pending_errors = 0;
+  }
+  finish_three(wins, profit) {
+    this.three_completed++; this.three_hist.set(wins, (this.three_hist.get(wins) || 0) + 1); this.three_net += profit; this.three_peak = Math.max(this.three_peak, this.three_net);
+    this.three_max_drawdown = Math.max(this.three_max_drawdown, this.three_peak - this.three_net);
+    if (profit < -1e-9) { this.three_loss_run++; this.three_max_loss_run = Math.max(this.three_max_loss_run, this.three_loss_run); } else this.three_loss_run = 0;
+  }
+  view(hand) { const t = this.right + this.wrong;
+    return { right: this.right, wrong: this.wrong, rate: t ? this.right / t : null, pending: this.pending_errors, consecutive_wrong: this.consecutive_wrong,
+      live: this.last_success !== null ? hand - this.last_success : null, last_success: this.last_success, first: this.groups ? this.first : 0, last: this.last_success || 0,
+      shortest: this.shortest, longest: this.longest, histogram: this.error_hist, gap_hist: this.gap_hist, total_gap: this.total_gap, groups: this.groups, records: this.records,
+      triple: { completed: this.three_completed, histogram: this.three_hist, net: this.three_net, max_drawdown: this.three_max_drawdown, loss_run: this.three_loss_run, max_loss_run: this.three_max_loss_run } }; }
+}
+class StrengthStatistics {
+  constructor() { this.sides = { 1: new SignalSide(1), '-1': new SignalSide(-1) }; this.pending_first = null; this.three_active = []; }
+  consume(actual, hand) {
+    if (this.pending_first) { const [side] = this.pending_first; this.sides[side].settled(actual === side, hand); this.pending_first = null; }
+    const keep = [];
+    for (const t of this.three_active) { const [side] = t; t[2] += actual === side ? 1 : 0; t[3] += actual === side ? (side === 1 ? 0.95 : 1.0) : -1.0; t[1]++; if (t[1] === 3) this.sides[side].finish_three(t[2], t[3]); else keep.push(t); }
+    this.three_active = keep;
+  }
+  signal(side, hand) { this.pending_first = [side, hand]; this.three_active.push([side, 0, 0, 0]); }
+  view(hand) { return { 1: this.sides[1].view(hand), '-1': this.sides[-1].view(hand) }; }
+}
+const fusionStrength = (r, p) => { const t = r + p; return r >= 6 && t >= 12 && r - p >= 2 ? 1 : r <= 4 && t <= 8 && p - r >= 2 ? -1 : 0; };
+const doubleSixty = (r, p) => { const t = r + p; return r >= 6 && t >= 11 ? 1 : r <= 4 && t <= 9 ? -1 : 0; };
+const rollingStrength = (r, p) => (r >= 6 && r - p >= 2 ? 1 : r <= 4 && p - r >= 2 ? -1 : 0);
+class ShortBankerRegion {
+  constructor() { this.banker = this.player = this.banker_run = this.regional_hands = 0; this.following = false; this.window = []; }
+  consume(r) {
+    if (r === 'B') { this.banker_run = Math.min(3, this.banker_run + 1); this.following = false; if (this.banker_run === 3) { this.window = []; this.regional_hands = 0; } }
+    else { if (this.banker_run) { this.following = this.banker_run < 3; if (this.following) { this.banker += this.banker_run; this.regional_hands += this.banker_run; for (let i = 0; i < this.banker_run; i++) this.window.push(1); } this.banker_run = 0; }
+      if (this.following) { this.player++; this.regional_hands++; this.window.push(0); } }
+    if (this.window.length > 20) this.window.splice(0, this.window.length - 20);
+  }
+  view() { const w = this.window, recent = w.slice(Math.max(0, w.length - 10)).reduce((a, b) => a + b, 0), previous = w.length === 20 ? w.slice(0, 10).reduce((a, b) => a + b, 0) : null;
+    return { banker: this.banker, player: this.player, hands: this.regional_hands, previous, recent, signal: previous !== null ? rollingStrength(recent, previous) : 0 }; }
+}
+export function chop20(sym) {   // sym: 'B'/'P' 字符串最后20个
+  if (sym.length < 20) return NaN; let at = 0, hi = 0, lo = 0;
+  for (const c of sym.slice(-20)) { at += c === 'B' ? 1 : -1; if (at > hi) hi = at; if (at < lo) lo = at; }
+  const spread = hi - lo; if (!spread) return NaN; return Math.min(100, Math.max(0, 100 * Math.log(20 / spread) / Math.log(20)));
+}
+export function flipRate(sym) { if (sym.length < 21) return null; const r = sym.slice(-21); let f = 0; for (let i = 1; i < 21; i++) if (r[i] !== r[i - 1]) f++;
+  return { flips: f, percent: f * 5, shape: f >= 12 ? '短路' : f >= 9 ? '混合' : '长路' }; }
+export class StrengthTracker {
+  constructor() {
+    this.count = 0; this.sbr = new ShortBankerRegion(); this.window = []; this.points = new Grow(Int8Array); this.openings = new Grow(Int8Array);
+    this.markers = new Grow(Int8Array); this.double_markers = new Grow(Int8Array); this.results = new Grow(Uint8Array);
+    this.statistics = new StrengthStatistics(); this.double_statistics = new StrengthStatistics();
+    this.double_signal = 0; this.signal = this.wave = this.peak = this.side = this.remaining = 0; this.tail = '';
+    this.m60 = []; this.m60b = 0; this.medium_state = 0; this.lsi60 = NaN;
+  }
+  consume(result) {
+    this.count++; this.sbr.consume(result);
+    const v = result === 'B' ? 1 : -1; this.statistics.consume(v, this.count); this.double_statistics.consume(v, this.count);
+    this.window.push(result === 'B' ? 1 : 0); if (this.window.length > 20) this.window.shift();
+    const w = this.window, recent = w.slice(-10).reduce((a, b) => a + b, 0), net = recent * 2 - Math.min(10, this.count);
+    this.openings.push(this.points.n ? this.points.last() : 0); this.points.push(net); this.results.push(result === 'B' ? 66 : 80); this.markers.push(0); this.double_markers.push(0);
+    this.tail = (this.tail + result).slice(-21);
+    // LSI60
+    if (this.m60.length === 60 && this.m60[0] === 'B') this.m60b--; this.m60.push(result); if (this.m60.length > 60) this.m60.shift(); if (result === 'B') this.m60b++;
+    if (this.m60.length === 60) { const b = this.m60b, p = 60 - b; this.lsi60 = 100 * (b - p) / 60;
+      if (this.medium_state === 1 && b <= 31) this.medium_state = 0; else if (this.medium_state === -1 && p <= 30) this.medium_state = 0;
+      if (this.medium_state === 0) { if (b >= 34) this.medium_state = 1; else if (p >= 33) this.medium_state = -1; } }
+    if (this.count < 20) return;
+    const total = w.reduce((a, b) => a + b, 0);
+    const dc = doubleSixty(recent, total - recent);
+    if (dc !== this.double_signal) { this.double_signal = dc; if (dc) { this.double_markers.set(this.double_markers.n - 1, dc); this.double_statistics.signal(dc, this.count); } }
+    const cand = fusionStrength(recent, total - recent), prev = this.signal;
+    if (this.signal === 1 && total <= 9) this.signal = 0; else if (this.signal === -1 && total >= 11) this.signal = 0;
+    if (!this.signal && cand) { this.signal = cand; this.markers.set(this.markers.n - 1, cand); this.statistics.signal(cand, this.count); }
+    const signal = this.signal; this.remaining = Math.max(0, this.remaining - 1);
+    if (signal && signal !== prev) { this.wave = signal; this.peak = signal * net; if (!this.remaining || this.side !== signal) { this.side = signal; this.remaining = 3; } }
+    if (this.wave) this.peak = Math.max(this.peak, this.wave * net);
+  }
+  view() {
+    const w = this.window, sum = (a) => a.reduce((x, y) => x + y, 0);
+    return { count: this.count, double_signal: this.double_signal, fusion_signal: this.signal, fusion_new_signal: this.markers.n ? this.markers.last() : 0,
+      double_cycles: this.double_statistics.view(this.count), fusion_cycles: this.statistics.view(this.count), short_banker_region: this.sbr.view(),
+      points: this.points.view(), openings: this.openings.view(), markers: this.markers.view(), double_markers: this.double_markers.view(), results: this.results.view(),
+      recent: sum(w.slice(-10)), previous: w.length === 20 ? sum(w.slice(0, 10)) : null, total: sum(w), short: sum(w.slice(-5)),
+      signal: this.signal, side: this.side, remaining: this.remaining, wave: this.wave, peak: this.peak,
+      chop: chop20(this.tail), flip: flipRate(this.tail), lsi60: this.lsi60, lsi60_state: this.medium_state };
+  }
+}
+
+// ---------- 码洞（电脑版 code_hole_169，只打闲：闲为赢方）与资产统计显示（asset_stats_148）----------
+export const OVERFLOW = '负溢出', WIN_OVERFLOW = '胜溢出';
+export function codeHoleProjection(view, baseYuan, dir) {
+  if (!view || !view.active) return null;
+  const net = view.net, wins = dir === 'P' ? view.player : view.banker, losses = dir === 'P' ? view.banker : view.player;
+  let base = null; try { if (/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(String(baseYuan)) && String(baseYuan) !== '' && String(baseYuan) !== '.') { const c = cents(String(baseYuan)); if (c > 0n) base = c; } } catch {}
+  const count = losses - wins, theoretical = base !== null ? base * BigInt(Math.max(0, count)) : null;
+  let result;
+  if (count < 0) result = net < 0n ? WIN_OVERFLOW : net; else if (count === 0) result = net < 0n ? OVERFLOW : net;
+  else if (theoretical === null) result = null; else { const gap = -net - theoretical; result = gap > 0n ? OVERFLOW : gap; }
+  return { net, wins, losses, net_losses: count, theoretical, result };
+}
+const RED = '#bd1935', BLUE = '#1558bb', INK = '#222222';
+export function codeHolePresent(view, base, dir) {
+  const p = codeHoleProjection(view, base, dir), n = p ? p.result : null;
+  if (n === null) return ['—', INK]; if (n === OVERFLOW) return [OVERFLOW, BLUE]; if (n === WIN_OVERFLOW) return [WIN_OVERFLOW, RED];
+  if (n === 0n) return ['0', INK]; return [money(n).replace(/\.?0+$/, ''), n > 0n ? RED : BLUE];
+}
+export function codeHoleAverage(view, base, dir) {
+  if (!view || !view.active) return ['—', INK]; const p = codeHoleProjection(view, base, dir); if (!p) return ['—', INK];
+  if (typeof p.result !== 'bigint') return codeHolePresent(view, base, dir); if (p.net_losses <= 0) return ['—', INK];
+  const v = Number(new Q(p.result, BigInt(p.net_losses) * 100n).roundTo(0)); return [String(v), v > 0 ? RED : v < 0 ? BLUE : INK];
+}
+export function codeHolePreviews(stats, base, stakeYuan, dir) {   // 假如赢 / 假如输 后的码洞
+  let stake = null; try { if (/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(stakeYuan) && stakeYuan) { const c = cents(stakeYuan); if (c > 0n) stake = c; } } catch {}
+  if (!stats || stake === null) return [['—', INK], ['—', INK]];
+  const payout = dir === 'P' ? stake : (stake * 95n + 50n) / 100n, winKey = dir === 'P' ? 'player' : 'banker', lossKey = dir === 'P' ? 'banker' : 'player';
+  const win = { ...stats, active: true, net: stats.net + payout, [winKey]: stats[winKey] + 1 }, loss = { ...stats, active: true, net: stats.net - stake, [lossKey]: stats[lossKey] + 1 };
+  return [codeHolePresent(win, base, dir), codeHolePresent(loss, base, dir)];
+}
+const num2 = (c) => { const t = money(c); return t.includes('.') ? t.replace(/\.?0+$/, '') : t; };
+export function assetDisplay(v, dir, outcomeCounts = false) {
+  const b = v.banker, p = v.player, mine = dir === 'P' ? p : b, other = dir === 'P' ? b : p, hands = b + p;
+  const netHands = outcomeCounts ? mine - other : v.wins - v.losses, net = v.net;
+  const avg = netHands < 0 && net > 0n ? WIN_OVERFLOW : netHands > 0 && net < 0n ? OVERFLOW : !netHands ? (net === 0n ? '0' : '—') : num2(new Q(net, BigInt(Math.abs(netHands))).roundTo(0));
+  const rate = hands ? (other > mine ? '-' : '') + String(Number(new Q(BigInt(mine) * 100n, BigInt(hands)).roundTo(0))) + '%' : '—';
+  return { initial: num2(v.initial), account_assets: v.account_assets != null ? num2(v.account_assets) : '—', hands: String(v.hands ?? hands), bp: `${b} / ${p}`, rate, net_hands: String(netHands), net: num2(net), average: avg };
+}
+
+// ---------- 走势图（电脑版 controller.chart：最多500段，每段保留首、最低、最高、末点）----------
+export const CHART_SERIES = { 当前回合庄闲差: 'current_diff', 历史庄闲差: 'history_diff', 回合真实盈亏: 'round_profit', 历史累计盈亏: 'history_profit', 总资金: 'funds', 手动区间庄闲差: 'manual_diff',
+  已结算回合盈亏: 'settled_profit', 已结算回合资金: 'settled_funds', '回合庄胜率回归（%）': 'current_rate', '历史庄胜率回归（%）': 'history_rate', '原版当前回合盈亏（归零为0）': 'original_round_profit',
+  '最近30局·各局结算盈亏': 'recent_settled_profit', '最近30局·历史累计盈亏（双线）': 'recent_settled_history' };
+const CHART_FIELD = { current_diff: 'F', history_diff: 'K', round_profit: 'T', history_profit: 'L', manual_diff: 'N', settled_profit: 'X', settled_funds: 'AC', current_rate: 'H', history_rate: 'J', original_round_profit: 'I' };
+function eachState(book, fn) {   // 只重放账本（不做投影），给走势图用
+  const st = book.store; let state = zero(), inputRow = 10;
+  for (let i = 0; i < st.length; i++) { const ev = st.get(i); const boundary = state.S > 0 && state.S % BATCH === 0 && (state.E === 'B' || state.E === 'P');
+    const row = boundary ? 11 : inputRow + 1; const prev = { ...state }; if (row === 11) prev.AE = 0; const [s, valid] = step(prev, { ...ev, dir: book.direction === 'P' ? 'P' : 'B' }, row, book.initial); inputRow = row; state = s; fn(s, valid, ev, i); }
+  return state;
+}
+export function chartSeries(book, series, buckets = 500, from = null) {
+  const yuan = (c) => Number(c) / 100;
+  if (series === 'recent_settled_profit' || series === 'recent_settled_total' || series === 'recent_settled_history') {
+    const ring = []; const last = eachState(book, (s, valid) => { if (valid && s.W !== '') { ring.push(s); if (ring.length > 30) ring.shift(); } });
+    if (!last.S || (last.R === 1 && last.F !== 0)) return series === 'recent_settled_history' ? [[], []] : [];
+    const a = ring.map((s) => [s.W, yuan(s.X)]), b = ring.map((s) => [s.W, yuan(s.AD)]);
+    return series === 'recent_settled_history' ? [a, b] : series === 'recent_settled_profit' ? a : b;
+  }
+  const funds_ = series === 'funds', field = CHART_FIELD[series], start = from ?? (funds_ ? 0 : 1);
+  let count = 0; eachState(book, (s) => { count = s.S; });
+  if (count < start) return [];
+  const width = Math.max(1, Math.floor((count - start + 1 + buckets - 1) / buckets)), out = []; let bucket = null, sel = [];
+  const finish = () => { if (!sel.length) return; const mn = sel.reduce((a, p) => (p[1] < a[1] ? p : a)), mx = sel.reduce((a, p) => (p[1] > a[1] ? p : a));
+    const set = [...new Set([sel[0], mn, mx, sel[sel.length - 1]])].sort((x, y) => x[2] - y[2]); for (const p of set) out.push([p[0], p[1]]); };
+  let ord = 0; const last = eachState(book, (s, valid, ev) => {
+    ord++; if (!(valid || (funds_ && ev.u != null && ev.u !== 0n))) return;
+    let v; if (funds_) v = yuan(funds(s, book.initial)); else { const raw = s[field]; if (raw === '') return; v = MONEY.has(field) ? yuan(raw) : Number(raw);
+      if (series === 'current_rate' || series === 'history_rate') { const den = series === 'current_rate' ? s.G : s.S; if (!den) return; v = v * 100 / den; } }
+    const g = Math.floor((s.S - start) / width); if (g < 0) return; if (bucket !== g) { finish(); sel = []; bucket = g; }
+    const p = [s.S, v, ord]; if (!sel.length) sel = [p]; else { const all = [...sel, p]; sel = [sel[0], all.reduce((a, q) => (q[1] < a[1] ? q : a)), all.reduce((a, q) => (q[1] > a[1] ? q : a)), p]; }
+  });
+  finish();
+  if (funds_) { const live = [count, yuan(funds(last, book.initial))]; const e = out[out.length - 1]; if (!e || e[0] !== live[0] || e[1] !== live[1]) out.push(live); }
+  return out;
+}
+
+// 220：本回合（当前回合号）资金曲线 —— 电脑版 controller.current_round_curve
+export function currentRoundCurve(book) {
+  const fin = eachState(book, () => {});
+  if (!fin.S) { const pts = chartSeries(book, 'funds'); return { round: 1, ended: false, start: 0, base: pts.length ? pts[0][1] : Number(book.initial) / 100, points: pts }; }
+  let prevS = null; eachState(book, (st, valid) => { if (valid && st.R !== fin.R) prevS = st.S; });
+  const start = prevS ?? 0; let pts = chartSeries(book, 'funds', 500, start);
+  if (prevS === null && (!pts.length || pts[0][0] !== 0)) pts = [[0, Number(funds(zero(), book.initial)) / 100], ...pts];
+  return { round: fin.R, ended: fin.F === 0, start, base: pts.length ? pts[0][1] : Number(funds(fin, book.initial)) / 100, points: pts };
+}
+
+// ---------- 收盘日志（电脑版 daily_close_log_102）----------
+const shownC = (c, sign = false) => { let t = money(c); if (t.includes('.')) t = t.replace(/0+$/, '').replace(/\.$/, ''); if (t === '-0') t = '0'; return (sign && c > 0n ? '+' : '') + t; };
+export const windText = (d) => (d > 0 ? '上风' + d + '口' : d < 0 ? '下风' + (-d) + '口' : '平衡0口');
+export function closeSnapshot(view, date, note = '') {
+  const c = view.current, pad = (n) => String(n).padStart(2, '0');
+  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return { day, closed_at: date.toISOString(), balance: view.funds.toString(), diff: view.state.F, money_round: c.money_number, weighted_average: c.average === null ? null : String(c.average), note };
+}
+export function describeClose(today, yesterday) {
+  const r = { ...today, previous_day: null, previous_balance: null, previous_wind: null, balance_change: null, hand_change: null, per_hand: null, relation: '—', explanation: '第一次收盘，保存真实账户余额和当前口差作为对比基准。' };
+  if (!yesterday) return r;
+  r.previous_day = yesterday.day; r.previous_balance = yesterday.balance; r.previous_wind = windText(yesterday.diff);
+  const change = BigInt(today.balance) - BigInt(yesterday.balance); r.balance_change = shownC(change, true);
+  let words = (change > 0n ? '真实资产增加' : change < 0n ? '真实资产减少' : '真实资产未变') + shownC(change < 0n ? -change : change) + '元';
+  if (today.money_round !== yesterday.money_round) { r.explanation = words + '；资金回合已经切换，口数变化及每口均额不作跨回合比较。'; return r; }
+  const hands = today.diff - yesterday.diff; r.hand_change = hands;
+  words += '；庄闲差' + (hands > 0 ? '改善' : hands < 0 ? '恶化' : '不变') + Math.abs(hands) + '口';
+  if (hands === 0) { r.explanation = words + '；口差没有变化，无法计算每口平均资金变化。'; return r; }
+  const perC = new Q(change, BigInt(Math.abs(hands))).roundTo(0); r.per_hand = perC ? (perC > 0n ? '+' : '') + money(perC) : '0.00';
+  words += '；每净变化1口对应资金盈亏' + r.per_hand + '元';
+  if (today.weighted_average !== null && today.weighted_average !== undefined) { const ref = new Q(BigInt(today.weighted_average) * 100n, 1n), mag = new Q(change < 0n ? -change : change, BigInt(Math.abs(hands)));
+    const cmp = mag.n * ref.d - ref.n * mag.d; r.relation = cmp > 0n ? '高于' : cmp < 0n ? '低于' : '等于'; words += '，' + r.relation + '当天加权均负' + today.weighted_average + '元'; }
+  else words += '；当前加权均负无有效数字，暂不比较';
+  if ((hands > 0 && change < 0n) || (hands < 0 && change > 0n)) words += '；注意：资产变化与口差方向不一致';
+  r.explanation = words + '。余额变化包括存取款影响，本日志不自动将其认定为下注净盈利。'; return r;
+}
+
+// ---------- 统计：历史回合（round_rows）、流水（turnover_report）----------
+export function roundRows(book) { const out = []; eachState(book, (s, valid) => { if (valid && s.W !== '') out.push({ W: s.W, X: s.X, Y: s.Y, Z: s.Z, AB: s.AB, AC: s.AC, AD: s.AD }); }); return out.reverse(); }
+export function turnover(book, fromDay = '', toDay = '') {
+  const pad = (n) => String(n).padStart(2, '0'), dayOf = (t) => { if (!t) return '日期未知'; const d = new Date(t * 1000); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  let total = 0n, roundTotal = 0n, round = null, count = 0, positive = 0, roundCount = 0, range = 0n; const daily = new Map();
+  eachState(book, (s, valid, ev) => {
+    if (!valid) return; if (s.R !== round) { round = s.R; roundTotal = 0n; roundCount = 0; }
+    const v = ev.b > 0n ? ev.b : 0n; total += v; roundTotal += v; if (v > 0n) positive++; roundCount++; count++;
+    const day = dayOf(ev.t); if ((!fromDay || day >= fromDay) && (!toDay || day <= toDay)) { daily.set(day, (daily.get(day) || 0n) + v); range += v; }
+  });
+  return { total, roundTotal, round: round || 0, count, positive, roundCount, range, daily: [...daily.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)) };
+}
+// 抽水统计（电脑版 commission_stats_164）：只算庄赢那一口实际扣掉的部分（注额 − 实得），按日期、按时段（停2小时算新时段）
+const dayOfSec = (t) => { const d = new Date(t * 1000), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+class Totals { constructor() { this.count = 0; this.amount = 0n; } add(c) { if (c > 0n) { this.count++; this.amount += c; } }
+  view() { return { count: this.count, amount: money(this.amount), average: money(this.count ? new Q(this.amount, BigInt(this.count)).roundTo(0) : 0n) }; } }
+export function commissionStats(book, nowSec = Date.now() / 1000) {
+  const total = new Totals(), undated = new Totals(), days = new Map(); let session = new Totals(), lastAt = null;
+  eachState(book, (s, valid, ev) => {
+    if (!valid || ev.a !== 'B' || book.direction === 'P') { if (valid && !ev.t) undated.add(0n); return; }
+    const stake = ev.b || 0n, profit = s.D || 0n, value = stake > 0n && profit > 0n && stake > profit ? stake - profit : 0n;
+    total.add(value); if (!ev.t) { undated.add(value); return; }
+    const day = dayOfSec(ev.t); if (!days.has(day)) days.set(day, new Totals()); days.get(day).add(value);
+    if (lastAt === null || ev.t - lastAt >= 7200 || ev.t < lastAt) session = new Totals(); session.add(value); lastAt = ev.t;
+  });
+  const active = lastAt !== null && nowSec - lastAt < 7200;
+  return { total: total.view(), undated: undated.view(), days: [...days.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([d, v]) => [d, v.view()]), session: active ? session.view() : new Totals().view(), active, last_at: lastAt };
+}
+// 流水分期（电脑版 turnover_periods）：每一口按录入时间归入当时进行中的流水期；只统计注额，不参与任何计算
+export function turnoverPeriods(book) { const ps = book.notes?.periods; return ps && ps.length ? ps : [{ id: 'p1', name: '第1期', start: 0, end: null }]; }
+export function turnoverByPeriod(book, period = null, fromDay = '', toDay = '') {
+  const periods = turnoverPeriods(book), totals = new Map(periods.map((p) => [p.id, 0n])); let total = 0n, selected = 0n, unknown = 0n, count = 0, first = null, last = null; const daily = new Map();
+  const pidOf = (t) => { if (!t) return null; for (const p of periods) if (t >= p.start && (p.end === null || t < p.end)) return p.id; return periods[0].id; };
+  eachState(book, (s, valid, ev) => {
+    if (!valid) return; const v = ev.b > 0n ? ev.b : 0n, pid = pidOf(ev.t), day = ev.t ? dayOfSec(ev.t) : null;
+    total += v; if (pid) totals.set(pid, totals.get(pid) + v); if (!day) unknown += v;
+    if (period !== null && pid !== period) return; if ((fromDay || toDay) && !day) return; if (day && ((fromDay && day < fromDay) || (toDay && day > toDay))) return;
+    selected += v; count++; if (day) { first = first === null || day < first ? day : first; last = last === null || day > last ? day : last; }
+    const k = day || '日期未知'; daily.set(k, (daily.get(k) || 0n) + v);
+  });
+  const begin = fromDay || first, finish = toDay || last, days = begin && finish && begin <= finish ? Math.round((Date.parse(finish) - Date.parse(begin)) / 86400000) + 1 : 0;
+  return { total, selected, unknown, count, periods: periods.map((p) => ({ ...p, total: totals.get(p.id) })), active: periods.find((p) => p.end === null)?.id,
+    daily: [...daily.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)), start: begin || '未知', end: finish || '未知', days };
+}
+export function exportHistoryCsv(book) {   // 电脑版 export_history 同样的列
+  const lines = [['事件序号', '全局有效口数', book.direction === 'P' ? '记号（B=闲赢，P=庄输）' : '庄闲（B=庄，P=闲）', '本口盈亏', '所属回合', '本回合差', '历史差', '历史盈亏', '累计资金存取'].join(',')];
+  eachState(book, (s, valid, ev) => { if (!valid) return; const E = book.direction === 'P' ? (s.E === 'B' ? 'P' : 'B') : s.E, flip = book.direction === 'P' ? -1 : 1;
+    lines.push([ev.id, s.S, E, money(s.D), s.R, s.F * flip, s.K * flip, money(s.L), money(s.V)].join(',')); });
+  return '﻿' + lines.join('\r\n') + '\r\n';
+}

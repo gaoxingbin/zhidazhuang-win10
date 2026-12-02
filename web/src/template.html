@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>%%TITLE%%</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#24507b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="81858">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE: 牌桌边一屏看完的记账工具，照旧版手机版排布。
+   IDEA: 旧版手机版：蓝色标题条、定盘令牌匾和龙虎、灰色九格功能区、下面是 B/P 记录。
+   PICTURE: 定盘令牌匾 + 龙虎图（电脑版原图）。
+   COLOUR and TYPE: 深蓝条 #24507b、灰色格 #e6e8ec、数值玫红 #b8335a、赢红 #c8323f、输蓝 #2a70b8；系统黑体加粗。
+   LAYOUT: 上三成功能区（固定），下七成记录表（滚动）；其余功能收在三角形里。 */
+:root{--blue:#24507b;--cell:#e6e8ec;--cellb:#c9ccd3;--val:#b8335a;--win:#c8323f;--lose:#2a70b8;--ink:#15181d;--mute:#5d6470;--bg:#f4f5f7}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.35 -apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+#top{flex:none}
+.bar{background:var(--blue);color:#fff;display:flex;justify-content:space-between;padding:7px 10px;font-weight:700;font-size:14px}
+.bar button{background:none;border:0;color:#fff;font:inherit;padding:2px 0;min-height:30px}
+.plaque{position:relative;background:#e9eaee;padding:2px 0 4px;min-height:clamp(78px,22vw,100px)}
+.plaque .name{text-align:center;font-weight:900;font-size:clamp(12px,3.4vw,15px);color:#ffe08e;text-shadow:1px 1px 0 #683006,0 0 2px #683006;line-height:1.3}
+.plaque .art{display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.plaque .ling{width:var(--pw);max-width:300px;height:auto}
+.plaque .dragon,.plaque .tiger{width:13%;max-width:80px;height:auto}
+.rules{display:none;background:#fff8e6;border-top:1px solid #e6c97a;border-bottom:1px solid #e6c97a;padding:8px 10px}
+.rules.on{display:block}
+.rules ol{margin:0;padding-left:1.4em;color:#68421c;font-weight:700;font-size:15px;line-height:1.5}
+.rules textarea{width:100%;min-height:96px;font-weight:700;font-size:15px;line-height:1.5;font-family:inherit;color:#68421c;border:1px solid #e6c97a;border-radius:6px;padding:6px;background:#fffdf6}
+.rules .rb{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.rules .rb button{min-height:38px;border-radius:6px;border:1px solid #d9b45c;background:#fff;font:inherit;padding:0 12px}
+.box{position:absolute;top:6px;background:#eef0f3;border:1px solid #9aa0aa;border-radius:4px;font-size:13px;padding:3px 6px;color:#3b4250}
+.box.l{left:4px;cursor:pointer}.box.r{right:4px;cursor:pointer}
+.box.on{background:#c8323f;color:#fff;border-color:#c8323f}
+#top.small .box{top:3px;font-size:12px;padding:2px 5px}
+.start{position:absolute;right:4px;bottom:4px;display:flex;align-items:center;gap:4px;font-weight:900;font-size:13px}
+.start button{font-weight:900;font-size:15px;font-family:inherit;border:1px solid #9aa0aa;border-radius:4px;background:#fff;padding:3px 8px;min-height:26px}
+.betrow{display:grid;grid-template-columns:1fr var(--pw) 1fr;align-items:center;padding:6px 4px;background:#fff;border-bottom:2px solid var(--cellb)}
+.betrow .left{display:flex;align-items:center;gap:4px;padding-right:6px}
+.betrow .mid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.betrow .right{display:flex;justify-content:flex-start;padding-left:6px}
+.betrow .left b{flex:none}
+.betrow b{font-size:15px}
+#stake{width:100%;min-width:3.2em;font-weight:900;font-size:20px;font-family:inherit;text-align:center;border:1px solid var(--cellb);border-radius:6px;padding:8px 2px;min-height:44px}
+.rec{border:0;border-radius:6px;color:#fff;font-weight:900;font-size:clamp(13px,3.9vw,17px);font-family:inherit;min-height:44px;white-space:nowrap;padding:0 2px}
+.rec.w{background:var(--win)}.rec.l{background:var(--lose)}
+.rec:active{filter:brightness(.9)}
+#dir{width:100%;max-width:4.2em;font-weight:900;font-size:17px;font-family:inherit;border:1px solid var(--cellb);border-radius:6px;min-height:44px;padding:0 4px;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--cellb);padding:2px}
+.c{background:var(--cell);padding:3px 7px;min-height:clamp(50px,13vw,64px)}
+.c .t{font-weight:900;font-size:clamp(14px,4vw,17px);display:flex;align-items:center;gap:4px}
+.c .v{font-weight:900;color:var(--val);font-size:clamp(18px,5.6vw,25px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c .v small{font-size:12px;margin-left:2px}
+.c.tap{cursor:pointer}
+.c .v.nb{overflow:visible}
+.c input{width:3.6em;font-size:13px;border:1px solid var(--cellb);border-radius:4px;padding:2px 4px}
+.tools{display:flex;gap:2px;justify-content:space-between;align-items:center;padding:5px 4px;background:#fff;font-weight:900;font-size:clamp(10.5px,2.9vw,14px);overflow-x:auto;white-space:nowrap;border-bottom:1px solid var(--cellb)}
+.tools>*{flex:none}
+.tools button{background:none;border:0;font:inherit;padding:4px 0;min-height:32px;color:var(--ink)}
+.tools label{display:flex;align-items:center;gap:4px}
+.tools input[type=checkbox]{width:18px;height:18px;margin:0}
+.tools label{gap:2px}
+.quick{background:#edeef2;font-size:15px}
+.quick summary{padding:8px 10px;cursor:pointer;color:var(--blue);list-style:none}
+.quick summary::-webkit-details-marker{display:none}
+.quick .in{display:flex;gap:6px;padding:0 10px 8px;flex-wrap:wrap;align-items:center}
+.quick input{width:7em;font-size:16px;padding:6px;border:1px solid var(--cellb);border-radius:6px}
+.entry{display:flex;align-items:center;gap:5px;padding:4px;background:#fff;border-bottom:1px solid var(--cellb);font-size:13px}
+.entry button{flex:none;font-weight:900;padding:3px 7px}
+#entryCap{flex:1;min-width:0;border:1px solid #9aa3ad;background:#fff;color:%%OWNCOLOR%%;font-weight:900;padding:3px 6px;white-space:nowrap;overflow-x:auto;min-height:20px}
+#entryCap.idle{color:#586474;font-weight:600}
+#entryCap .eb{color:%%OWNCOLOR%%}#entryCap .ep{color:%%OTHERCOLOR%%}#entryCap .en{color:#586474}#entryCap{cursor:pointer}
+#entryTier{flex:none;color:#586474;font-size:12px}
+.eset h4{margin:10px 0 4px;font-size:14px}.eset .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.eset .row label{display:flex;align-items:center;gap:4px;font-size:13px;margin:0;white-space:nowrap;width:auto}.eset .row input:not([type]){width:64px;margin:0;font-size:16px;padding:6px}.eset .row input[type=checkbox]{width:auto;margin:0}
+.rdbox{overflow-x:auto;background:#fff;padding:4px 0;width:100%;max-width:100vw;min-width:0;flex:none}.kl .rdbox canvas{display:block;position:static;inset:auto}
+.stt{border-collapse:collapse;margin:4px 0;font-size:12px}.stt td,.stt th{border:1px solid #334155;padding:2px 6px;text-align:center}
+.kl .kh button:disabled{opacity:.4}
+#stCycles{max-height:40vh;overflow:auto}
+.kl.lt{background:#f8fafc;color:#111}.kl.lt .kh{color:#dde5f0}.kl.lt .kinfo{color:#334155}.kl.lt .kf{color:#475569;padding:6px 8px;font-size:12.5px;overflow:auto;max-height:30vh}
+.kl.lt .kh select{font-size:14px;min-height:32px;max-width:52vw}
+.cltab{overflow:auto;max-height:24vh;background:#fff}.cltab table{font-size:12px;white-space:nowrap}.cltab td,.cltab th{padding:4px 6px;font-size:12px}.cltab thead th{top:0}.cltab tr.sel{background:#fff3c4}
+.sabody{flex:1;overflow:auto;padding:8px 10px;font-size:14px}.sabody .ops{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:6px;background:#fff;border-bottom:1px solid var(--cellb)}
+.chips button{flex:none;font-weight:700;font-size:15px;font-family:inherit;border:1px solid var(--cellb);border-radius:16px;background:#f6f7f9;padding:6px 12px;min-height:34px}
+#top.small .tools,#top.small details,#top.small .start{display:none}
+#top.small .plaque{min-height:0;padding-bottom:2px}
+/* 紧凑布局（默认）：上面功能区约三成，下面 B/P 记录约七成。
+   标题和数字同一行、行距和字体缩小；不马上用的功能收进“更多 ▸”。点“放大”回到原来的大字布局。 */
+#top.small .bar{padding:2px 8px;font-size:12px}
+#top.small .bar button{min-height:22px;padding:0}
+#top.small .plaque{display:flex;align-items:center;justify-content:center;padding:1px 0;min-height:0}
+#top.small .plaque .name{display:none}
+#top.small .plaque .art{gap:2px}
+#top{--pw:48%}#top.small{--pw:30%}
+#top.small .plaque .dragon,#top.small .plaque .tiger{width:8%}
+#top.small .box{top:50%;transform:translateY(-50%);font-size:11px;padding:1px 4px}
+#top.small .betrow{padding:3px 4px;border-bottom-width:1px;grid-template-columns:1fr 50% 1fr}
+#top.small #stake{font-size:17px;min-height:34px;padding:2px}
+#top.small .rec{min-height:34px;font-size:15px}
+#top.small #dir{min-height:34px;font-size:15px}
+#top.small .betrow b{font-size:13px}
+#top.small .entry{padding:2px 4px;gap:4px;font-size:12px}
+#top.small .entry button{padding:1px 6px;font-size:12px}
+#top.small #entryCap{min-height:18px;padding:1px 5px;font-size:12px}
+#top.small #entryTier{font-size:11px}
+#top.small .grid{gap:1px;padding:1px}
+#top.small .c{display:flex;align-items:baseline;justify-content:space-between;gap:4px;padding:2px 5px;min-height:0}
+#top.small .c .t{font-size:12px;flex:none;gap:1px}
+#top.small .c .v{font-size:15px;line-height:1.3;text-align:right}
+#top.small .c .v small{font-size:10px;margin-left:1px}
+#top.small .c .v.nb{display:flex;align-items:center;gap:2px}
+#top.small .c input{width:2.4em;font-size:11px;padding:0 2px}
+.chips[hidden]{display:none}
+#top.small .c .v.nb small{font-size:10px}
+#top.small th{padding:4px 2px;font-size:13px}
+#moreBtn{display:none}
+#top.small #moreBtn{display:inline-block}
+#top.small.more .tools{display:flex;padding:2px 4px;font-size:12px}
+#top.small.more .tools button{min-height:26px}
+#top.small.more details{display:block}
+#top.small.more .quick summary{padding:3px 10px;font-size:13px}
+.thead .h{padding:4px 10px}
+/* B/P 记录行距缩小约四分之一，一屏多看几行 */
+#rows td{padding:2px 2px;line-height:1.25}
+#rows tr.blank td{height:29px}
+.modes{display:flex;gap:4px;padding:3px 6px;background:#163a5f;align-items:center}
+.modes a{flex:1;text-align:center;color:#cfe0f3;text-decoration:none;font-weight:700;font-size:13px;padding:3px 0;border-radius:5px;border:1px solid #2f5d8a}
+.modes a.on{background:#f0c66e;color:#15181d;border-color:#f0c66e}
+.modes span{color:#9fb6cf;font-size:11px;flex:none}
+.tip{display:none;background:#fff3c4;color:#5b4300;font-size:13px;padding:6px 10px;border-bottom:1px solid #e6c97a}
+.tip.on{display:flex;gap:8px;align-items:center}.tip b{flex:1;font-weight:700}.tip button{border:1px solid #d9b45c;background:#fff;border-radius:6px;font:inherit;padding:2px 10px}
+td small.sd{font-size:11px;font-weight:700;margin-left:1px}
+.sidepick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.sidepick button{min-height:64px;font-size:20px;font-weight:900;border-radius:10px;border:0;color:#fff;font-family:inherit}
+@media (min-width:900px) and (min-height:500px){
+  body{flex-direction:row-reverse}
+  #top{width:min(46vw,620px);overflow-y:auto;border-left:2px solid var(--cellb)}
+  #bottom{flex:1}
+}
+#bottom{flex:1;overflow-y:auto;background:#fff;-webkit-overflow-scrolling:touch}
+.thead{position:sticky;top:0;z-index:2;background:#dfe9f5}
+.thead .h{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;font-weight:900;color:#2c3e57}
+.thead .h span{font-weight:400;font-size:13px;color:var(--mute)}
+.thead .h button{background:none;border:0;color:var(--blue);font:inherit;font-size:14px;min-height:30px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+thead th{position:sticky;top:var(--hh,38px);z-index:1}
+th{background:#e8eef6;color:#2c4e7a;font-size:14px;padding:6px 2px;border:1px solid #d5dbe3}
+td{text-align:center;padding:7px 2px;border:1px solid #e1e4e9;font-size:16px}
+td.r{font-weight:900;font-size:18px}
+.W{color:var(--win)}.L{color:var(--lose)}
+td.m{color:#888;letter-spacing:2px;cursor:pointer}
+.empty{padding:20px;color:var(--mute);text-align:center}
+tr.blank td{height:38px}
+.sync{font-size:12px;color:var(--mute);padding:4px 10px;text-align:right}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:10}
+.sheet.on{display:block}
+.panel{position:absolute;left:0;right:0;bottom:0;max-height:88dvh;overflow-y:auto;background:#fff;border-radius:14px 14px 0 0;padding:12px 14px 24px}
+.panel h3{margin:14px 0 6px;font-size:16px;color:var(--blue)}
+.panel .close{position:sticky;top:0;display:block;margin-left:auto;z-index:1;font-size:15px;border:1px solid var(--cellb);background:#fff;border-radius:8px;min-height:36px;padding:0 12px}
+.kv{display:flex;justify-content:space-between;border-bottom:1px dashed #dde1e6;padding:6px 0;font-size:15px}
+.kv b{white-space:nowrap}
+.tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:5px}
+.tiers div{background:#f1f3f6;border-radius:6px;text-align:center;padding:4px 2px;font-size:12px}
+.tiers div b{display:block;font-size:16px}
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ops button{font:inherit;min-height:44px;border:1px solid var(--cellb);border-radius:8px;background:#f6f7f9}
+.kl{position:fixed;inset:0;background:#111827;color:#dde5f0;z-index:12;display:none;flex-direction:column}
+.kl.on{display:flex}
+.kl .kh{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#0b1220;flex-wrap:wrap}
+.kl .kh b{font-size:15px;margin-right:auto}
+.kl .kh button{font:inherit;font-size:13px;min-height:32px;border:1px solid #334155;background:#1e293b;color:#dde5f0;border-radius:6px;padding:0 8px}
+.kl .kh button.on{background:#f0c66e;color:#111827;border-color:#f0c66e;font-weight:700}
+.kl .kinfo{font-size:12.5px;padding:4px 8px;min-height:36px;color:#cbd5e1;font-variant-numeric:tabular-nums;line-height:1.4}
+.kl .kinfo .u{color:#ff6b7a}.kl .kinfo .d{color:#6aa8ff}
+.kl .kc{position:relative;flex:1;touch-action:none}
+.kl canvas{position:absolute;inset:0;width:100%;height:100%}
+.kl .kf{font-size:12px;color:#94a3b8;padding:4px 8px 8px}
+dialog{border:0;border-radius:14px;padding:16px;width:min(400px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog input,dialog select{width:100%;font-size:18px;padding:9px;border:1px solid var(--cellb);border-radius:8px;margin:6px 0}
+.dlgbtn{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+.dlgbtn button{font:inherit;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--cellb);background:#f6f7f9}
+.primary{background:var(--blue)!important;color:#fff;border:0!important}
+.danger{background:#9b1c1c!important;color:#fff;border:0!important}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#111;color:#fff;padding:9px 14px;border-radius:9px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
+.toast.on{opacity:1}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e9c46a;outline-offset:1px}
+</style>
+</head>
+<body>
+<div id="top" class="small">
+  <nav class="modes" aria-label="模式"><a href="zhuang.html" data-mode="B">只打庄</a><a href="xian.html" data-mode="P">只打闲</a><a href="tong.html" data-mode="U">庄闲通用</a><span>%%VERSION%%</span></nav>
+  <div class="tip" id="iosTip"><b>苹果手机和iPad请在Safari里“分享 → 添加到主屏幕”使用，避免浏览器自动清掉数据。</b><button id="iosTipClose">知道了</button></div>
+  <div class="bar"><button id="openCur">当前回合指标与功能集锦 ▸</button><button id="openHis">历史回合指标与功能集锦 ▸</button></div>
+  <div class="plaque">
+    <div class="name">%%NAME%%</div>
+    <div class="art" id="plaqueArt" role="button" tabindex="0" aria-label="定盘令，点开看纪律">
+      <img class="dragon" alt="左青龙" src="data:image/png;base64,%%DRAGON%%">
+      <img class="ling" alt="定盘令" src="data:image/png;base64,%%PLAQUE%%">
+      <img class="tiger" alt="右白虎" src="data:image/png;base64,%%TIGER%%">
+    </div>
+    <div class="box l" id="ended" role="button" tabindex="0" aria-label="下一口重开">结束：0</div>
+    <div class="box r" id="shrink" role="button" tabindex="0">放大30%</div>
+    <div class="start">起始注 <button id="startStake">15.00</button></div>
+  </div>
+  <div class="rules" id="rules"><ol id="rulesList"></ol>
+    <div id="rulesEdit" hidden><textarea id="rulesText" aria-label="定盘令条文"></textarea></div>
+    <div class="rb"><button id="rulesEditBtn">修改条文</button><button id="rulesSave" hidden>保存条文</button><button id="rulesClose">收起</button></div>
+  </div>
+  <div class="betrow">
+    <div class="left"><b>注额</b><input id="stake" inputmode="decimal" autocomplete="off" value="15" aria-label="注额"></div>
+    <div class="mid"><button class="rec w" id="btnWin">记录赢 B</button><button class="rec l" id="btnLose">记录输 P</button></div>
+    <div class="right"><select id="dir" aria-label="预览方向"><option>%%SIDE%%</option><option>%%OTHER%%</option></select></div>
+  </div>
+  <div class="entry"><button id="entryBtn">买点 ▾</button><button id="roadBtn">三珠路</button><div id="entryCap" class="idle">等待信号</div><span id="entryTier"></span><button id="moreBtn" aria-expanded="false">更多 ▸</button></div>
+  <div class="chips" id="chips" hidden></div>
+  <div class="grid">
+    <div class="c tap" data-open="cur-dyn"><div class="t">加权平均负 ▸</div><div class="v" id="g-avg">—</div></div>
+    <div class="c"><div class="t">做盘盈亏</div><div class="v" id="g-vp">0</div></div>
+    <div class="c"><div class="t">有效口数</div><div class="v nb"><span id="g-count">0</span> <small style="color:#15181d">已借:</small><input id="borrowed" aria-label="已借"></div></div>
+    <div class="c tap" data-open="cur-assets"><div class="t">资金 ▸</div><div class="v" id="g-tiers">—</div></div>
+    <div class="c"><div class="t">假如赢</div><div class="v" id="g-win">—<small>均—</small></div></div>
+    <div class="c"><div class="t">%%SIDE%% / %%OTHER%%</div><div class="v" id="g-wl">0/0</div></div>
+    <div class="c tap" data-open="cur-virtual"><div class="t">虚拟追加 ▸</div><div class="v" id="g-virt">0</div></div>
+    <div class="c"><div class="t">假如输</div><div class="v" id="g-lose">—<small>均—</small></div></div>
+    <div class="c tap" data-open="cur-wind"><div class="t">庄闲差 ▸</div><div class="v" id="g-diff">0</div></div>
+  </div>
+  <div class="tools">
+    <button id="tKline">百家乐K线↗</button><button id="tStrength">庄闲强弱↗</button>
+    <button id="tTiers">设置注码</button><button id="tChips">注码快捷键</button>
+    <label><input type="checkbox" id="restart">下一口重开</label><label><input type="checkbox" id="snd">买点提示音</label>
+    <button data-open="cur-virtual">修改追加</button><button id="tUndo">撤销</button><button id="tRound">本回合曲线</button><button id="tGraph">走势图</button><button id="tClose">收盘日志</button><button id="tStats">统计</button>
+  </div>
+  <details class="quick" id="quickbox"><summary id="quicksum">▸ 快速盈亏 · 码洞 —</summary>
+    <div class="in"><input id="qamt" inputmode="decimal" placeholder="金额"><button class="rec w" id="qWin" style="padding:0 14px">快速赢</button><button class="rec l" id="qLose" style="padding:0 14px">快速输</button><span class="sync">不记口，只调整真实盈亏</span></div>
+    <div class="in"><span id="holeLine">码洞 —</span></div><div class="in"><span>码洞基础注码</span><input id="holeBase" inputmode="decimal" style="width:80px"></div>
+  </details>
+</div>
+<div id="bottom">
+  <div class="thead">
+    <div class="h">B/P 记录 <button id="rangeStats">区间统计</button><span id="tcount">共 0 口 · 最新在下</span></div>
+  </div>
+  <table><thead><tr><th>本口</th><th>开B/P</th><th>押注金额</th><th>本口输赢</th><th>庄闲差</th><th>修改</th></tr></thead><tbody id="rows"></tbody></table>
+  <div class="sync" id="sync">正在读取账本……</div>
+</div>
+
+<div class="sheet" id="sheetCur"><div class="panel" id="panelCur"></div></div>
+<div class="sheet" id="sheetHis"><div class="panel" id="panelHis"></div></div>
+<div class="kl" id="kl"><div class="kh"><b>百家乐K线 · 只打%%SIDE%%</b>
+  <button data-n="60">60口</button><button data-n="120" class="on">120口</button><button data-n="240">240口</button><button data-n="0">全部</button>
+  <button id="kSub">副图：MACD</button><button id="kMA" class="on">均线</button><button id="kBB" class="on">布林</button><button id="kRange">区间</button><button id="kClose">关闭</button></div>
+  <div class="kinfo" id="kinfo"></div><div class="kc" id="kc"><canvas id="kcv"></canvas></div>
+  <div class="kf">%%SIDE%%赢 +1（红）、%%OTHER%% −1（蓝）作收盘价；0.2 记账口不出K线。左右拖动看历史，点一下看那一根。均线：1/3/5小时（每小时110口），口数够了才出现。</div></div>
+<div class="kl" id="stv"><div class="kh"><b id="stTitle">庄闲强弱</b>
+  <button id="stMode">86版主强弱</button><button id="stCyc">周期统计</button><button id="stLatest">最新</button><button id="stClose">关闭</button></div>
+  <div class="kinfo" id="stInfo"></div><div class="kc" id="stc"><canvas id="stcv"></canvas></div>
+  <div class="kinfo" id="stSel">点一根K线查看那一口的庄闲净差</div>
+  <div class="kf" id="stCycles" hidden></div></div>
+<div class="kl" id="rdv"><div class="kh"><b>三珠路图 · 固定三口一组</b><button id="rdPrev">◀ 前90组</button><button id="rdNext">后90组 ▶</button><button id="rdLatest">最新</button><button id="rdClose">关闭</button></div>
+  <div class="kinfo" id="rdInfo"></div><div class="rdbox" id="rdbox"><canvas id="rdcv"></canvas></div>
+  <div class="kf">只记庄闲，0.2 记账口与和牌不计；从第1口起每三口一组。</div></div>
+<div class="kl lt" id="rcv"><div class="kh"><b>本回合资金曲线图</b><button id="rcClose">关闭</button></div>
+  <div class="kinfo" id="rcInfo"></div><div class="kc" id="rcc"><canvas id="rccv"></canvas></div>
+  <div class="kf">点曲线任一位置：显示第几口、总资金、相对本回合起点的输赢（赢为正数，输为负数）。每录一口自动更新。</div></div>
+<div class="kl lt" id="grv"><div class="kh"><b>已记录数据走势图</b><select id="grSel"></select><button id="grClose">关闭</button></div>
+  <div class="kinfo" id="grInfo"></div><div class="kc" id="grc"><canvas id="grcv"></canvas></div>
+  <div class="kf">使用实际口号；资金存取在同一口号处显示资金跳变，不增加庄闲口数。较多数据保留区间首尾与极值。</div></div>
+<div class="kl lt" id="clv"><div class="kh"><b>收盘日志 · 资金曲线</b><button id="clDo">已收盘</button><button id="clCur" class="on">当前曲线</button><button id="clHis">历史曲线</button><button id="clEnd">结束曲线回合</button><button id="clClose">关闭</button></div>
+  <div class="kinfo" id="clLive"></div><div class="kc" id="clc" style="flex:none;height:34vh"><canvas id="clcv"></canvas></div>
+  <div class="kinfo" id="clInfo"></div>
+  <div class="kinfo" id="clCom"></div><div class="cltab" id="clComTab" hidden></div>
+  <div class="cltab"><table><thead><tr><th>日期</th><th>昨日资产</th><th>今日资产</th><th>资金盈亏</th><th>昨日上下风</th><th>今日上下风</th><th>净口差变化</th><th>每口平均</th><th>当日加权均负</th><th>均负高低</th></tr></thead><tbody id="clRows"></tbody></table></div>
+  <div class="kf" id="clDetail">连续两小时未新增有效牌局自动收盘，也可手动点“已收盘”；只读取真实账户余额，不计入虚拟资产、不影响任何原有计算。点一行看对比总结、写备注。</div></div>
+<div class="kl lt" id="sav"><div class="kh"><b>统计</b><button data-t="rounds" class="on">历史回合</button><button data-t="virtual">虚拟追加</button><button data-t="turn">流水</button><button data-t="region">1-2庄区域</button><button id="saClose">关闭</button></div>
+  <div class="sabody" id="saBody"></div></div>
+<dialog id="dlg"><form method="dialog"><h3 id="dlgtitle" style="margin:0 0 6px"></h3><div id="dlgbody"></div><div class="dlgbtn" id="dlgbtns"></div></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="importfile" accept=".json,application/json" hidden>
+
+<script type="module">
+%%ENGINE%%
+
+const MODE = '%%MODE%%', DIRECTION = MODE === 'P' ? 'P' : 'B';   // 庄闲通用（U）：B=赢、P=输，买点按只打庄规则（B当庄、P当闲）
+const OWN = DIRECTION === 'P' ? '闲' : '庄', OTHER = DIRECTION === 'P' ? '庄' : '闲';
+const WIN = DIRECTION, LOSE = DIRECTION === 'P' ? 'B' : 'P';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CACHE = 'zdz81858-web-' + MODE;   // 三个模式各自独立保存
+let book = newBook(MODE), ses = new Session(book), view = null, db = null, uid = null, saving = Promise.resolve(), savedChunks = 0, busy = false;
+const W = (c) => (c === null || c === undefined || c === '' ? '—' : typeof c === 'string' ? c : whole(c));
+const Qt = (q) => (q instanceof Q ? whole(q.roundTo(2)) : (q === '' || q == null ? '—' : String(q)));
+const sym = (a) => (DIRECTION === 'P' ? (a === 'B' ? 'P' : 'B') : a);   // 只打闲：B=闲赢，P=庄输（与电脑版一致）
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
+
+function ask(title, fields, buttons = [['取消', ''], ['确定', 'ok', 'primary']], html = '', pick = false) {
+  return new Promise((resolve) => {
+    const d = $('dlg'); $('dlgtitle').textContent = title;
+    $('dlgbody').innerHTML = html + fields.map((f, i) => `<label>${esc(f.label)}${f.type === 'select'
+      ? `<select id="f${i}">${f.options.map((o) => `<option value="${esc(o[0])}"${o[0] === f.value ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`
+      : `<input id="f${i}" inputmode="decimal" value="${esc(f.value ?? '')}">`}</label>`).join('');
+    $('dlgbtns').innerHTML = buttons.map(([t, v, cls]) => `<button value="${v}" class="${cls || ''}">${esc(t)}</button>`).join('');
+    d.onclose = () => resolve(d.returnValue.startsWith('side:') ? { side: d.returnValue.slice(5) } : d.returnValue ? { action: d.returnValue, values: fields.map((_, i) => $('f' + i).value.trim()) } : null);
+    d.returnValue = ''; if (pick) $('dlgbody').querySelectorAll('[data-side]').forEach((b) => { b.onclick = (e) => { e.preventDefault(); d.close('side:' + b.dataset.side); }; }); d.showModal(); const first = $('f0'); if (first) { first.focus(); first.select?.(); }
+  });
+}
+
+// 买点：与电脑版一样，每出新的一口就把建议注码填进注额框；多个买点同时出现时由你自己选（不自动填）
+// 221：每录一口所有买点按最新这一口重新审核；“下一注”跟着当前成立的买点走（二加一突破 → 下一注为%%OTHER%%）
+let follow = new BetFollower(), advice = null, skipEntry = false;
+function entryFill(a) {
+  advice = a;
+  const r = follow.apply(a, $('stake').value); if ($('stake').value !== r.bet) $('stake').value = r.bet;
+  $('dir').value = r.direction === 'P' ? OTHER : OWN;
+  $('entryTier').textContent = a.stake && a.quotes.length ? '胜进' + (a.tier + 1) + '档' : '';
+  entryCaption();
+}
+function entryCaption() {
+  if (!advice) return; const c = entryCaptions(advice, $('stake').value), b = mirrorText(c.bank, DIRECTION), p = MODE === 'U' ? c.player.replaceAll('突破打单跳 买闲', '突破打闲').replaceAll('突破打单跳', '突破打闲') : mirrorText(c.player, DIRECTION), cap = $('entryCap');
+  cap.innerHTML = (b ? '<span class="eb">' + esc(b) + '</span>' : '') + (b && p ? '<span class="en">  ｜  </span>' : '') + (p ? '<span class="ep">' + esc(p) + '</span>' : '') || '等待信号';
+  cap.classList.toggle('idle', !b && !p);
+}
+$('stake').addEventListener('input', entryCaption);
+$('entryCap').onclick = () => {   // 买点明细：逐条编号
+  if (!advice || !advice.details.length) return toast('当前没有成立的买点');
+  const side = (x) => mirrorText(x, DIRECTION), rows = advice.details.map(([sd, n, amt, prog], i) => `<div class="kv"><span style="color:${side(sd) === '庄' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(sd))}  ${esc(side(PAIRNAME(n)))}</span><b>${esc(amt || '未设注码')}${prog ? '（自动胜进）' : ''}</b></div>`).join('');
+  ask('买点明细 ' + advice.details.length + '项' + (new Set(advice.details.map((x) => x[0])).size > 1 ? '｜' + side('庄闲冲突') : ''), [], [['关闭', '']], rows);
+};
+const PAIRNAME = (n) => String(n).replaceAll('庄图形2', '庄庄闲闲买点').replaceAll('闲图形2', '庄庄闲闲买点');
+function stakeCents() { try { return cents($('stake').value || '0'); } catch { return null; } }
+function render() {
+  view = ses.view();
+  const v = view, s = v.state, cur = v.current;
+  ses.engine.strengthMode = typeof ST !== 'undefined' && ST.mode === '85' ? '85版' : '86版';
+  if (!skipEntry) { entryFill(v.entry); chimeCheck(s.S); } skipEntry = false;   // 记 0.2 不刷新买点（与电脑版相同）
+  if (typeof stMain === 'function') { stMain(ses.engine.strengthView()); holeRender(); stDraw(); rdDraw(); grDraw(); clDraw(); saDraw(); rcDraw(); }
+  const b9 = book.b9[book.b9.length - 1]; $('startStake').textContent = money(b9.stake);
+  $('g-avg').textContent = cur.average === null ? '—' : String(cur.average);
+  $('g-vp').textContent = W(v.virtual.combined_profit);
+  $('g-count').textContent = s.S;
+  $('g-tiers').textContent = cur.dynamic.length ? cur.dynamic.slice(0, 3).join('/') : '—';
+  $('g-virt').textContent = W(v.virtual.combined_added);
+  const wins = DIRECTION === 'P' ? s.G - s.H : s.H, losses = s.G - wins;
+  $('g-wl').textContent = wins + '/' + losses;
+  const own = DIRECTION === 'P' ? -s.F : s.F;
+  $('g-diff').textContent = own + ' / ' + (s.G ? whole(new Q(BigInt(wins) * 10000n, BigInt(s.G)).roundTo(0)) + '%' : '—');
+  const stake = stakeCents(), side = $('dir').value;
+  if (stake === null || stake <= 0n) { $('g-win').innerHTML = '—<small>均—</small>'; $('g-lose').innerHTML = '—<small>均—</small>'; }
+  else {
+    const p = preview(v.strategy, stake, side);
+    $('g-win').innerHTML = esc(W(v.strategy.I + p.B9)) + '<small>均' + esc(Qt(p.B5)) + '</small>';
+    $('g-lose').innerHTML = esc(W(v.strategy.I - stake)) + '<small>均' + esc(Qt(p.B6)) + '</small>';
+  }
+  if (!$('chips').hidden) renderChips();
+  const rows = v.rows.slice(-300);
+  $('tcount').textContent = '共 ' + s.S + ' 口 · 最新在下';
+  const bot = $('bottom'), atBottom = latestVisible();
+  $('rows').innerHTML = rows.length ? rows.map((r) => {
+    const won = r.result === WIN;
+    return `<tr><td>${r.count}</td><td class="r ${won ? 'W' : 'L'}">${sym(r.result)}${MODE === 'U' && won ? `<small class="sd">${r.side === 'P' ? '闲' : '庄'}</small>` : ''}</td><td>${esc(W(r.bet))}</td><td class="${r.profit > 0n ? 'W' : r.profit < 0n ? 'L' : ''}">${esc(r.profit % 100n ? money(r.profit) : W(r.profit))}</td><td>${r.diff}</td><td class="m" data-id="${r.id}">···</td></tr>`;
+  }).join('') : '';
+  if (atBottom || !render.done) fillBlank(); else { const keep = bot.scrollTop; fillBlank(); bot.scrollTop = keep; } render.done = true;
+  if ($('sheetCur').classList.contains('on')) fillCur(); if ($('sheetHis').classList.contains('on')) fillHis();
+}
+// 记录表下面画出空格子（像记录纸一样，新的一口填进下一格）
+function fillBlank() {
+  const body = $('rows'), bot = $('bottom'); body.querySelectorAll('tr.blank').forEach((r) => r.remove());
+  const first = body.querySelector('tr'); const rowH = first ? first.getBoundingClientRect().height : 38;
+  const head = document.querySelector('.thead').offsetHeight + document.querySelector('table thead').offsetHeight + $('sync').offsetHeight + 2;
+  const capacity = Math.max(1, Math.floor((bot.clientHeight - head) / rowH));
+  const have = body.querySelectorAll('tr').length;
+  // 下面补一屏空格子：最后一口可以一直往上推到表格第一行的位置，下面露出空白（像记录纸）。
+  const need = Math.max(capacity - have, capacity - 1);
+  body.insertAdjacentHTML('beforeend', '<tr class="blank"><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(need));
+  showLatest(rowH);
+}
+// 最新一口和它下面一格空白要看得见：已经看得见就不动（推上去的位置保持），被挡住才滚一下。
+function showLatest(rowH) {
+  const bot = $('bottom'), real = $('rows').querySelectorAll('tr:not(.blank)'), last = real[real.length - 1];
+  if (!last) { bot.scrollTop = 0; return; }
+  const b = bot.getBoundingClientRect(), r = last.getBoundingClientRect();
+  const headH = document.querySelector('.thead').offsetHeight + document.querySelector('table thead').offsetHeight;
+  const below = r.bottom + rowH - b.bottom;
+  if (below > 0) bot.scrollTop += below;
+  else if (r.top < b.top + headH) bot.scrollTop -= b.top + headH - r.top;
+}
+function latestVisible() {
+  const bot = $('bottom'), real = $('rows').querySelectorAll('tr:not(.blank)'), last = real[real.length - 1];
+  if (!last) return true;
+  const b = bot.getBoundingClientRect(), r = last.getBoundingClientRect();
+  return r.bottom > b.top && r.top < b.bottom;
+}
+function setHead() { document.documentElement.style.setProperty('--hh', document.querySelector('.thead').offsetHeight + 'px'); }
+window.addEventListener('resize', () => { setHead(); fillBlank(); });
+setHead();
+function renderChips() {
+  const list = [...new Set([...view.current.dynamic.slice(0, 6).map(String), ...book.tiers.current])];
+  $('chips').innerHTML = list.map((x) => `<button data-v="${esc(x)}">${esc(x)}</button>`).join('');
+}
+
+const kv = (k, val, html = false) => `<div class="kv"><span>${esc(k)}</span><b>${html ? val : esc(val)}</b></div>`;
+function fillCur() {
+  const v = view, s = v.state, cur = v.current;
+  const stake = stakeCents(), side = $('dir').value; const p = stake && stake > 0n ? preview(v.strategy, stake, side) : null;
+  const dw = cur.money_max_downwind;
+  $('panelCur').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">当前回合指标与功能集锦</h3>
+  <h3 id="cur-dyn">加权平均负与动态注码</h3>${kv('加权平均负', cur.average === null ? '—' : String(cur.average))}
+  <div class="tiers">${cur.dynamic.length ? cur.dynamic.map((t, i) => `<div>${(13 + i) / 10}倍<b>${t}</b></div>`).join('') : '<div style="grid-column:1/-1">处于下风、且有追加目标时显示</div>'}</div>
+  <h3>按口数回收（下风满20口后）</h3><div class="tiers">${cur.count_dynamic.map((r) => `<div>回收${r.rate}%<b>${r.stake === null ? '—' : esc(whole(cents(r.stake)))}</b></div>`).join('')}</div>
+  <h3>下注核心参考（${esc(side)}，注额 ${esc($('stake').value || '0')}）</h3>
+  ${p ? kv('假如赢 / 平均', W(v.strategy.I + p.B9) + ' / ' + Qt(p.B5)) + kv('假如输 / 平均', W(v.strategy.I - stake) + ' / ' + Qt(p.B6)) + kv('历史盈亏（赢 / 输）', W(p.I7) + ' / ' + W(p.K7)) + kv('历史平均（赢 / 输）', Qt(p.I9) + ' / ' + Qt(p.K9)) : kv('假如赢 / 假如输', '请输入注额')}
+  ${kv('本回合注码区间', v.interval.current.text)}
+  <h3 id="cur-assets">本回合资产</h3>
+  ${kv('本回合账户资产', W(v.funds))}${kv('初始账户资产', W(v.initial))}${kv('本回合最大动用资产', W(v.max_assets))}
+  ${kv('账户回合实盈亏', W(s.I))}${kv('做盘虚拟资产', W(v.virtual.combined_assets))}
+  ${kv('资金回合', '第' + cur.money_number + '回合 · 已打' + cur.money_hands + '口')}${kv('资金回合目标 / 真实盈亏', W(cur.money_goal) + ' / ' + W(cur.money_profit))}${kv('尚未追回', W(cur.money_pending))}
+  <div class="ops"><button data-op="kline">百家乐K线</button><button data-op="close">结束资金回合</button><button data-op="cash">资金存取</button><button data-op="initial">初始资金</button><button data-op="tiers">四档注码</button></div>
+  <h3 id="cur-virtual">虚拟追加</h3>${kv('本回合虚拟追加', W(v.virtual.combined_added))}${kv('自动 / 手动', W(v.virtual.auto_added) + ' / ' + W(v.virtual.manual_added))}
+  <div class="ops"><button data-op="add">＋手动虚拟追加</button><button data-op="auto">修改自动追加</button><button data-op="reset">重新做盘（仅虚拟）</button><button data-op="start">修改起始注</button></div>
+  <h3 id="cur-wind">庄闲差与上下风</h3>${kv('本回合' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.F : s.F))}${kv('本回合口数 / ' + OWN + '赢', s.G + ' / ' + (DIRECTION === 'P' ? s.G - s.H : s.H))}
+  ${kv('资金回合最大下风', dw ? OTHER + '多' + Math.abs(dw) + '口' : '0口')}${kv('资金回合最大上风', OWN + '多' + cur.money_max_upwind + '口')}
+  ${srSection()}`;
+}
+function fillHis() {
+  const v = view, s = v.state, his = v.history;
+  const closed = v.current.money_rounds.slice().reverse();
+  $('panelHis').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">历史回合指标与功能集锦</h3>
+  ${kv('历史有效口数', String(s.S))}${kv('历史庄 / 闲', s.J + ' / ' + (s.S - s.J))}${kv('历史' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.K : s.K))}
+  ${kv('历史均负', his.average === null ? '—' : String(his.average))}${kv('历史注码区间', v.interval.history.text)}
+  ${kv('历史真实盈亏', W(s.L))}${kv('累计存取款', W(s.V))}${kv('历史回归零轴次数', String(s.M))}${kv('历史虚拟追加', W(his.target))}
+  <h3>历史统计</h3>${(() => { const d = assetDisplay(ses.engine.assetStats().history, DIRECTION); return [['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均输', 'average']].map(([l, k]) => kv(l, d[k])).join(''); })()}
+  <h3>已结束资金回合</h3>${closed.length ? closed.map((r) => kv('第' + r.number + '回合 · ' + r.hands + '口 · ' + (r.type === 'manual' ? '手动' : '自动'), '盈亏 ' + W(r.real_profit) + ' / 目标 ' + W(r.virtual_goal))).join('') : '<p class="sync" style="text-align:left">还没有结束的资金回合</p>'}
+  <h3>最大动用资产（各资金回合）</h3>${v.asset_rounds.slice().reverse().map((r) => kv('第' + r.number + '回合', W(r.max_assets))).join('')}${kv('当前回合', W(v.max_assets))}
+  <h3>走势图与收盘日志</h3><div class="ops"><button data-op="graph">走势图</button><button data-op="closelog">收盘日志 · 资金曲线</button><button data-op="stats">历史回合 · 流水 · 统计</button></div>
+  <h3>备份与恢复</h3><div class="ops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button></div>
+  <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-215 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
+}
+function openSheet(which, anchor) {
+  const sh = $(which === 'his' ? 'sheetHis' : 'sheetCur'); (which === 'his' ? fillHis : fillCur)(); sh.classList.add('on');
+  if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: 'start' }), 30);
+}
+for (const id of ['sheetCur', 'sheetHis']) $(id).addEventListener('click', (e) => {
+  if (e.target === $(id) || e.target.hasAttribute('data-close')) $(id).classList.remove('on');
+  const op = e.target.getAttribute('data-op'); if (op) OPS[op]();
+});
+$('openCur').onclick = () => openSheet('cur'); $('openHis').onclick = () => openSheet('his');
+document.querySelectorAll('[data-open]').forEach((el) => el.addEventListener('click', () => openSheet('cur', el.dataset.open)));
+
+// ---------- 保存：本机 IndexedDB + 云端，每2500口一块（与电脑版一样分批）----------
+const IDB = new Promise((res) => { try { const r = indexedDB.open('zdz81858-mobile', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } });
+async function idbRun(fn) { const d = await IDB; if (!d) return null; return new Promise((res, rej) => { const tx = d.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); const out = fn(st); tx.oncomplete = () => res(out && out.result); tx.onerror = () => rej(tx.error); }); }
+const lkey = (i) => CACHE + '/c' + String(i).padStart(5, '0');
+async function localSaveFrom(fromChunk) {
+  const total = chunkCount(book), texts = []; for (let i = fromChunk; i < total; i++) texts.push([i, chunkText(book, i)]); const meta = metaOf(book);
+  await idbRun((st) => { for (const [i, t] of texts) st.put(t, lkey(i)); for (let i = total; i < total + 3; i++) st.delete(lkey(i)); st.put(meta, CACHE + '/meta'); });
+}
+async function localLoad() {
+  const meta = await idbRun((st) => st.get(CACHE + '/meta')); if (!meta) return null;
+  const n = Math.ceil(meta.eventCount / meta.batch), chunks = [];
+  for (let i = 0; i < n; i++) { const t = await idbRun((st) => st.get(lkey(i))); if (t == null) throw Error('本机账本缺块'); chunks.push(t); }
+  return bookFrom(meta, chunks);
+}
+const chunkPath = (i) => `data/users/${uid}/c${String(i).padStart(5, '0')}`;
+let dirtyFrom = null, flushTimer = null;
+function save(fromEvent = null) {
+  const c = fromEvent === null ? Math.max(0, chunkCount(book) - 1) : Math.floor(fromEvent / BATCH);
+  dirtyFrom = dirtyFrom === null ? c : Math.min(dirtyFrom, c);
+  if (!flushTimer) flushTimer = setTimeout(() => { flushTimer = null; flush(); }, 400);
+}
+function flush() {
+  const from = dirtyFrom; dirtyFrom = null; if (from === null) return;
+  saving = saving.then(async () => {
+    try { await localSaveFrom(from); } catch { $('sync').textContent = '本机保存失败，请备份'; }
+    if (!db || !uid) { $('sync').textContent = '已存本机 · ' + view.state.S + '口 · ' + new Date().toLocaleTimeString(); return; }
+    $('sync').textContent = '正在保存到云端……';
+    const total = chunkCount(book);
+    for (let i = from; i < total; i++) await db.doc(chunkPath(i)).set({ t: chunkText(book, i) });
+    for (let i = total; i < savedChunks; i++) await db.doc(chunkPath(i)).delete();
+    savedChunks = total; await db.doc(`data/users/${uid}/meta`).set(metaOf(book));
+    if (dirtyFrom === null) $('sync').textContent = '已保存到云端 · ' + book.store.length.toLocaleString() + '条 · ' + new Date().toLocaleTimeString();
+  }).catch((e) => { $('sync').textContent = '云端保存失败：' + (e.code || e.message) + '（本机已保存，请备份）'; });
+}
+async function cloudMeta() { const meta = await db.doc(`data/users/${uid}/meta`).get(); return meta.exists ? meta.data() : null; }
+async function loadCloud(m) {
+  if (!m.batch) {   // 第一版：每1000口一块的 JSON
+    const n = Math.ceil(m.eventCount / m.chunk), events = [];
+    for (let i = 0; i < n; i++) { const c = await db.doc(chunkPath(i)).get(); if (!c.exists) throw Error('云端账本缺少第' + (i + 1) + '块'); events.push(...c.data().events); }
+    savedChunks = n; const { eventCount, chunk, ...rest } = m; return { book: deserialize(JSON.stringify({ ...rest, events })), legacy: true };
+  }
+  const n = Math.ceil(m.eventCount / m.batch), chunks = [];
+  for (let i = 0; i < n; i++) { const c = await db.doc(chunkPath(i)).get(); if (!c.exists) throw Error('云端账本缺少第' + (i + 1) + '块'); chunks.push(c.data().t); if (n > 8) $('sync').textContent = '正在从云端读取 ' + (i + 1) + '/' + n; }
+  savedChunks = n; return { book: bookFrom(m, chunks), legacy: false };
+}
+async function openBook(b, label = '正在计算') {   // 换一本账：从头算一遍（50万口约1~3秒）
+  book = b; ses = new Session(book); busy = true;
+  try { await ses.engine.catchUpAsync((i, n) => { $('sync').textContent = label + ' ' + Math.floor(i * 100 / n) + '%'; }); } finally { busy = false; }
+  $('borrowed').value = book.notes?.borrowed || ''; render();
+}
+function klRefresh() { if ($('kl').classList.contains('on')) { KL.data = kline(klineSymbols(book)); klDraw(); } }
+async function apply(result, msg = '') {
+  if (result && result.rebuild) { if (book.store.length > 60000) { busy = true; try { await ses.rebuildAsync((i, n) => { $('sync').textContent = '正在重算 ' + Math.floor(i * 100 / n) + '%'; }); } finally { busy = false; } } else ses.rebuild(); }
+  render(); save(result ? result.from : null); if (msg) toast(msg); klRefresh();
+}
+const guard = (fn) => async (...a) => { if (busy) return toast('正在计算，请稍等'); try { await fn(...a); } catch (e) { toast(e.message || String(e)); } };
+async function rec(side) {
+  const stake = $('stake').value.trim() || '0';
+  let bet = 'B';
+  if (MODE === 'U' && side === WIN) {   // 庄闲通用：赢了再选这口押的是庄还是闲
+    const pre = $('dir').value === '闲' ? 'P' : 'B';
+    const r = await ask('赢 ' + stake + '：这口押的是？', [], [['取消', '']], `<div class="sidepick"><button data-side="B" style="background:#bd1935">押庄赢<br><small style="font-size:13px">扣5%佣金</small></button><button data-side="P" style="background:#1558bb">押闲赢<br><small style="font-size:13px">不扣佣金</small></button></div><p class="sync" style="text-align:left">当前预览方向：${pre === 'P' ? '闲' : '庄'}</p>`, true);
+    if (!r || !r.side) return; bet = r.side;
+  }
+  skipEntry = String(stake).trim() === '0.2';
+  const r = ses.record(side, stake, { restart: $('restart').checked, side: bet }); $('restart').checked = false; showFinish();
+  apply(r, (side === WIN ? '赢 ' : '输 ') + stake + (MODE === 'U' && side === WIN ? (bet === 'P' ? '（押闲）' : '（押庄，扣5%）') : ''));
+}
+$('btnWin').onclick = guard(() => rec(WIN)); $('btnLose').onclick = guard(() => rec(LOSE));
+$('stake').oninput = () => render(); $('dir').onchange = () => render();
+$('tChips').onclick = () => { $('chips').hidden = !$('chips').hidden; if (!$('chips').hidden) renderChips(); };
+$('chips').onclick = (e) => { const v = e.target.dataset?.v; if (v) { $('stake').value = v; render(); } };
+function showZoom() { $('shrink').textContent = $('top').classList.contains('small') ? '放大30%' : '恢复25%'; }
+$('shrink').onclick = () => { $('top').classList.toggle('small'); showZoom(); fillBlank(); };
+$('moreBtn').onclick = () => { const on = $('top').classList.toggle('more'); $('moreBtn').textContent = on ? '收起 ▾' : '更多 ▸'; $('moreBtn').setAttribute('aria-expanded', on); fillBlank(); };
+// 左上角“结束”= 下一口重开的开关（与电脑版一致）
+function showFinish() { $('ended').textContent = '结束：' + ($('restart').checked ? '1' : '0'); $('ended').classList.toggle('on', $('restart').checked); }
+$('ended').onclick = () => { $('restart').checked = !$('restart').checked; showFinish(); };
+$('restart').onchange = showFinish;
+const DEFAULT_RULES = ['利润来自于下风中的码洞、胜率的回归，以及胜进金额与加权平均负之间的码差。', '做好应对下风六百口、历时三百小时的思想与资金准备。', '以上两点是只打' + OWN + '操盘的核心理论，请务必悟透并执行。'];
+const rulesText = () => (book.notes?.discipline ?? DEFAULT_RULES.join('\n'));
+function showRules() { $('rulesList').innerHTML = rulesText().split('\n').filter((x) => x.trim()).map((x) => `<li>${esc(x)}</li>`).join(''); }
+$('plaqueArt').onclick = () => { const r = $('rules'); r.classList.toggle('on'); showRules(); $('rulesEdit').hidden = true; $('rulesSave').hidden = true; $('rulesEditBtn').hidden = false; $('rulesList').hidden = false; };
+$('rulesClose').onclick = () => $('rules').classList.remove('on');
+$('rulesEditBtn').onclick = () => { $('rulesText').value = rulesText(); $('rulesEdit').hidden = false; $('rulesSave').hidden = false; $('rulesEditBtn').hidden = true; $('rulesList').hidden = true; $('rulesText').focus(); };
+$('rulesSave').onclick = () => { book.notes = { ...(book.notes || {}), discipline: $('rulesText').value.trim() || DEFAULT_RULES.join('\n') }; save(); showRules(); $('rulesEdit').hidden = true; $('rulesSave').hidden = true; $('rulesEditBtn').hidden = false; $('rulesList').hidden = false; toast('定盘令条文已保存（不影响任何计算）'); };
+$('tKline').onclick = klOpen;
+// ---------- 百家乐K线 ----------
+const KL = { n: 120, sub: 'MACD', ma: true, bb: true, end: null, pick: null, range: false, a: null, data: null };
+const KC = { up: '#c92336', down: '#1558bb', grid: '#334155', text: '#dde5f0', ma: ['#ffd166', '#4ecdc4', '#ff9f1c'], bb: '#8ac9ff', mid: '#cbd5e1' };
+function klOpen() { KL.data = kline(klineSymbols(book)); KL.end = null; KL.pick = null; KL.a = null; $('kl').classList.add('on'); klDraw(); }
+function klView() { const k = KL.data, total = k.count; const n = KL.n || total || 1; const end = KL.end === null ? total - 1 : Math.max(0, Math.min(total - 1, KL.end)); const start = Math.max(0, end - n + 1); return { k, start, end, n: Math.max(n, end - start + 1) }; }
+function fmt(x, d = 2) { return Number.isFinite(x) ? x.toFixed(d) : '—'; }
+function klInfo(i) {
+  const k = KL.data; if (!k.count) { $('kinfo').textContent = '还没有K线。记录几口后再看。'; return; }
+  if (i == null) { const last = k.count - 1, own = k.symbols.filter((x) => x === 'B').length;
+    $('kinfo').innerHTML = `共 ${k.count} 根　%%SIDE%% ${own}　%%OTHER%% ${k.count - own}　差 ${k.closes[last]}　最新收盘 ${k.closes[last]}<br>MACD ${fmt(k.dif[last])}/${fmt(k.dea[last])}　KDJ ${fmt(k.K[last], 0)}/${fmt(k.D[last], 0)}/${fmt(k.J[last], 0)}　RSI ${fmt(k.rsi[last], 0)}`; return; }
+  const up = k.symbols[i] === 'B';
+  $('kinfo').innerHTML = `第 ${i + 1} 根 <span class="${up ? 'u' : 'd'}">${up ? '%%SIDE%% ↑' : '%%OTHER%% ↓'}</span>　收盘 ${k.closes[i]}　布林 ${fmt(k.bbUp[i], 1)}/${fmt(k.bbMid[i], 1)}/${fmt(k.bbLow[i], 1)}<br>MA110 ${fmt(k.ma[110][i], 1)}　MACD ${fmt(k.dif[i])}/${fmt(k.dea[i])}　KDJ ${fmt(k.K[i], 0)}/${fmt(k.D[i], 0)}/${fmt(k.J[i], 0)}　RSI ${fmt(k.rsi[i], 0)}`;
+}
+function klDraw() {
+  const cv = $('kcv'), box = $('kc'), dpr = window.devicePixelRatio || 1; const W = box.clientWidth, H = box.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const { k, start, end, n } = klView(); klInfo(KL.pick);
+  if (!k.count) return;
+  const L = 6, R = W - 40, mainB = Math.round(H * 0.68), subT = mainB + 14, subB = H - 6;
+  const xs = (i) => L + (i - start + 0.5) * (R - L) / n, bw = Math.max(1, (R - L) / n * 0.7);
+  let hi = -Infinity, lo = Infinity;
+  for (let i = start; i <= end; i++) { hi = Math.max(hi, k.highs[i]); lo = Math.min(lo, k.lows[i]); if (KL.bb && Number.isFinite(k.bbUp[i])) { hi = Math.max(hi, k.bbUp[i]); lo = Math.min(lo, k.bbLow[i]); } if (KL.ma) for (const p of [110, 330, 550]) if (Number.isFinite(k.ma[p][i])) { hi = Math.max(hi, k.ma[p][i]); lo = Math.min(lo, k.ma[p][i]); } }
+  if (hi === lo) { hi += 1; lo -= 1; } const pad = (hi - lo) * 0.06; hi += pad; lo -= pad;
+  const ys = (v) => 6 + (hi - v) * (mainB - 12) / (hi - lo);
+  c.strokeStyle = KC.grid; c.lineWidth = 1; c.strokeRect(L, 4, R - L, mainB - 4); c.strokeRect(L, subT, R - L, subB - subT);
+  c.fillStyle = '#94a3b8'; c.font = '11px sans-serif'; c.textAlign = 'left';
+  for (let t = 0; t <= 4; t++) { const v = lo + (hi - lo) * t / 4, y = ys(v); c.globalAlpha = .35; c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; c.fillText(v.toFixed(0), R + 3, y + 4); }
+  const line = (arr, color, ysf, w = 1.2) => { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); let on = false; for (let i = start; i <= end; i++) { const v = arr[i]; if (!Number.isFinite(v)) { on = false; continue; } const x = xs(i), y = ysf(v); if (on) c.lineTo(x, y); else { c.moveTo(x, y); on = true; } } c.stroke(); };
+  if (KL.bb) { c.setLineDash([4, 3]); line(k.bbUp, KC.bb, ys); line(k.bbLow, KC.bb, ys); c.setLineDash([]); line(k.bbMid, KC.mid, ys, 1); }
+  if (KL.ma) [110, 330, 550].forEach((p, j) => line(k.ma[p], KC.ma[j], ys, 1.4));
+  for (let i = start; i <= end; i++) {
+    const up = k.symbols[i] === 'B', o = k.closes[i] - (up ? 1 : -1), cl = k.closes[i]; const x = xs(i);
+    c.fillStyle = up ? KC.up : KC.down; const y1 = ys(Math.max(o, cl)), y2 = ys(Math.min(o, cl)); c.fillRect(x - bw / 2, y1, bw, Math.max(1, y2 - y1));
+    for (const s3 of [5]) { const sig = k.bdir[s3][i]; if (sig) { c.fillStyle = sig > 0 ? '#ffd166' : '#16b96b'; c.beginPath(); const ty = sig > 0 ? y2 + 9 : y1 - 9; c.moveTo(x, ty + (sig > 0 ? -5 : 5)); c.lineTo(x - 4, ty + (sig > 0 ? 3 : -3)); c.lineTo(x + 4, ty + (sig > 0 ? 3 : -3)); c.fill(); } }
+  }
+  // 副图
+  const sub = KL.sub; let shi = -Infinity, slo = Infinity; const series = sub === 'MACD' ? [k.dif, k.dea, k.hist] : sub === 'KDJ' ? [k.K, k.D, k.J] : [k.rsi];
+  if (sub === 'MACD') { for (const a of series) for (let i = start; i <= end; i++) if (Number.isFinite(a[i])) { shi = Math.max(shi, a[i]); slo = Math.min(slo, a[i]); } if (shi === slo) { shi += 1; slo -= 1; } } else { shi = sub === 'KDJ' ? Math.max(100, ...Array.from(k.J.slice(start, end + 1))) : 100; slo = sub === 'KDJ' ? Math.min(0, ...Array.from(k.J.slice(start, end + 1))) : 0; }
+  const sy = (v) => subT + 4 + (shi - v) * (subB - subT - 8) / (shi - slo);
+  if (sub === 'MACD') { for (let i = start; i <= end; i++) { const v = k.hist[i]; c.fillStyle = v >= 0 ? KC.up : KC.down; const y0 = sy(0), y1 = sy(v); c.fillRect(xs(i) - bw / 2, Math.min(y0, y1), bw, Math.max(1, Math.abs(y1 - y0))); } line(k.dif, '#ffd166', sy); line(k.dea, '#4ecdc4', sy); }
+  else if (sub === 'KDJ') { line(k.K, '#ffd166', sy); line(k.D, '#4ecdc4', sy); line(k.J, '#f77fbe', sy); }
+  else { c.setLineDash([3, 3]); for (const lv of [30, 70]) { c.strokeStyle = '#626a75'; c.beginPath(); c.moveTo(L, sy(lv)); c.lineTo(R, sy(lv)); c.stroke(); } c.setLineDash([]); line(k.rsi, '#b99af7', sy); }
+  c.fillStyle = '#94a3b8'; c.fillText(sub, L + 4, subT + 13);
+  // 十字线 / 区间
+  const mark = (i, color) => { if (i == null || i < start || i > end) return; c.strokeStyle = color; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(xs(i), 4); c.lineTo(xs(i), subB); c.stroke(); c.setLineDash([]); };
+  mark(KL.pick, '#f0c66e'); if (KL.range) mark(KL.a, '#e7adff');
+  c.fillStyle = '#94a3b8'; c.textAlign = 'center'; c.fillText('第' + (start + 1) + '根', L + 30, mainB - 4); c.fillText('第' + (end + 1) + '根', R - 30, mainB - 4);
+}
+document.querySelectorAll('#kl [data-n]').forEach((b) => b.onclick = () => { document.querySelectorAll('#kl [data-n]').forEach((x) => x.classList.toggle('on', x === b)); KL.n = Number(b.dataset.n); klDraw(); });
+$('kSub').onclick = () => { KL.sub = KL.sub === 'MACD' ? 'KDJ' : KL.sub === 'KDJ' ? 'RSI' : 'MACD'; $('kSub').textContent = '副图：' + KL.sub; klDraw(); };
+$('kMA').onclick = () => { KL.ma = !KL.ma; $('kMA').classList.toggle('on', KL.ma); klDraw(); };
+$('kBB').onclick = () => { KL.bb = !KL.bb; $('kBB').classList.toggle('on', KL.bb); klDraw(); };
+$('kRange').onclick = () => { KL.range = !KL.range; KL.a = null; $('kRange').classList.toggle('on', KL.range); toast(KL.range ? '区间统计：先点起点那一根，再点终点那一根' : '已退出区间统计'); klDraw(); };
+$('kClose').onclick = () => $('kl').classList.remove('on');
+(() => { const box = $('kc'); let sx = null, se = null, moved = false;
+  const idxAt = (x) => { const { start, n } = klView(); const W = box.clientWidth; return Math.floor(start + (x - 6) / ((W - 40 - 6) / n)); };
+  box.addEventListener('pointerdown', (e) => { sx = e.clientX; se = klView().end; moved = false; box.setPointerCapture(e.pointerId); });
+  box.addEventListener('pointermove', (e) => { if (sx === null) return; const { n } = klView(); const per = (box.clientWidth - 46) / n; const d = Math.round((e.clientX - sx) / per); if (Math.abs(e.clientX - sx) > 8) moved = true; if (moved) { KL.end = Math.min(KL.data.count - 1, Math.max(n - 1, se - d)); if (KL.end >= KL.data.count - 1) KL.end = null; klDraw(); } });
+  box.addEventListener('pointerup', (e) => { if (!moved && KL.data.count) { const r = box.getBoundingClientRect(); const i = idxAt(e.clientX - r.left); const { start, end } = klView(); if (i >= start && i <= end) {
+      if (KL.range) { if (KL.a === null) { KL.a = i; KL.pick = i; toast('起点：第' + (i + 1) + '根，再点终点'); } else { const s = klineRange(KL.data, KL.a, i); KL.pick = i; ask('区间统计', [], [['关闭', '']], `<p>第${s.start}～${s.end}根，共 ${s.hands} 口<br>%%SIDE%% ${s.banker} 口，%%OTHER%% ${s.player} 口<br>%%SIDE%%%%OTHER%%差 ${s.difference}</p>`); KL.a = null; } }
+      else KL.pick = KL.pick === i ? null : i; klDraw(); } } sx = null; });
+  window.addEventListener('resize', () => { if ($('kl').classList.contains('on')) klDraw(); });
+})();
+$('borrowed').onchange = () => { book.notes = { ...(book.notes || {}), borrowed: $('borrowed').value }; save(); };
+$('qWin').onclick = guard(() => { apply(ses.quick(true, $('qamt').value || '0', $('dir').value === '闲' ? 'P' : 'B'), '快速赢已记入'); $('qamt').value = ''; });
+$('qLose').onclick = guard(() => { apply(ses.quick(false, $('qamt').value || '0'), '快速输已记入'); $('qamt').value = ''; });
+$('rangeStats').onclick = () => { const r = view.rows.slice(-50); const w = r.filter((x) => x.result === WIN).length; const net = r.reduce((a, x) => a + x.profit, 0n);
+  ask('最近' + r.length + '口统计', [], [['关闭', '']], `<p>${OWN}赢 ${w} 口，${OTHER} ${r.length - w} 口<br>实际盈亏 ${esc(W(net))}<br>平均每口 ${esc(r.length ? whole(new Q(net, BigInt(r.length)).roundTo(0)) : '—')}</p>`); };
+$('rows').onclick = guard(async (ev) => {
+  const td = ev.target.closest('td[data-id]'); if (!td) return; const id = Number(td.dataset.id);
+  const idx = book.store.indexOf(id), e = book.store.get(idx), row = view.rows.find((x) => x.id === id);
+  const fields = [{ label: '结果', type: 'select', value: e.a, options: MODE === 'U' ? [['B', '赢 B'], ['P', '输 P']] : [[WIN, '赢 ' + sym(WIN) + '（' + OWN + '）'], [LOSE, '输 ' + sym(LOSE) + '（' + OTHER + '）']] }, { label: '押注金额', value: money(e.b) }];
+  if (MODE === 'U') fields.push({ label: '赢的时候押的是', type: 'select', value: e.side, options: [['B', '押庄（扣5%）'], ['P', '押闲（不扣）']] });
+  const r = await ask('第' + row.count + '口', fields,
+    [['取消', ''], ['删除这一口', 'del', 'danger'], ['保存修改', 'ok', 'primary']]);
+  if (!r) return;
+  if (r.action === 'del') await apply(ses.deleteIds([id]), '已删除，后面的口号和数字已重算');
+  else await apply(ses.editEvent(id, { a: r.values[0], b: r.values[1], side: r.values[2] }), '已修改，后面的数字已重算');
+});
+const OPS = {
+  kline: () => { $('sheetCur').classList.remove('on'); klOpen(); },
+  add: guard(async () => { const r = await ask('手动虚拟追加', [{ label: '本次增加金额（元）', value: '100' }], undefined, '<p class="sync" style="text-align:left">只增加虚拟做盘目标，不改变真实账户。</p>'); if (r) apply(ses.addVirtual(r.values[0]), '已追加'); }),
+  auto: guard(async () => { const r = await ask('修改自动虚拟追加', [{ label: '本回合自动追加（填0清零）', value: money(view.virtual.auto_added) }]); if (r) apply(ses.setAutoTarget(r.values[0]), '自动追加已修改'); }),
+  reset: guard(async () => { const r = await ask('重新做盘？', [], [['取消', ''], ['重新做盘', 'ok', 'danger']], '<p>仅重开虚拟做盘，真实资金、庄闲差和历史保留。</p>'); if (r) apply(ses.resetVirtual(), '已重新做盘'); }),
+  start: guard(async () => { const r = await ask('起始注', [{ label: '起始注（自动追加按它换算，从当前口起生效）', value: money(book.b9[book.b9.length - 1].stake) }]); if (r) apply(ses.setStartStake(r.values[0]), '起始注已修改'); }),
+  close: guard(async () => { const c = view.current; const r = await ask('结束资金回合？', [], [['取消', ''], ['结束', 'ok', 'danger']], `<p>第${c.money_number}资金回合，已打${c.money_hands}口，真实净盈亏 ${esc(W(c.money_profit))}，目标 ${esc(W(c.money_goal))}。不删除记录、不改变真实余额。</p>`); if (r) await apply(ses.finishMoneyRound(), '资金回合已结束'); }),
+  cash: guard(async () => { const r = await ask('资金存取', [{ label: '存入填正数，取出填负数', value: '' }]); if (r && r.values[0]) apply(ses.cash(r.values[0]), '已记录存取款'); }),
+  initial: guard(async () => { const r = await ask('初始账户资产', [{ label: '金额（不改变历史下注盈亏）', value: money(book.initial) }]); if (r) await apply(ses.setInitial(r.values[0]), '初始资金已修改'); }),
+  tiers: guard(async () => { const f = (side, name) => book.tiers[side].map((x, i) => ({ label: name + '第' + (i + 1) + '档', value: x }));
+    const r = await ask('四档注码', [...f('current', '本回合'), ...f('history', '历史')]); if (r) apply(ses.setTiers(r.values.slice(0, 4), r.values.slice(4)), '注码已保存'); }),
+  download: guard(async () => { const dl = await claude.use('downloads'); if (!dl) return toast('这里不能下载，请用“复制备份文字”'); try { await dl.save({ filename: `只打${OWN}81858手机版备份-${new Date().toISOString().slice(0, 10)}.json`, data: serialize(book) }); } catch { toast('下载被取消'); } }),
+  stats: () => { $('sheetHis').classList.remove('on'); saOpen(); },
+  graph: () => { $('sheetHis').classList.remove('on'); grOpen(); }, closelog: () => { $('sheetHis').classList.remove('on'); clOpen(); },
+  srRestart: guard(async () => { const r = await ask('重启小回合？', [], [['取消', ''], ['重启', 'ok', 'danger']], '<p>从当前口起重新统计小回合；当前回合及资金账本不变。上一小回合的实际盈亏加进累计盈利。</p>'); if (r) { await apply(ses.restartSmallRound(), '小回合已重启；当前回合及资金账本不变。'); fillCur(); } }),
+  srClear: guard(async () => { const r = await ask('清空累计盈利？', [], [['取消', ''], ['清空', 'ok', 'danger']]); if (r) { await apply(ses.clearSmallRoundProfit(), '累计盈利已清空'); fillCur(); } }),
+  srBase: guard(async () => { const r = await ask('小回合码洞基础码', [{ label: '基础码（空=不填）', value: srBase() }]); if (!r) return; const raw = r.values[0]; if (raw !== '' && !(/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) && Number(raw) > 0)) throw Error('请输入有效的基础码'); book.notes = { ...book.notes, smallRoundHoleBase: raw }; save(); fillCur(); }),
+  csv: guard(async () => { const dl = await claude.use('downloads'); if (!dl) return toast('这里不能下载'); try { await dl.save({ filename: `只打${OWN}81858历史-${new Date().toISOString().slice(0, 10)}.csv`, data: exportHistoryCsv(book) }); } catch { toast('下载被取消'); } }),
+  copy: guard(async () => { try { await navigator.clipboard.writeText(serialize(book)); toast('已复制，可粘贴到备忘录保存'); } catch { toast('复制失败'); } }),
+  import: guard(async () => { const r = await ask('导入备份？', [], [['取消', ''], ['选择文件', 'ok', 'danger']], '<p>导入会替换当前账本。建议先下载一份当前备份。</p>'); if (r) $('importfile').click(); }),
+};
+$('tTiers').onclick = OPS.tiers;
+const ENTRY_SWITCHES = [['三珠路', '三珠路买' + OWN], ['打不同', '打不同'], ['二加一', '二加一'], ['拍拍连', '拍拍连'], ['闲转庄', mirrorText('闲转庄', DIRECTION)], ['单闲买庄', mirrorText('单闲买庄', DIRECTION)], ['突破打单跳', mirrorText('二加一突破（买闲）', DIRECTION)], ['布林线买点', '布林线买点']];
+const ENTRY_LABEL = (k) => { const m = /^([BP]):(.+)$/.exec(k); if (m && CASINO_PATTERNS[m[1]].includes(m[2])) { const i = CASINO_PATTERNS[m[1]].indexOf(m[2]); return `赌场${m[1] === 'B' ? '庄' : '闲'}第${'一二三四五'[i]}式（${[...m[2]].map((c) => (c === 'B' ? '庄' : '闲')).join('')}）`; }
+  return { '三珠路': '三珠路买庄', 'P:BPPBP': '闲闲庄闲', 'P:PBBPPBP': '庄庄闲闲庄闲', 'P:PBPPBPP': '庄闲闲庄闲闲', 'P:pat': '拍拍闲', 'P:three_over_eight': '三穿八买闲', 'P:strength': '庄闲强弱买闲' }[k] || k; };
+$('entryBtn').onclick = guard(async () => {
+  const E = settings221({ ...defaultEntrySettings(), ...(book.entry || {}) }), v = (x) => esc(x ?? ''), M = (t) => esc(mirrorText(t, DIRECTION));
+  const basis = linkBasis(view.current, E), opt = (val, cur, text) => `<option value="${val}"${String(cur) === String(val) ? ' selected' : ''}>${esc(text)}</option>`;
+  const tableKeys = ENTRY_KEYS.filter((k) => !['全盘三珠路', '单跳', '单拍连', '单闲买庄'].includes(k));
+  const html = `<div class="eset">
+    <h4>三珠路、打不同、二加一共用胜进注码（1～3档）</h4><div class="row">${E.stakes.map((x, i) => `<label>第${i + 1}档<input id="es${i}" inputmode="decimal" value="${v(x)}"></label>`).join('')}</div>
+    <div class="sync" style="text-align:left">实际按买点下注时：赢升一档，输或末档赢回第一档。</div>
+    <h4>胜进金额（两连${OWN}后的买${OWN}切入点，空=不用）</h4><div class="row"><label><input id="eprog" inputmode="decimal" value="${v(E.progression)}"></label></div>
+    <h4>图形买点注码（空=未设注码）</h4><div class="row"><label>拍拍连<input id="eg0" inputmode="decimal" value="${v(E.graph['拍拍连'])}"></label><label>${M('闲转庄')}<input id="eg1" inputmode="decimal" value="${v(E.graph['闲转庄'])}"></label><label>${M('单闲买庄')}<input id="esg" inputmode="decimal" value="${v(E.manual['单闲买庄'])}"></label></div>
+    <h4>赌场图形（五式共用注码）</h4><div class="row"><label><input id="ecas" inputmode="decimal" value="${v(E.casinoAmount)}"></label><label><input type="checkbox" id="ecasOn"${E.casinoEnabled ? ' checked' : ''}>开启</label></div>
+    <h4>买点开关</h4><div class="row">${ENTRY_SWITCHES.map(([k, t], i) => `<label><input type="checkbox" id="esw${i}"${E.enabled[k] !== false ? ' checked' : ''}>${esc(t)}</label>`).join('')}</div>
+    <h4>${M('买闲总开关')}</h4><div class="row"><label><input type="checkbox" id="epl"${E.playerEnabled ? ' checked' : ''}>${M('显示买闲提示（拍拍闲、庄庄闲闲、布林线买闲）')}</label></div>
+    <div class="sync" style="text-align:left">${M('关闭时只保留二加一突破（突破打单跳）这一个买闲；多个买庄同时成立时注额留空，请手动填写。')}</div>
+    <h4>比例联动注码</h4><div class="row"><label>比例<select id="erat">${opt('', E.ratioPercent ?? '', '手填注码（关闭联动）')}${RATIOS.map((r) => opt(r, E.ratioPercent ?? '', r + '%')).join('')}</select></label>
+      <label>来源<select id="esrc">${opt('average', E.ratioSource, '加权平均负 ' + basis.average)}${opt('count', E.ratioSource, '注码动态 ' + basis.count)}${opt('amount', E.ratioSource, '资金动态 ' + basis.amount)}</select></label></div>
+    <div class="row"><label>注码动态<select id="edr">${[90, 80, 70, 60, 50, 40].map((r) => opt(r, E.dynRate, '回收' + r + '%')).join('')}</select></label><label>资金动态<select id="edi">${Array.from({ length: 13 }, (_, i) => opt(i, E.dynIndex, '第' + (i + 1) + '档 ×' + (1.3 + i / 10).toFixed(1))).join('')}</select></label></div>
+    <div class="sync" style="text-align:left">联动金额 = 来源 × 比例，四舍五入到十位；单独填了注码的买点按所填金额。</div>
+    <h4>统一注码（空=不用）</h4><div class="row"><label>${M('买庄统一')}<input id="euB" inputmode="decimal" value="${v(E.unified.B)}"></label><label>${M('买闲统一')}<input id="euP" inputmode="decimal" value="${v(E.unified.P)}"></label></div>
+    <details><summary style="font-weight:700;margin-top:8px">▸ 逐个买点注码（空=按共用/联动）</summary><div class="row">${tableKeys.map((k, i) => `<label>${M(ENTRY_LABEL(k))}<input id="em${i}" inputmode="decimal" value="${v(E.manual[k])}"></label>`).join('')}${PLAYER_KEYS.map((k, i) => `<label>${M(ENTRY_LABEL(k))}<input id="ep${i}" inputmode="decimal" value="${v(E.player[k])}"></label>`).join('')}</div></details></div>`;
+  const r = await ask('买点设置', [], [['取消', ''], ['保存', 'ok', 'primary']], html);
+  if (!r) return;
+  const num = (id) => { const x = $(id).value.trim(); if (x && !/^\d+(\.\d+)?$/.test(x)) throw Error('注码请填非负数字或留空'); return x; };
+  const manual = { 单闲买庄: num('esg') }; tableKeys.forEach((k, i) => { manual[k] = num('em' + i); });
+  const player = {}; PLAYER_KEYS.forEach((k, i) => { player[k] = num('ep' + i); });
+  const unified = {}; if (num('euB')) unified.B = num('euB'); if (num('euP')) unified.P = num('euP');
+  const patch = { stakes: [0, 1, 2].map((i) => num('es' + i)), progression: num('eprog'), graph: { 拍拍连: num('eg0'), 闲转庄: num('eg1') }, manual, player, unified,
+    casinoAmount: num('ecas'), casinoEnabled: $('ecasOn').checked, enabled: Object.fromEntries(ENTRY_SWITCHES.map(([k], i) => [k, $('esw' + i).checked])),
+    playerEnabled: $('epl').checked, ratioPercent: $('erat').value ? Number($('erat').value) : null, ratioSource: $('esrc').value, dynRate: Number($('edr').value), dynIndex: Number($('edi').value) };
+  follow.sig = null; await apply(ses.setEntry(patch), '买点设置已保存');
+});
+
+$('startStake').onclick = OPS.start;
+$('tUndo').onclick = guard(async () => {
+  const st = book.store; let li = st.length - 1; while (li >= 0 && !st.isValid(li)) li--; if (li < 0) return toast('没有可撤销的记录'); const last = st.get(li);
+  const r = await ask('撤销最后一口？', [], [['取消', ''], ['撤销', 'ok', 'danger']], `<p>删除最后一口（${last.a === WIN ? '赢' : '输'} ${esc(money(last.b))}），其余数字自动重算。</p>`);
+  if (r) await apply(ses.deleteIds([last.id]), '已撤销');
+});
+$('importfile').onchange = guard(async (ev) => {
+  const file = ev.target.files[0]; if (!file) return; const next = deserialize(await file.text()); ev.target.value = '';
+  if (next.direction !== MODE) throw Error('这是' + ({ B: '只打庄', P: '只打闲', U: '庄闲通用' }[next.direction] || '其他版本') + '的备份，请切换到对应模式再导入');
+  await openBook(next, '正在导入'); save(0); toast('备份已导入，共' + view.state.S + '口');
+});
+
+// ---------- 走势图（电脑版 graph）----------
+$('grSel').innerHTML = Object.keys(CHART_SERIES).map((k) => `<option${k === '总资金' ? ' selected' : ''}>${esc(k)}</option>`).join('');
+function lineChart(canvasId, boxId, sets, title, opt = {}) {
+  const cv = $(canvasId), box = $(boxId), dpr = window.devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  c.font = '12px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#111'; c.fillText(title, W / 2, 15);
+  const all = sets.flatMap((s) => s.points); if (!all.length) { c.fillStyle = '#666'; c.fillText(opt.empty || '暂无有效记录', W / 2, H / 2); return; }
+  const refs = opt.refs || []; const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]).concat(refs.map((r) => r[0]));
+  const xmin = Math.min(...xs), xmax = Math.max(...xs); let lo = Math.min(...ys), hi = Math.max(...ys); const span = Math.max(1, hi - lo); lo -= span * .08; hi += span * .14;
+  const L = 52, R = W - 12, T = 44, B = H - 26, y = (v) => T + (hi - v) / (hi - lo) * (B - T), x = (v) => L + (v - xmin) / Math.max(opt.time ? 1e-9 : 1, xmax - xmin) * (R - L);
+  c.textAlign = 'left'; for (const [v, label, color, dash] of refs) { c.strokeStyle = color; c.setLineDash(dash || []); c.lineWidth = 1.5; c.beginPath(); c.moveTo(L, y(v)); c.lineTo(R, y(v)); c.stroke(); c.setLineDash([]); c.fillStyle = color; c.fillText(label, L + 4, y(v) - 5); }
+  sets.forEach((s, n) => { c.strokeStyle = s.color; c.lineWidth = 2; c.beginPath(); s.points.forEach((p, i) => (i ? c.lineTo(x(p[0]), y(p[1])) : c.moveTo(x(p[0]), y(p[1])))); c.stroke();
+    if (s.points.length === 1) { c.fillStyle = s.color; c.beginPath(); c.arc(x(s.points[0][0]), y(s.points[0][1]), 3, 0, 7); c.fill(); }
+    if (sets.length > 1) { c.fillStyle = s.color; c.fillRect(L + n * 130, 33, 18, 2); c.fillText(s.label, L + n * 130 + 22, 38); } });
+  c.fillStyle = '#333'; c.fillText(Math.round(hi).toString(), 2, T + 4); c.fillText(Math.round(lo).toString(), 2, B);
+  c.textAlign = 'center'; c.fillText(opt.time ? new Date(xmin).toLocaleDateString() : String(xmin), L, H - 8); c.fillText(opt.time ? new Date(xmax).toLocaleDateString() : String(xmax), R - 10, H - 8);
+  // 220：点曲线任一位置，显示那一口（那一刻）的读数：资金、输赢（赢为正、输为负）
+  if (opt.readout) { cv._ro = { pts: sets[0].points.map((p) => [x(p[0]), y(p[1]), opt.readout(p)]), T, B, W, redraw: () => lineChart(canvasId, boxId, sets, title, opt) };
+    if (!cv._roBound) { cv._roBound = true; cv.addEventListener('click', (ev) => { const r = cv.getBoundingClientRect(); cv._roX = ev.clientX - r.left; cv._ro.redraw(); }); } }
+  else cv._ro = null;
+  if (opt.endLabels) { const f = sets[0].points[0], l = sets[0].points[sets[0].points.length - 1]; c.fillStyle = '#b51d36'; c.textAlign = 'left'; c.fillText('起 ' + f[1].toFixed(2), x(f[0]) + 4, y(f[1]) + 14); c.textAlign = 'right'; c.fillText('末 ' + l[1].toFixed(2), x(l[0]) - 4, y(l[1]) - 6);
+    c.strokeStyle = '#b51d36'; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(L, y(l[1])); c.lineTo(R, y(l[1])); c.stroke(); c.setLineDash([]); }
+  roOverlay(cv);
+}
+function roOverlay(cv) {
+  const ro = cv._ro; if (!ro || cv._roX == null || !ro.pts.length) return; const c = cv.getContext('2d');
+  let best = ro.pts[0]; for (const p of ro.pts) if (Math.abs(p[0] - cv._roX) < Math.abs(best[0] - cv._roX) || (Math.abs(p[0] - cv._roX) === Math.abs(best[0] - cv._roX) && p[0] < best[0])) best = p;
+  const [px, py, lines] = best; c.save(); c.strokeStyle = '#64748b'; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(px, ro.T); c.lineTo(px, ro.B); c.stroke(); c.setLineDash([]);
+  c.fillStyle = '#f59e0b'; c.strokeStyle = '#7c2d12'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, py, 5, 0, 7); c.fill(); c.stroke();
+  c.font = 'bold 12px sans-serif'; c.textAlign = 'left'; const bw = Math.max(...lines.map((t) => c.measureText(t).width)), lh = 16, bh = lines.length * lh;
+  let bx = px + 14 + bw + 12 < ro.W ? px + 14 : px - 14 - bw; bx = Math.max(6, bx); const by = Math.min(Math.max(ro.T, py - bh - 14), ro.B - bh);
+  c.fillStyle = '#fffbea'; c.strokeStyle = '#b45309'; c.fillRect(bx - 6, by - 4, bw + 12, bh + 8); c.strokeRect(bx - 6, by - 4, bw + 12, bh + 8);
+  c.fillStyle = '#111827'; lines.forEach((t, i) => c.fillText(t, bx, by + 12 + i * lh)); c.restore();
+}
+// 电脑版 click_readout：金额千位逗号；赢 +，输 -
+const roMoney = (v, d = 2) => Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const roSigned = (v, d = 2) => { const n = Number(v), t = roMoney(Math.abs(n), d); return n > 0 ? '+' + t : n < 0 ? '-' + t : (0).toFixed(d); };
+const roOutcome = (d) => '输赢：' + roSigned(d) + '（' + (d > 0 ? '赢' : d < 0 ? '输' : '平') + '）';
+function grDraw() {
+  if (!$('grv').classList.contains('on')) return;
+  const title = $('grSel').value, series = CHART_SERIES[title], fundsLike = series === 'funds' || series === 'settled_funds';
+  $('grInfo').textContent = fundsLike ? '当前账户资产：' + Number(view.funds) / 100 : '';
+  const refs = series.endsWith('rate') ? [[50, '50%回归参考', '#b51d36', [7, 4]]] : [[0, '0轴：0', '#293241']].concat(fundsLike ? [[Number(book.initial) / 100, '初始资金：' + whole(book.initial) + '元', '#b51d36', [8, 4]]] : []);
+  const data = chartSeries(book, series);
+  const sets = series === 'recent_settled_history' ? [{ points: data[0], color: '#1367b2', label: '本局盈亏' }, { points: data[1], color: '#c35713', label: '历史累计盈亏' }] : [{ points: data, color: '#1367b2' }];
+  const rate = series.endsWith('rate'), init = fundsLike ? Number(book.initial) / 100 : null, unit = title.startsWith('最近30局') ? '局' : '口';
+  const places = !rate && init === null && sets[0].points.every((p) => Number.isInteger(p[1])) ? 0 : 2, others = new Map((sets[1]?.points || []).map((p) => [p[0], p[1]]));
+  const readout = (p) => { const l = ['第' + p[0] + unit]; if (rate) l.push(title + '：' + Number(p[1]).toFixed(2) + '%'); else if (init !== null) { l.push('总资金：' + roMoney(p[1])); l.push(roOutcome(p[1] - init)); } else l.push(title + '：' + roSigned(p[1], places));
+    if (others.has(p[0])) l.push('历史累计盈亏：' + roSigned(others.get(p[0]))); return l; };
+  lineChart('grcv', 'grc', sets, title, { refs, readout });
+}
+$('grSel').onchange = grDraw; $('grClose').onclick = () => $('grv').classList.remove('on');
+function grOpen() { $('grv').classList.add('on'); grDraw(); }
+// 220：本回合资金曲线（重启旁的“本回合曲线”），只读
+function rcDraw() {
+  if (!$('rcv').classList.contains('on')) return;
+  const d = currentRoundCurve(book), pts = d.points, base = d.base, state = d.ended ? '已结束（已结算）' : '进行中（未结束）';
+  if (pts.length) { const last = pts[pts.length - 1][1], delta = last - base; $('rcInfo').textContent = `第${d.round}回合｜${state}｜起点资金：${roMoney(base)}｜当前资金：${roMoney(last)}｜本回合输赢：${delta > 0 ? '+' : ''}${roMoney(delta)}（${delta > 0 ? '赢' : delta < 0 ? '输' : '平'}）`; }
+  else $('rcInfo').textContent = `第${d.round}回合｜${state}｜暂无记录`;
+  lineChart('rccv', 'rcc', [{ points: pts, color: '#1367b2' }], '本回合资金曲线（第' + d.round + '回合）', { refs: [[0, '0轴：0', '#293241'], [base, '本回合起点资金：' + Math.round(base) + '元', '#b51d36', [8, 4]]],
+    readout: (p) => ['第' + p[0] + '口', '总资金：' + roMoney(p[1]), roOutcome(p[1] - base)] });
+}
+$('rcClose').onclick = () => $('rcv').classList.remove('on');
+$('tRound').onclick = () => { $('rcv').classList.add('on'); rcDraw(); };
+// 216：买点提示音开关（默认关，记在本机）；每录新的一口出现买点时响一声
+const SND_KEY = 'zdz81858-entry-sound-' + MODE; $('snd').checked = localStorage.getItem(SND_KEY) === '1';
+$('snd').onchange = () => { localStorage.setItem(SND_KEY, $('snd').checked ? '1' : '0'); if ($('snd').checked) chime(); };
+let chimeCount = null, audioCtx = null;
+function chime() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.2, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.26); } catch {} }
+function chimeCheck(count) { const prev = chimeCount; chimeCount = count; if (prev === null || count <= prev) return; if ($('snd').checked && !$('entryCap').classList.contains('idle')) chime(); }
+
+// ---------- 收盘日志与资金曲线（电脑版 daily_close_log_102 / daily_capital_curves_119）----------
+const CL = { hist: false, sel: null };
+const clRows = () => (book.notes?.dailyClose || []).slice().sort((a, b) => (a.day < b.day ? -1 : 1));
+const clEnds = () => book.notes?.curveEnds || [];
+function clStore(rows) { book.notes = { ...book.notes, dailyClose: rows }; save(); }
+function clClose(date, source, note) {
+  const row = { ...closeSnapshot(view, date, note || ''), close_source: source }, rows = clRows();
+  if (rows.length && row.day < rows[rows.length - 1].day) throw Error('系统日期早于现有收盘日期，请核对手机日期。');
+  const old = rows.find((r) => r.day === row.day); if (old && !note) row.note = old.note || '';
+  clStore([...rows.filter((r) => r.day !== row.day), row]);
+}
+function clAuto() {   // 连续两小时没有新的有效口：按最后一口的时间自动收盘（每个日期一条）
+  const st = book.store; let li = st.length - 1; while (li >= 0 && !st.isValid(li)) li--; if (li < 0 || !st.t[li]) return;
+  const t = st.t[li] * 1000; if (Date.now() - t < 7200000) return;
+  const d = new Date(t), snap = closeSnapshot(view, d), old = clRows().find((r) => r.day === snap.day);
+  if (old && Date.parse(old.closed_at) >= t) return; const rows = clRows(); if (rows.length && snap.day < rows[rows.length - 1].day) return;
+  clClose(d, 'auto'); toast('已自动收盘（' + snap.day + '）');
+}
+function curveSegments() {
+  const toP = (r) => [Date.parse(r.closed_at), Number(BigInt(r.balance)) / 100];
+  const daily = clRows().map(toP).sort((a, b) => a[0] - b[0]), ends = clEnds().map(toP);
+  const merged = [...daily, ...ends].sort((a, b) => a[0] - b[0]), uniq = []; for (const p of merged) { if (uniq.length && uniq[uniq.length - 1][0] === p[0]) continue; uniq.push(p); }
+  if (!uniq.length) return []; const segs = []; let base = uniq[0];
+  for (const end of ends) { segs.push({ archived: true, points: [base, ...uniq.filter((p) => base[0] < p[0] && p[0] <= end[0])] }); base = end; }
+  segs.push({ archived: false, points: [base, ...daily.filter((p) => p[0] > base[0])] }); return segs;
+}
+function withLive(points, origin) {
+  const bal = Number(view.funds) / 100, init = Number(book.initial) / 100, now = Date.now();
+  if (!points.length) return init === bal ? [[now, bal]] : [[now - 1, init], [now, bal]];
+  if (origin && points[0][1] !== init) points = [[points[0][0] - 1, init], ...points];
+  if (points[points.length - 1][1] === bal) return points; return [...points, [Math.max(now, points[points.length - 1][0] + 1), bal]];
+}
+function clDraw() {
+  if (!$('clv').classList.contains('on')) return;
+  const c = view.current; $('clLive').textContent = '当前真实资产：' + shownYuan(view.funds) + '　' + windText(view.state.F) + '　当前加权均负：' + (c.average === null ? '—' : c.average);
+  const rows = clRows(), hist = rows.map((r, i) => describeClose(r, i ? rows[i - 1] : null));
+  $('clRows').innerHTML = hist.slice().reverse().map((r) => `<tr data-day="${r.day}"${r.day === CL.sel ? ' class="sel"' : ''}><td>${r.day}${r.close_source === 'auto' ? '·自动' : ''}</td><td>${r.previous_balance ? shownYuan(BigInt(r.previous_balance)) : '—'}</td><td>${shownYuan(BigInt(r.balance))}</td><td>${r.balance_change ?? '—'}</td><td>${r.previous_wind ?? '—'}</td><td>${windText(r.diff)}</td><td>${r.hand_change ?? '—'}</td><td>${r.per_hand ?? '—'}</td><td>${r.weighted_average ?? '—'}</td><td>${r.relation}</td></tr>`).join('') || '<tr><td colspan="10">还没有收盘记录</td></tr>';
+  const sel = hist.find((r) => r.day === CL.sel);
+  if (sel) $('clDetail').innerHTML = `<b>${sel.day} 对比总结</b>：${esc(sel.explanation)}<br><textarea id="clNote" style="width:100%;min-height:60px" placeholder="备注">${esc(sel.note || '')}</textarea><button id="clNoteSave">保存备注</button>`;
+  const segs = curveSegments(); let pts, label;
+  if (!segs.length) { pts = withLive([], false); label = '尚无收盘记录'; }
+  else if (CL.hist) { pts = withLive(segs.flatMap((s) => s.points).filter((p, i, a) => !i || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]), true); label = '全部历史'; }
+  else { pts = withLive(segs[segs.length - 1].points, segs.length === 1); label = `当前第${segs.length}回合`; }
+  const first = pts[0][1], last = pts[pts.length - 1][1];
+  $('clInfo').textContent = `${label}｜起始资金：${first.toFixed(2)}｜实时账户资产：${last.toFixed(2)}｜累计资金变化：${(last - first >= 0 ? '+' : '') + (last - first).toFixed(2)}｜记录点：${pts.length}｜已归档回合：${Math.max(0, segs.length - 1)}`;
+  const stamp = (t) => { const d = new Date(t), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+  // 抽水统计（电脑版收盘日志里的当天抽水、历史累计抽水、抽水日期明细）
+  const cs = commissionStats(book), today = dayOfSec(Date.now() / 1000), td = (cs.days.find((d) => d[0] === today) || [0, { count: 0, amount: '0.00', average: '0.00' }])[1];
+  const cline = (title, v) => `${title}｜${v.count}口｜抽水 $${v.amount}｜口均 $${v.average}`;
+  $('clCom').innerHTML = esc(cline('当天抽水 ' + today, td)) + '<br>' + esc(cline('历史累计抽水', cs.total)) + (cs.undated.count ? '<br>' + esc(cline('旧记录日期未核实（已计入历史总额）', cs.undated)) : '') + ` <button id="clComBtn">抽水日期明细 ${$('clComTab').hidden ? '▸' : '▾'}</button>`;
+  if (!$('clComTab').hidden) $('clComTab').innerHTML = `<table><thead><tr><th>日期</th><th>实际抽水口数</th><th>累计抽水</th><th>平均每口抽水</th></tr></thead><tbody>${[...cs.days, ...(cs.undated.count ? [['日期未记录', cs.undated]] : [])].map(([d, v]) => `<tr><td>${d}</td><td>${v.count}</td><td>${v.amount}</td><td>${v.average}</td></tr>`).join('') || '<tr><td colspan="4">暂无</td></tr>'}</tbody></table>`;
+  lineChart('clcv', 'clc', [{ points: pts, color: '#1367b2' }], CL.hist ? '历史资金曲线图' : '当前回合资金曲线图', { time: true, endLabels: true, readout: (p) => [stamp(p[0]), '资金：$' + roMoney(p[1]), roOutcome(p[1] - first)] });
+}
+const shownYuan = (c) => { let t = money(c); if (t.includes('.')) t = t.replace(/0+$/, '').replace(/\.$/, ''); return t; };
+$('clRows').onclick = (e) => { const tr = e.target.closest('tr[data-day]'); if (tr) { CL.sel = tr.dataset.day; clDraw(); } };
+$('clDetail').onclick = (e) => { if (e.target.id !== 'clNoteSave') return; const note = $('clNote').value; if (note.length > 10000) return toast('备注最多10000字'); clStore(clRows().map((r) => (r.day === CL.sel ? { ...r, note } : r))); toast('备注已保存'); clDraw(); };
+$('clDo').onclick = guard(async () => { clClose(new Date(), 'manual'); toast('已记录今日收盘'); clDraw(); });
+$('clCur').onclick = () => { CL.hist = false; $('clCur').classList.add('on'); $('clHis').classList.remove('on'); clDraw(); };
+$('clHis').onclick = () => { CL.hist = true; $('clHis').classList.add('on'); $('clCur').classList.remove('on'); clDraw(); };
+$('clv').addEventListener('click', (e) => { if (e.target.id === 'clComBtn') { $('clComTab').hidden = !$('clComTab').hidden; clDraw(); } });
+$('clEnd').onclick = guard(async () => {
+  const segs = curveSegments(); if (!segs.length) throw Error('请先保存至少一次收盘日志，建立曲线基准');
+  const r = await ask('结束曲线回合？', [], [['取消', ''], ['结束', 'ok', 'danger']], '<p>只归档当前曲线并从新曲线回合开始，不改变真实资产、下注和原资金结算。</p>'); if (!r) return;
+  const cur = segs[segs.length - 1].points, now = Date.now(); if (now <= cur[cur.length - 1][0]) throw Error('结束时间必须晚于最后一条收盘或归档记录');
+  if (cur.length === 1 && Number(view.funds) / 100 === cur[0][1]) throw Error('当前曲线尚无新的收盘或资产变化');
+  book.notes = { ...book.notes, curveEnds: [...clEnds(), { closed_at: new Date(now).toISOString(), balance: view.funds.toString() }] }; save(); clDraw();
+});
+$('clClose').onclick = () => $('clv').classList.remove('on');
+function clOpen() { $('clv').classList.add('on'); clDraw(); }
+setInterval(() => { try { if (!busy) { clAuto(); clDraw(); } } catch {} }, 60000);
+
+// ---------- 统计（历史回合、虚拟追加历史、流水统计、1-2庄区域统计）----------
+const SA = { tab: 'rounds', page: 0, from: '', to: '', period: '' };
+function saDraw() {
+  if (!$('sav').classList.contains('on')) return;
+  document.querySelectorAll('#sav [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === SA.tab));
+  let h = '';
+  if (SA.tab === 'rounds') {
+    const rows = roundRows(book), per = 100, pages = Math.max(1, Math.ceil(rows.length / per)); SA.page = Math.min(SA.page, pages - 1);
+    h = `<p>共 ${rows.length} 个已结算回合（最新在上）。</p><div class="cltab" style="max-height:none"><table><thead><tr><th>回合号</th><th>回合真实盈亏</th><th>结束类型</th><th>历史口数</th><th>回合口数</th><th>结算资金</th></tr></thead><tbody>${rows.slice(SA.page * per, SA.page * per + per).map((r) => `<tr><td>${r.W}</td><td style="color:${r.X > 0n ? '#b51d36' : r.X < 0n ? '#1767aa' : '#222'}">${whole(r.X)}</td><td>${esc(r.Y)}</td><td>${r.Z}</td><td>${r.AB}</td><td>${whole(r.AC)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="ops"><button data-pg="-1"${SA.page ? '' : ' disabled'}>上一页</button><span>第 ${SA.page + 1}/${pages} 页</span><button data-pg="1"${SA.page < pages - 1 ? '' : ' disabled'}>下一页</button></div>`;
+  } else if (SA.tab === 'virtual') {
+    const rows = book.virtual.slice().reverse();
+    h = `<p>逐笔手动虚拟追加，共 ${rows.length} 笔（最新在上）。重新做盘 ${book.resets.length} 次。</p><div class="cltab" style="max-height:none"><table><thead><tr><th>追加编号</th><th>挂在第几条记录后</th><th>追加金额</th><th>登记时间</th></tr></thead><tbody>${rows.map((v) => `<tr><td>${esc(v.id)}</td><td>${v.anchor}</td><td>${whole(v.amount)}</td><td>${v.t ? new Date(v.t * 1000).toLocaleString() : '—'}</td></tr>`).join('') || '<tr><td colspan="4">暂无</td></tr>'}</tbody></table></div>`;
+  } else if (SA.tab === 'turn') {
+    const t = turnover(book), r = turnoverByPeriod(book, SA.period || null, SA.from, SA.to);
+    h = `<p><b>历史累计流水 ${money(t.total)}｜第${t.round}回合流水 ${money(t.roundTotal)}｜有效口 ${t.count}（有注额 ${t.positive}）｜本回合 ${t.roundCount} 口</b></p>
+    <p>流水只累计注额，不参与任何下注或资金计算；0.1 按 0.1 计入。日期范围含首尾两天（格式 2026-10-23）。每一口按录入时间归入当时进行中的流水期。</p>
+    <div class="ops"><select id="saPeriod"><option value="">全部流水期</option>${r.periods.map((p) => `<option value="${p.id}"${SA.period === p.id ? ' selected' : ''}>${esc(p.name)}${p.end === null ? '（进行中）' : ''}</option>`).join('')}</select><button id="saNewPeriod">开始新一期</button></div>
+    <div class="ops"><input id="saFrom" placeholder="开始日期" value="${esc(SA.from)}" style="width:120px"><input id="saTo" placeholder="结束日期" value="${esc(SA.to)}" style="width:120px"><button id="saGo">查询</button></div>
+    <p>所选流水：<b>${money(r.selected)}</b>｜${r.count} 口｜${r.start} 至 ${r.end}（${r.days} 天）${r.unknown ? '｜日期未知 ' + money(r.unknown) : ''}</p>
+    <div class="cltab" style="max-height:none"><table><thead><tr><th>流水期</th><th>开始</th><th>结束</th><th>流水</th></tr></thead><tbody>${r.periods.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.start ? new Date(p.start * 1000).toLocaleString() : '最早'}</td><td>${p.end ? new Date(p.end * 1000).toLocaleString() : '进行中'}</td><td>${money(p.total)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="cltab" style="max-height:none"><table><thead><tr><th>日期</th><th>当天流水</th></tr></thead><tbody>${r.daily.map(([d, v]) => `<tr><td>${d}</td><td>${money(v)}</td></tr>`).join('') || '<tr><td colspan="2">暂无</td></tr>'}</tbody></table></div>`;
+  } else {
+    const r = ses.engine.strengthView().short_banker_region, diff = r.banker - r.player, lead = diff ? M(`${diff > 0 ? '庄' : '闲'}多${Math.abs(diff)}口`) : M('庄闲持平');
+    const ratio = r.banker + r.player ? M('闲占 ') + (r.player / (r.banker + r.player) * 100).toFixed(1) + '%' : M('闲占 —');
+    const cmp = r.previous !== null ? M(`前10口 ${r.previous}庄${10 - r.previous}闲｜最近10口 ${r.recent}庄${10 - r.recent}闲`) : `本段计入 ${r.hands}/20口，待满20口`;
+    h = `<h3>${M('1-2庄区域统计')}</h3><p>${M(`累计 ${r.banker}庄、${r.player}闲`)}｜${lead}｜${ratio}<br>${cmp}</p><p class="sync" style="text-align:left">${M('只统计确认的1~2连庄及其后面的闲；出现3连庄时本段清零重计。')}</p>`;
+  }
+  $('saBody').innerHTML = h;
+}
+$('sav').addEventListener('click', (e) => {
+  const t = e.target.dataset?.t; if (t) { SA.tab = t; SA.page = 0; saDraw(); return; }
+  const pg = e.target.dataset?.pg; if (pg) { SA.page += Number(pg); saDraw(); return; }
+  if (e.target.id === 'saGo') { const f = $('saFrom').value.trim(), t = $('saTo').value.trim(); for (const d of [f, t]) if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast('日期请填写年-月-日，例如2026-10-23'); if (f && t && f > t) return toast('开始日期不能晚于结束日期'); SA.from = f; SA.to = t; SA.period = $('saPeriod').value; saDraw(); }
+  if (e.target.id === 'saNewPeriod') guard(async () => { const ps = turnoverPeriods(book), now = Math.floor(Date.now() / 1000);
+    const r = await ask('开始新一期流水？', [], [['取消', ''], ['开始', 'ok', 'primary']], `<p>${esc(ps[ps.length - 1].name)}到现在结束，之后录入的口计入第${ps.length + 1}期。只影响流水分期统计。</p>`); if (!r) return;
+    book.notes = { ...book.notes, periods: [...ps.slice(0, -1), { ...ps[ps.length - 1], end: now }, { id: 'p' + (ps.length + 1) + '-' + now, name: '第' + (ps.length + 1) + '期', start: now, end: null }] }; save(); saDraw(); toast('已开始第' + (ps.length + 1) + '期'); })();
+  if (e.target.id === 'saClose') $('sav').classList.remove('on');
+});
+function saOpen(tab) { document.querySelector('#sav [data-t=region]').textContent = M('1-2庄区域'); if (tab) SA.tab = tab; $('sav').classList.add('on'); saDraw(); }
+
+// ---------- 庄闲强弱（电脑版 86主强弱 / 85融合）----------
+const M = (t) => mirrorText(t, DIRECTION);
+const ST = { mode: '86', first: null, sel: null, cyc: false, data: null };
+const SC = { red: '#ff5b6e', blue: '#5b9dff', redText: '#b3233c', blueText: '#1558bb', yellow: '#F5B800' };
+function stSignalText(sv) { const sig = sv.count >= 20 ? sv.double_signal : 0; return sig === 1 ? M('庄强') : sig === -1 ? M('闲强') : ''; }
+function stMain(sv) {   // 主界面：工具栏上的强弱按钮带上当前信号
+  const sig = sv.double_signal, t = $('tStrength'); t.innerHTML = '庄闲强弱↗' + (sig && sv.count >= 20 ? ` <span style="color:${sig === 1 ? SC.redText : SC.blueText}">${M(sig === 1 ? '庄强' : '闲强')}</span>` : '');
+}
+function stOpen() { ST.first = null; ST.sel = null; $('stv').classList.add('on'); stDraw(); }
+function stInfo(sv) {
+  const mode86 = ST.mode === '86', sig = mode86 ? sv.double_signal : sv.fusion_signal, ind = mode86 ? '86主强弱' : '85融合', label = { 1: M('庄强'), '-1': M('闲强') }[sig] || '';
+  let status; if (sv.count < 20) status = `${ind}强弱｜有效口 ${sv.count}/20`;
+  else { const sum = M(`最近10口 ${sv.recent}庄${10 - sv.recent}闲｜最近20口 ${sv.total}庄${20 - sv.total}闲`); status = label ? `${ind} ${label}｜${sum}` : `${ind}强弱｜${sum}`; }
+  const parts = [sv.count >= 5 ? M(`近5口 ${sv.short}庄${5 - sv.short}闲`) : '近5口待满'];
+  if (sv.wave) { const cur = sv.wave * sv.points[sv.count - 1]; parts.push(M(sv.wave === 1 ? '庄' : '闲') + `波 峰${sv.peak}／现${cur}／回落${sv.peak - cur}`); }
+  const chop = sv.chop, chopTxt = Number.isNaN(chop) ? `CHOP(20) ${Math.min(sv.count, 20)}/20` : `CHOP(20) ${Math.floor(chop + 0.5)} · ${chop < 30 ? '集中' : chop <= 45 ? '一般' : '曲折'}`;
+  const chopColor = Number.isNaN(chop) ? '#94a3b8' : chop < 30 ? SC.red : chop <= 45 ? SC.yellow : SC.blue;
+  const lsi = sv.count < 60 ? `LSI60 ${sv.count}/60` : `LSI60 ${sv.lsi60 >= 0 ? '+' : ''}${sv.lsi60.toFixed(1)} · ${M({ 1: '偏庄', '-1': '偏闲', 0: '中性' }[sv.lsi60_state])}`;
+  const lsiColor = sv.count < 60 ? '#cbd5e1' : { 1: SC.red, '-1': SC.blue, 0: SC.yellow }[sv.lsi60_state];
+  const fl = sv.flip, flTxt = fl ? `翻牌率 ${fl.percent}%｜${fl.shape}` : '翻牌率：等待', flColor = fl ? (fl.shape === '短路' ? SC.blue : fl.shape === '混合' ? SC.yellow : SC.red) : '#94a3b8';
+  const warn = [[1, '庄强'], [-1, '闲强']].map(([side, name]) => { const m = sv.fusion_cycles[side].consecutive_wrong; return m >= 5 ? `<span style="color:#f59e0b">● 85${M(name)}连错${m}次${sv.fusion_new_signal === side ? '｜新信号已出现，下一有效口待验证' : '｜等待下次新信号'}（仅提醒）</span>` : ''; }).filter(Boolean);
+  $('stInfo').innerHTML = `${esc(status)}<br>${esc(parts.join('｜'))}<br><span style="color:${chopColor}">${chopTxt}</span>　<span style="color:${lsiColor}">${esc(lsi)}</span>　<span style="color:${flColor}">${flTxt}</span>${warn.length ? '<br>' + warn.join('<br>') : ''}`;
+}
+// 强弱周期统计（电脑版 strength_statistics_ui：①当前、②～⑦汇总、已完成区间逐条记录，每页100组、点表头降序）
+const STR = { order: {}, offset: {} };
+function stCycles(sv) {
+  const data = ST.mode === '86' ? sv.double_cycles : sv.fusion_cycles, pct = (n, t) => (t ? (n / t * 100).toFixed(1) + '%' : '—');
+  const q = (v, f) => (v.length ? v[Math.max(0, Math.ceil(f * v.length) - 1)] : '—'), band = (g) => (g <= 10 ? '1～10' : g <= 20 ? '11～20' : g <= 50 ? '21～50' : g <= 100 ? '51～100' : '>100');
+  $('stCycles').innerHTML = '同一牌路分别计数；新信号只验证下一有效口，和牌不计。' + [[1, '庄强'], [-1, '闲强']].map(([side, name]) => {
+    const d = data[side], key = ST.mode + side, groups = d.groups, t = d.triple, recs = d.records;
+    const live = d.live === null ? `尚无首次判断正确｜已判断${d.right + d.wrong}次｜当前连错${d.consecutive_wrong}次` : `距上次正确 ${d.live} 口｜期间错误 ${d.pending} 次｜当前连错${d.consecutive_wrong}次`;
+    const gaps = recs.map((r) => r[3]).sort((a, b) => a - b), bands = { '1～10': 0, '11～20': 0, '21～50': 0, '51～100': 0, '>100': 0 }; for (const [g, c] of d.gap_hist) bands[band(g)] += c;
+    const errs = [...d.histogram.entries()].sort((a, b) => a[0] - b[0]).slice(0, 8).map(([k, v]) => `错${k}次:${v}组(${pct(v, groups)})`).join(', ') || '尚无完成记录';
+    const bandText = Object.entries(bands).map(([k, v]) => `${k}口:${v}组(${pct(v, groups)})`).join(', ');
+    const three = [0, 1, 2, 3].map((k) => `赢${k}口:${t.histogram.get(k) || 0}组(${pct(t.histogram.get(k) || 0, t.completed)})`).join('，');
+    const gapText = groups ? `最长${d.longest}口，最短${d.shortest}口，平均${(d.total_gap / groups).toFixed(1)}口` : '尚无完成记录';
+    const order = STR.order[key] ?? 3, off = STR.offset[key] || 0, sorted = recs.slice().sort((a, b) => (b[order] - a[order]) || (b[1] - a[1])), page = sorted.slice(off, off + 100);
+    const head = ['上次正确口号', '本次正确口号', '期间错误次数', '实际间隔口数'].map((h, i) => `<th data-so="${key}:${i}" style="cursor:pointer">${h}${i === order ? ' ▼' : ''}</th>`).join('');
+    return `<h4 style="margin:8px 0 2px">${M(name)}｜① ${live}</h4>
+    ② 首次判断成功率：成功${d.right}次 / 错误${d.wrong}次，成功率${pct(d.right, d.right + d.wrong)}<br>③ 两次正确之间错误次数：已完成${groups}组；${errs}<br>④ 两次正确之间有效间隔：${gapText}<br>
+    ⑤ 统计分布：错误次数${errs}；间隔${bandText}<br>⑥ 历史间隔：中位数${q(gaps, .5)}口，90%分位${q(gaps, .9)}口，99%分位${q(gaps, .99)}口（仅已完成区间）<br>
+    ⑦ 连跟三口（独立实验）：已结算${t.completed}组，${three}；等额每注单位净盈亏${t.net >= 0 ? '+' : ''}${t.net.toFixed(2)}，最大回撤${t.max_drawdown.toFixed(2)}单位，最长连续亏损${t.max_loss_run}组
+    <table class="stt"><tr>${head}</tr>${page.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>
+    <div>共${recs.length}组；显示${recs.length ? `${off + 1}～${Math.min(off + 100, recs.length)}组` : '空列表'} <button data-sp="${key}:-1">上一页</button> <button data-sp="${key}:1">下一页</button></div>`;
+  }).join('');
+}
+$('stCycles').addEventListener('click', (e) => {
+  const so = e.target.dataset?.so, sp = e.target.dataset?.sp; if (!so && !sp) return; const sv = ses.engine.strengthView();
+  if (so) { const [k, i] = so.split(':'); STR.order[k] = Number(i); STR.offset[k] = 0; }
+  else { const [k, dir] = sp.split(':'), side = Number(k.slice(2)), d = (ST.mode === '86' ? sv.double_cycles : sv.fusion_cycles)[side], max = Math.max(0, Math.floor((d.records.length - 1) / 100) * 100); STR.offset[k] = Math.max(0, Math.min(max, (STR.offset[k] || 0) + Number(dir) * 100)); }
+  stCycles(sv);
+});
+function stDraw() {
+  if (!$('stv').classList.contains('on')) return;
+  const sv = ST.data = ses.engine.strengthView(); stInfo(sv); $('stMode').textContent = ST.mode === '86' ? '86版主强弱' : '85版融合'; if (ST.cyc) stCycles(sv);
+  const cv = $('stcv'), box = $('stc'), dpr = window.devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  if (!sv.count) { c.fillStyle = '#94a3b8'; c.fillText('录入首口后绘图', 20, 30); return; }
+  const left = 30, right = W - 8, mid = H / 2, count = sv.count, vis = Math.min(count, Math.max(1, Math.floor((right - left) / 8)));
+  const latestFirst = count - vis, first = ST.first === null ? latestFirst : Math.min(ST.first, latestFirst); ST.view = { first, vis, left, right };
+  const step = (right - left) / vis, bw = Math.max(2, Math.min(12, step * 0.62)), x = (i) => left + (i + 0.5) * step, y = (n) => mid - n * (mid - 23) / 10;
+  c.strokeStyle = '#475569'; c.beginPath(); c.moveTo(left, mid); c.lineTo(right, mid); c.stroke();
+  c.fillStyle = '#94a3b8'; c.font = '11px sans-serif'; c.textAlign = 'right'; for (const lv of [10, 0, -10]) c.fillText(String(lv), left - 4, y(lv) + 4);
+  c.textAlign = 'left'; c.fillText(`第${first + 1}口`, left, H - 4); c.textAlign = 'right'; c.fillText(`第${first + vis}口`, right, H - 4); c.textAlign = 'center';
+  const marks = ST.mode === '86' ? sv.double_markers : sv.markers;
+  for (let i = 0; i < vis; i++) {
+    const k = first + i; let top = y(Math.max(sv.openings[k], sv.points[k])), bot = y(Math.min(sv.openings[k], sv.points[k])); if (bot - top < 3) { top -= 1.5; bot += 1.5; }
+    const cx = x(i); c.fillStyle = sv.results[k] === 66 ? '#ca263c' : '#2061b6';
+    if (k === ST.sel) { c.strokeStyle = '#a9a9a9'; c.beginPath(); c.moveTo(cx, 9); c.lineTo(cx, H - 19); c.stroke(); }
+    c.fillRect(cx - bw / 2, top, bw, bot - top);
+    const mk = marks[k]; if (mk) { c.fillStyle = mk === 1 ? SC.red : SC.blue; c.font = 'bold 11px sans-serif'; c.fillText(M(mk === 1 ? '庄强' : '闲强'), cx, mk === 1 ? Math.max(10, top - 6) : Math.min(H - 20, bot + 13)); }
+  }
+  if (ST.sel !== null && ST.sel < count) { const k = ST.sel, size = Math.min(10, k + 1), net = sv.points[k], prior = sv.openings[k], banker = (size + net) / 2;
+    const diff = net ? M(`${net > 0 ? '庄' : '闲'}多${Math.abs(net)}口`) : M('庄闲打平'); $('stSel').textContent = `第${k + 1}口｜` + M(`近${size}口 ${banker}庄${size - banker}闲`) + `｜${diff}｜${prior ? (prior > 0 ? '+' : '') + prior : 0} → ${net ? (net > 0 ? '+' : '') + net : 0}`; }
+  else $('stSel').textContent = `共${count}口 · ${ST.mode === '86' ? '86版' : '85版'} · ${M('红色庄强、蓝色闲强')}为首次出现位置。点一根K线查看那一口的庄闲净差`;
+}
+(() => { const box = $('stc'); let sx = null, sf = 0, moved = false;
+  box.addEventListener('pointerdown', (e) => { if (!ST.view) return; sx = e.clientX; sf = ST.view.first; moved = false; box.setPointerCapture(e.pointerId); });
+  box.addEventListener('pointermove', (e) => { if (sx === null) return; const per = (ST.view.right - ST.view.left) / ST.view.vis, d = Math.round((e.clientX - sx) / per); if (Math.abs(e.clientX - sx) > 8) moved = true;
+    if (moved) { const lf = ST.data.count - ST.view.vis, f = Math.max(0, Math.min(lf, sf - d)); ST.first = f >= lf ? null : f; stDraw(); } });
+  box.addEventListener('pointerup', (e) => { if (sx !== null && !moved && ST.view) { const r = box.getBoundingClientRect(), px = e.clientX - r.left; if (px >= ST.view.left && px < ST.view.right) { ST.sel = ST.view.first + Math.floor((px - ST.view.left) * ST.view.vis / (ST.view.right - ST.view.left)); stDraw(); } } sx = null; });
+})();
+$('tStrength').onclick = stOpen; $('tGraph').onclick = grOpen; $('tStats').onclick = () => saOpen(); $('tClose').onclick = clOpen; $('stClose').onclick = () => $('stv').classList.remove('on'); $('stLatest').onclick = () => { ST.first = null; stDraw(); };
+$('stMode').onclick = () => { ST.mode = ST.mode === '86' ? '85' : '86'; stDraw(); };
+$('stCyc').onclick = () => { ST.cyc = !ST.cyc; $('stCycles').hidden = !ST.cyc; $('stCyc').classList.toggle('on', ST.cyc); stDraw(); };
+window.addEventListener('resize', () => { stDraw(); rdDraw(); });
+
+// ---------- 三珠路图（电脑版 three_bead_road_63：每页90组）----------
+const RD = { first: null };
+function rdOpen() { RD.first = null; $('rdv').classList.add('on'); rdDraw(); }
+function rdDraw() {
+  if (!$('rdv').classList.contains('on')) return;
+  const sym = klineSymbols(book), total = sym.length, groups = Math.floor((total + 2) / 3), newest = Math.max(0, groups - 90);
+  const first = RD.first === null ? newest : Math.min(RD.first, newest), start = first * 3, end = Math.min(total, (first + 90) * 3), page = sym.slice(start, end);
+  const cols = Math.floor((page.length + 2) / 3), step = 34, gap = 34, top = 26, r = 12, W = Math.max($('rdbox').clientWidth, 12 + Math.max(3, cols) * step), H = top + 3 * gap;
+  const cv = $('rdcv'), dpr = window.devicePixelRatio || 1; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.textAlign = 'center';
+  for (let j = 0; j < Math.max(cols, 1); j++) { const x = 6 + j * step + step / 2; c.fillStyle = '#596574'; c.font = '10px sans-serif'; c.fillText(String(first + j + 1), x, 14);
+    for (let row = 0; row < 3; row++) { const yy = top + row * gap; c.strokeStyle = '#e0e4e9'; c.strokeRect(6 + j * step, yy - 16, step, gap); const ch = page[j * 3 + row];
+      if (ch) { c.fillStyle = ch === 'B' ? '#c82335' : '#1768c9'; c.beginPath(); c.arc(x, yy + 1, r, 0, Math.PI * 2); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 12px sans-serif'; c.fillText(M(ch === 'B' ? '庄' : '闲'), x, yy + 5); } } }
+  if (!cols) { c.fillStyle = '#7b8794'; c.font = '13px sans-serif'; c.fillText(M('暂无庄闲记录'), 120, 70); }
+  const status = total && total % 3 === 0 ? '当前组三口已满' : total ? `当前组第${total % 3}/3口` : '等待第1口';
+  $('rdInfo').textContent = `有效${total}口｜第${cols ? first + 1 : 0}—${first + cols}组／共${groups}组｜${status}`;
+  $('rdPrev').disabled = first <= 0; $('rdNext').disabled = $('rdLatest').disabled = first >= newest;
+  const box = $('rdbox'); box.scrollLeft = RD.first === null ? box.scrollWidth : 0;
+}
+$('rdPrev').onclick = () => { const sym = klineSymbols(book).length, newest = Math.max(0, Math.floor((sym + 2) / 3) - 90), cur = RD.first === null ? newest : RD.first; RD.first = Math.max(0, cur - 90); rdDraw(); };
+$('rdNext').onclick = () => { const sym = klineSymbols(book).length, newest = Math.max(0, Math.floor((sym + 2) / 3) - 90), cur = RD.first === null ? newest : RD.first; const t = Math.min(newest, cur + 90); RD.first = t >= newest ? null : t; rdDraw(); };
+$('rdLatest').onclick = () => { RD.first = null; rdDraw(); }; $('rdClose').onclick = () => $('rdv').classList.remove('on'); $('roadBtn').onclick = rdOpen;
+
+// ---------- 码洞（本资金回合，电脑版 CurrentCodeHole，基础注码默认150）----------
+const holeBase = () => book.notes?.codeHoleBase ?? '150';
+function holeRender() {
+  const st = ses.engine.assetStats().current, src = { ...st, active: st.hands > 0 };
+  const [t, col] = codeHolePresent(src, holeBase(), DIRECTION), [a, acol] = codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION);
+  const [pw, pl] = codeHolePreviews(st, holeBase(), $('stake').value.trim(), DIRECTION);
+  $('quicksum').innerHTML = ($('quickbox').open ? '▾' : '▸') + ` 快速盈亏 · 码洞 <b style="color:${col}">${esc(t)}</b>`;
+  $('holeLine').innerHTML = `码洞 <b style="color:${col}">${esc(t)}</b>　平均码洞 <b style="color:${acol}">${esc(a)}</b>　假如赢 <b style="color:#bd1935">${esc(pw[0])}</b>　假如输 <b style="color:#1558bb">${esc(pl[0])}</b>`;
+}
+$('quickbox').ontoggle = holeRender;
+$('holeBase').value = holeBase();
+$('holeBase').onchange = () => { const raw = $('holeBase').value.trim(); if (!/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) || !(Number(raw) > 0)) { toast('请输入有效的码洞基础注码'); $('holeBase').value = holeBase(); return; } book.notes = { ...book.notes, codeHoleBase: raw }; save(); holeRender(); };
+
+// ---------- 小回合（电脑版 small_round_144：重启后重新统计，累计盈利可清空）----------
+const srBase = () => book.notes?.smallRoundHoleBase ?? '';
+function srSection() {
+  const r = ses.engine.smallRound(), d = assetDisplay(r, DIRECTION, true), col = (t) => (t === WIN_OVERFLOW ? '#b71932' : t === OVERFLOW || t.startsWith('-') ? '#1767aa' : /^\d/.test(t) && Number(t) > 0 ? '#b71932' : '#222');
+  const [ht, hc] = codeHolePresent(r, srBase(), DIRECTION), [ha, hac] = codeHoleAverage(r, srBase(), DIRECTION), [pw, pl] = codeHolePreviews(r.active ? r : null, srBase(), $('stake').value.trim(), DIRECTION);
+  const p = codeHoleProjection(r, srBase(), DIRECTION);
+  const detail = !p ? '小回合未启动或数据不可用' : p.net_losses <= 0 ? `盈亏口数：${-p.net_losses}｜实际盈亏：${money(p.net)}　码洞：${ht}` : p.theoretical === null ? '请输入基础码' : `净输口数：${p.net_losses}｜实际盈亏：${money(p.net)}｜理论亏损：${money(p.theoretical)}｜码洞：${ht}`;
+  const cm = commissionStats(book).session;
+  return `<h3 id="cur-small">小回合资产</h3>${kv(r.status, '累计盈利 ' + money(r.cumulative_profit || 0n))}${kv('抽水（本时段）', `${cm.count}口｜$${cm.amount}｜口均$${cm.average}`)}
+  ${[['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均盈亏', 'average']].map(([l, k]) => kv(l, `<span style="color:${['net_hands', 'net', 'average'].includes(k) ? col(d[k]) : '#222'}">${esc(d[k])}</span>`, true)).join('')}
+  ${kv('码洞 / 平均码洞', `<span style="color:${hc}">${esc(ht)}</span> / <span style="color:${hac}">${esc(ha)}</span>`, true)}${kv('假如赢 / 假如输（按注额）', `<span style="color:#bd1935">${esc(pw[0])}</span> / <span style="color:#1558bb">${esc(pl[0])}</span>`, true)}
+  <p class="sync" style="text-align:left">${esc(detail)}</p>
+  <div class="ops"><button data-op="srRestart">重启小回合</button><button data-op="srClear">清空累计盈利</button><button data-op="srBase">小回合基础码 ${esc(srBase() || '未设')}</button></div>`;
+}
+
+// 三个模式：点一下切换（各自独立保存）；记住上次用的模式
+document.querySelectorAll('.modes a').forEach((a) => a.classList.toggle('on', a.dataset.mode === MODE));
+try { localStorage.setItem('zdz81858-web-mode', MODE); } catch {}
+// 容量：电脑按300万口，手机按50万口
+const BIG_SCREEN = matchMedia('(pointer:fine)').matches && Math.min(screen.width, screen.height) >= 700;
+setRecordLimit(BIG_SCREEN ? 3000000 : 500000);
+// 苹果手机/iPad：提示“添加到主屏幕”，避免 Safari 自动清掉网站数据
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+if (IOS && !STANDALONE && localStorage.getItem('zdz81858-ios-tip') !== 'off') $('iosTip').classList.add('on');
+$('iosTipClose').onclick = () => { $('iosTip').classList.remove('on'); try { localStorage.setItem('zdz81858-ios-tip', 'off'); } catch {} fillBlank(); };
+try { navigator.storage?.persist?.(); } catch {}
+// 断网可用：缓存程序文件
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+(async () => {
+  render();
+  try {
+    let local = await localLoad().catch(() => null), migrated = false;
+    if (!local) { const t = localStorage.getItem(CACHE); if (t) { local = deserialize(t); migrated = true; } }   // 第一版存在 localStorage
+    if (local && local.direction === MODE) { await openBook(local, '正在读取本机记录'); if (migrated) { await localSaveFrom(0); try { localStorage.removeItem(CACHE); } catch {} } }
+  } catch (e) { toast('本机记录读取失败：' + e.message); }
+  $('sync').textContent = '已存本机 · ' + view.state.S + '口（不联网也能用；换设备请导出备份）';
+  try { clAuto(); } catch {}
+})();
+</script>
+</body>
+</html>

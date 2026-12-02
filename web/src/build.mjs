@@ -1,0 +1,46 @@
+// 网页版（GitHub Pages）：生成 只打庄 / 只打闲 / 庄闲通用 三个模式页面 + 入口页 + 离线缓存 + 图标。
+// 用法：node web/src/build.mjs   → 输出到 web/dist/
+import fs from 'fs';
+const here = (p) => new URL(p, import.meta.url);
+export const VERSION = '222';
+const engine = fs.readFileSync(here('./engine.mjs'), 'utf8').replace(/^export /gm, '');
+const tpl = fs.readFileSync(here('./template.html'), 'utf8');
+const b64 = (f) => fs.readFileSync(here(f)).toString('base64');
+const art = { DRAGON: b64('./dragon_png.png'), TIGER: b64('./tiger_png.png'), PLAQUE: b64('./approved_plaque_image.png') };
+const out = new URL('../dist/', import.meta.url);
+fs.mkdirSync(out, { recursive: true });
+const MODES = [
+  ['B', '庄', '闲', 'zhuang.html', '只打庄81858'],
+  ['P', '闲', '庄', 'xian.html', '只打闲81858'],
+  ['U', '庄', '闲', 'tong.html', '庄闲通用81858'],
+];
+const pages = [];
+for (const [mode, side, other, file, name] of MODES) {
+  const dir = mode === 'P' ? 'P' : 'B';
+  let html = tpl.replaceAll('%%TITLE%%', `${name}网页版-${VERSION}`).replaceAll('%%NAME%%', name).replaceAll('%%VERSION%%', 'v' + VERSION)
+    .replaceAll('%%MODE%%', mode).replaceAll('%%SIDE%%', side).replaceAll('%%OTHER%%', other)
+    .replaceAll('%%OWNCOLOR%%', dir === 'P' ? '#1558bb' : '#bd1935').replaceAll('%%OTHERCOLOR%%', dir === 'P' ? '#bd1935' : '#1558bb');
+  for (const [k, v] of Object.entries(art)) html = html.replaceAll(`%%${k}%%`, v);
+  html = html.replace('%%ENGINE%%', () => engine);
+  if (/%%[A-Z]+%%/.test(html)) throw Error('未替换的占位符：' + html.match(/%%[A-Z]+%%/)[0]);
+  fs.writeFileSync(new URL(file, out), html); pages.push(file);
+  console.log(file, html.length);
+}
+// 入口：打开上次用的模式（第一次打开是只打庄）
+fs.writeFileSync(new URL('index.html', out), `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>只打庄81858网页版-${VERSION}</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#24507b"><link rel="apple-touch-icon" href="icon-192.png">
+<script>var m={B:'zhuang.html',P:'xian.html',U:'tong.html'},k='zhuang.html';try{k=m[localStorage.getItem('zdz81858-web-mode')]||k}catch(e){}location.replace(k+location.hash);</script></head>
+<body><p><a href="zhuang.html">只打庄</a> · <a href="xian.html">只打闲</a> · <a href="tong.html">庄闲通用</a></p></body></html>`);
+fs.writeFileSync(new URL('manifest.webmanifest', out), JSON.stringify({
+  name: '只打庄81858网页版', short_name: '81858', start_url: './index.html', scope: './', display: 'standalone', background_color: '#f4f5f7', theme_color: '#24507b', lang: 'zh-CN',
+  icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }],
+}, null, 2));
+// 离线缓存：版本号变了就换新缓存；先用缓存、后台更新（打开过一次后断网也能用）
+const files = ['./', 'index.html', ...pages, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+fs.writeFileSync(new URL('sw.js', out), `const CACHE='zdz81858-web-${VERSION}';const FILES=${JSON.stringify(files)};
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.open(CACHE).then(c=>c.match(e.request,{ignoreSearch:true}).then(hit=>{const net=fetch(e.request).then(r=>{if(r.ok&&new URL(e.request.url).origin===location.origin)c.put(e.request,r.clone());return r}).catch(()=>hit);return hit||net})))});
+`);
+for (const f of ['icon-192.png', 'icon-512.png']) fs.copyFileSync(new URL('./' + f, import.meta.url), new URL(f, out));
+console.log('dist ready:', files.join(' '));
