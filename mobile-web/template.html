@@ -119,7 +119,9 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 #top.small.more details{display:block}
 #top.small.more .quick summary{padding:3px 10px;font-size:13px}
 .thead .h{padding:4px 10px}
-td{padding:5px 2px}
+/* B/P 记录行距缩小约四分之一，一屏多看几行 */
+#rows td{padding:2px 2px;line-height:1.25}
+#rows tr.blank td{height:29px}
 #bottom{flex:1;overflow-y:auto;background:#fff;-webkit-overflow-scrolling:touch}
 .thead{position:sticky;top:0;z-index:2;background:#dfe9f5}
 .thead .h{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;font-weight:900;color:#2c3e57}
