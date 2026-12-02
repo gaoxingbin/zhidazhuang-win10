@@ -955,12 +955,12 @@ export const mirrorText = (t, dir) => (dir === 'P' ? t.replace(/[庄闲]/g, (c) 
 class Grow { constructor(T) { this.T = T; this.a = new T(1024); this.n = 0; } push(v) { if (this.n === this.a.length) { const b = new this.T(this.a.length * 2); b.set(this.a); this.a = b; } this.a[this.n++] = v; } at(i) { return this.a[i]; } last() { return this.n ? this.a[this.n - 1] : 0; } set(i, v) { this.a[i] = v; } view() { return this.a.subarray(0, this.n); } }
 class SignalSide {
   constructor(side) { Object.assign(this, { side, right: 0, wrong: 0, last_success: null, pending_errors: 0, consecutive_wrong: 0, groups: 0, error_hist: new Map(), gap_hist: new Map(), total_gap: 0, shortest: 0, longest: 0,
-    three_hist: new Map(), three_completed: 0, three_net: 0, three_peak: 0, three_max_drawdown: 0, three_loss_run: 0, three_max_loss_run: 0, first: 0 }); }
+    three_hist: new Map(), three_completed: 0, three_net: 0, three_peak: 0, three_max_drawdown: 0, three_loss_run: 0, three_max_loss_run: 0, first: 0, records: [] }); }
   settled(correct, hand) {
     if (!correct) { this.consecutive_wrong++; this.wrong++; if (this.last_success !== null) this.pending_errors++; return; }
     this.consecutive_wrong = 0; this.right++;
     if (this.last_success !== null) { const gap = hand - this.last_success, errors = this.pending_errors; if (!this.groups) this.first = this.last_success; this.groups++;
-      this.error_hist.set(errors, (this.error_hist.get(errors) || 0) + 1); this.gap_hist.set(gap, (this.gap_hist.get(gap) || 0) + 1); this.total_gap += gap;
+      this.records.push([this.last_success, hand, errors, gap]); this.error_hist.set(errors, (this.error_hist.get(errors) || 0) + 1); this.gap_hist.set(gap, (this.gap_hist.get(gap) || 0) + 1); this.total_gap += gap;
       this.shortest = Math.min(this.shortest || gap, gap); this.longest = Math.max(this.longest, gap); }
     this.last_success = hand; this.pending_errors = 0;
   }
@@ -972,7 +972,7 @@ class SignalSide {
   view(hand) { const t = this.right + this.wrong;
     return { right: this.right, wrong: this.wrong, rate: t ? this.right / t : null, pending: this.pending_errors, consecutive_wrong: this.consecutive_wrong,
       live: this.last_success !== null ? hand - this.last_success : null, last_success: this.last_success, first: this.groups ? this.first : 0, last: this.last_success || 0,
-      shortest: this.shortest, longest: this.longest, histogram: this.error_hist, gap_hist: this.gap_hist, total_gap: this.total_gap, groups: this.groups,
+      shortest: this.shortest, longest: this.longest, histogram: this.error_hist, gap_hist: this.gap_hist, total_gap: this.total_gap, groups: this.groups, records: this.records,
       triple: { completed: this.three_completed, histogram: this.three_hist, net: this.three_net, max_drawdown: this.three_max_drawdown, loss_run: this.three_loss_run, max_loss_run: this.three_max_loss_run } }; }
 }
 class StrengthStatistics {
@@ -1173,6 +1173,38 @@ export function turnover(book, fromDay = '', toDay = '') {
     const day = dayOf(ev.t); if ((!fromDay || day >= fromDay) && (!toDay || day <= toDay)) { daily.set(day, (daily.get(day) || 0n) + v); range += v; }
   });
   return { total, roundTotal, round: round || 0, count, positive, roundCount, range, daily: [...daily.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)) };
+}
+// 抽水统计（电脑版 commission_stats_164）：只算庄赢那一口实际扣掉的部分（注额 − 实得），按日期、按时段（停2小时算新时段）
+const dayOfSec = (t) => { const d = new Date(t * 1000), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+class Totals { constructor() { this.count = 0; this.amount = 0n; } add(c) { if (c > 0n) { this.count++; this.amount += c; } }
+  view() { return { count: this.count, amount: money(this.amount), average: money(this.count ? new Q(this.amount, BigInt(this.count)).roundTo(0) : 0n) }; } }
+export function commissionStats(book, nowSec = Date.now() / 1000) {
+  const total = new Totals(), undated = new Totals(), days = new Map(); let session = new Totals(), lastAt = null;
+  eachState(book, (s, valid, ev) => {
+    if (!valid || ev.a !== 'B' || book.direction !== 'B') { if (valid && !ev.t) undated.add(0n); return; }
+    const stake = ev.b || 0n, profit = s.D || 0n, value = stake > 0n && profit > 0n && stake > profit ? stake - profit : 0n;
+    total.add(value); if (!ev.t) { undated.add(value); return; }
+    const day = dayOfSec(ev.t); if (!days.has(day)) days.set(day, new Totals()); days.get(day).add(value);
+    if (lastAt === null || ev.t - lastAt >= 7200 || ev.t < lastAt) session = new Totals(); session.add(value); lastAt = ev.t;
+  });
+  const active = lastAt !== null && nowSec - lastAt < 7200;
+  return { total: total.view(), undated: undated.view(), days: [...days.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([d, v]) => [d, v.view()]), session: active ? session.view() : new Totals().view(), active, last_at: lastAt };
+}
+// 流水分期（电脑版 turnover_periods）：每一口按录入时间归入当时进行中的流水期；只统计注额，不参与任何计算
+export function turnoverPeriods(book) { const ps = book.notes?.periods; return ps && ps.length ? ps : [{ id: 'p1', name: '第1期', start: 0, end: null }]; }
+export function turnoverByPeriod(book, period = null, fromDay = '', toDay = '') {
+  const periods = turnoverPeriods(book), totals = new Map(periods.map((p) => [p.id, 0n])); let total = 0n, selected = 0n, unknown = 0n, count = 0, first = null, last = null; const daily = new Map();
+  const pidOf = (t) => { if (!t) return null; for (const p of periods) if (t >= p.start && (p.end === null || t < p.end)) return p.id; return periods[0].id; };
+  eachState(book, (s, valid, ev) => {
+    if (!valid) return; const v = ev.b > 0n ? ev.b : 0n, pid = pidOf(ev.t), day = ev.t ? dayOfSec(ev.t) : null;
+    total += v; if (pid) totals.set(pid, totals.get(pid) + v); if (!day) unknown += v;
+    if (period !== null && pid !== period) return; if ((fromDay || toDay) && !day) return; if (day && ((fromDay && day < fromDay) || (toDay && day > toDay))) return;
+    selected += v; count++; if (day) { first = first === null || day < first ? day : first; last = last === null || day > last ? day : last; }
+    const k = day || '日期未知'; daily.set(k, (daily.get(k) || 0n) + v);
+  });
+  const begin = fromDay || first, finish = toDay || last, days = begin && finish && begin <= finish ? Math.round((Date.parse(finish) - Date.parse(begin)) / 86400000) + 1 : 0;
+  return { total, selected, unknown, count, periods: periods.map((p) => ({ ...p, total: totals.get(p.id) })), active: periods.find((p) => p.end === null)?.id,
+    daily: [...daily.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)), start: begin || '未知', end: finish || '未知', days };
 }
 export function exportHistoryCsv(book) {   // 电脑版 export_history 同样的列
   const lines = [['事件序号', '全局有效口数', book.direction === 'P' ? '记号（B=闲赢，P=庄输）' : '庄闲（B=庄，P=闲）', '本口盈亏', '所属回合', '本回合差', '历史差', '历史盈亏', '累计资金存取'].join(',')];

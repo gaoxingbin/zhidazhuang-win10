@@ -252,6 +252,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div class="kl lt" id="clv"><div class="kh"><b>收盘日志 · 资金曲线</b><button id="clDo">已收盘</button><button id="clCur" class="on">当前曲线</button><button id="clHis">历史曲线</button><button id="clEnd">结束曲线回合</button><button id="clClose">关闭</button></div>
   <div class="kinfo" id="clLive"></div><div class="kc" id="clc" style="flex:none;height:34vh"><canvas id="clcv"></canvas></div>
   <div class="kinfo" id="clInfo"></div>
+  <div class="kinfo" id="clCom"></div><div class="cltab" id="clComTab" hidden></div>
   <div class="cltab"><table><thead><tr><th>日期</th><th>昨日资产</th><th>今日资产</th><th>资金盈亏</th><th>昨日上下风</th><th>今日上下风</th><th>净口差变化</th><th>每口平均</th><th>当日加权均负</th><th>均负高低</th></tr></thead><tbody id="clRows"></tbody></table></div>
   <div class="kf" id="clDetail">连续两小时未新增有效牌局自动收盘，也可手动点“已收盘”；只读取真实账户余额，不计入虚拟资产、不影响任何原有计算。点一行看对比总结、写备注。</div></div>
 <div class="kl lt" id="sav"><div class="kh"><b>统计</b><button data-t="rounds" class="on">历史回合</button><button data-t="virtual">虚拟追加</button><button data-t="turn">流水</button><button data-t="region">1-2庄区域</button><button id="saClose">关闭</button></div>
@@ -771,6 +772,11 @@ function clDraw() {
   const first = pts[0][1], last = pts[pts.length - 1][1];
   $('clInfo').textContent = `${label}｜起始资金：${first.toFixed(2)}｜实时账户资产：${last.toFixed(2)}｜累计资金变化：${(last - first >= 0 ? '+' : '') + (last - first).toFixed(2)}｜记录点：${pts.length}｜已归档回合：${Math.max(0, segs.length - 1)}`;
   const stamp = (t) => { const d = new Date(t), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+  // 抽水统计（电脑版收盘日志里的当天抽水、历史累计抽水、抽水日期明细）
+  const cs = commissionStats(book), today = dayOfSec(Date.now() / 1000), td = (cs.days.find((d) => d[0] === today) || [0, { count: 0, amount: '0.00', average: '0.00' }])[1];
+  const cline = (title, v) => `${title}｜${v.count}口｜抽水 $${v.amount}｜口均 $${v.average}`;
+  $('clCom').innerHTML = esc(cline('当天抽水 ' + today, td)) + '<br>' + esc(cline('历史累计抽水', cs.total)) + (cs.undated.count ? '<br>' + esc(cline('旧记录日期未核实（已计入历史总额）', cs.undated)) : '') + ` <button id="clComBtn">抽水日期明细 ${$('clComTab').hidden ? '▸' : '▾'}</button>`;
+  if (!$('clComTab').hidden) $('clComTab').innerHTML = `<table><thead><tr><th>日期</th><th>实际抽水口数</th><th>累计抽水</th><th>平均每口抽水</th></tr></thead><tbody>${[...cs.days, ...(cs.undated.count ? [['日期未记录', cs.undated]] : [])].map(([d, v]) => `<tr><td>${d}</td><td>${v.count}</td><td>${v.amount}</td><td>${v.average}</td></tr>`).join('') || '<tr><td colspan="4">暂无</td></tr>'}</tbody></table>`;
   lineChart('clcv', 'clc', [{ points: pts, color: '#1367b2' }], CL.hist ? '历史资金曲线图' : '当前回合资金曲线图', { time: true, endLabels: true, readout: (p) => [stamp(p[0]), '资金：$' + roMoney(p[1]), roOutcome(p[1] - first)] });
 }
 const shownYuan = (c) => { let t = money(c); if (t.includes('.')) t = t.replace(/0+$/, '').replace(/\.$/, ''); return t; };
@@ -779,6 +785,7 @@ $('clDetail').onclick = (e) => { if (e.target.id !== 'clNoteSave') return; const
 $('clDo').onclick = guard(async () => { clClose(new Date(), 'manual'); toast('已记录今日收盘'); clDraw(); });
 $('clCur').onclick = () => { CL.hist = false; $('clCur').classList.add('on'); $('clHis').classList.remove('on'); clDraw(); };
 $('clHis').onclick = () => { CL.hist = true; $('clHis').classList.add('on'); $('clCur').classList.remove('on'); clDraw(); };
+$('clv').addEventListener('click', (e) => { if (e.target.id === 'clComBtn') { $('clComTab').hidden = !$('clComTab').hidden; clDraw(); } });
 $('clEnd').onclick = guard(async () => {
   const segs = curveSegments(); if (!segs.length) throw Error('请先保存至少一次收盘日志，建立曲线基准');
   const r = await ask('结束曲线回合？', [], [['取消', ''], ['结束', 'ok', 'danger']], '<p>只归档当前曲线并从新曲线回合开始，不改变真实资产、下注和原资金结算。</p>'); if (!r) return;
@@ -791,7 +798,7 @@ function clOpen() { $('clv').classList.add('on'); clDraw(); }
 setInterval(() => { try { if (!busy) { clAuto(); clDraw(); } } catch {} }, 60000);
 
 // ---------- 统计（历史回合、虚拟追加历史、流水统计、1-2庄区域统计）----------
-const SA = { tab: 'rounds', page: 0, from: '', to: '' };
+const SA = { tab: 'rounds', page: 0, from: '', to: '', period: '' };
 function saDraw() {
   if (!$('sav').classList.contains('on')) return;
   document.querySelectorAll('#sav [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === SA.tab));
@@ -804,11 +811,14 @@ function saDraw() {
     const rows = book.virtual.slice().reverse();
     h = `<p>逐笔手动虚拟追加，共 ${rows.length} 笔（最新在上）。重新做盘 ${book.resets.length} 次。</p><div class="cltab" style="max-height:none"><table><thead><tr><th>追加编号</th><th>挂在第几条记录后</th><th>追加金额</th><th>登记时间</th></tr></thead><tbody>${rows.map((v) => `<tr><td>${esc(v.id)}</td><td>${v.anchor}</td><td>${whole(v.amount)}</td><td>${v.t ? new Date(v.t * 1000).toLocaleString() : '—'}</td></tr>`).join('') || '<tr><td colspan="4">暂无</td></tr>'}</tbody></table></div>`;
   } else if (SA.tab === 'turn') {
-    const t = turnover(book, SA.from, SA.to);
+    const t = turnover(book), r = turnoverByPeriod(book, SA.period || null, SA.from, SA.to);
     h = `<p><b>历史累计流水 ${money(t.total)}｜第${t.round}回合流水 ${money(t.roundTotal)}｜有效口 ${t.count}（有注额 ${t.positive}）｜本回合 ${t.roundCount} 口</b></p>
-    <p>流水只累计注额，不参与任何下注或资金计算；0.2 按 0.2 计入。日期范围含首尾两天（格式 2026-10-23）。</p>
+    <p>流水只累计注额，不参与任何下注或资金计算；0.1 按 0.1 计入。日期范围含首尾两天（格式 2026-10-23）。每一口按录入时间归入当时进行中的流水期。</p>
+    <div class="ops"><select id="saPeriod"><option value="">全部流水期</option>${r.periods.map((p) => `<option value="${p.id}"${SA.period === p.id ? ' selected' : ''}>${esc(p.name)}${p.end === null ? '（进行中）' : ''}</option>`).join('')}</select><button id="saNewPeriod">开始新一期</button></div>
     <div class="ops"><input id="saFrom" placeholder="开始日期" value="${esc(SA.from)}" style="width:120px"><input id="saTo" placeholder="结束日期" value="${esc(SA.to)}" style="width:120px"><button id="saGo">查询</button></div>
-    <p>所选范围流水：${money(t.range)}</p><div class="cltab" style="max-height:none"><table><thead><tr><th>日期</th><th>当天流水</th></tr></thead><tbody>${t.daily.map(([d, v]) => `<tr><td>${d}</td><td>${money(v)}</td></tr>`).join('') || '<tr><td colspan="2">暂无</td></tr>'}</tbody></table></div>`;
+    <p>所选流水：<b>${money(r.selected)}</b>｜${r.count} 口｜${r.start} 至 ${r.end}（${r.days} 天）${r.unknown ? '｜日期未知 ' + money(r.unknown) : ''}</p>
+    <div class="cltab" style="max-height:none"><table><thead><tr><th>流水期</th><th>开始</th><th>结束</th><th>流水</th></tr></thead><tbody>${r.periods.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.start ? new Date(p.start * 1000).toLocaleString() : '最早'}</td><td>${p.end ? new Date(p.end * 1000).toLocaleString() : '进行中'}</td><td>${money(p.total)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="cltab" style="max-height:none"><table><thead><tr><th>日期</th><th>当天流水</th></tr></thead><tbody>${r.daily.map(([d, v]) => `<tr><td>${d}</td><td>${money(v)}</td></tr>`).join('') || '<tr><td colspan="2">暂无</td></tr>'}</tbody></table></div>`;
   } else {
     const r = ses.engine.strengthView().short_banker_region, diff = r.banker - r.player, lead = diff ? M(`${diff > 0 ? '庄' : '闲'}多${Math.abs(diff)}口`) : M('庄闲持平');
     const ratio = r.banker + r.player ? M('闲占 ') + (r.player / (r.banker + r.player) * 100).toFixed(1) + '%' : M('闲占 —');
@@ -820,7 +830,10 @@ function saDraw() {
 $('sav').addEventListener('click', (e) => {
   const t = e.target.dataset?.t; if (t) { SA.tab = t; SA.page = 0; saDraw(); return; }
   const pg = e.target.dataset?.pg; if (pg) { SA.page += Number(pg); saDraw(); return; }
-  if (e.target.id === 'saGo') { SA.from = $('saFrom').value.trim(); SA.to = $('saTo').value.trim(); saDraw(); }
+  if (e.target.id === 'saGo') { const f = $('saFrom').value.trim(), t = $('saTo').value.trim(); for (const d of [f, t]) if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast('日期请填写年-月-日，例如2026-10-23'); if (f && t && f > t) return toast('开始日期不能晚于结束日期'); SA.from = f; SA.to = t; SA.period = $('saPeriod').value; saDraw(); }
+  if (e.target.id === 'saNewPeriod') guard(async () => { const ps = turnoverPeriods(book), now = Math.floor(Date.now() / 1000);
+    const r = await ask('开始新一期流水？', [], [['取消', ''], ['开始', 'ok', 'primary']], `<p>${esc(ps[ps.length - 1].name)}到现在结束，之后录入的口计入第${ps.length + 1}期。只影响流水分期统计。</p>`); if (!r) return;
+    book.notes = { ...book.notes, periods: [...ps.slice(0, -1), { ...ps[ps.length - 1], end: now }, { id: 'p' + (ps.length + 1) + '-' + now, name: '第' + (ps.length + 1) + '期', start: now, end: null }] }; save(); saDraw(); toast('已开始第' + (ps.length + 1) + '期'); })();
   if (e.target.id === 'saClose') $('sav').classList.remove('on');
 });
 function saOpen(tab) { document.querySelector('#sav [data-t=region]').textContent = M('1-2庄区域'); if (tab) SA.tab = tab; $('sav').classList.add('on'); saDraw(); }
@@ -848,17 +861,35 @@ function stInfo(sv) {
   const warn = [[1, '庄强'], [-1, '闲强']].map(([side, name]) => { const m = sv.fusion_cycles[side].consecutive_wrong; return m >= 5 ? `<span style="color:#f59e0b">● 85${M(name)}连错${m}次${sv.fusion_new_signal === side ? '｜新信号已出现，下一有效口待验证' : '｜等待下次新信号'}（仅提醒）</span>` : ''; }).filter(Boolean);
   $('stInfo').innerHTML = `${esc(status)}<br>${esc(parts.join('｜'))}<br><span style="color:${chopColor}">${chopTxt}</span>　<span style="color:${lsiColor}">${esc(lsi)}</span>　<span style="color:${flColor}">${flTxt}</span>${warn.length ? '<br>' + warn.join('<br>') : ''}`;
 }
+// 强弱周期统计（电脑版 strength_statistics_ui：①当前、②～⑦汇总、已完成区间逐条记录，每页100组、点表头降序）
+const STR = { order: {}, offset: {} };
 function stCycles(sv) {
-  const data = ST.mode === '86' ? sv.double_cycles : sv.fusion_cycles;
-  $('stCycles').innerHTML = '下一有效口判对错。连错后判对才结算该档；0次表示直接判对。' + [[1, '庄转强'], [-1, '闲转强']].map(([side, name]) => {
-    const d = data[side], h = d.histogram; let run = 0, rows = '';
-    const maxK = Math.max(-1, ...h.keys()); for (let m = 0; m <= maxK; m++) { const c = h.get(m) || 0; run += c; rows += `<tr><td>${m}</td><td>${c}</td><td>${(c / d.right * 100).toFixed(2)}%</td><td>${(run / d.right * 100).toFixed(2)}%</td></tr>`; }
-    const t = d.triple;
-    return `<h4 style="margin:8px 0 2px">${M(name)}</h4>已判 ${d.right + d.wrong} 次｜对 ${d.right}｜错 ${d.wrong}｜待转对连错 ${d.pending} 次<br>已结束顺向段：最短 ${d.shortest || '—'} 口｜最长 ${d.longest || '—'} 口｜进行中最长 ${d.live ?? 'None'} 口<br>
-    三口试验：完成 ${t.completed} 组｜净 ${t.net.toFixed(2)} 注｜最大回撤 ${t.max_drawdown.toFixed(2)}｜最长连亏 ${t.max_loss_run} 组
-    <table class="stt"><tr><th>错几次后对</th><th>发生次数</th><th>占比</th><th>累计占比</th></tr>${rows}</table>`;
+  const data = ST.mode === '86' ? sv.double_cycles : sv.fusion_cycles, pct = (n, t) => (t ? (n / t * 100).toFixed(1) + '%' : '—');
+  const q = (v, f) => (v.length ? v[Math.max(0, Math.ceil(f * v.length) - 1)] : '—'), band = (g) => (g <= 10 ? '1～10' : g <= 20 ? '11～20' : g <= 50 ? '21～50' : g <= 100 ? '51～100' : '>100');
+  $('stCycles').innerHTML = '同一牌路分别计数；新信号只验证下一有效口，和牌不计。' + [[1, '庄强'], [-1, '闲强']].map(([side, name]) => {
+    const d = data[side], key = ST.mode + side, groups = d.groups, t = d.triple, recs = d.records;
+    const live = d.live === null ? `尚无首次判断正确｜已判断${d.right + d.wrong}次｜当前连错${d.consecutive_wrong}次` : `距上次正确 ${d.live} 口｜期间错误 ${d.pending} 次｜当前连错${d.consecutive_wrong}次`;
+    const gaps = recs.map((r) => r[3]).sort((a, b) => a - b), bands = { '1～10': 0, '11～20': 0, '21～50': 0, '51～100': 0, '>100': 0 }; for (const [g, c] of d.gap_hist) bands[band(g)] += c;
+    const errs = [...d.histogram.entries()].sort((a, b) => a[0] - b[0]).slice(0, 8).map(([k, v]) => `错${k}次:${v}组(${pct(v, groups)})`).join(', ') || '尚无完成记录';
+    const bandText = Object.entries(bands).map(([k, v]) => `${k}口:${v}组(${pct(v, groups)})`).join(', ');
+    const three = [0, 1, 2, 3].map((k) => `赢${k}口:${t.histogram.get(k) || 0}组(${pct(t.histogram.get(k) || 0, t.completed)})`).join('，');
+    const gapText = groups ? `最长${d.longest}口，最短${d.shortest}口，平均${(d.total_gap / groups).toFixed(1)}口` : '尚无完成记录';
+    const order = STR.order[key] ?? 3, off = STR.offset[key] || 0, sorted = recs.slice().sort((a, b) => (b[order] - a[order]) || (b[1] - a[1])), page = sorted.slice(off, off + 100);
+    const head = ['上次正确口号', '本次正确口号', '期间错误次数', '实际间隔口数'].map((h, i) => `<th data-so="${key}:${i}" style="cursor:pointer">${h}${i === order ? ' ▼' : ''}</th>`).join('');
+    return `<h4 style="margin:8px 0 2px">${M(name)}｜① ${live}</h4>
+    ② 首次判断成功率：成功${d.right}次 / 错误${d.wrong}次，成功率${pct(d.right, d.right + d.wrong)}<br>③ 两次正确之间错误次数：已完成${groups}组；${errs}<br>④ 两次正确之间有效间隔：${gapText}<br>
+    ⑤ 统计分布：错误次数${errs}；间隔${bandText}<br>⑥ 历史间隔：中位数${q(gaps, .5)}口，90%分位${q(gaps, .9)}口，99%分位${q(gaps, .99)}口（仅已完成区间）<br>
+    ⑦ 连跟三口（独立实验）：已结算${t.completed}组，${three}；等额每注单位净盈亏${t.net >= 0 ? '+' : ''}${t.net.toFixed(2)}，最大回撤${t.max_drawdown.toFixed(2)}单位，最长连续亏损${t.max_loss_run}组
+    <table class="stt"><tr>${head}</tr>${page.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>
+    <div>共${recs.length}组；显示${recs.length ? `${off + 1}～${Math.min(off + 100, recs.length)}组` : '空列表'} <button data-sp="${key}:-1">上一页</button> <button data-sp="${key}:1">下一页</button></div>`;
   }).join('');
 }
+$('stCycles').addEventListener('click', (e) => {
+  const so = e.target.dataset?.so, sp = e.target.dataset?.sp; if (!so && !sp) return; const sv = ses.engine.strengthView();
+  if (so) { const [k, i] = so.split(':'); STR.order[k] = Number(i); STR.offset[k] = 0; }
+  else { const [k, dir] = sp.split(':'), side = Number(k.slice(2)), d = (ST.mode === '86' ? sv.double_cycles : sv.fusion_cycles)[side], max = Math.max(0, Math.floor((d.records.length - 1) / 100) * 100); STR.offset[k] = Math.max(0, Math.min(max, (STR.offset[k] || 0) + Number(dir) * 100)); }
+  stCycles(sv);
+});
 function stDraw() {
   if (!$('stv').classList.contains('on')) return;
   const sv = ST.data = ses.engine.strengthView(); stInfo(sv); $('stMode').textContent = ST.mode === '86' ? '86版主强弱' : '85版融合'; if (ST.cyc) stCycles(sv);
@@ -937,7 +968,8 @@ function srSection() {
   const [ht, hc] = codeHolePresent(r, srBase(), DIRECTION), [ha, hac] = codeHoleAverage(r, srBase(), DIRECTION), [pw, pl] = codeHolePreviews(r.active ? r : null, srBase(), $('stake').value.trim(), DIRECTION);
   const p = codeHoleProjection(r, srBase(), DIRECTION);
   const detail = !p ? '小回合未启动或数据不可用' : p.net_losses <= 0 ? `盈亏口数：${-p.net_losses}｜实际盈亏：${money(p.net)}　码洞：${ht}` : p.theoretical === null ? '请输入基础码' : `净输口数：${p.net_losses}｜实际盈亏：${money(p.net)}｜理论亏损：${money(p.theoretical)}｜码洞：${ht}`;
-  return `<h3 id="cur-small">小回合资产</h3>${kv(r.status, '累计盈利 ' + money(r.cumulative_profit || 0n))}
+  const cm = commissionStats(book).session;
+  return `<h3 id="cur-small">小回合资产</h3>${kv(r.status, '累计盈利 ' + money(r.cumulative_profit || 0n))}${kv('抽水（本时段）', `${cm.count}口｜$${cm.amount}｜口均$${cm.average}`)}
   ${[['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均盈亏', 'average']].map(([l, k]) => kv(l, `<span style="color:${['net_hands', 'net', 'average'].includes(k) ? col(d[k]) : '#222'}">${esc(d[k])}</span>`, true)).join('')}
   ${kv('码洞 / 平均码洞', `<span style="color:${hc}">${esc(ht)}</span> / <span style="color:${hac}">${esc(ha)}</span>`, true)}${kv('假如赢 / 假如输（按注额）', `<span style="color:#bd1935">${esc(pw[0])}</span> / <span style="color:#1558bb">${esc(pl[0])}</span>`, true)}
   <p class="sync" style="text-align:left">${esc(detail)}</p>
