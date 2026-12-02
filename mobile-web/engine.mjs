@@ -386,9 +386,9 @@ export class Engine {
   catchUp() { const st = this.book.store; while (this.pos < st.length) this.feed(this.pos); return this; }
   async catchUpAsync(onProgress, chunk = 20000) { const st = this.book.store; while (this.pos < st.length) { const end = Math.min(st.length, this.pos + chunk); while (this.pos < end) this.feed(this.pos); if (onProgress) onProgress(this.pos, st.length); await new Promise((r) => setTimeout(r, 0)); } return this; }
   strengthView() { const v = this.strength.view(); return v; }
-  entryView() {
-    const a = entryAdvice(this.entry.state(), this.entry.roadSymbols(), this.book.entry || defaultEntrySettings());
-    return { ...a, caption: mirrorText(a.caption, this.dir) };
+  entryView(cur = this.sum.current.view()) {   // 221 买点（电脑版 SixModelUI 206 规则 + 221 每口审核）
+    const S = this.book.entry || defaultEntrySettings();
+    return entryAdvice221(this.entry.state(), this.entry.roadSymbols(), S, linkBasis(cur, settings221(S)), this.strength.view(), this.strengthMode || '86版');
   }
   view() {
     const state = this.state, initial = this.initial;
@@ -400,7 +400,7 @@ export class Engine {
     return { state, rows: this.rows, ended: this.ended, funds: funds(state, initial), initial, lastValidId: this.lastValidId, current: cur, history: hist, strategy,
       virtual: { auto_added: cur.auto_target, manual_added: cur.manual_target, combined_added: combined,
         combined_profit: cur.real_for_average - combined, combined_assets: initial + cur.real_for_average - combined },
-      max_assets: peak, asset_rounds: assetRounds, entry: this.entryView(),
+      max_assets: peak, asset_rounds: assetRounds, entry: this.entryView(cur),
       interval: { current: interval(strategy, this.book.tiers.current, true), history: interval(strategy, this.book.tiers.history, false) } };
   }
 }
@@ -452,7 +452,7 @@ export class Session {
   }
   setTiers(current, history) { for (const v of [...current, ...history]) cents(v); this.book.tiers = { current: current.map(String), history: history.map(String) }; return { from: null }; }
   setEntry(patch) {
-    const e = { ...defaultEntrySettings(), ...(this.book.entry || {}) }, next = { ...e, ...patch, enabled: { ...e.enabled, ...(patch.enabled || {}) }, manual: { ...e.manual, ...(patch.manual || {}) }, graph: { ...e.graph, ...(patch.graph || {}) } };
+    const e = { ...defaultEntrySettings(), ...(this.book.entry || {}) }, next = { ...e, ...patch, enabled: { ...e.enabled, ...(patch.enabled || {}) }, manual: { ...e.manual, ...(patch.manual || {}) }, graph: { ...e.graph, ...(patch.graph || {}) }, player: { ...(e.player || {}), ...(patch.player || {}) }, unified: patch.unified ? { ...patch.unified } : { ...(e.unified || {}) } };
     if (patch.stakes) { const v = patch.stakes.map((x) => String(x).trim()); if (v.length !== 3 || !v.some(Boolean)) throw Error('三珠路下注至少填写一档金额'); for (const x of v) if (x && !(decOk(x, true) > 0)) throw Error('每档金额须大于0'); next.stakes = v; }
     const rebuild = JSON.stringify(e.stakes) !== JSON.stringify(next.stakes); this.book.entry = next; return { rebuild, from: null };
   }
@@ -593,6 +593,47 @@ class PatternModels {   // pattern_entry_121.PatternModelTracker
   pat() { return this.pat_armed && this.pat_multi >= 1 && this.symbol === 'B' && this.length === 1; }
   single_pat() { return this.single_armed && this.single_phase === 2 && this.symbol === 'B' && this.length === 1; }
   player_turn() { return this.player_armed && this.player_phase === 2 && this.symbol === 'P' && this.length === 1; }
+  player_pat() { return this.ppactive && this.symbol === 'P' && this.length === 1; }
+}
+
+// 电脑版 boll_entry_161：庄闲各三条布林线买点（20口，±2倍标准差），只读已出的牌
+class BollSide {
+  constructor() { this.prev = null; this.prev_low = false; this.outer_armed = this.opposite_seen = this.mid_armed = false; }
+  consume(same, d, sd) {
+    const lo = d <= -2 * sd + 1e-10, hi = d >= 2 * sd - 1e-10;
+    const lower = same && (lo || this.prev_low), second = this.outer_armed && this.opposite_seen && same, upper = (hi && same) || second;
+    if (second) this.outer_armed = this.opposite_seen = false;
+    if (hi && !this.outer_armed) { this.outer_armed = true; this.opposite_seen = false; }
+    if (this.outer_armed && !same) this.opposite_seen = true;
+    const crossDown = this.prev !== null && this.prev > 0 && d <= 0, crossUp = this.prev !== null && this.prev < 0 && d >= 0;
+    if (crossDown) this.mid_armed = true;
+    const middle = same && (crossUp || this.mid_armed); if (middle) this.mid_armed = false;
+    this.prev = d; this.prev_low = lo; return [upper, middle, lower];
+  }
+}
+class BollEntry {
+  constructor() { this.window = []; this.close = 0; this.banker = new BollSide(); this.player = new BollSide(); this.signal = null; }
+  consume(symbol) {
+    this.close += symbol === 'B' ? 1 : -1; this.window.push(this.close); if (this.window.length > 20) this.window.shift();
+    this.signal = null; if (this.window.length < 20) return null;
+    let sum = 0, sq = 0; for (const x of this.window) { sum += x; sq += x * x; }
+    const mid = sum / 20, sd = Math.sqrt(Math.max(0, sq / 20 - mid * mid)), d = this.close - mid;
+    for (const [side, tr, delta, names] of [['B', this.banker, d, ['上轨', '中轨', '下轨']], ['P', this.player, -d, ['下轨', '中轨', '上轨']]]) {
+      const flags = tr.consume(symbol === side, delta, sd);
+      if (flags.some(Boolean)) this.signal = [side, names.filter((_, i) => flags[i])];
+    }
+    return this.signal;
+  }
+}
+// 电脑版 player_entry_188：三穿八买闲、庄闲强弱买闲
+function playerBuySignals(road) {
+  if (!road.endsWith('P')) return [];
+  const above = (r) => [...r.slice(-3)].filter((c) => c === 'P').length * 8 > [...r.slice(-8)].filter((c) => c === 'P').length * 3;
+  const strong = (r) => r.length >= 20 && [...r.slice(-20)].filter((c) => c === 'P').length >= 11 && [...r.slice(-10)].filter((c) => c === 'P').length >= 6;
+  const prev = road.slice(0, -1), out = [];
+  if (prev.length >= 8 && above(road) && !above(prev)) out.push('三穿八买闲');
+  if (strong(road) && !strong(prev)) out.push('庄闲强弱买闲');
+  return out;
 }
 
 export class EntryTracker {   // four_entry_120.FourEntryTracker，只保留206规则用到的部分
@@ -601,6 +642,7 @@ export class EntryTracker {   // four_entry_120.FourEntryTracker，只保留206�
     this.runs = []; this.different_chain = 0; this.different_ready = false;
     this.tp_single = 0; this.tp_ref = false; this.tp_multi = false;
     this.pm = new PatternModels(); this.count = 0; this.tier = 0; this.tail8 = ''; this.page = '';
+    this.single_count = 0; this.double_ready = false; this.boll = new BollEntry(); this.ptail = '';   // 221：突破打单跳、两庄打闲、布林线、闲方指标
   }
   state() {   // = entry_rules_206.banker_state(FourEntryTracker.preview())
     const runs = this.runs, last = runs[runs.length - 1], tail = this.tail8, blocked = tail.endsWith('PPP');
@@ -611,7 +653,12 @@ export class EntryTracker {   // four_entry_120.FourEntryTracker，只保留206�
     const t8 = tail.slice(-8), casino = blocked ? [] : CASINO_PATTERNS.B.filter((p) => t8.endsWith(p)).map((p) => ['B', p]);
     const stake = this.active_stakes[this.tier];
     return { count: this.count, models: blocked ? [] : models, graph_models: blocked ? [] : graph, casino_rolling_matches: casino, casino_rolling_tail: tail,
-      active: !blocked && models.length > 0, stake, tier_index: this.tier, full_board_pattern: '' };
+      active: !blocked && models.length > 0, stake, tier_index: this.tier, full_board_pattern: '',
+      // 221：电脑版 FourEntryTracker.preview 里买闲与布林线用到的原始字段
+      reverse_single_signal: this.single_count >= 4 && !!last && last[0] === 'B' && last[1] === 1,
+      reverse_double_signal: this.double_ready && !!last && last[0] === 'B' && last[1] === 2,
+      casino_all: ['B', 'P'].flatMap((sd) => CASINO_PATTERNS[sd].filter((p) => t8.endsWith(p)).map((p) => [sd, p])),
+      boll_entry_161: this.boll.signal, player_pat_signal: this.pm.player_pat(), player_indicator_signals: playerBuySignals(this.ptail) };
   }
   consume(outcome, actualStake, source) {   // source: null=旧记录（不知来源）
     const pending = this.state();
@@ -623,6 +670,10 @@ export class EntryTracker {   // four_entry_120.FourEntryTracker，只保留206�
       }
     }
     const runs = this.runs, last = runs[runs.length - 1];
+    const lastSide = last ? last[0] : null, lastSize = last ? last[1] : 0;
+    if (outcome === 'B') { if (lastSide !== 'B') this.single_count++; else { this.single_count = 0; if (lastSize >= 2) this.double_ready = false; } }
+    else if (lastSide === 'B' && lastSize === 2) this.double_ready = true;
+    this.boll.consume(outcome); this.ptail = (this.ptail + outcome).slice(-21);
     this.pm.consume(outcome); this.count++;
     this.tail8 = (this.tail8 + outcome).slice(-8);
     this.page = (this.page + outcome); if (this.page.length > 600) this.page = this.page.slice(-300);
@@ -704,6 +755,199 @@ export function entryAdvice(st, road, S) {
   const caption = quotes.map((q) => q.name + ' ' + (q.amount || '未设注码') + (q.automatic_progression ? '（自动胜进）' : '')).join(' / ');
   const inputAmount = (c) => { if (!c) return ''; const raw = String(c.amount || '').trim(); return decOk(raw, false) !== null ? raw : ''; };
   return { caption, quotes, suggested: quotes.length > 1 ? null : inputAmount(selected), source: selected && EIGHT_NAMES.includes(selected.name) ? selected.name : '', selected, tier: st.tier_index, stake: st.stake };
+}
+// ---------- 221 买点显示（电脑版 SixModelUI._sync_original_bet / refresh_dual_caption，206 规则 + 221 每口审核）----------
+// 金额判断照 Python Decimal：用精确分数，不用浮点数。
+const qOf = (raw) => { const t = String(raw ?? '').trim(); const m = /^([+-]?)(\d+)?(?:\.(\d*))?$/.exec(t); if (!m || (m[2] === undefined && !m[3])) return null;
+  const frac = m[3] || '', n = BigInt((m[2] || '0') + frac) * (m[1] === '-' ? -1n : 1n); return new Q(n, 10n ** BigInt(frac.length)); };
+export const RATIOS = [50, 60, 70, 80, 90, 100];
+export function ratioAmount(average, percent) {   // entry_ratio_154.amount：联动金额四舍五入到十位
+  if (percent == null) return null; const v = qOf(average); if (!v || v.sign() < 0) return null;
+  return String(v.mul(percent).div(100).div(10).roundTo(0) * 10n);
+}
+export function playerStake(average, manual = '') {   // player_entry_165.stake：自动买闲注码 = 加权平均负 × 0.4，四舍五入到 5
+  if (manual !== '') return String(manual).trim(); const v = qOf(average); if (!v || v.sign() < 0) return '';
+  return String(v.mul(new Q(2n, 5n)).div(5).roundTo(0) * 5n);
+}
+const PAIR = '庄庄闲闲买点', displayName = (t) => String(t || '').replaceAll('庄图形2', PAIR).replaceAll('闲图形2', PAIR);
+export const playerLabel = (items) => items.map(([n, a]) => (n.endsWith('买闲') ? displayName(n) : displayName(n) + ' 买闲') + (a ? ' ' + a : '')).join(' / ');
+const inputAmount = (c) => { if (!c) return ''; const raw = String(c.amount || '').trim(); const v = qOf(raw); return v && v.sign() >= 0 ? raw : ''; };
+function patPriority(st, en, amounts, graph) {
+  if (!st.graph_models.includes('拍拍连') || !en('拍拍连')) return null;
+  let raw = amounts['拍拍连'] || ''; if (raw === '') raw = graph['拍拍连'] || '';
+  return { name: '拍拍连', amount: raw, direction: 'B', count: 1, entry_amount_override: true, pat_priority: true, manual_stake: raw !== '' };
+}
+function chooseEight(st, graph, en) {   // eight_entry_133 + seven_entry_132（全盘三珠路在206规则下不出现）
+  const four = st.active ? st.models.filter(en) : [], graphs = st.graph_models.filter(en), props = [];
+  if (four.length) { const a = qOf(st.stake); if (a && a.sign() > 0) for (const n of FOUR_NAMES) if (four.includes(n)) props.push([n, String(st.stake), a]); }
+  for (const n of GRAPH_NAMES) if (graphs.includes(n)) { const o = String(graph[n] || '').trim(), a = qOf(o); if (a && a.sign() > 0) props.push([n, o, a]); }
+  if (!props.length) return null; let w = props[0]; for (const q of props) if (q[2].gt(w[2])) w = q; return { name: w[0], amount: w[1] };
+}
+function casinoHint(st, graph, en, casinoAmount, casinoEnabled, legacy) {   // casino_road_141.hint
+  const active = new Set(); if (st.active) for (const n of st.models) if (FOUR_NAMES.includes(n) && en(n)) active.add(n);
+  for (const n of st.graph_models) if (GRAPH_NAMES.includes(n) && en(n)) active.add(n);
+  let side = ''; if (casinoEnabled) { const sides = [...new Set(st.casino_rolling_matches.map((m) => m[0]))]; side = sides.length === 1 ? sides[0] : ''; }
+  if (side) active.add(CASINO_NAME);
+  let chosen; if (active.has('拍拍连')) chosen = { name: '拍拍连', amount: graph['拍拍连'] || '', direction: 'B' };
+  else if (active.has(CASINO_NAME)) chosen = { name: CASINO_NAME, amount: casinoAmount, direction: side };
+  else if (legacy) chosen = { ...legacy, direction: 'B' }; else return null;
+  chosen.count = active.size; return chosen;
+}
+function applyAmount(chosen, st, amounts) {   // entry_amounts_153.apply_amount
+  if (!chosen) return chosen; let key = chosen.name, label = key;
+  if (key === CASINO_NAME) { const sd = chosen.direction, i = CASINO_PATTERNS[sd].findIndex((q) => st.casino_rolling_matches.some((m) => m[0] === sd && m[1] === q)); if (i < 0) return chosen;
+    key = sd + ':' + CASINO_PATTERNS[sd][i]; label = (sd === 'B' ? '庄' : '闲') + '图形' + (i + 1); }
+  const amount = amounts[key] ?? ''; if (amount === '') return chosen;
+  return { ...chosen, name: label, amount, entry_amount_override: true, manual_stake: true, stake_key: key };
+}
+function configuredProposal(st, graph, fullAmount, en, casinoAmount, casinoEnabled, amounts) {   // entry_amounts_153.configured_proposal
+  const pr = patPriority(st, en, amounts, graph); if (pr) return pr;
+  let old = chooseEight(st, graph, en);
+  if (EIGHT_NAMES.some((n) => (amounts[n] ?? '') !== '')) {
+    let best = null;
+    for (const n of EIGHT_NAMES) { if (!en(n)) continue;
+      const active = FOUR_NAMES.includes(n) ? st.active && st.models.includes(n) : GRAPH_NAMES.includes(n) ? st.graph_models.includes(n) : false; if (!active) continue;
+      const ex = amounts[n] ?? '', raw = ex !== '' ? ex : FOUR_NAMES.includes(n) ? (st.stake ?? '') : GRAPH_NAMES.includes(n) ? (graph[n] || '') : fullAmount;
+      const v = qOf(raw); if (v && (v.sign() > 0 || (v.sign() === 0 && ex !== '')) && (!best || v.gt(best[0]))) best = [v, n, String(raw)]; }
+    old = best ? { name: best[1], amount: best[2] } : null;
+  }
+  const ordinary = casinoHint(st, graph, en, casinoAmount, casinoEnabled, old);
+  const explicit = { ...graph }; for (const [k, v] of Object.entries(amounts)) if (v !== '') explicit[k] = v;
+  const sel = applyAmount(ordinary, st, explicit);
+  if (sel && sel.name === CASINO_NAME && casinoAmount) return { ...sel, manual_stake: true, stake_key: CASINO_NAME };
+  return sel;
+}
+function ratioProposal(st, graph, en, casinoAmount, casinoEnabled, manual, average, percent) {   // entry_ratio_154.proposal
+  const pr = patPriority(st, en, manual, graph);
+  if (pr) return pr.manual_stake || percent == null ? pr : { ...pr, amount: ratioAmount(average, percent) || '' };
+  if (percent == null) return configuredProposal(st, graph, '20', en, casinoAmount, casinoEnabled, manual);
+  const linked = ratioAmount(average, percent), ref = linked !== null ? linked : '0';
+  const amounts = {}; for (const k of ENTRY_KEYS) amounts[k] = ref;
+  let chosen = configuredProposal(st, graph, ref, en, ref, casinoEnabled, amounts);
+  if (chosen) { const explicit = { ...graph }; for (const [k, v] of Object.entries(manual)) if (v !== '') explicit[k] = v;
+    const key = chosen.stake_key || chosen.name; let m = explicit[key] || '';
+    if (!m && (key === CASINO_NAME || key.startsWith('B:') || key.startsWith('P:'))) m = casinoAmount;
+    chosen = { ...chosen, amount: m || linked || '', manual_stake: !!m, ratio_percent: percent, ratio_average_available: linked !== null }; }
+  return chosen;
+}
+export const ENTRY_KEYS = [...EIGHT_NAMES, ...['B', 'P'].flatMap((sd) => CASINO_PATTERNS[sd].map((q) => sd + ':' + q)), '突破打单跳', '两庄打闲', '布林线买点', SINGLE_NAME];
+export const PLAYER_KEYS = ['P:BPPBP', 'P:PBBPPBP', 'P:PBPPBPP', 'P:pat', 'P:three_over_eight', 'P:strength'];
+export function settings221(S) {   // 手机版设置补齐电脑版 221 的各项（旧账本没有的项用电脑版默认值）
+  const manual = {}; for (const k of ENTRY_KEYS) manual[k] = (S.manual || {})[k] ?? '';
+  const player = {}; for (const k of PLAYER_KEYS) player[k] = (S.player || {})[k] ?? '';
+  const enabled = { ...defaultEntrySettings().enabled, ...(S.enabled || {}) };
+  return { ...S, manual, player, enabled, graph: { 拍拍连: '', 单拍连: '', 闲转庄: '', ...(S.graph || {}) }, unified: { ...(S.unified || {}) },
+    playerEnabled: S.playerEnabled === true, ratioPercent: S.ratioPercent ?? null, ratioSource: S.ratioSource || 'average',
+    dynRate: S.dynRate ?? 80, dynIndex: S.dynIndex ?? 0, casinoEnabled: S.casinoEnabled !== false, casinoAmount: S.casinoAmount || '', progression: S.progression || '' };
+}
+// 联动来源：加权平均负 / 注码动态（按口数回收，选定比例）/ 资金动态（13档中选定一档）—— entry_source_155.dynamic_values
+export function linkBasis(cur, S) {
+  const whole0 = (v) => { if (v == null || v === '') return '—'; const q = qOf(v); if (!q) return String(v); const r = q.roundTo(0); return r === 0n ? '0' : String(r); };
+  const row = (cur.count_dynamic || []).find((r) => r.rate === S.dynRate), amt = (cur.dynamic || [])[S.dynIndex];
+  return { average: cur.average == null ? '—' : String(cur.average), count: row && row.stake != null ? whole0(row.stake) : '—', amount: amt != null ? whole0(amt) : '—' };
+}
+// 强弱冲突投票（conflict_vote_179）：强弱与翻牌率同色优先，否则翻牌率、CHOP、LSI60 三取二
+export function conflictVotes(sv, mode) {
+  if (!sv) return null; const strength = mode === '85版' ? sv.fusion_signal : sv.double_signal;
+  const flip = !sv.flip ? 0 : sv.flip.flips >= 12 ? -1 : sv.flip.flips >= 9 ? 0 : 1;
+  const chop = Number.isNaN(sv.chop) ? 0 : sv.chop < 30 ? 1 : sv.chop <= 45 ? 0 : -1;
+  return [strength, flip, chop, sv.count >= 60 ? sv.lsi60_state : 0];
+}
+function chooseVote([strength, flip, chop, lsi]) { if ((strength === 1 || strength === -1) && strength === flip) return strength; const v = [flip, chop, lsi]; for (const sd of [1, -1]) if (v.filter((x) => x === sd).length >= 2) return sd; return 0; }
+const PREFIX = '庄闲冲突｜';
+// 一口牌的买点建议（不含“下一注”的状态，见 BetFollower）
+export function entryAdvice221(raw, road, S0, basis, strengthView = null, strengthMode = '86版') {
+  const S = settings221(S0), en = (n) => S.enabled[n] !== false, manual = S.manual, graph = S.graph, unified = S.unified;
+  const percent = S.ratioPercent, sourceBasis = S.ratioSource === 'average' ? basis.average : basis[S.ratioSource] ?? '—', average = basis.average;
+  const playerOn = S.playerEnabled, uP = unified.P ?? '';
+  const breakActive = raw.reverse_single_signal && en('突破打单跳');
+  // 221：最新这一口的庄方视图；二加一突破成立时不显示打不同
+  const bank = { ...raw, models: breakActive ? raw.models.filter((n) => n !== '打不同') : raw.models };
+  bank.active = bank.models.length > 0;
+  // 买闲（电脑版只打庄 206：总开关关时只留突破打单跳）
+  const reverse = (key, flag) => { if (!raw[flag] || !en(key)) return null; const ex = manual[key] || uP;
+    return [key, percent != null ? (ex || ratioAmount(sourceBasis, percent) || '') : playerStake(average, ex)]; };
+  let players = [];
+  if (!playerOn) { const r = reverse('突破打单跳', 'reverse_single_signal'); if (r) players.push(r); }
+  else {
+    if (raw.player_pat_signal) players.push(['拍拍闲', playerStake(average, S.player['P:pat'] || uP)]);
+    const r = reverse('突破打单跳', 'reverse_single_signal'); if (r) players.push(r);
+    if (S.casinoEnabled && raw.casino_all.some((m) => m[0] === 'P' && m[1] === 'PPBB')) players.push(['闲图形2', playerStake(average, manual['P:PPBB'] || uP)]);
+  }
+  let selected = ratioProposal(bank, graph, en, S.casinoAmount, S.casinoEnabled, manual, sourceBasis, percent);
+  const linked = ratioAmount(sourceBasis, percent);
+  let single = en(SINGLE_NAME) && /BPB{2,}P$/.test(road);
+  if (single) { const m = manual[SINGLE_NAME] || ''; selected = { name: SINGLE_NAME, direction: 'B', count: 1 + (selected?.count || 0), amount: m || linked || '', entry_amount_override: true, manual_stake: !!m }; }
+  // 布林线（庄方去掉中轨；买闲总开关关时不出闲方）
+  let bs = raw.boll_entry_161; if (bs) { let [sd, tr] = bs; if (sd === 'B') tr = tr.filter((t) => t !== '中轨'); else if (!playerOn) tr = []; bs = tr.length ? [sd, tr] : null; }
+  let boll = null; if (en('布林线买点') && bs) { const ex = manual['布林线买点'] || ''; boll = { name: '布林线买点', direction: bs[0], amount: ex || ratioAmount(sourceBasis, percent) || '', count: 1, manual_stake: !!ex, entry_amount_override: true, boll_tracks: bs[1] }; }
+  if (boll && boll.direction === 'P') { if (playerOn) players.push(['布林线' + boll.boll_tracks.join('／'), playerStake(average, manual['布林线买点'] || uP)]); boll = null; }
+  if (selected && selected.direction === 'P') selected = null;
+  if (!selected && boll && boll.direction === 'B') selected = boll;
+  if ('B' in unified) { const adj = (q) => (q && !q.manual_stake ? { ...q, amount: unified.B } : q); selected = adj(selected); boll = adj(boll); }
+  const tail3 = raw.casino_rolling_tail.slice(-3), filtered = tail3.endsWith('PPP');
+  selected = bankerOffer(selected, tail3, S.progression); boll = bankerOffer(boll, tail3, S.progression); if (filtered) single = false;
+  // 庄方买点明细（entry_rules_206.banker_quotes）
+  let quotes = [];
+  if (!filtered) {
+    const lk = percent != null ? linked : null;
+    const append = (name, explicit, fallback = '') => { const o = { direction: 'B', name, amount: explicit || lk || fallback, manual_stake: !!explicit }; if ('B' in unified && !explicit) o.amount = unified.B; quotes.push(bankerOffer(o, tail3, S.progression)); };
+    for (const n of bank.models) if (en(n)) append(n === '三珠路' ? BEAD_LABEL : n, manual[n] || '', percent == null ? bank.stake ?? '' : '');
+    for (const n of bank.graph_models) if (en(n)) append(n, manual[n] || graph[n] || '');
+    if (S.casinoEnabled) CASINO_PATTERNS.B.forEach((q, i) => { if (bank.casino_rolling_matches.some((m) => m[1] === q)) append(`赌场图形第${'一二三四五'[i]}式（${[...q].map((c) => (c === 'B' ? '庄' : '闲')).join('')}）`, manual['B:' + q] || S.casinoAmount); });
+    if (single) append(SINGLE_NAME, manual[SINGLE_NAME] || '');
+    if (boll && boll.direction === 'B') for (const t of boll.boll_tracks) quotes.push({ ...boll, name: '布林线' + t + '买庄' });
+  }
+  // 221 每口审核：被这一口破坏的买点作废；二加一突破 → 下一注为闲
+  let breakthrough = null;
+  if (breakActive) { quotes = quotes.filter((q) => q.name !== '打不同'); const hit = players.find((x) => x[0] === '突破打单跳'); if (hit) { breakthrough = { name: '突破打单跳', direction: 'P', amount: hit[1] || '' }; selected = null; } }
+  if (!breakthrough && selected) {
+    if (selected.direction !== 'B' || !quotes.length) selected = null;
+    else if (FOUR_NAMES.includes(selected.name) && !(bank.active && bank.models.includes(selected.name))) selected = null;
+    else if (GRAPH_NAMES.includes(selected.name) && !bank.graph_models.includes(selected.name)) selected = null;
+  }
+  const manualChoice = !playerOn && !breakthrough && quotes.length > 1;
+  const details = []; const seen = new Set();
+  for (const r of [...quotes.map((q) => ['庄', q.name, q.amount || '', !!q.automatic_progression]), ...players.map(([n, a]) => ['闲', n, a, false])]) { const k = JSON.stringify(r); if (!seen.has(k)) { seen.add(k); details.push(r); } }
+  const sig = JSON.stringify([manualChoice, boll && boll.direction === 'B' ? '布林线买庄 ' + boll.amount : '', percent, percent != null ? S.ratioSource : null, percent != null ? sourceBasis : null,
+    raw.count, selected ? Object.entries(selected).sort() : [], breakthrough ? Object.entries(breakthrough).sort() : [], quotes.map((q) => q.name)]);
+  // 庄方信号名（dual_caption_173.bank_signals）
+  let names = [];
+  if (!filtered) { for (const n of EIGHT_NAMES) { const act = FOUR_NAMES.includes(n) ? bank.active && bank.models.includes(n) : GRAPH_NAMES.includes(n) ? bank.graph_models.includes(n) : false; if (act && en(n)) names.push(n); }
+    if (S.casinoEnabled) CASINO_PATTERNS.B.forEach((q, i) => { if (bank.casino_rolling_matches.some((m) => m[1] === q)) names.push('庄图形' + (i + 1)); });
+    if (boll && boll.direction === 'B') names.push('布林线买点'); names = [...new Set(names)]; if (single) names.push(SINGLE_NAME); }
+  return { selected, quotes, players, breakthrough, manualChoice, details, sig, count: raw.count, names, playerOn, votes: strengthView && strengthView.count === raw.count ? conflictVotes(strengthView, strengthMode) : null,
+    source: selected && EIGHT_NAMES.includes(selected.name) ? selected.name : '', direction: breakthrough ? 'P' : 'B', tier: raw.tier_index, stake: raw.stake };
+}
+// 买点明细两行文字（买庄 / 买闲），bet = 当前注额框
+export function entryCaptions(a, bet) {
+  if (!a.playerOn) return { bank: a.quotes.map((q) => q.name + ' ' + (q.amount || '未设注码') + (q.automatic_progression ? '（自动胜进）' : '')).join(' / '), player: a.players.length ? playerLabel(a.players) : '' };
+  const names = [...a.names], parts = [], sel = a.selected, nm = sel?.name;
+  if (sel) { parts.push('买庄 ' + nm + ' ' + bet); const i = names.indexOf(nm); if (i >= 0) names.splice(i, 1); }
+  if (names.length) parts.push('庄信号：' + names.join(' / '));
+  let bank = parts.join('｜'); let player = playerLabel(a.players);
+  if (player && (names.length || sel)) bank = PREFIX + bank;
+  if (nm === CASINO_NAME && a.names.includes('庄图形2')) bank = bank.replaceAll(CASINO_NAME, PAIR);
+  bank = displayName(bank);
+  if (sel && sel.automatic_progression) bank += '｜自动胜进';
+  if (bank.startsWith(PREFIX) && player && a.votes) { const sd = chooseVote(a.votes);
+    if (sd === 1) { bank = PREFIX + '选择买庄｜' + bank.slice(PREFIX.length); player = ''; }
+    else if (sd === -1) { player = PREFIX + '选择买闲｜' + player; bank = ''; }
+    else bank = PREFIX + '待确认｜' + bank.slice(PREFIX.length); }
+  const pair = a.players.filter((x) => x[0] === '闲图形2'); if (pair.length && !player) player = '冲突参考：' + playerLabel(pair);
+  return { bank: bank.replaceAll('三珠路', '三珠路买庄').replaceAll('拍拍连', '拍拍庄'), player: player.replaceAll('拍拍连', '拍拍庄') };
+}
+// “下一注”跟着买点走（221）：新一口不沿用上一口的注额；同一口手动改的保留
+export class BetFollower {
+  constructor() { this.sig = null; this.lastAuto = null; this.hand = undefined; }
+  apply(a, bet) {
+    const newHand = a.count !== this.hand; this.hand = a.count;
+    if (this.sig !== a.sig) { this.sig = a.sig;
+      if (a.manualChoice) { if (newHand || bet === this.lastAuto) bet = ''; this.lastAuto = null; }
+      else if (a.breakthrough) { bet = inputAmount(a.breakthrough); this.lastAuto = bet; }
+      else { bet = inputAmount(a.selected); this.lastAuto = bet; } }
+    return { bet, direction: a.direction };
+  }
 }
 export const mirrorText = (t, dir) => (dir === 'P' ? t.replace(/[庄闲]/g, (c) => (c === '庄' ? '闲' : '庄')) : t);
 

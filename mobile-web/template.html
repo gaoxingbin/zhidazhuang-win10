@@ -68,6 +68,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .entry button{flex:none;font-weight:900;padding:3px 7px}
 #entryCap{flex:1;min-width:0;border:1px solid #9aa3ad;background:#fff;color:%%OWNCOLOR%%;font-weight:900;padding:3px 6px;white-space:nowrap;overflow-x:auto;min-height:20px}
 #entryCap.idle{color:#586474;font-weight:600}
+#entryCap .eb{color:%%OWNCOLOR%%}#entryCap .ep{color:%%OTHERCOLOR%%}#entryCap .en{color:#586474}#entryCap{cursor:pointer}
 #entryTier{flex:none;color:#586474;font-size:12px}
 .eset h4{margin:10px 0 4px;font-size:14px}.eset .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .eset .row label{display:flex;align-items:center;gap:4px;font-size:13px;margin:0;white-space:nowrap;width:auto}.eset .row input:not([type]){width:64px;margin:0;font-size:16px;padding:6px}.eset .row input[type=checkbox]{width:auto;margin:0}
@@ -284,20 +285,33 @@ function ask(title, fields, buttons = [['取消', ''], ['确定', 'ok', 'primary
 }
 
 // 买点：与电脑版一样，每出新的一口就把建议注码填进注额框；多个买点同时出现时由你自己选（不自动填）
-let entrySig = null, lastAuto = null;
-function entryFill(en, count) {
-  const sig = JSON.stringify([count, en.caption, en.suggested, en.source]);
-  const cap = $('entryCap'); cap.textContent = en.caption || '等待信号'; cap.classList.toggle('idle', !en.caption);
-  $('entryTier').textContent = en.stake ? '胜进' + (en.tier + 1) + '档' : '';
-  if (sig === entrySig) return; entrySig = sig;
-  if (en.suggested === null) { if ($('stake').value === lastAuto) $('stake').value = ''; lastAuto = null; }
-  else { $('stake').value = en.suggested; lastAuto = en.suggested; }
+// 221：每录一口所有买点按最新这一口重新审核；“下一注”跟着当前成立的买点走（二加一突破 → 下一注为%%OTHER%%）
+let follow = new BetFollower(), advice = null, skipEntry = false;
+function entryFill(a) {
+  advice = a;
+  const r = follow.apply(a, $('stake').value); if ($('stake').value !== r.bet) $('stake').value = r.bet;
+  $('dir').value = r.direction === 'P' ? OTHER : OWN;
+  $('entryTier').textContent = a.stake && a.quotes.length ? '胜进' + (a.tier + 1) + '档' : '';
+  entryCaption();
 }
+function entryCaption() {
+  if (!advice) return; const c = entryCaptions(advice, $('stake').value), b = mirrorText(c.bank, DIRECTION), p = mirrorText(c.player, DIRECTION), cap = $('entryCap');
+  cap.innerHTML = (b ? '<span class="eb">' + esc(b) + '</span>' : '') + (b && p ? '<span class="en">  ｜  </span>' : '') + (p ? '<span class="ep">' + esc(p) + '</span>' : '') || '等待信号';
+  cap.classList.toggle('idle', !b && !p);
+}
+$('stake').addEventListener('input', entryCaption);
+$('entryCap').onclick = () => {   // 买点明细：逐条编号
+  if (!advice || !advice.details.length) return toast('当前没有成立的买点');
+  const side = (x) => mirrorText(x, DIRECTION), rows = advice.details.map(([sd, n, amt, prog], i) => `<div class="kv"><span style="color:${side(sd) === '庄' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(sd))}  ${esc(side(PAIRNAME(n)))}</span><b>${esc(amt || '未设注码')}${prog ? '（自动胜进）' : ''}</b></div>`).join('');
+  ask('买点明细 ' + advice.details.length + '项' + (new Set(advice.details.map((x) => x[0])).size > 1 ? '｜' + side('庄闲冲突') : ''), [], [['关闭', '']], rows);
+};
+const PAIRNAME = (n) => String(n).replaceAll('庄图形2', '庄庄闲闲买点').replaceAll('闲图形2', '庄庄闲闲买点');
 function stakeCents() { try { return cents($('stake').value || '0'); } catch { return null; } }
 function render() {
   view = ses.view();
   const v = view, s = v.state, cur = v.current;
-  entryFill(v.entry, s.S);
+  ses.engine.strengthMode = typeof ST !== 'undefined' && ST.mode === '85' ? '85版' : '86版';
+  if (!skipEntry) entryFill(v.entry); skipEntry = false;   // 记 0.2 不刷新买点（与电脑版相同）
   if (typeof stMain === 'function') { stMain(ses.engine.strengthView()); holeRender(); stDraw(); rdDraw(); grDraw(); clDraw(); saDraw(); }
   const b9 = book.b9[book.b9.length - 1]; $('startStake').textContent = money(b9.stake);
   $('g-avg').textContent = cur.average === null ? '—' : String(cur.average);
@@ -469,6 +483,7 @@ async function apply(result, msg = '') {
 const guard = (fn) => async (...a) => { if (busy) return toast('正在计算，请稍等'); try { await fn(...a); } catch (e) { toast(e.message || String(e)); } };
 function rec(side) {
   const stake = $('stake').value.trim() || '0';
+  skipEntry = String(stake).trim() === '0.2';
   const r = ses.record(side, stake, { restart: $('restart').checked }); $('restart').checked = false; showFinish();
   apply(r, (side === WIN ? '赢 ' : '输 ') + stake);
 }
@@ -590,22 +605,38 @@ const OPS = {
   import: guard(async () => { const r = await ask('导入备份？', [], [['取消', ''], ['选择文件', 'ok', 'danger']], '<p>导入会替换当前账本。建议先下载一份当前备份。</p>'); if (r) $('importfile').click(); }),
 };
 $('tTiers').onclick = OPS.tiers;
-const ENTRY_SWITCHES = [['三珠路', '三珠路买' + OWN], ['打不同', '打不同'], ['二加一', '二加一'], ['拍拍连', '拍拍连'], ['闲转庄', mirrorText('闲转庄', DIRECTION)], ['单闲买庄', mirrorText('单闲买庄', DIRECTION)]];
+const ENTRY_SWITCHES = [['三珠路', '三珠路买' + OWN], ['打不同', '打不同'], ['二加一', '二加一'], ['拍拍连', '拍拍连'], ['闲转庄', mirrorText('闲转庄', DIRECTION)], ['单闲买庄', mirrorText('单闲买庄', DIRECTION)], ['突破打单跳', mirrorText('二加一突破（买闲）', DIRECTION)], ['布林线买点', '布林线买点']];
+const ENTRY_LABEL = (k) => { const m = /^([BP]):(.+)$/.exec(k); if (m && CASINO_PATTERNS[m[1]].includes(m[2])) { const i = CASINO_PATTERNS[m[1]].indexOf(m[2]); return `赌场${m[1] === 'B' ? '庄' : '闲'}第${'一二三四五'[i]}式（${[...m[2]].map((c) => (c === 'B' ? '庄' : '闲')).join('')}）`; }
+  return { '三珠路': '三珠路买庄', 'P:BPPBP': '闲闲庄闲', 'P:PBBPPBP': '庄庄闲闲庄闲', 'P:PBPPBPP': '庄闲闲庄闲闲', 'P:pat': '拍拍闲', 'P:three_over_eight': '三穿八买闲', 'P:strength': '庄闲强弱买闲' }[k] || k; };
 $('entryBtn').onclick = guard(async () => {
-  const E = { ...defaultEntrySettings(), ...(book.entry || {}) }, v = (x) => esc(x ?? '');
+  const E = settings221({ ...defaultEntrySettings(), ...(book.entry || {}) }), v = (x) => esc(x ?? ''), M = (t) => esc(mirrorText(t, DIRECTION));
+  const basis = linkBasis(view.current, E), opt = (val, cur, text) => `<option value="${val}"${String(cur) === String(val) ? ' selected' : ''}>${esc(text)}</option>`;
+  const tableKeys = ENTRY_KEYS.filter((k) => !['全盘三珠路', '单跳', '单拍连', '单闲买庄'].includes(k));
   const html = `<div class="eset">
     <h4>三珠路、打不同、二加一共用胜进注码（1～3档）</h4><div class="row">${E.stakes.map((x, i) => `<label>第${i + 1}档<input id="es${i}" inputmode="decimal" value="${v(x)}"></label>`).join('')}</div>
     <div class="sync" style="text-align:left">实际按买点下注时：赢升一档，输或末档赢回第一档。</div>
     <h4>胜进金额（两连${OWN}后的买${OWN}切入点，空=不用）</h4><div class="row"><label><input id="eprog" inputmode="decimal" value="${v(E.progression)}"></label></div>
-    <h4>图形买点注码（空=未设注码）</h4><div class="row"><label>拍拍连<input id="eg0" inputmode="decimal" value="${v(E.graph['拍拍连'])}"></label><label>${mirrorText('闲转庄', DIRECTION)}<input id="eg1" inputmode="decimal" value="${v(E.graph['闲转庄'])}"></label><label>${mirrorText('单闲买庄', DIRECTION)}<input id="esg" inputmode="decimal" value="${v(E.manual['单闲买庄'])}"></label></div>
+    <h4>图形买点注码（空=未设注码）</h4><div class="row"><label>拍拍连<input id="eg0" inputmode="decimal" value="${v(E.graph['拍拍连'])}"></label><label>${M('闲转庄')}<input id="eg1" inputmode="decimal" value="${v(E.graph['闲转庄'])}"></label><label>${M('单闲买庄')}<input id="esg" inputmode="decimal" value="${v(E.manual['单闲买庄'])}"></label></div>
     <h4>赌场图形（五式共用注码）</h4><div class="row"><label><input id="ecas" inputmode="decimal" value="${v(E.casinoAmount)}"></label><label><input type="checkbox" id="ecasOn"${E.casinoEnabled ? ' checked' : ''}>开启</label></div>
-    <h4>买点开关</h4><div class="row">${ENTRY_SWITCHES.map(([k, t], i) => `<label><input type="checkbox" id="esw${i}"${E.enabled[k] !== false ? ' checked' : ''}>${esc(t)}</label>`).join('')}</div></div>`;
+    <h4>买点开关</h4><div class="row">${ENTRY_SWITCHES.map(([k, t], i) => `<label><input type="checkbox" id="esw${i}"${E.enabled[k] !== false ? ' checked' : ''}>${esc(t)}</label>`).join('')}</div>
+    <h4>${M('买闲总开关')}</h4><div class="row"><label><input type="checkbox" id="epl"${E.playerEnabled ? ' checked' : ''}>${M('显示买闲提示（拍拍闲、庄庄闲闲、布林线买闲）')}</label></div>
+    <div class="sync" style="text-align:left">${M('关闭时只保留二加一突破（突破打单跳）这一个买闲；多个买庄同时成立时注额留空，请手动填写。')}</div>
+    <h4>比例联动注码</h4><div class="row"><label>比例<select id="erat">${opt('', E.ratioPercent ?? '', '手填注码（关闭联动）')}${RATIOS.map((r) => opt(r, E.ratioPercent ?? '', r + '%')).join('')}</select></label>
+      <label>来源<select id="esrc">${opt('average', E.ratioSource, '加权平均负 ' + basis.average)}${opt('count', E.ratioSource, '注码动态 ' + basis.count)}${opt('amount', E.ratioSource, '资金动态 ' + basis.amount)}</select></label></div>
+    <div class="row"><label>注码动态<select id="edr">${[90, 80, 70, 60, 50, 40].map((r) => opt(r, E.dynRate, '回收' + r + '%')).join('')}</select></label><label>资金动态<select id="edi">${Array.from({ length: 13 }, (_, i) => opt(i, E.dynIndex, '第' + (i + 1) + '档 ×' + (1.3 + i / 10).toFixed(1))).join('')}</select></label></div>
+    <div class="sync" style="text-align:left">联动金额 = 来源 × 比例，四舍五入到十位；单独填了注码的买点按所填金额。</div>
+    <h4>统一注码（空=不用）</h4><div class="row"><label>${M('买庄统一')}<input id="euB" inputmode="decimal" value="${v(E.unified.B)}"></label><label>${M('买闲统一')}<input id="euP" inputmode="decimal" value="${v(E.unified.P)}"></label></div>
+    <details><summary style="font-weight:700;margin-top:8px">▸ 逐个买点注码（空=按共用/联动）</summary><div class="row">${tableKeys.map((k, i) => `<label>${M(ENTRY_LABEL(k))}<input id="em${i}" inputmode="decimal" value="${v(E.manual[k])}"></label>`).join('')}${PLAYER_KEYS.map((k, i) => `<label>${M(ENTRY_LABEL(k))}<input id="ep${i}" inputmode="decimal" value="${v(E.player[k])}"></label>`).join('')}</div></details></div>`;
   const r = await ask('买点设置', [], [['取消', ''], ['保存', 'ok', 'primary']], html);
   if (!r) return;
   const num = (id) => { const x = $(id).value.trim(); if (x && !/^\d+(\.\d+)?$/.test(x)) throw Error('注码请填非负数字或留空'); return x; };
-  const patch = { stakes: [0, 1, 2].map((i) => num('es' + i)), progression: num('eprog'), graph: { 拍拍连: num('eg0'), 闲转庄: num('eg1') }, manual: { 单闲买庄: num('esg') },
-    casinoAmount: num('ecas'), casinoEnabled: $('ecasOn').checked, enabled: Object.fromEntries(ENTRY_SWITCHES.map(([k], i) => [k, $('esw' + i).checked])) };
-  entrySig = null; await apply(ses.setEntry(patch), '买点设置已保存');
+  const manual = { 单闲买庄: num('esg') }; tableKeys.forEach((k, i) => { manual[k] = num('em' + i); });
+  const player = {}; PLAYER_KEYS.forEach((k, i) => { player[k] = num('ep' + i); });
+  const unified = {}; if (num('euB')) unified.B = num('euB'); if (num('euP')) unified.P = num('euP');
+  const patch = { stakes: [0, 1, 2].map((i) => num('es' + i)), progression: num('eprog'), graph: { 拍拍连: num('eg0'), 闲转庄: num('eg1') }, manual, player, unified,
+    casinoAmount: num('ecas'), casinoEnabled: $('ecasOn').checked, enabled: Object.fromEntries(ENTRY_SWITCHES.map(([k], i) => [k, $('esw' + i).checked])),
+    playerEnabled: $('epl').checked, ratioPercent: $('erat').value ? Number($('erat').value) : null, ratioSource: $('esrc').value, dynRate: Number($('edr').value), dynIndex: Number($('edi').value) };
+  follow.sig = null; await apply(ses.setEntry(patch), '买点设置已保存');
 });
 
 $('startStake').onclick = OPS.start;
