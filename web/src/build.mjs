@@ -2,7 +2,7 @@
 // 用法：node web/src/build.mjs   → 输出到 web/dist/
 import fs from 'fs';
 const here = (p) => new URL(p, import.meta.url);
-export const VERSION = '223';
+export const VERSION = '224';
 const engine = fs.readFileSync(here('./engine.mjs'), 'utf8').replace(/^export /gm, '');
 const tpl = fs.readFileSync(here('./template.html'), 'utf8');
 const b64 = (f) => fs.readFileSync(here(f)).toString('base64');
@@ -36,11 +36,15 @@ fs.writeFileSync(new URL('manifest.webmanifest', out), JSON.stringify({
   icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }],
 }, null, 2));
 // 离线缓存：版本号变了就换新缓存；先用缓存、后台更新（打开过一次后断网也能用）
-const files = ['./', 'index.html', ...pages, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+// 共享账本：Firebase 程序打包成同站文件（离线也能用）
+const { build } = await import(new URL('../node_modules/esbuild/lib/main.js', import.meta.url));
+await build({ entryPoints: [new URL('./sync.mjs', import.meta.url).pathname], bundle: true, format: 'esm', minify: true, outfile: new URL('sync.js', out).pathname, logLevel: 'error' });
+fs.copyFileSync(new URL('./firebase-config.json', import.meta.url), new URL('firebase-config.json', out));
+const files = ['./', 'index.html', ...pages, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'sync.js', 'firebase-config.json'];
 fs.writeFileSync(new URL('sw.js', out), `const CACHE='zdz81858-web-${VERSION}';const FILES=${JSON.stringify(files)};
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});\nself.addEventListener('message',e=>{if(e.data==='skipWaiting')self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.open(CACHE).then(c=>c.match(e.request,{ignoreSearch:true}).then(hit=>{const net=fetch(e.request).then(r=>{if(r.ok&&new URL(e.request.url).origin===location.origin)c.put(e.request,r.clone());return r}).catch(()=>hit);return hit||net})))});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.open(CACHE).then(c=>c.match(e.request,{ignoreSearch:true}).then(hit=>{const net=fetch(e.request).then(r=>{if(r.ok&&new URL(e.request.url).origin===location.origin)c.put(e.request,r.clone());return r}).catch(()=>hit);return hit||net})))});
 `);
 for (const f of ['icon-192.png', 'icon-512.png']) fs.copyFileSync(new URL('./' + f, import.meta.url), new URL(f, out));
 console.log('dist ready:', files.join(' '));

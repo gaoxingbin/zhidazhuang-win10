@@ -15,5 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install build tools (Firebase, esbuild)
+        run: npm ci --prefix web --no-audit --no-fund
       - name: Build three modes (只打庄 / 只打闲 / 庄闲通用)
         run: node web/src/build.mjs

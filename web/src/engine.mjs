@@ -268,28 +268,32 @@ export function setRecordLimit(n) { RECORD_LIMIT = n; LIMIT_TEXT = '已达到当
 const KIND = { B: 1, P: 2, U: 3, Q: 4 }, KCH = ['', 'B', 'P', 'U', 'Q'];
 export class EventStore {
   constructor(cap = 1024) { this.n = 0; this._alloc(cap); }
-  _alloc(cap) { const o = this; const id = new Int32Array(cap), kind = new Uint8Array(cap), amt = new Float64Array(cap), flag = new Uint8Array(cap), t = new Uint32Array(cap), src = new Uint8Array(cap);
-    if (o.id) { id.set(o.id.subarray(0, o.n)); kind.set(o.kind.subarray(0, o.n)); amt.set(o.amt.subarray(0, o.n)); flag.set(o.flag.subarray(0, o.n)); t.set(o.t.subarray(0, o.n)); src.set(o.src.subarray(0, o.n)); }
-    Object.assign(o, { id, kind, amt, flag, t, src, cap }); }
+  _alloc(cap) { const o = this; const id = new Int32Array(cap), kind = new Uint8Array(cap), amt = new Float64Array(cap), flag = new Uint8Array(cap), t = new Uint32Array(cap), src = new Uint8Array(cap), dev = new Uint8Array(cap);
+    if (o.id) { id.set(o.id.subarray(0, o.n)); kind.set(o.kind.subarray(0, o.n)); amt.set(o.amt.subarray(0, o.n)); flag.set(o.flag.subarray(0, o.n)); t.set(o.t.subarray(0, o.n)); src.set(o.src.subarray(0, o.n)); dev.set(o.dev.subarray(0, o.n)); }
+    Object.assign(o, { id, kind, amt, flag, t, src, dev, cap }); }
   get length() { return this.n; }
-  push(e) { if (this.n === this.cap) this._alloc(this.cap * 2); const i = this.n++; this.id[i] = e.id; this.kind[i] = KIND[e.k]; this.amt[i] = Number(e.amt); this.flag[i] = (e.flag ? 1 : 0) | (e.side === 'P' ? 2 : 0); this.t[i] = e.t || 0; this.src[i] = e.src || 0; return i; }
+  push(e) { if (this.n === this.cap) this._alloc(this.cap * 2); const i = this.n++; this.id[i] = e.id; this.kind[i] = KIND[e.k]; this.amt[i] = Number(e.amt); this.flag[i] = (e.flag ? 1 : 0) | (e.side === 'P' ? 2 : 0); this.t[i] = e.t || 0; this.src[i] = e.src || 0; this.dev[i] = e.dev || 0; return i; }
+  insertAt(i, e) { this.push(e); const last = this.n - 1; if (i >= last) return i; for (const a of [this.id, this.kind, this.amt, this.flag, this.t, this.src, this.dev]) { const v = a[last]; a.copyWithin(i + 1, i, last); a[i] = v; } return i; }
+  raw(i) { return { id: this.id[i], k: KCH[this.kind[i]], amt: this.amt[i], flag: this.flag[i] & 1, side: this.flag[i] & 2 ? 'P' : 'B', t: this.t[i], src: this.src[i], dev: this.dev[i] }; }
   get(i) { const k = KCH[this.kind[i]], amt = BigInt(this.amt[i]);
     return k === 'B' || k === 'P' ? { id: this.id[i], a: k, b: amt, c: this.flag[i] & 1, side: this.flag[i] & 2 ? 'P' : 'B', t: this.t[i] } : { id: this.id[i], a: null, b: null, u: amt, quick: k === 'Q', t: this.t[i] }; }
   isValid(i) { return this.kind[i] === 1 || this.kind[i] === 2; }
   lastId() { return this.n ? this.id[this.n - 1] : 0; }
   indexOf(id) { let lo = 0, hi = this.n - 1; while (lo <= hi) { const m = (lo + hi) >> 1, v = this.id[m]; if (v === id) return m; if (v < id) lo = m + 1; else hi = m - 1; } return -1; }
-  removeAt(i) { for (const a of [this.id, this.kind, this.amt, this.flag, this.t, this.src]) a.copyWithin(i, i + 1, this.n); this.n--; }
+  removeAt(i) { for (const a of [this.id, this.kind, this.amt, this.flag, this.t, this.src, this.dev]) a.copyWithin(i, i + 1, this.n); this.n--; }
   // 每块2500口编码成短文字：类型+金额(36进制)+[!重开]+[^通用模式押闲赢]+[#编号差]+[@时间差]+[~买点来源]
   encode(from, to) { const out = []; let pid = from ? this.id[from - 1] : 0, pt = from ? this.t[from - 1] : 0;
     for (let i = from; i < to; i++) { const a = this.amt[i]; let s = KCH[this.kind[i]] + (a < 0 ? '-' + (-a).toString(36) : a.toString(36));
-      if (this.flag[i] & 1) s += '!'; if (this.flag[i] & 2) s += '^'; const d = this.id[i] - pid; if (d !== 1) s += '#' + d.toString(36); const dt = this.t[i] - pt; if (dt) s += '@' + (dt < 0 ? '-' + (-dt).toString(36) : dt.toString(36)); if (this.src[i]) s += '~' + this.src[i].toString(36); out.push(s); pid = this.id[i]; pt = this.t[i]; }
+      if (this.flag[i] & 1) s += '!'; if (this.flag[i] & 2) s += '^'; const d = this.id[i] - pid; if (d !== 1) s += '#' + d.toString(36); const dt = this.t[i] - pt; if (dt) s += '@' + (dt < 0 ? '-' + (-dt).toString(36) : dt.toString(36)); if (this.src[i]) s += '~' + this.src[i].toString(36); if (this.dev[i]) s += '&' + this.dev[i].toString(36); out.push(s); pid = this.id[i]; pt = this.t[i]; }
     return out.join(','); }
   decodeAppend(text) { if (!text) return; let pid = this.lastId(), pt = this.n ? this.t[this.n - 1] : 0;
-    for (const tok of text.split(',')) { const m = /^([BPUQ])(-?[0-9a-z]+)(!?)(\^?)(?:#([0-9a-z]+))?(?:@(-?[0-9a-z]+))?(?:~([0-9a-z]+))?$/.exec(tok); if (!m) throw Error('账本数据损坏，无法读取');
+    for (const tok of text.split(',')) { const m = /^([BPUQ])(-?[0-9a-z]+)(!?)(\^?)(?:#([0-9a-z]+))?(?:@(-?[0-9a-z]+))?(?:~([0-9a-z]+))?(?:&([0-9a-z]+))?$/.exec(tok); if (!m) throw Error('账本数据损坏，无法读取');
       const amt = parseInt(m[2], 36), id = pid + (m[5] ? parseInt(m[5], 36) : 1), t = pt + (m[6] ? parseInt(m[6], 36) : 0);
-      this.push({ id, k: m[1], amt, flag: m[3] === '!', side: m[4] ? 'P' : 'B', t, src: m[7] ? parseInt(m[7], 36) : 0 }); pid = id; pt = t; } }
+      this.push({ id, k: m[1], amt, flag: m[3] === '!', side: m[4] ? 'P' : 'B', t, src: m[7] ? parseInt(m[7], 36) : 0, dev: m[8] ? parseInt(m[8], 36) : 0 }); pid = id; pt = t; } }
 }
-const now = () => Math.floor(Date.now() / 1000);
+let NOW_OVERRIDE = null, DEVICE = '';
+export function setOpContext(sec, device) { NOW_OVERRIDE = sec; DEVICE = device || ''; }   // 共享账本：按操作记录里的时间和设备执行，几台设备结果一致
+const now = () => NOW_OVERRIDE ?? Math.floor(Date.now() / 1000);
 
 // ---------- 账本 ----------
 export function newBook(direction, initialYuan = '2000') {
@@ -347,7 +351,7 @@ export class Engine {
       const r = this.sr;
       if (r && r.found && !r.lost && s.S > r.start) { if (s.E === 'B') r.b++; else r.p++; if (s.D !== 0n) { if (ev.b > 0n) { r.stakeSum += ev.b; r.stakeHands++; } } if (s.D > 0n) { r.w++; r.gained += s.D; } else if (s.D < 0n) { r.l++; r.lostAmt -= s.D; } else r.zero++; }
       if (r && !r.found && ev.id === r.marker.anchorId) { r.found = true; r.start = s.S; r.initial = r.marker.initial + (s.L + s.V - r.marker.anchorDelta); }
-      this.rows.push({ id: ev.id, count: s.S, result: s.E, side: ev.side, bet: ev.b, profit: s.D, round: s.R, diff: s.F, roundProfit: s.I, funds: funds(s, this.initial), end: s.Y, t: ev.t });
+      this.rows.push({ id: ev.id, count: s.S, result: s.E, side: ev.side, dev: this.book.store.dev[i] ? (this.book.devNames || [])[this.book.store.dev[i] - 1] || '' : '', bet: ev.b, profit: s.D, round: s.R, diff: s.F, roundProfit: s.I, funds: funds(s, this.initial), end: s.Y, t: ev.t });
       if (this.rows.length > 1200) this.rows.splice(0, 200);
       if (s.R !== this.currentRound) { if (this.currentRound !== null) sum.current.resetCurrent(); this.currentRound = s.R; }
       const cur = sum.current, before = cur.auto_target;
@@ -409,6 +413,10 @@ export function replay(book) { return new Engine(book).catchUp().view(); }
 
 // ---------- 操作：直接改账本，再让引擎补算（不复制整本账）----------
 // 每个操作返回 { rebuild: 是否需要从头重算, from: 云端需要重存的起始口序号 }
+// 共享账本：每口记下是哪台设备记的（设备名列表存在账本里）
+function devIndex(book) { if (!DEVICE) return 0; book.devNames = book.devNames || []; let i = book.devNames.indexOf(DEVICE); if (i < 0) { if (book.devNames.length >= 250) return 0; book.devNames.push(DEVICE); i = book.devNames.length - 1; } return i + 1; }
+// 操作记录（撤销、修改、删除、恢复都留记录；最多保留2000条）
+function audit(book, action, detail) { const n = book.notes || (book.notes = {}); n.audit = [...(n.audit || []), { t: now(), by: DEVICE || '本机', action, detail }].slice(-2000); }
 export class Session {
   constructor(book) { this.book = book; this.engine = new Engine(book); }
   view() { return this.engine.view(); }
@@ -419,7 +427,7 @@ export class Session {
     const stake = cents(stakeYuan === '' || stakeYuan == null ? '0' : stakeYuan); if (stake < 0n) throw Error('下注金额不能小于0');
     if (this._validCount() + 1 > RECORD_LIMIT) throw Error(LIMIT_TEXT);
     const src = SRC_CODE(this.engine.entryView().source);   // 记下这一口按哪个买点下注（四式胜进注码要用，与电脑版相同）
-    const i = this.book.store.push({ id: this.book.nextId++, k: result, amt: stake, flag: restart, side: this.book.direction === 'U' && result === 'B' ? side : 'B', t: now(), src }); this.engine.catchUp(); return { from: i };
+    const i = this.book.store.push({ id: this.book.nextId++, k: result, amt: stake, flag: restart, side: this.book.direction === 'U' && result === 'B' ? side : 'B', t: now(), src, dev: devIndex(this.book) }); this.engine.catchUp(); return { from: i };
   }
   cash(yuan) { const v = cents(yuan); const i = this.book.store.push({ id: this.book.nextId++, k: 'U', amt: v, t: now() }); this.engine.catchUp(); return { from: i }; }
   quick(won, yuan, side = 'B') {
@@ -445,9 +453,23 @@ export class Session {
       const e = this.engine; if (!e.timeline.has(v.lastValidId)) e.timeline.set(v.lastValidId, []); e.timeline.get(v.lastValidId).push({ seq: b._order, kind: 'money_close', value: null }); return { from: null }; }
     return { rebuild: true, from: null };   // 结束点之后还有存取款或快速盈亏：从头重算以与电脑版一致
   }
-  deleteIds(ids) { const st = this.book.store; let first = st.length; for (const id of ids) { const i = st.indexOf(id); if (i >= 0) { st.removeAt(i); first = Math.min(first, i); } } return { rebuild: true, from: first }; }
+  deleteIds(ids, why = '删除') {   // 删除先进回收站，可恢复
+    const st = this.book.store, n = this.book.notes || (this.book.notes = {}); let first = st.length; const bin = [...(n.recycle || [])], gone = [];
+    for (const id of ids) { const i = st.indexOf(id); if (i >= 0) { const r = st.raw(i); bin.push({ ...r, amt: String(r.amt), at: now(), by: DEVICE || '本机', why }); gone.push((r.k === 'B' || r.k === 'P' ? r.k + ' ' : '') + money(BigInt(r.amt))); st.removeAt(i); first = Math.min(first, i); } }
+    n.recycle = bin.slice(-500); if (gone.length) audit(this.book, why, gone.length + '条：' + gone.slice(0, 5).join('，') + (gone.length > 5 ? '……' : ''));
+    return { rebuild: true, from: first };
+  }
+  restore(id) {   // 从回收站恢复到原来的位置
+    const n = this.book.notes || {}, bin = n.recycle || [], k = bin.findIndex((x) => x.id === id); if (k < 0) throw Error('回收站里没有这一条');
+    const r = bin[k], st = this.book.store; if (st.indexOf(id) >= 0) throw Error('这一条已经在账本里');
+    let lo = 0, hi = st.length; while (lo < hi) { const m = (lo + hi) >> 1; if (st.id[m] < id) lo = m + 1; else hi = m; }
+    st.insertAt(lo, { ...r, amt: Number(r.amt) }); n.recycle = bin.filter((_, j) => j !== k); audit(this.book, '恢复', (r.k === 'B' || r.k === 'P' ? r.k + ' ' : '') + money(BigInt(r.amt)));
+    return { rebuild: true, from: lo };
+  }
+  setNotes(patch) { this.book.notes = { ...(this.book.notes || {}), ...patch }; return { from: null }; }
   editEvent(id, patch) {
     const st = this.book.store, i = st.indexOf(id); if (i < 0) throw Error('找不到该口');
+    { const r = st.raw(i); audit(this.book, '修改', `${r.k} ${money(BigInt(r.amt))} → ${patch.a || r.k} ${patch.b != null ? patch.b : money(BigInt(r.amt))}`); }
     if (patch.a) { if (!['B', 'P'].includes(patch.a)) throw Error('结果必须为B或P'); st.kind[i] = KIND[patch.a]; }
     if (patch.b != null) { const v = cents(patch.b); if (v < 0n) throw Error('下注金额不能小于0'); st.amt[i] = Number(v); }
     if (this.book.direction === 'U') { const sd = patch.side || (st.flag[i] & 2 ? 'P' : 'B'); st.flag[i] = (st.flag[i] & 1) | (KCH[st.kind[i]] === 'B' && sd === 'P' ? 2 : 0); }
@@ -475,8 +497,8 @@ export class Session {
 }
 
 // ---------- 保存格式：账本信息（JSON）+ 每2500口一块的紧凑文字 ----------
-const enc = (v) => JSON.stringify(v, (k, x) => (typeof x === 'bigint' ? { $c: x.toString() } : x));
-const dec = (t) => JSON.parse(t, (k, x) => (x && typeof x === 'object' && '$c' in x && Object.keys(x).length === 1 ? BigInt(x.$c) : x));
+export const enc = (v) => JSON.stringify(v, (k, x) => (typeof x === 'bigint' ? { $c: x.toString() } : x));
+export const dec = (t) => JSON.parse(t, (k, x) => (x && typeof x === 'object' && '$c' in x && Object.keys(x).length === 1 ? BigInt(x.$c) : x));
 export function metaOf(book) { const { store, ...rest } = book; return JSON.parse(enc({ ...rest, eventCount: store.length, batch: BATCH })); }
 export function chunkCount(book) { return Math.ceil(book.store.length / BATCH); }
 export function chunkText(book, i) { return book.store.encode(i * BATCH, Math.min(book.store.length, (i + 1) * BATCH)); }

@@ -1,0 +1,7 @@
+{
+  "name": "zhidazhuang-81858-web",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node src/build.mjs" },
+  "dependencies": { "esbuild": "0.24.2", "firebase": "11.10.0" }
+}
