@@ -172,7 +172,8 @@ class NativeRatioTests(unittest.TestCase):
             self.assertEqual(panel.choice.get(),'100')
             self.assertEqual(app.bet.get(),'120')
             ui.update(base(reverse_single_signal=True), {'average':'120'})
-            self.assertNotIn('突破打单跳 买闲', ui.compact_source.get())
+            # B219: 二加一突破 stays visible with the 买闲总开关 off.
+            self.assertIn('突破打单跳 买闲', ui.compact_source.get())
             ui.player_master_switch.invoke()
             self.assertTrue(ui.player_enabled)
             ui.settings_window.event_generate('<<Unused>>')
