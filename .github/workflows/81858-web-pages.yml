@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: write
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -19,3 +20,8 @@ jobs:
         run: npm ci --prefix web --no-audit --no-fund
       - name: Build three modes (只打庄 / 只打闲 / 庄闲通用)
         run: node web/src/build.mjs
+      - name: Publish (trigger the GitHub Pages deploy on main)
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run 81858-web-pages-deploy.yml --repo ${{ github.repository }} --ref main
