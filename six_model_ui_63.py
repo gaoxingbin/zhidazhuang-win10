@@ -525,8 +525,10 @@ class SixModelUI:
                 self.source_basis(), getattr(self, 'ratio_percent', None), unified.get('P', ''))
         bank_state = banker_state(state)
         if rules_206:
-            from entry_rules_206 import banker_state as banker_state_206
-            bank_state = banker_state_206(state)
+            # 221: Banker view of the latest hand only; 打不同 is withheld
+            # while 二加一突破 makes the next hand 买闲.
+            from entry_audit_221 import current_banker_state
+            bank_state = current_banker_state(state, self.enabled)
         manual_amounts = getattr(self, 'entry_amounts', {})
         full_manual = getattr(self, 'full_board_manual_stake', '')
         if full_manual and not rules_206:
@@ -588,7 +590,16 @@ class SixModelUI:
                 bank_state, self.enabled, amounts, manual_amounts, casino_amount, casino_enabled,
                 ratio_basis[2], ratio_basis[0], unified.get('B'), recent,
                 getattr(self, 'third_banker_amount', ''), self._single_player_signal, self._boll_quote)
-        manual_choice = rules_206 and not player_enabled and len(self._banker_quotes) > 1
+        # 221: every Banker buy point is re-audited against this hand; a
+        # suggestion broken by the new hand is void, never carried over.
+        self._breakthrough_221 = None
+        if rules_206 and DIRECTION == 'B':
+            from entry_audit_221 import audit
+            selected, self._banker_quotes, self._breakthrough_221 = audit(
+                state, bank_state, selected, self._banker_quotes, self._player_quotes, self.enabled)
+        breakthrough = self._breakthrough_221
+        manual_choice = (rules_206 and not player_enabled and not breakthrough
+                         and len(self._banker_quotes) > 1)
         signature = (
             manual_choice,
             boll_label(self._boll_quote) if self._boll_quote and self._boll_quote["direction"] == "B" else "",
@@ -608,13 +619,23 @@ class SixModelUI:
             bool((state or {}).get("reverse_double_signal")),
             str(casino_amount), casino_enabled,
             tuple(sorted(selected.items())) if selected else (),
+            tuple(sorted(breakthrough.items())) if breakthrough else (),
+            tuple(quote.get('name') for quote in self._banker_quotes),
         )
+        hand = state.get("count") if state else None
+        new_hand = hand != getattr(self, '_audited_hand_221', None)
+        self._audited_hand_221 = hand
         if self._last_signal_signature != signature:
             self._last_signal_signature = signature
             if manual_choice:
-                if self.app.bet.get() == self._last_auto_amount:
+                # 221: a new hand never inherits the previous hand's 下一注.
+                if new_hand or self.app.bet.get() == self._last_auto_amount:
                     self.app.bet.set('')
                 self._last_auto_amount = None
+            elif breakthrough:
+                suggested = input_amount(breakthrough)
+                self.app.bet.set(suggested)
+                self._last_auto_amount = suggested
             else:
                 suggested = input_amount(selected)
                 self.app.bet.set(suggested)
@@ -622,7 +643,7 @@ class SixModelUI:
                     self._last_auto_amount = suggested
         self.selected_entry = selected
         self.selected_source = ledger_source(selected)
-        self.app.direction.set("闲" if DIRECTION == "P" else "庄")
+        self.app.direction.set("闲" if DIRECTION == "P" or breakthrough else "庄")
         # A Tk wager trace may refresh the live average while this presenter
         # is still running. Return the latest quote so an older outer render
         # cannot overwrite the grey caption after the wager has updated.
@@ -717,8 +738,8 @@ class SixModelUI:
         # B173: show both directions without changing actual wager arbitration.
         self._caption_state = state or {}
         if getattr(self, 'rules_206', False):
-            from entry_rules_206 import banker_state
-            self._caption_state = banker_state(state) or {}
+            from entry_audit_221 import current_banker_state
+            self._caption_state = current_banker_state(state, self.enabled) or {}
         self.refresh_dual_caption()
         if player_text:
             reference_text = ' / '.join(x for x in (reference_text, player_text) if x)

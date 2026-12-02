@@ -59,6 +59,11 @@ class EntryRulesTests(unittest.TestCase):
             self.assertIn('第一式（闲庄闲） 80', ui.compact_bank_caption.get())
             self.assertNotIn('单拍连', ui.compact_bank_caption.get())
             self.assertEqual(ui.compact_player_caption.get(), '')
+            # 221: a new hand never inherits the previous 下一注; several
+            # banker hits leave it blank for manual entry.
+            self.assertEqual(ui.app.bet.get(), '')
+            ui.app.bet.set('17')
+            ui.update(road)  # same hand refreshed: manual amount kept
             self.assertEqual(ui.app.bet.get(), '17')
             ui.player_enabled = True
             ui.update(road)
