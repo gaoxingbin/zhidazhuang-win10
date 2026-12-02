@@ -50,6 +50,10 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 #stake{width:100%;min-width:3.2em;font-weight:900;font-size:20px;font-family:inherit;text-align:center;border:1px solid var(--cellb);border-radius:6px;padding:8px 2px;min-height:44px}
 .rec{border:0;border-radius:6px;color:#fff;font-weight:900;font-size:clamp(13px,3.9vw,17px);font-family:inherit;min-height:44px;white-space:nowrap;padding:0 2px}
 .rec.w{background:var(--win)}.rec.l{background:var(--lose)}
+.rec.t{background:#2f8a4e}.rec.rbtn{background:#5b4fa8}.rec.rbtn.B{background:#bd1935;outline:3px solid #f0c66e}.rec.rbtn.P{background:#1558bb;outline:3px solid #f0c66e}
+.betrow .mid.rnd{grid-template-columns:1.5fr 1fr 1fr 1fr;gap:4px}.betrow .mid[hidden]{display:none}
+#rndMode{flex:none;margin-left:4px;font:inherit;font-weight:900;font-size:13px;border:1px solid var(--cellb);border-radius:6px;background:#f6f7f9;min-height:34px;padding:0 6px}
+#rndMode.on{background:#5b4fa8;color:#fff;border-color:#5b4fa8}
 .rec:active{filter:brightness(.9)}
 #dir{width:100%;max-width:4.2em;font-weight:900;font-size:17px;font-family:inherit;border:1px solid var(--cellb);border-radius:6px;min-height:44px;padding:0 4px;background:#fff}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--cellb);padding:2px}
@@ -216,8 +220,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div>
   <div class="betrow">
     <div class="left"><b>注额</b><input id="stake" inputmode="decimal" autocomplete="off" value="15" aria-label="注额"></div>
-    <div class="mid"><button class="rec w" id="btnWin">记录赢 B</button><button class="rec l" id="btnLose">记录输 P</button></div>
-    <div class="right"><select id="dir" aria-label="预览方向"><option>%%SIDE%%</option><option>%%OTHER%%</option></select></div>
+    <div class="mid" id="manualKeys"><button class="rec w" id="btnWin">记录赢 B</button><button class="rec l" id="btnLose">记录输 P</button></div>
+    <div class="mid rnd" id="randomKeys" hidden><button class="rec rbtn" id="btnRandom">随机</button><button class="rec w" data-res="B">庄</button><button class="rec l" data-res="P">闲</button><button class="rec t" data-res="T">和</button></div>
+    <div class="right"><select id="dir" aria-label="预览方向"><option>%%SIDE%%</option><option>%%OTHER%%</option></select><button id="rndMode" hidden aria-label="手动/随机切换">手动</button></div>
   </div>
   <div class="entry"><button id="entryBtn">买点 ▾</button><button id="roadBtn">三珠路</button><div id="entryCap" class="idle">等待信号</div><span id="entryTier"></span><button id="moreBtn" aria-expanded="false">更多 ▸</button></div>
   <div class="chips" id="chips" hidden></div>
@@ -318,6 +323,7 @@ function entryFill(a) {
   advice = a;
   const r = follow.apply(a, $('stake').value); if ($('stake').value !== r.bet) $('stake').value = r.bet;
   $('dir').value = r.direction === 'P' ? OTHER : OWN;
+  if (MODE === 'U' && pick) $('dir').value = pick === 'B' ? '庄' : '闲';   // 随机打：预览方向跟随机结果
   $('entryTier').textContent = a.stake && a.quotes.length ? '胜进' + (a.tier + 1) + '档' : '';
   entryCaption();
 }
@@ -521,6 +527,36 @@ async function rec(side) {
   apply(r, (side === WIN ? '赢 ' : '输 ') + stake + (MODE === 'U' && side === WIN ? (bet === 'P' ? '（押闲）' : '（押庄，扣5%）') : ''));
 }
 $('btnWin').onclick = guard(() => rec(WIN)); $('btnLose').onclick = guard(() => rec(LOSE));
+// 庄闲通用 · 随机打：点“随机”用真正的随机数出“打庄/打闲”（各50%，与前面的路无关）；
+// 开完点实际结果：与随机相同记B（打庄按庄赢扣5%、打闲按闲赢不扣），不同记P，开和作废重新随机。
+const RND_KEY = 'zdz81858-web-random', PICK_KEY = 'zdz81858-web-random-pick';
+var rndOn = false, pick = null;
+function rndShow() {
+  $('manualKeys').hidden = rndOn; $('randomKeys').hidden = !rndOn; $('rndMode').textContent = rndOn ? '随机' : '手动'; $('rndMode').classList.toggle('on', rndOn);
+  const b = $('btnRandom'); b.classList.remove('B', 'P'); if (pick) { b.classList.add(pick); b.textContent = pick === 'B' ? '打庄' : '打闲'; } else b.textContent = '随机';
+}
+function coin() { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % 2 === 0 ? 'B' : 'P'; }   // 真随机：各50%
+if (MODE === 'U') {
+  $('rndMode').hidden = false;
+  try { rndOn = localStorage.getItem(RND_KEY) === '1'; pick = ['B', 'P'].includes(localStorage.getItem(PICK_KEY)) ? localStorage.getItem(PICK_KEY) : null; } catch {}
+  rndShow(); if (pick) $('dir').value = pick === 'B' ? '庄' : '闲';
+  $('rndMode').onclick = () => { rndOn = !rndOn; try { localStorage.setItem(RND_KEY, rndOn ? '1' : '0'); } catch {} rndShow(); fillBlank(); };
+  $('btnRandom').onclick = () => {
+    if (pick) return toast('这口已随机：' + (pick === 'B' ? '打庄' : '打闲') + '。开完请点实际结果（庄 / 闲 / 和）');
+    pick = coin(); try { localStorage.setItem(PICK_KEY, pick); } catch {}
+    $('dir').value = pick === 'B' ? '庄' : '闲'; render(); rndShow(); toast('随机结果：' + (pick === 'B' ? '打庄' : '打闲'));
+  };
+  $('randomKeys').addEventListener('click', guard(async (ev) => {
+    const res = ev.target.closest('[data-res]')?.dataset.res; if (!res) return;
+    if (!pick) return toast('请先点“随机”');
+    const chosen = pick; pick = null; try { localStorage.removeItem(PICK_KEY); } catch {} rndShow();
+    if (res === 'T') return toast('开和：这口不记录，作废。下一口请重新点随机');
+    const stake = $('stake').value.trim() || '0', hit = res === chosen;
+    skipEntry = stake === '0.2';
+    const r = ses.record(hit ? 'B' : 'P', stake, { restart: $('restart').checked, side: chosen }); $('restart').checked = false; showFinish();
+    apply(r, (chosen === 'B' ? '打庄' : '打闲') + '，开' + (res === 'B' ? '庄' : '闲') + '：' + (hit ? '对，记B（' + (chosen === 'B' ? '庄赢扣5%' : '闲赢不扣') + '）' : '错，记P') + ' ' + stake);
+  }));
+}
 $('stake').oninput = () => render(); $('dir').onchange = () => render();
 $('tChips').onclick = () => { $('chips').hidden = !$('chips').hidden; if (!$('chips').hidden) renderChips(); };
 $('chips').onclick = (e) => { const v = e.target.dataset?.v; if (v) { $('stake').value = v; render(); } };
