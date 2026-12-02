@@ -17,11 +17,17 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 #top{flex:none}
 .bar{background:var(--blue);color:#fff;display:flex;justify-content:space-between;padding:7px 10px;font-weight:700;font-size:14px}
 .bar button{background:none;border:0;color:#fff;font:inherit;padding:2px 0;min-height:30px}
-.plaque{position:relative;background:#e9eaee;height:clamp(78px,22vw,100px)}
-.plaque .name{position:absolute;top:1px;left:0;right:0;text-align:center;font-weight:900;font-size:clamp(11px,3.3vw,14px);color:#c99512;text-shadow:0 1px 0 #fff}
-.plaque .ling{position:absolute;left:50%;top:clamp(17px,5vw,22px);transform:translateX(-50%);width:50%;height:auto}
-.plaque .dragon,.plaque .tiger{position:absolute;top:clamp(26px,8vw,34px);width:15%;height:auto}
-.plaque .dragon{left:11%}.plaque .tiger{right:10%}
+.plaque{position:relative;background:#e9eaee;padding:2px 0 4px;min-height:clamp(78px,22vw,100px)}
+.plaque .name{text-align:center;font-weight:900;font-size:clamp(12px,3.4vw,15px);color:#ffe08e;text-shadow:1px 1px 0 #683006,0 0 2px #683006;line-height:1.3}
+.plaque .art{display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.plaque .ling{width:48%;max-width:300px;height:auto}
+.plaque .dragon,.plaque .tiger{width:13%;max-width:80px;height:auto}
+.rules{display:none;background:#fff8e6;border-top:1px solid #e6c97a;border-bottom:1px solid #e6c97a;padding:8px 10px}
+.rules.on{display:block}
+.rules ol{margin:0;padding-left:1.4em;color:#68421c;font-weight:700;font-size:15px;line-height:1.5}
+.rules textarea{width:100%;min-height:96px;font-weight:700;font-size:15px;line-height:1.5;font-family:inherit;color:#68421c;border:1px solid #e6c97a;border-radius:6px;padding:6px;background:#fffdf6}
+.rules .rb{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.rules .rb button{min-height:38px;border-radius:6px;border:1px solid #d9b45c;background:#fff;font:inherit;padding:0 12px}
 .box{position:absolute;top:6px;background:#eef0f3;border:1px solid #9aa0aa;border-radius:4px;font-size:13px;padding:3px 6px;color:#3b4250}
 .box.l{left:4px}.box.r{right:4px;cursor:pointer}
 .start{position:absolute;right:4px;bottom:4px;display:flex;align-items:center;gap:4px;font-weight:900;font-size:13px}
@@ -54,7 +60,9 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .quick input{width:7em;font-size:16px;padding:6px;border:1px solid var(--cellb);border-radius:6px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:6px;background:#fff;border-bottom:1px solid var(--cellb)}
 .chips button{flex:none;font-weight:700;font-size:15px;font-family:inherit;border:1px solid var(--cellb);border-radius:16px;background:#f6f7f9;padding:6px 12px;min-height:34px}
-#top.small .plaque,#top.small .tools,#top.small details{display:none}
+#top.small .tools,#top.small details,#top.small .box,#top.small .start{display:none}
+#top.small .plaque{min-height:0;padding-bottom:2px}
+#top.small .plaque .ling{width:42%}#top.small .plaque .dragon,#top.small .plaque .tiger{width:12%}
 .bar .exp{display:none;border:1px solid rgba(255,255,255,.6)!important;border-radius:6px;padding:0 8px!important}
 #top.small .bar .exp{display:block}
 @media(max-width:420px){#top.small .bar{font-size:12px}}
@@ -100,12 +108,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="bar"><button id="openCur">当前回合指标与功能集锦 ▸</button><button id="expand" class="exp">展开▾</button><button id="openHis">历史回合指标与功能集锦 ▸</button></div>
   <div class="plaque">
     <div class="name">只打%%SIDE%%81858</div>
+    <div class="art" id="plaqueArt" role="button" tabindex="0" aria-label="定盘令，点开看纪律">
+      <img class="dragon" alt="左青龙" src="data:image/png;base64,%%DRAGON%%">
+      <img class="ling" alt="定盘令" src="data:image/png;base64,%%PLAQUE%%">
+      <img class="tiger" alt="右白虎" src="data:image/png;base64,%%TIGER%%">
+    </div>
     <div class="box l" id="ended">结束：0</div>
-    <img class="dragon" alt="龙" src="data:image/png;base64,%%DRAGON%%">
-    <img class="ling" alt="定盘令" src="data:image/png;base64,%%PLAQUE%%">
-    <img class="tiger" alt="虎" src="data:image/png;base64,%%TIGER%%">
     <div class="box r" id="shrink" role="button" tabindex="0">缩回30%</div>
     <div class="start">起始注 <button id="startStake">15.00</button></div>
+  </div>
+  <div class="rules" id="rules"><ol id="rulesList"></ol>
+    <div id="rulesEdit" hidden><textarea id="rulesText" aria-label="定盘令条文"></textarea></div>
+    <div class="rb"><button id="rulesEditBtn">修改条文</button><button id="rulesSave" hidden>保存条文</button><button id="rulesClose">收起</button></div>
   </div>
   <div class="betrow">
     <b>注额</b><input id="stake" inputmode="decimal" autocomplete="off" value="15" aria-label="注额">
@@ -295,6 +309,13 @@ $('chips').onclick = (e) => { const v = e.target.dataset?.v; if (v) { $('stake')
 $('shrink').onclick = () => $('top').classList.add('small');
 $('expand').onclick = () => $('top').classList.remove('small');
 $('quickbox').ontoggle = () => { $('quicksum').textContent = ($('quickbox').open ? '▾' : '▸') + ' 快速盈亏 · 码洞 —'; };
+const DEFAULT_RULES = ['利润来自于下风中的码洞、胜率的回归，以及胜进金额与加权平均负之间的码差。', '做好应对下风六百口、历时三百小时的思想与资金准备。', '以上两点是只打' + OWN + '操盘的核心理论，请务必悟透并执行。'];
+const rulesText = () => (book.notes?.discipline ?? DEFAULT_RULES.join('\n'));
+function showRules() { $('rulesList').innerHTML = rulesText().split('\n').filter((x) => x.trim()).map((x) => `<li>${esc(x)}</li>`).join(''); }
+$('plaqueArt').onclick = () => { const r = $('rules'); r.classList.toggle('on'); showRules(); $('rulesEdit').hidden = true; $('rulesSave').hidden = true; $('rulesEditBtn').hidden = false; $('rulesList').hidden = false; };
+$('rulesClose').onclick = () => $('rules').classList.remove('on');
+$('rulesEditBtn').onclick = () => { $('rulesText').value = rulesText(); $('rulesEdit').hidden = false; $('rulesSave').hidden = false; $('rulesEditBtn').hidden = true; $('rulesList').hidden = true; $('rulesText').focus(); };
+$('rulesSave').onclick = () => { const b = structuredClone(book); b.notes = { ...(b.notes || {}), discipline: $('rulesText').value.trim() || DEFAULT_RULES.join('\n') }; book = b; save(); showRules(); $('rulesEdit').hidden = true; $('rulesSave').hidden = true; $('rulesEditBtn').hidden = false; $('rulesList').hidden = false; toast('定盘令条文已保存（不影响任何计算）'); };
 $('tKline').onclick = () => toast('K线图在第二期加入'); $('tStrength').onclick = () => toast('庄闲强弱在第二期加入');
 $('borrowed').onchange = () => { const b = structuredClone(book); b.notes = { ...(b.notes || {}), borrowed: $('borrowed').value }; book = b; save(); };
 $('qWin').onclick = guard(() => { apply(quickResult(book, true, $('qamt').value || '0'), null, '快速赢已记入'); $('qamt').value = ''; });
