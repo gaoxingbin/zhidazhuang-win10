@@ -433,6 +433,7 @@ class SixModelUI:
                 "三珠路买庄：从第一口起每三口固定分组，和牌不计。BBP／BPB／BPP／PBP／PPB／PPP六种图形按组完成后判断。",
                 "任意买庄买点遇连续三闲及以上统一屏蔽。庄出现后恢复识别。",
                 "买闲总开关关闭时，多项同时命中会逐条显示。请手动填写实际注码。",
+                "二加一突破（突破打单跳）：连续三个单庄后，第四个单庄出现，下一口反手买闲；两连庄清零。买闲总开关关闭时仍单独提示，是只打庄里唯一的买闲。",
             )
         for line in lines:
             ttk.Label(body, text=line, wraplength=790, justify="left").pack(anchor="w", pady=1)
@@ -503,7 +504,13 @@ class SixModelUI:
         rules_206 = getattr(self, 'rules_206', False)
         player_enabled = not rules_206 or self.player_enabled
         if rules_206 and not player_enabled:
-            self._player_quotes = ()
+            # B219: 二加一突破 (突破打单跳) is the one Player hint kept even
+            # when the 买闲总开关 is off; every other Player hint stays hidden.
+            breakthrough = {'reverse_single_signal': bool((state or {}).get('reverse_single_signal'))}
+            self._player_quotes = player_quotes(
+                breakthrough, average, getattr(self, 'entry_amounts', {}), player_amounts,
+                casino_enabled=False, reverse_enabled=self.enabled,
+                linked_basis=ratio_basis[2], linked_percent=ratio_basis[0], unified=unified.get('P', ''))
         elif DIRECTION == 'B':
             breakthrough = {'reverse_single_signal': bool((state or {}).get('reverse_single_signal'))}
             self._player_quotes = pat_quotes(state, average, player_amounts, unified.get('P', '')) + player_quotes(
@@ -644,7 +651,8 @@ class SixModelUI:
                 labels = [quote['name']+' '+(quote.get('amount') or '未设注码')+
                           ('（自动胜进）' if quote.get('automatic_progression') else '') for quote in quotes]
                 self.compact_bank_caption.set(' / '.join(labels))
-                self.compact_player_caption.set('')
+                from player_entry_165 import label as player_label
+                self.compact_player_caption.set(player_label(players) if players else '')
                 return
         if getattr(self, '_single_player_signal', False):
             from single_player_entry_193 import NAME as SINGLE_PLAYER

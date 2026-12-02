@@ -43,8 +43,7 @@ def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts, *, ban
     for side, column, heading in (('B', 0, '买庄'), ('P', 2, '买闲')):
         label = ttk.Label(box, text=heading, foreground=colors[side], font=('Microsoft YaHei', 10, 'bold'))
         label.grid(row=0, column=column, sticky='w', padx=3)
-        if player_widgets is not None and side == 'P':
-            player_widgets.append(label)
+        # B219: keep the 买闲 heading for 突破打单跳, visible with the switch off.
     variables, cells, amount_vars = {}, [], {}
     rows = tuple(row for row in catalogue()
                  if not banker_only or buy_side(row[2]) != 'P' or row[2] in ('突破打单跳', 'P:PPBB'))
@@ -62,7 +61,7 @@ def build_catalogue(app, parent, enabled, switch_one, pat_label, amounts, *, ban
             cell.grid(row=next_row[side], column=0 if side == 'B' else 2,
                       sticky='ew', pady=1)
             next_row[side] += 1
-            if player_widgets is not None and side == 'P':
+            if player_widgets is not None and side == 'P' and key != '突破打单跳':
                 player_widgets.append(cell)
         cell.columnconfigure(0, weight=1)
         caption = '{:02d}. {}'.format(index+1, title)
