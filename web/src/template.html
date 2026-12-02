@@ -145,6 +145,9 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .books #sharedTools{display:none;gap:4px;align-items:center}.books #sharedTools.on{display:flex}
 .books #devName{color:#f0c66e;font-weight:700;cursor:pointer}
 .books #tBackup{margin-left:auto}
+.books #tView.on{background:#f0c66e;color:#15181d;border-color:#f0c66e;font-weight:700}
+body.viewonly .rec,body.viewonly #tUndo,body.viewonly #qWin,body.viewonly #qLose,body.viewonly #restart,body.viewonly #ended,body.viewonly td.m{opacity:.35;filter:grayscale(1);pointer-events:none}
+body.viewonly #stake{background:#eef0f3}
 #lightBox{position:fixed;right:6px;bottom:6px;z-index:9;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.92);border:1px solid #c9ccd3;border-radius:12px;padding:2px 8px 2px 4px;font-size:11px;color:#475569}
 #lightBox.off{display:none}
 .light{width:11px;height:11px;border-radius:50%;background:#94a3b8;display:inline-block}.light.green{background:#16a34a}.light.orange{background:#f59e0b}.light.red{background:#dc2626}
@@ -212,7 +215,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <body>
 <div id="top" class="small">
   <nav class="modes" aria-label="模式"><a href="zhuang.html" data-mode="B">只打庄</a><a href="xian.html" data-mode="P">只打闲</a><a href="tong.html" data-mode="U">庄闲通用</a><span>%%VERSION%%</span></nav>
-  <nav class="books"><a data-book="mine">我的账本</a><a data-book="shared">共享账本</a><span id="sharedTools"><span id="devName" title="点一下改名"></span><button id="tAudit">记录/回收站</button><button id="tDevices">设备</button><button id="logout" hidden>退出登录</button></span><button id="tBackup">下载备份</button></nav>
+  <nav class="books"><a data-book="mine">我的账本</a><a data-book="shared">共享账本</a><span id="sharedTools"><span id="devName" title="点一下改名"></span><button id="tView" aria-pressed="false">只看：关</button><button id="tAudit">记录/回收站</button><button id="tDevices">设备</button><button id="logout" hidden>退出登录</button></span><button id="tBackup">下载备份</button></nav>
   <div class="tip" id="backupTip"><b id="backupTipText"></b><button id="backupNow">下载备份</button><button id="backupLater">7天后提醒</button></div>
   <div class="tip" id="updateTip"><b>有新版本，点击更新（数据不会丢）</b><button id="updateNow">更新</button></div>
   <div class="tip" id="iosTip"><b>苹果手机和iPad请在Safari里“分享 → 添加到主屏幕”使用，避免浏览器自动清掉数据。</b><button id="iosTipClose">知道了</button></div>
@@ -302,7 +305,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="sabody" id="saBody"></div></div>
 <dialog id="dlg"><form method="dialog"><h3 id="dlgtitle" style="margin:0 0 6px"></h3><div id="dlgbody"></div><div class="dlgbtn" id="dlgbtns"></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
-<input type="file" id="importfile" accept=".json,application/json" hidden>
+<input type="file" id="importfile" accept=".json,.zip,.sqlite,.db,.csv,application/json,application/zip,text/csv" hidden>
 
 <script type="module">
 %%ENGINE%%
@@ -543,6 +546,7 @@ function setLight(s, text) { if (!SYNC) return; SYNC.status = s; const el = $('l
 function lightNow() { if (!SYNC) return; if (!navigator.onLine) setLight('red', '断网：先存本机，联网自动补传'); else if (!SYNC.uid) setLight('red', '未登录'); else if (SYNC.pending) setLight('orange', '待上传 ' + SYNC.pending + ' 条'); else setLight('green', '已同步'); }
 function act(method, ...args) {   // 所有改动账本的操作都走这里
   if (!SYNC) return ses[method](...args);
+  if (VIEW_ONLY) throw Error('只看模式：这台设备不能记录或修改（顶部点“只看”可关闭）');
   if (!SYNC.ready) throw Error('共享账本还在连接，请稍等');
   const op = { id: SYNC.dev.id + '-' + Date.now().toString(36) + '-' + (SYNC.seq++).toString(36), dev: SYNC.dev.id, name: SYNC.dev.name, ct: Date.now(), m: method, a: enc(args) };
   if (method === 'record') { const res = args[0]; for (const o of SYNC.ops.values()) if (o.dev !== SYNC.dev.id && o.m === 'record' && dec(o.a)[0] === res && Math.abs(o.ct - op.ct) < 8000) { toast('⚠ 可能重复记录：' + (o.name || '另一台设备') + ' 几秒内也记了 ' + sym(res)); break; } }
@@ -809,7 +813,7 @@ $('qLose').onclick = guard(() => { apply(act('quick', false, $('qamt').value || 
 $('rangeStats').onclick = () => { const r = view.rows.slice(-50); const w = r.filter((x) => x.result === WIN).length; const net = r.reduce((a, x) => a + x.profit, 0n);
   ask('最近' + r.length + '口统计', [], [['关闭', '']], `<p>${OWN}赢 ${w} 口，${OTHER} ${r.length - w} 口<br>实际盈亏 ${esc(W(net))}<br>平均每口 ${esc(r.length ? whole(new Q(net, BigInt(r.length)).roundTo(0)) : '—')}</p>`); };
 $('rows').onclick = guard(async (ev) => {
-  const td = ev.target.closest('td[data-id]'); if (!td) return; const id = Number(td.dataset.id);
+  const td = ev.target.closest('td[data-id]'); if (!td) return; if (VIEW_ONLY) return toast('只看模式：不能修改或删除'); const id = Number(td.dataset.id);
   const idx = book.store.indexOf(id), e = book.store.get(idx), row = view.rows.find((x) => x.id === id);
   const fields = [{ label: '结果', type: 'select', value: e.a, options: MODE === 'U' ? [['B', '赢 B'], ['P', '输 P']] : [[WIN, '赢 ' + sym(WIN) + '（' + OWN + '）'], [LOSE, '输 ' + sym(LOSE) + '（' + OTHER + '）']] }, { label: '押注金额', value: money(e.b) }];
   if (MODE === 'U') fields.push({ label: '赢的时候押的是', type: 'select', value: e.side, options: [['B', '押庄（扣5%）'], ['P', '押闲（不扣）']] });
@@ -840,7 +844,7 @@ const OPS = {
   srBase: guard(async () => { const r = await ask('小回合码洞基础码', [{ label: '基础码（空=不填）', value: srBase() }]); if (!r) return; const raw = r.values[0]; if (raw !== '' && !(/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) && Number(raw) > 0)) throw Error('请输入有效的基础码'); act('setNotes', { smallRoundHoleBase: raw }); save(); fillCur(); }),
   csv: guard(async () => { saveFile(`${BOOK_NAME}历史-${new Date().toISOString().slice(0, 10)}.csv`, '\ufeff' + exportHistoryCsv(book), 'text/csv'); }),
   copy: guard(async () => { try { await navigator.clipboard.writeText(serialize(book)); toast('已复制，可粘贴到备忘录保存'); } catch { toast('复制失败'); } }),
-  import: guard(async () => { const r = await ask('导入备份？', [], [['取消', ''], ['选择文件', 'ok', 'danger']], '<p>导入会替换当前账本。建议先下载一份当前备份。</p>'); if (r) $('importfile').click(); }),
+  import: guard(async () => { const r = await ask('导入记录', [], [['取消', ''], ['选择文件', 'ok', 'primary']], '<p>可以导入：<br>· 网页版下载的备份（.json）<br>· 电脑版81858的备份（.zip）或数据库（.sqlite）<br>· 电脑版导出的历史表格（.csv）</p><p>选好文件后会先核对口数和资金，再选导进“我的账本”还是“共享账本”。导入会替换那本账，替换前自动下载一份原来的备份。</p>'); if (r) $('importfile').click(); }),
 };
 $('tTiers').onclick = OPS.tiers;
 const ENTRY_SWITCHES = [['三珠路', '三珠路买' + OWN], ['打不同', '打不同'], ['二加一', '二加一'], ['拍拍连', '拍拍连'], ['闲转庄', mirrorText('闲转庄', DIRECTION)], ['单闲买庄', mirrorText('单闲买庄', DIRECTION)], ['突破打单跳', mirrorText('二加一突破（买闲）', DIRECTION)], ['布林线买点', '布林线买点']];
@@ -884,10 +888,53 @@ $('tUndo').onclick = guard(async () => {
   if (r) await apply(act('deleteIds', [last.id], '撤销'), '已撤销（在回收站可恢复）');
 });
 $('importfile').onchange = guard(async (ev) => {
-  const file = ev.target.files[0]; if (!file) return; const next = deserialize(await file.text()); ev.target.value = '';
-  if (next.direction !== MODE) throw Error('这是' + ({ B: '只打庄', P: '只打闲', U: '庄闲通用' }[next.direction] || '其他版本') + '的备份，请切换到对应模式再导入');
-  await openBook(next, '正在导入'); save(0); toast('备份已导入，共' + view.state.S + '口');
+  const file = ev.target.files[0]; if (!file) return; ev.target.value = '';
+  const name = file.name.toLowerCase(); let next, check;
+  if (name.endsWith('.json')) {
+    next = deserialize(await file.text());
+    if (next.direction !== MODE) throw Error('这是' + ({ B: '只打庄', P: '只打闲', U: '庄闲通用' }[next.direction] || '其他版本') + '的备份，请切换到对应模式再导入');
+    const t = new Session(next); t.rebuild(); const v = t.view(); check = { ok: true, lines: [`网页版备份：${v.state.S} 口，资金 ${money(v.funds)}`], warnings: [] };
+  } else {   // 电脑版81858：备份 zip / 数据库 / 历史表格
+    busy = true; $('sync').textContent = '正在读取电脑版文件……';
+    try {
+      const imp = await import('./importer.js');
+      const data = await imp.readDesktopFile(new Uint8Array(await file.arrayBuffer()), file.name, new URL('sql-wasm.wasm', location.href).href);
+      if (data.kind === 'desktop' && data.direction !== DIRECTION) throw Error('这是电脑版' + (data.direction === 'P' ? '只打闲' : '只打庄') + '的备份，请切换到“' + (data.direction === 'P' ? '只打闲' : '只打庄') + '”模式再导入');
+      next = bookFromImport(data, MODE);
+      const t = new Session(next); t.rebuild(); const v = t.view(), d = data.desktop;
+      if (data.kind === 'desktop') {
+        const okHands = v.state.S === d.hands, okFunds = v.funds === BigInt(d.funds);
+        check = { ok: okHands && okFunds, warnings: data.warnings, lines: [`电脑版${data.version ? '（' + data.version + '）' : ''}：${d.hands} 口，资金 ${money(BigInt(d.funds))}`, `网页版重算：${v.state.S} 口，资金 ${money(v.funds)}`, `口数${okHands ? '一致 ✓' : '不一致 ✗'}　资金${okFunds ? '一致 ✓' : '不一致 ✗'}`] };
+      } else {
+        const okHands = v.state.S === d.hands, okL = v.state.L === BigInt(d.L || 0), okV = v.state.V === BigInt(d.V || 0), okF = v.state.F === d.F;
+        check = { ok: okHands && okL && okV && okF, warnings: [...data.warnings, '历史表格没有初始资金：导入后按 ' + money(next.initial) + ' 计，可在功能集锦里改'], lines: [`历史表格：${d.hands} 口，历史盈亏 ${money(BigInt(d.L || 0))}，存取款 ${money(BigInt(d.V || 0))}`, `网页版重算：${v.state.S} 口，历史盈亏 ${money(v.state.L)}，存取款 ${money(v.state.V)}`, `口数${okHands ? '一致 ✓' : '不一致 ✗'}　盈亏${okL ? '一致 ✓' : '不一致 ✗'}　存取款${okV ? '一致 ✓' : '不一致 ✗'}　庄闲差${okF ? '一致 ✓' : '不一致 ✗'}`] };
+      }
+    } finally { busy = false; $('sync').textContent = '已存本机 · ' + view.state.S + '口'; }
+  }
+  const html = `<div class="kv" style="display:block">${check.lines.map((l) => esc(l)).join('<br>')}</div>${check.warnings.length ? '<p class="sync" style="text-align:left">' + check.warnings.map((w) => '· ' + esc(w)).join('<br>') + '</p>' : ''}
+    <p>${check.ok ? '核对一致，可以导入。' : '<b style="color:#b91c1c">核对不一致，不建议导入。</b>'}导入会替换所选账本里现有的记录（现在这本有 ${view.state.S} 口），替换前自动下载一份原来的备份。</p>`;
+  const r = await ask('导入前核对', [], check.ok ? [['取消', ''], ['导入到我的账本', 'mine', 'primary'], ['导入到共享账本', 'shared', 'danger']] : [['取消', '']], html);
+  if (!r) return;
+  const target = r.action;
+  if ((target === 'shared') !== SHARED) {   // 导进另一本账：先存起来，切过去再导入
+    await idbRun((st) => st.put(serialize(next), 'zdz81858-pending-import-' + target + '-' + MODE));
+    localStorage.setItem('zdz81858-web-book', target); toast('正在切换到' + (target === 'shared' ? '共享账本' : '我的账本') + '……'); setTimeout(() => location.reload(), 600); return;
+  }
+  await applyImport(next);
 });
+async function applyImport(next) {   // 用导入的账本替换当前这本账
+  if (book.store.length) downloadBackup();
+  if (SYNC) {
+    if (!SYNC.ready) throw Error('共享账本还没连接好，请登录后再导入');
+    if (!(await confirmShared('用导入的记录替换共享账本？三个人都会看到新的账本（原来的 ' + view.state.S + ' 口已下载备份）'))) return;
+    const n = chunkCount(next), chunks = [], hashes = []; for (let i = 0; i < n; i++) { const t = chunkText(next, i); chunks.push(t); hashes.push(fnv(t)); }
+    $('sync').textContent = '正在上传导入的记录……';
+    await SYNC.fb.replaceAll(SYNC.uid, MODE, SYNC.gen, { meta: JSON.stringify(metaOf(next)), chunks, hashes });
+    SYNC.base = serialize(next); SYNC.gen++; SYNC.ops = new Map(); SYNC.order = []; SYNC.mine = new Map(); SYNC.head = { gen: SYNC.gen, hashes, chunks: n, upToMs: Date.now(), upToId: '~' };
+    await idbRun((st) => st.put(SYNC.base, SH_KEY + '/base')); await rebuildShared([], '正在导入');
+  } else { await openBook(next, '正在导入'); await localSaveFrom(0); }
+  toast('已导入，共 ' + view.state.S + ' 口，资金 ' + money(view.funds));
+}
 
 // ---------- 走势图（电脑版 graph）----------
 $('grSel').innerHTML = Object.keys(CHART_SERIES).map((k) => `<option${k === '总资金' ? ' selected' : ''}>${esc(k)}</option>`).join('');
@@ -1224,6 +1271,13 @@ $('iosTipClose').onclick = () => { $('iosTip').classList.remove('on'); try { loc
 try { navigator.storage?.persist?.(); } catch {}
 // 断网可用：缓存程序文件
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// 共享账本“只看模式”：每台设备自己设，默认关闭；打开后记录、撤销、修改都变灰不能点
+const VIEW_KEY = 'zdz81858-web-viewonly';
+var VIEW_ONLY = SHARED && localStorage.getItem(VIEW_KEY) === '1';
+function showViewOnly() { document.body.classList.toggle('viewonly', VIEW_ONLY); $('tView').classList.toggle('on', VIEW_ONLY); $('tView').textContent = VIEW_ONLY ? '只看：开' : '只看：关'; $('tView').setAttribute('aria-pressed', VIEW_ONLY);
+  for (const id of ['btnWin', 'btnLose', 'btnRandom', 'tUndo', 'qWin', 'qLose']) { const el = $(id); if (el) el.disabled = VIEW_ONLY; } document.querySelectorAll('#randomKeys [data-res]').forEach((b) => { b.disabled = VIEW_ONLY; }); $('stake').readOnly = VIEW_ONLY; }
+$('tView').onclick = () => { VIEW_ONLY = !VIEW_ONLY; localStorage.setItem(VIEW_KEY, VIEW_ONLY ? '1' : '0'); showViewOnly(); toast(VIEW_ONLY ? '只看模式已打开：这台设备只能看，不能记录或修改' : '只看模式已关闭：可以正常记录'); };
+showViewOnly();
 // 两本账一键切换（重新打开页面）
 document.querySelectorAll('.books a').forEach((a) => { a.classList.toggle('on', (a.dataset.book === 'shared') === SHARED); a.onclick = () => { localStorage.setItem('zdz81858-web-book', a.dataset.book); location.reload(); }; });
 $('sharedTools').classList.toggle('on', SHARED); $('lightBox').classList.toggle('off', !SHARED);
@@ -1254,6 +1308,9 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   $('sync').textContent = '已存本机 · ' + view.state.S + '口（不联网也能用；换设备请导出备份）';
   try { clAuto(); } catch {}
   backupReminder();
+  const pendKey = 'zdz81858-pending-import-' + (SHARED ? 'shared' : 'mine') + '-' + MODE, pend = await idbRun((st) => st.get(pendKey)).catch(() => null);
+  if (pend) { await idbRun((st) => st.delete(pendKey)); const go = async () => { try { await applyImport(deserialize(pend)); } catch (e) { toast('导入失败：' + e.message); } };
+    if (!SHARED) go(); else { const wait = setInterval(() => { if (SYNC && SYNC.ready) { clearInterval(wait); go(); } }, 500); } }
   if (SHARED) startShared().catch((e) => { setLight('red', '同步启动失败'); toast('共享账本启动失败：' + e.message); });
 })();
 </script>

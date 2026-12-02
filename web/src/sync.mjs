@@ -65,6 +65,18 @@ export async function compact(uid, mode, expectedGen, { meta, chunks, hashes, ch
   });
   return ok;
 }
+// 导入：用新账本替换整本共享账本（先写分段，再一次性切换账本头，最后删掉旧操作）
+export async function replaceAll(uid, mode, expectedGen, { meta, chunks, hashes }) {
+  for (let i = 0; i < chunks.length; i += 400) { const b = writeBatch(db); for (let k = i; k < Math.min(chunks.length, i + 400); k++) b.set(chunkRef(uid, mode, k), { t: chunks[k], gen: expectedGen + 1 }); await b.commit(); }
+  const ok = await runTransaction(db, async (tx) => {
+    const cur = await tx.get(bookRef(uid, mode)); const gen = cur.exists() ? cur.data().gen : 0; if (gen !== expectedGen) return false;
+    tx.set(chunkRef(uid, mode, 'meta'), { m: meta, gen: gen + 1 });
+    tx.set(bookRef(uid, mode), { gen: gen + 1, chunks: chunks.length, hashes, upToAt: serverTimestamp(), upToId: '~', at: serverTimestamp() });
+    return true;
+  });
+  if (!ok) throw Error('共享账本刚被别的设备改动，请再导入一次');
+  const old = await getDocs(opsCol(uid, mode)); await deleteOps(uid, mode, old.docs.map((d) => d.id));
+}
 export async function deleteOps(uid, mode, ids) {
   for (let i = 0; i < ids.length; i += 400) { const b = writeBatch(db); for (const id of ids.slice(i, i + 400)) b.delete(doc(opsCol(uid, mode), id)); await b.commit(); }
 }

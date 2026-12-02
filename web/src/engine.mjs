@@ -1237,3 +1237,40 @@ export function exportHistoryCsv(book) {   // 电脑版 export_history 同样的
     lines.push([ev.id, s.S, E, money(s.D), s.R, s.F * flip, s.K * flip, money(s.L), money(s.V)].join(',')); });
   return '﻿' + lines.join('\r\n') + '\r\n';
 }
+
+// ---------- 导入电脑版（226）：把电脑版备份/历史表格里读出的数据生成网页版账本 ----------
+export function bookFromImport(data, mode) {
+  const b = newBook(mode); let order = 0;
+  if (data.initial != null) b.initial = BigInt(data.initial);
+  if (data.goal != null) b.goal = BigInt(data.goal);
+  if (data.tiers && data.tiers.current && data.tiers.history) b.tiers = { current: data.tiers.current.map(String), history: data.tiers.history.map(String) };
+  const winSide = mode === 'P' ? 'P' : 'B';
+  for (const e of data.events) {
+    let amt = e.amt, k = e.k;
+    if (amt == null) {   // 历史表格：按盈亏推回注额（庄赢×0.95四舍五入到分；闲赢×1；输＝注额）
+      if (data.csvMirrored && mode === 'P') k = k === 'B' ? 'P' : 'B';
+      const pnl = BigInt(e.pnl);
+      if (pnl < 0n) amt = Number(-pnl);
+      else if (k !== winSide || pnl === 0n) amt = Number(pnl < 0n ? -pnl : 0n);
+      else if (winSide === 'P') amt = Number(pnl);
+      else { let s = (pnl * 100n + 47n) / 95n; for (const c of [s - 1n, s, s + 1n]) if (c >= 0n && (c * 95n + 50n) / 100n === pnl) { s = c; break; } amt = Number(s); }
+    }
+    b.store.push({ id: e.id, k, amt, flag: e.flag, t: e.t || 0, src: e.src === undefined ? 0 : SRC_CODE(e.src) });
+  }
+  b.nextId = (b.store.length ? b.store.lastId() : 0) + 1;
+  const ids = new Set(Array.from(b.store.id.subarray(0, b.store.length)));
+  const sorted = Array.from(ids).sort((x, y) => x - y);
+  const fix = (a) => { if (a === 0 || ids.has(a)) return a; let lo = 0, hi = sorted.length; while (lo < hi) { const m = (lo + hi) >> 1; if (sorted[m] < a) lo = m + 1; else hi = m; } return lo ? sorted[lo - 1] : 0; };
+  const b9 = [];
+  for (const it of data.timeline || []) {
+    const anchor = fix(it.anchor); order++;
+    if (it.kind === 'addition') b.virtual.push({ id: 'v' + order, anchor, amount: BigInt(it.value), t: 0, order });
+    else if (it.kind === 'reset') b.resets.push({ anchor, order });
+    else if (it.kind === 'money_close') b.closes.push({ anchor, at: anchor, order });
+    else if (it.kind === 'auto_target') b.autoTargets.push({ anchor, amount: BigInt(it.value), order });
+    else if (it.kind === 'b9') b9.push({ anchor, enabled: it.value.enabled, stake: BigInt(it.value.stake), order });
+  }
+  if (b9.length) b.b9 = b9;
+  b._order = order; b.notes = { ...(b.notes || {}), imported: { at: Math.floor(Date.now() / 1000), from: data.kind || 'desktop', version: data.version || '' } };
+  return b;
+}
