@@ -96,6 +96,17 @@ tr.blank td{height:38px}
 .tiers div b{display:block;font-size:16px}
 .ops{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .ops button{font:inherit;min-height:44px;border:1px solid var(--cellb);border-radius:8px;background:#f6f7f9}
+.kl{position:fixed;inset:0;background:#111827;color:#dde5f0;z-index:12;display:none;flex-direction:column}
+.kl.on{display:flex}
+.kl .kh{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#0b1220;flex-wrap:wrap}
+.kl .kh b{font-size:15px;margin-right:auto}
+.kl .kh button{font:inherit;font-size:13px;min-height:32px;border:1px solid #334155;background:#1e293b;color:#dde5f0;border-radius:6px;padding:0 8px}
+.kl .kh button.on{background:#f0c66e;color:#111827;border-color:#f0c66e;font-weight:700}
+.kl .kinfo{font-size:12.5px;padding:4px 8px;min-height:36px;color:#cbd5e1;font-variant-numeric:tabular-nums;line-height:1.4}
+.kl .kinfo .u{color:#ff6b7a}.kl .kinfo .d{color:#6aa8ff}
+.kl .kc{position:relative;flex:1;touch-action:none}
+.kl canvas{position:absolute;inset:0;width:100%;height:100%}
+.kl .kf{font-size:12px;color:#94a3b8;padding:4px 8px 8px}
 dialog{border:0;border-radius:14px;padding:16px;width:min(400px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 dialog input,dialog select{width:100%;font-size:18px;padding:9px;border:1px solid var(--cellb);border-radius:8px;margin:6px 0}
@@ -163,6 +174,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 <div class="sheet" id="sheetCur"><div class="panel" id="panelCur"></div></div>
 <div class="sheet" id="sheetHis"><div class="panel" id="panelHis"></div></div>
+<div class="kl" id="kl"><div class="kh"><b>百家乐K线 · 只打闲</b>
+  <button data-n="60">60口</button><button data-n="120" class="on">120口</button><button data-n="240">240口</button><button data-n="0">全部</button>
+  <button id="kSub">副图：MACD</button><button id="kMA" class="on">均线</button><button id="kBB" class="on">布林</button><button id="kRange">区间</button><button id="kClose">关闭</button></div>
+  <div class="kinfo" id="kinfo"></div><div class="kc" id="kc"><canvas id="kcv"></canvas></div>
+  <div class="kf">闲赢 +1（红）、庄 −1（蓝）作收盘价；0.2 记账口不出K线。左右拖动看历史，点一下看那一根。均线：1/3/5小时（每小时110口），口数够了才出现。</div></div>
 <dialog id="dlg"><form method="dialog"><h3 id="dlgtitle" style="margin:0 0 6px"></h3><div id="dlgbody"></div><div class="dlgbtn" id="dlgbtns"></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="importfile" accept=".json,application/json" hidden>
@@ -544,6 +560,58 @@ function setStartStake(book, yuan, enabled = true) {
   const b = structuredClone(book); b.b9.push({ anchor: latestId(b), enabled, stake: s, order: nextOrder(b) }); return b;
 }
 
+// ---------- 百家乐K线（移植自电脑版 stock_kline_engine.py）----------
+// 庄 +1、闲 −1 作收盘价；0.2 记账口不出K线。只打闲按电脑版镜像：闲为向上。
+const MA_HOURS = [1, 3, 5, 20, 30, 60, 144, 200], HANDS_PER_HOUR = 110;
+const MA_PERIODS = MA_HOURS.map((h) => h * HANDS_PER_HOUR);
+function klineSymbols(book) {
+  const out = [];
+  for (const ev of book.events) {
+    if (ev.a !== 'B' && ev.a !== 'P') continue;
+    if (isFinanceOnly(ev)) continue;
+    out.push(book.direction === 'P' ? (ev.a === 'B' ? 'P' : 'B') : ev.a);
+  }
+  return out;
+}
+function kline(symbols) {
+  const n = symbols.length, NaNv = NaN;
+  const k = { count: n, symbols, closes: new Int32Array(n), highs: new Int32Array(n), lows: new Int32Array(n), ma: {},
+    bbMid: new Float64Array(n), bbUp: new Float64Array(n), bbLow: new Float64Array(n), dif: new Float64Array(n), dea: new Float64Array(n), hist: new Float64Array(n),
+    K: new Float64Array(n), D: new Float64Array(n), J: new Float64Array(n), rsi: new Float64Array(n), pb: new Float64Array(n), bdir: { 3: new Int8Array(n), 4: new Int8Array(n), 5: new Int8Array(n) } };
+  const win = {}, sums = {}; for (const p of MA_PERIODS) { k.ma[p] = new Float64Array(n); win[p] = []; sums[p] = 0; }
+  const boll = []; let bs = 0, bq = 0, e12 = null, e26 = null, dea = 0, kk = 50, dd = 50, g = 0, l = 0, ag = null, al = null, prev = 0;
+  for (let i = 0; i < n; i++) {
+    const close = prev + (symbols[i] === 'B' ? 1 : -1);
+    k.closes[i] = close; k.highs[i] = Math.max(prev, close); k.lows[i] = Math.min(prev, close);
+    for (const p of MA_PERIODS) { const w = win[p]; if (w.length === p) sums[p] -= w.shift(); w.push(close); sums[p] += close; k.ma[p][i] = w.length === p ? sums[p] / p : NaNv; }
+    if (boll.length === 20) { const o = boll.shift(); bs -= o; bq -= o * o; }
+    boll.push(close); bs += close; bq += close * close;
+    if (boll.length === 20) { const m = bs / 20, sg = Math.sqrt(Math.max(0, bq / 20 - m * m)); k.bbMid[i] = m; k.bbUp[i] = m + 2 * sg; k.bbLow[i] = m - 2 * sg; }
+    else { k.bbMid[i] = k.bbUp[i] = k.bbLow[i] = NaNv; }
+    const pb = Number.isFinite(k.bbLow[i]) && k.bbUp[i] > k.bbLow[i] ? (close - k.bbLow[i]) / (k.bbUp[i] - k.bbLow[i]) : NaNv;
+    for (const side of [3, 4, 5]) {
+      let sig = 0;
+      if (Number.isFinite(pb) && i >= side) { let ok = true; for (let j = i - side; j < i; j++) { const v = k.pb[j]; if (!(Number.isFinite(v) && v >= 0.25 && v <= 0.75)) { ok = false; break; } } if (ok) sig = (pb > 0.75 ? 1 : 0) - (pb < 0.25 ? 1 : 0); }
+      k.bdir[side][i] = sig;
+    }
+    k.pb[i] = pb;
+    if (e12 === null) { e12 = e26 = close; dea = 0; } else { e12 += (close - e12) * 2 / 13; e26 += (close - e26) * 2 / 27; }
+    const dif = e12 - e26; dea += (dif - dea) * 2 / 10; k.dif[i] = dif; k.dea[i] = dea; k.hist[i] = 2 * (dif - dea);
+    let hi = -Infinity, lo = Infinity; for (let j = Math.max(0, i - 8); j <= i; j++) { if (k.highs[j] > hi) hi = k.highs[j]; if (k.lows[j] < lo) lo = k.lows[j]; }
+    const rsv = hi === lo ? 50 : 100 * (close - lo) / (hi - lo); kk = 2 * kk / 3 + rsv / 3; dd = 2 * dd / 3 + kk / 3; k.K[i] = kk; k.D[i] = dd; k.J[i] = 3 * kk - 2 * dd;
+    const mv = close - prev, gain = Math.max(0, mv), loss = Math.max(0, -mv), cnt = i + 1;
+    if (cnt <= 14) { g += gain; l += loss; if (cnt === 14) { ag = g / 14; al = l / 14; } } else { ag = (13 * ag + gain) / 14; al = (13 * al + loss) / 14; }
+    k.rsi[i] = ag === null ? NaNv : al === 0 ? (ag ? 100 : 50) : 100 - 100 / (1 + ag / al);
+    prev = close;
+  }
+  return k;
+}
+function klineRange(k, a, b) {
+  const first = Math.min(a, b), last = Math.max(a, b); const hands = last - first + 1;
+  const difference = k.closes[last] - (first ? k.closes[first - 1] : 0); const banker = (hands + difference) / 2;
+  return { start: first + 1, end: last + 1, hands, banker, player: hands - banker, difference };
+}
+
 
 const DIRECTION = 'P';
 const OWN = DIRECTION === 'P' ? '闲' : '庄', OTHER = DIRECTION === 'P' ? '庄' : '闲';
@@ -636,7 +704,7 @@ function fillCur() {
   ${kv('本回合账户资产', W(v.funds))}${kv('初始账户资产', W(v.initial))}${kv('本回合最大动用资产', W(v.max_assets))}
   ${kv('账户回合实盈亏', W(s.I))}${kv('做盘虚拟资产', W(v.virtual.combined_assets))}
   ${kv('资金回合', '第' + cur.money_number + '回合 · 已打' + cur.money_hands + '口')}${kv('资金回合目标 / 真实盈亏', W(cur.money_goal) + ' / ' + W(cur.money_profit))}${kv('尚未追回', W(cur.money_pending))}
-  <div class="ops"><button data-op="close">结束资金回合</button><button data-op="cash">资金存取</button><button data-op="initial">初始资金</button><button data-op="tiers">四档注码</button></div>
+  <div class="ops"><button data-op="kline">百家乐K线</button><button data-op="close">结束资金回合</button><button data-op="cash">资金存取</button><button data-op="initial">初始资金</button><button data-op="tiers">四档注码</button></div>
   <h3 id="cur-virtual">虚拟追加</h3>${kv('本回合虚拟追加', W(v.virtual.combined_added))}${kv('自动 / 手动', W(v.virtual.auto_added) + ' / ' + W(v.virtual.manual_added))}
   <div class="ops"><button data-op="add">＋手动虚拟追加</button><button data-op="auto">修改自动追加</button><button data-op="reset">重新做盘（仅虚拟）</button><button data-op="start">修改起始注</button></div>
   <h3 id="cur-wind">庄闲差与上下风</h3>${kv('本回合' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.F : s.F))}${kv('本回合口数 / ' + OWN + '赢', s.G + ' / ' + (DIRECTION === 'P' ? s.G - s.H : s.H))}
@@ -688,7 +756,7 @@ async function loadCloud() {
   savedChunks = n; const { eventCount, chunk, ...rest } = m; return deserialize(JSON.stringify({ ...rest, events }));
 }
 
-function apply(next, firstChanged = null, msg = '') { book = next; render(); save(firstChanged); if (msg) toast(msg); }
+function apply(next, firstChanged = null, msg = '') { book = next; render(); save(firstChanged); if (msg) toast(msg); if ($('kl').classList.contains('on')) { KL.data = kline(klineSymbols(book)); klDraw(); } }
 const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message || String(e)); } };
 function rec(side) {
   const stake = $('stake').value.trim() || '0';
@@ -713,7 +781,71 @@ $('plaqueArt').onclick = () => { const r = $('rules'); r.classList.toggle('on');
 $('rulesClose').onclick = () => $('rules').classList.remove('on');
 $('rulesEditBtn').onclick = () => { $('rulesText').value = rulesText(); $('rulesEdit').hidden = false; $('rulesSave').hidden = false; $('rulesEditBtn').hidden = true; $('rulesList').hidden = true; $('rulesText').focus(); };
 $('rulesSave').onclick = () => { const b = structuredClone(book); b.notes = { ...(b.notes || {}), discipline: $('rulesText').value.trim() || DEFAULT_RULES.join('\n') }; book = b; save(); showRules(); $('rulesEdit').hidden = true; $('rulesSave').hidden = true; $('rulesEditBtn').hidden = false; $('rulesList').hidden = false; toast('定盘令条文已保存（不影响任何计算）'); };
-$('tKline').onclick = () => toast('K线图在第二期加入'); $('tStrength').onclick = () => toast('庄闲强弱在第二期加入');
+$('tKline').onclick = klOpen;
+// ---------- 百家乐K线 ----------
+const KL = { n: 120, sub: 'MACD', ma: true, bb: true, end: null, pick: null, range: false, a: null, data: null };
+const KC = { up: '#c92336', down: '#1558bb', grid: '#334155', text: '#dde5f0', ma: ['#ffd166', '#4ecdc4', '#ff9f1c'], bb: '#8ac9ff', mid: '#cbd5e1' };
+function klOpen() { KL.data = kline(klineSymbols(book)); KL.end = null; KL.pick = null; KL.a = null; $('kl').classList.add('on'); klDraw(); }
+function klView() { const k = KL.data, total = k.count; const n = KL.n || total || 1; const end = KL.end === null ? total - 1 : Math.max(0, Math.min(total - 1, KL.end)); const start = Math.max(0, end - n + 1); return { k, start, end, n: Math.max(n, end - start + 1) }; }
+function fmt(x, d = 2) { return Number.isFinite(x) ? x.toFixed(d) : '—'; }
+function klInfo(i) {
+  const k = KL.data; if (!k.count) { $('kinfo').textContent = '还没有K线。记录几口后再看。'; return; }
+  if (i == null) { const last = k.count - 1, own = k.symbols.filter((x) => x === 'B').length;
+    $('kinfo').innerHTML = `共 ${k.count} 根　闲 ${own}　庄 ${k.count - own}　差 ${k.closes[last]}　最新收盘 ${k.closes[last]}<br>MACD ${fmt(k.dif[last])}/${fmt(k.dea[last])}　KDJ ${fmt(k.K[last], 0)}/${fmt(k.D[last], 0)}/${fmt(k.J[last], 0)}　RSI ${fmt(k.rsi[last], 0)}`; return; }
+  const up = k.symbols[i] === 'B';
+  $('kinfo').innerHTML = `第 ${i + 1} 根 <span class="${up ? 'u' : 'd'}">${up ? '闲 ↑' : '庄 ↓'}</span>　收盘 ${k.closes[i]}　布林 ${fmt(k.bbUp[i], 1)}/${fmt(k.bbMid[i], 1)}/${fmt(k.bbLow[i], 1)}<br>MA110 ${fmt(k.ma[110][i], 1)}　MACD ${fmt(k.dif[i])}/${fmt(k.dea[i])}　KDJ ${fmt(k.K[i], 0)}/${fmt(k.D[i], 0)}/${fmt(k.J[i], 0)}　RSI ${fmt(k.rsi[i], 0)}`;
+}
+function klDraw() {
+  const cv = $('kcv'), box = $('kc'), dpr = window.devicePixelRatio || 1; const W = box.clientWidth, H = box.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const { k, start, end, n } = klView(); klInfo(KL.pick);
+  if (!k.count) return;
+  const L = 6, R = W - 40, mainB = Math.round(H * 0.68), subT = mainB + 14, subB = H - 6;
+  const xs = (i) => L + (i - start + 0.5) * (R - L) / n, bw = Math.max(1, (R - L) / n * 0.7);
+  let hi = -Infinity, lo = Infinity;
+  for (let i = start; i <= end; i++) { hi = Math.max(hi, k.highs[i]); lo = Math.min(lo, k.lows[i]); if (KL.bb && Number.isFinite(k.bbUp[i])) { hi = Math.max(hi, k.bbUp[i]); lo = Math.min(lo, k.bbLow[i]); } if (KL.ma) for (const p of [110, 330, 550]) if (Number.isFinite(k.ma[p][i])) { hi = Math.max(hi, k.ma[p][i]); lo = Math.min(lo, k.ma[p][i]); } }
+  if (hi === lo) { hi += 1; lo -= 1; } const pad = (hi - lo) * 0.06; hi += pad; lo -= pad;
+  const ys = (v) => 6 + (hi - v) * (mainB - 12) / (hi - lo);
+  c.strokeStyle = KC.grid; c.lineWidth = 1; c.strokeRect(L, 4, R - L, mainB - 4); c.strokeRect(L, subT, R - L, subB - subT);
+  c.fillStyle = '#94a3b8'; c.font = '11px sans-serif'; c.textAlign = 'left';
+  for (let t = 0; t <= 4; t++) { const v = lo + (hi - lo) * t / 4, y = ys(v); c.globalAlpha = .35; c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; c.fillText(v.toFixed(0), R + 3, y + 4); }
+  const line = (arr, color, ysf, w = 1.2) => { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); let on = false; for (let i = start; i <= end; i++) { const v = arr[i]; if (!Number.isFinite(v)) { on = false; continue; } const x = xs(i), y = ysf(v); if (on) c.lineTo(x, y); else { c.moveTo(x, y); on = true; } } c.stroke(); };
+  if (KL.bb) { c.setLineDash([4, 3]); line(k.bbUp, KC.bb, ys); line(k.bbLow, KC.bb, ys); c.setLineDash([]); line(k.bbMid, KC.mid, ys, 1); }
+  if (KL.ma) [110, 330, 550].forEach((p, j) => line(k.ma[p], KC.ma[j], ys, 1.4));
+  for (let i = start; i <= end; i++) {
+    const up = k.symbols[i] === 'B', o = k.closes[i] - (up ? 1 : -1), cl = k.closes[i]; const x = xs(i);
+    c.fillStyle = up ? KC.up : KC.down; const y1 = ys(Math.max(o, cl)), y2 = ys(Math.min(o, cl)); c.fillRect(x - bw / 2, y1, bw, Math.max(1, y2 - y1));
+    for (const s3 of [5]) { const sig = k.bdir[s3][i]; if (sig) { c.fillStyle = sig > 0 ? '#ffd166' : '#16b96b'; c.beginPath(); const ty = sig > 0 ? y2 + 9 : y1 - 9; c.moveTo(x, ty + (sig > 0 ? -5 : 5)); c.lineTo(x - 4, ty + (sig > 0 ? 3 : -3)); c.lineTo(x + 4, ty + (sig > 0 ? 3 : -3)); c.fill(); } }
+  }
+  // 副图
+  const sub = KL.sub; let shi = -Infinity, slo = Infinity; const series = sub === 'MACD' ? [k.dif, k.dea, k.hist] : sub === 'KDJ' ? [k.K, k.D, k.J] : [k.rsi];
+  if (sub === 'MACD') { for (const a of series) for (let i = start; i <= end; i++) if (Number.isFinite(a[i])) { shi = Math.max(shi, a[i]); slo = Math.min(slo, a[i]); } if (shi === slo) { shi += 1; slo -= 1; } } else { shi = sub === 'KDJ' ? Math.max(100, ...Array.from(k.J.slice(start, end + 1))) : 100; slo = sub === 'KDJ' ? Math.min(0, ...Array.from(k.J.slice(start, end + 1))) : 0; }
+  const sy = (v) => subT + 4 + (shi - v) * (subB - subT - 8) / (shi - slo);
+  if (sub === 'MACD') { for (let i = start; i <= end; i++) { const v = k.hist[i]; c.fillStyle = v >= 0 ? KC.up : KC.down; const y0 = sy(0), y1 = sy(v); c.fillRect(xs(i) - bw / 2, Math.min(y0, y1), bw, Math.max(1, Math.abs(y1 - y0))); } line(k.dif, '#ffd166', sy); line(k.dea, '#4ecdc4', sy); }
+  else if (sub === 'KDJ') { line(k.K, '#ffd166', sy); line(k.D, '#4ecdc4', sy); line(k.J, '#f77fbe', sy); }
+  else { c.setLineDash([3, 3]); for (const lv of [30, 70]) { c.strokeStyle = '#626a75'; c.beginPath(); c.moveTo(L, sy(lv)); c.lineTo(R, sy(lv)); c.stroke(); } c.setLineDash([]); line(k.rsi, '#b99af7', sy); }
+  c.fillStyle = '#94a3b8'; c.fillText(sub, L + 4, subT + 13);
+  // 十字线 / 区间
+  const mark = (i, color) => { if (i == null || i < start || i > end) return; c.strokeStyle = color; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(xs(i), 4); c.lineTo(xs(i), subB); c.stroke(); c.setLineDash([]); };
+  mark(KL.pick, '#f0c66e'); if (KL.range) mark(KL.a, '#e7adff');
+  c.fillStyle = '#94a3b8'; c.textAlign = 'center'; c.fillText('第' + (start + 1) + '根', L + 30, mainB - 4); c.fillText('第' + (end + 1) + '根', R - 30, mainB - 4);
+}
+document.querySelectorAll('#kl [data-n]').forEach((b) => b.onclick = () => { document.querySelectorAll('#kl [data-n]').forEach((x) => x.classList.toggle('on', x === b)); KL.n = Number(b.dataset.n); klDraw(); });
+$('kSub').onclick = () => { KL.sub = KL.sub === 'MACD' ? 'KDJ' : KL.sub === 'KDJ' ? 'RSI' : 'MACD'; $('kSub').textContent = '副图：' + KL.sub; klDraw(); };
+$('kMA').onclick = () => { KL.ma = !KL.ma; $('kMA').classList.toggle('on', KL.ma); klDraw(); };
+$('kBB').onclick = () => { KL.bb = !KL.bb; $('kBB').classList.toggle('on', KL.bb); klDraw(); };
+$('kRange').onclick = () => { KL.range = !KL.range; KL.a = null; $('kRange').classList.toggle('on', KL.range); toast(KL.range ? '区间统计：先点起点那一根，再点终点那一根' : '已退出区间统计'); klDraw(); };
+$('kClose').onclick = () => $('kl').classList.remove('on');
+(() => { const box = $('kc'); let sx = null, se = null, moved = false;
+  const idxAt = (x) => { const { start, n } = klView(); const W = box.clientWidth; return Math.floor(start + (x - 6) / ((W - 40 - 6) / n)); };
+  box.addEventListener('pointerdown', (e) => { sx = e.clientX; se = klView().end; moved = false; box.setPointerCapture(e.pointerId); });
+  box.addEventListener('pointermove', (e) => { if (sx === null) return; const { n } = klView(); const per = (box.clientWidth - 46) / n; const d = Math.round((e.clientX - sx) / per); if (Math.abs(e.clientX - sx) > 8) moved = true; if (moved) { KL.end = Math.min(KL.data.count - 1, Math.max(n - 1, se - d)); if (KL.end >= KL.data.count - 1) KL.end = null; klDraw(); } });
+  box.addEventListener('pointerup', (e) => { if (!moved && KL.data.count) { const r = box.getBoundingClientRect(); const i = idxAt(e.clientX - r.left); const { start, end } = klView(); if (i >= start && i <= end) {
+      if (KL.range) { if (KL.a === null) { KL.a = i; KL.pick = i; toast('起点：第' + (i + 1) + '根，再点终点'); } else { const s = klineRange(KL.data, KL.a, i); KL.pick = i; ask('区间统计', [], [['关闭', '']], `<p>第${s.start}～${s.end}根，共 ${s.hands} 口<br>闲 ${s.banker} 口，庄 ${s.player} 口<br>闲庄差 ${s.difference}</p>`); KL.a = null; } }
+      else KL.pick = KL.pick === i ? null : i; klDraw(); } } sx = null; });
+  window.addEventListener('resize', () => { if ($('kl').classList.contains('on')) klDraw(); });
+})();
+ $('tStrength').onclick = () => toast('庄闲强弱在第二期加入');
 $('borrowed').onchange = () => { const b = structuredClone(book); b.notes = { ...(b.notes || {}), borrowed: $('borrowed').value }; book = b; save(); };
 $('qWin').onclick = guard(() => { apply(quickResult(book, true, $('qamt').value || '0'), null, '快速赢已记入'); $('qamt').value = ''; });
 $('qLose').onclick = guard(() => { apply(quickResult(book, false, $('qamt').value || '0'), null, '快速输已记入'); $('qamt').value = ''; });
@@ -729,6 +861,7 @@ $('rows').onclick = guard(async (ev) => {
   else apply(editEvent(book, id, { a: r.values[0], b: r.values[1] }), idx, '已修改，后面的数字已重算');
 });
 const OPS = {
+  kline: () => { $('sheetCur').classList.remove('on'); klOpen(); },
   add: guard(async () => { const r = await ask('手动虚拟追加', [{ label: '本次增加金额（元）', value: '100' }], undefined, '<p class="sync" style="text-align:left">只增加虚拟做盘目标，不改变真实账户。</p>'); if (r) apply(addVirtual(book, r.values[0]), null, '已追加'); }),
   auto: guard(async () => { const r = await ask('修改自动虚拟追加', [{ label: '本回合自动追加（填0清零）', value: money(view.virtual.auto_added) }]); if (r) apply(setAutoTarget(book, r.values[0]), null, '自动追加已修改'); }),
   reset: guard(async () => { const r = await ask('重新做盘？', [], [['取消', ''], ['重新做盘', 'ok', 'danger']], '<p>仅重开虚拟做盘，真实资金、庄闲差和历史保留。</p>'); if (r) apply(resetVirtual(book), null, '已重新做盘'); }),

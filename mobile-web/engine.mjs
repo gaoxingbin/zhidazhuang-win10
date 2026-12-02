@@ -373,3 +373,55 @@ export function setStartStake(book, yuan, enabled = true) {
   const s = cents(yuan); if (s <= 0n) throw Error('起始注必须为正数');
   const b = structuredClone(book); b.b9.push({ anchor: latestId(b), enabled, stake: s, order: nextOrder(b) }); return b;
 }
+
+// ---------- 百家乐K线（移植自电脑版 stock_kline_engine.py）----------
+// 庄 +1、闲 −1 作收盘价；0.2 记账口不出K线。只打闲按电脑版镜像：闲为向上。
+export const MA_HOURS = [1, 3, 5, 20, 30, 60, 144, 200], HANDS_PER_HOUR = 110;
+export const MA_PERIODS = MA_HOURS.map((h) => h * HANDS_PER_HOUR);
+export function klineSymbols(book) {
+  const out = [];
+  for (const ev of book.events) {
+    if (ev.a !== 'B' && ev.a !== 'P') continue;
+    if (isFinanceOnly(ev)) continue;
+    out.push(book.direction === 'P' ? (ev.a === 'B' ? 'P' : 'B') : ev.a);
+  }
+  return out;
+}
+export function kline(symbols) {
+  const n = symbols.length, NaNv = NaN;
+  const k = { count: n, symbols, closes: new Int32Array(n), highs: new Int32Array(n), lows: new Int32Array(n), ma: {},
+    bbMid: new Float64Array(n), bbUp: new Float64Array(n), bbLow: new Float64Array(n), dif: new Float64Array(n), dea: new Float64Array(n), hist: new Float64Array(n),
+    K: new Float64Array(n), D: new Float64Array(n), J: new Float64Array(n), rsi: new Float64Array(n), pb: new Float64Array(n), bdir: { 3: new Int8Array(n), 4: new Int8Array(n), 5: new Int8Array(n) } };
+  const win = {}, sums = {}; for (const p of MA_PERIODS) { k.ma[p] = new Float64Array(n); win[p] = []; sums[p] = 0; }
+  const boll = []; let bs = 0, bq = 0, e12 = null, e26 = null, dea = 0, kk = 50, dd = 50, g = 0, l = 0, ag = null, al = null, prev = 0;
+  for (let i = 0; i < n; i++) {
+    const close = prev + (symbols[i] === 'B' ? 1 : -1);
+    k.closes[i] = close; k.highs[i] = Math.max(prev, close); k.lows[i] = Math.min(prev, close);
+    for (const p of MA_PERIODS) { const w = win[p]; if (w.length === p) sums[p] -= w.shift(); w.push(close); sums[p] += close; k.ma[p][i] = w.length === p ? sums[p] / p : NaNv; }
+    if (boll.length === 20) { const o = boll.shift(); bs -= o; bq -= o * o; }
+    boll.push(close); bs += close; bq += close * close;
+    if (boll.length === 20) { const m = bs / 20, sg = Math.sqrt(Math.max(0, bq / 20 - m * m)); k.bbMid[i] = m; k.bbUp[i] = m + 2 * sg; k.bbLow[i] = m - 2 * sg; }
+    else { k.bbMid[i] = k.bbUp[i] = k.bbLow[i] = NaNv; }
+    const pb = Number.isFinite(k.bbLow[i]) && k.bbUp[i] > k.bbLow[i] ? (close - k.bbLow[i]) / (k.bbUp[i] - k.bbLow[i]) : NaNv;
+    for (const side of [3, 4, 5]) {
+      let sig = 0;
+      if (Number.isFinite(pb) && i >= side) { let ok = true; for (let j = i - side; j < i; j++) { const v = k.pb[j]; if (!(Number.isFinite(v) && v >= 0.25 && v <= 0.75)) { ok = false; break; } } if (ok) sig = (pb > 0.75 ? 1 : 0) - (pb < 0.25 ? 1 : 0); }
+      k.bdir[side][i] = sig;
+    }
+    k.pb[i] = pb;
+    if (e12 === null) { e12 = e26 = close; dea = 0; } else { e12 += (close - e12) * 2 / 13; e26 += (close - e26) * 2 / 27; }
+    const dif = e12 - e26; dea += (dif - dea) * 2 / 10; k.dif[i] = dif; k.dea[i] = dea; k.hist[i] = 2 * (dif - dea);
+    let hi = -Infinity, lo = Infinity; for (let j = Math.max(0, i - 8); j <= i; j++) { if (k.highs[j] > hi) hi = k.highs[j]; if (k.lows[j] < lo) lo = k.lows[j]; }
+    const rsv = hi === lo ? 50 : 100 * (close - lo) / (hi - lo); kk = 2 * kk / 3 + rsv / 3; dd = 2 * dd / 3 + kk / 3; k.K[i] = kk; k.D[i] = dd; k.J[i] = 3 * kk - 2 * dd;
+    const mv = close - prev, gain = Math.max(0, mv), loss = Math.max(0, -mv), cnt = i + 1;
+    if (cnt <= 14) { g += gain; l += loss; if (cnt === 14) { ag = g / 14; al = l / 14; } } else { ag = (13 * ag + gain) / 14; al = (13 * al + loss) / 14; }
+    k.rsi[i] = ag === null ? NaNv : al === 0 ? (ag ? 100 : 50) : 100 - 100 / (1 + ag / al);
+    prev = close;
+  }
+  return k;
+}
+export function klineRange(k, a, b) {
+  const first = Math.min(a, b), last = Math.max(a, b); const hands = last - first + 1;
+  const difference = k.closes[last] - (first ? k.closes[first - 1] : 0); const banker = (hands + difference) / 2;
+  return { start: first + 1, end: last + 1, hands, banker, player: hands - banker, difference };
+}
