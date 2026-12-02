@@ -83,7 +83,43 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .chips button{flex:none;font-weight:700;font-size:15px;font-family:inherit;border:1px solid var(--cellb);border-radius:16px;background:#f6f7f9;padding:6px 12px;min-height:34px}
 #top.small .tools,#top.small details,#top.small .start{display:none}
 #top.small .plaque{min-height:0;padding-bottom:2px}
-#top{--pw:48%}#top.small{--pw:42%}#top.small .plaque .dragon,#top.small .plaque .tiger{width:12%}
+/* 紧凑布局（默认）：上面功能区约三成，下面 B/P 记录约七成。
+   标题和数字同一行、行距和字体缩小；不马上用的功能收进“更多 ▸”。点“放大”回到原来的大字布局。 */
+#top.small .bar{padding:2px 8px;font-size:12px}
+#top.small .bar button{min-height:22px;padding:0}
+#top.small .plaque{display:flex;align-items:center;justify-content:center;padding:1px 0;min-height:0}
+#top.small .plaque .name{display:none}
+#top.small .plaque .art{gap:2px}
+#top{--pw:48%}#top.small{--pw:30%}
+#top.small .plaque .dragon,#top.small .plaque .tiger{width:8%}
+#top.small .box{top:50%;transform:translateY(-50%);font-size:11px;padding:1px 4px}
+#top.small .betrow{padding:3px 4px;border-bottom-width:1px;grid-template-columns:1fr 50% 1fr}
+#top.small #stake{font-size:17px;min-height:34px;padding:2px}
+#top.small .rec{min-height:34px;font-size:15px}
+#top.small #dir{min-height:34px;font-size:15px}
+#top.small .betrow b{font-size:13px}
+#top.small .entry{padding:2px 4px;gap:4px;font-size:12px}
+#top.small .entry button{padding:1px 6px;font-size:12px}
+#top.small #entryCap{min-height:18px;padding:1px 5px;font-size:12px}
+#top.small #entryTier{font-size:11px}
+#top.small .grid{gap:1px;padding:1px}
+#top.small .c{display:flex;align-items:baseline;justify-content:space-between;gap:4px;padding:2px 5px;min-height:0}
+#top.small .c .t{font-size:12px;flex:none;gap:1px}
+#top.small .c .v{font-size:15px;line-height:1.3;text-align:right}
+#top.small .c .v small{font-size:10px;margin-left:1px}
+#top.small .c .v.nb{display:flex;align-items:center;gap:2px}
+#top.small .c input{width:2.4em;font-size:11px;padding:0 2px}
+.chips[hidden]{display:none}
+#top.small .c .v.nb small{font-size:10px}
+#top.small th{padding:4px 2px;font-size:13px}
+#moreBtn{display:none}
+#top.small #moreBtn{display:inline-block}
+#top.small.more .tools{display:flex;padding:2px 4px;font-size:12px}
+#top.small.more .tools button{min-height:26px}
+#top.small.more details{display:block}
+#top.small.more .quick summary{padding:3px 10px;font-size:13px}
+.thead .h{padding:4px 10px}
+td{padding:5px 2px}
 #bottom{flex:1;overflow-y:auto;background:#fff;-webkit-overflow-scrolling:touch}
 .thead{position:sticky;top:0;z-index:2;background:#dfe9f5}
 .thead .h{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;font-weight:900;color:#2c3e57}
@@ -157,7 +193,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div class="mid"><button class="rec w" id="btnWin">记录赢 B</button><button class="rec l" id="btnLose">记录输 P</button></div>
     <div class="right"><select id="dir" aria-label="预览方向"><option>%%SIDE%%</option><option>%%OTHER%%</option></select></div>
   </div>
-  <div class="entry"><button id="entryBtn">买点 ▾</button><button id="roadBtn">三珠路</button><div id="entryCap" class="idle">等待信号</div><span id="entryTier"></span></div>
+  <div class="entry"><button id="entryBtn">买点 ▾</button><button id="roadBtn">三珠路</button><div id="entryCap" class="idle">等待信号</div><span id="entryTier"></span><button id="moreBtn" aria-expanded="false">更多 ▸</button></div>
   <div class="chips" id="chips" hidden></div>
   <div class="grid">
     <div class="c tap" data-open="cur-dyn"><div class="t">加权平均负 ▸</div><div class="v" id="g-avg">—</div></div>
@@ -423,6 +459,7 @@ $('tChips').onclick = () => { $('chips').hidden = !$('chips').hidden; if (!$('ch
 $('chips').onclick = (e) => { const v = e.target.dataset?.v; if (v) { $('stake').value = v; render(); } };
 function showZoom() { $('shrink').textContent = $('top').classList.contains('small') ? '放大30%' : '恢复25%'; }
 $('shrink').onclick = () => { $('top').classList.toggle('small'); showZoom(); fillBlank(); };
+$('moreBtn').onclick = () => { const on = $('top').classList.toggle('more'); $('moreBtn').textContent = on ? '收起 ▾' : '更多 ▸'; $('moreBtn').setAttribute('aria-expanded', on); fillBlank(); };
 // 左上角“结束”= 下一口重开的开关（与电脑版一致）
 function showFinish() { $('ended').textContent = '结束：' + ($('restart').checked ? '1' : '0'); $('ended').classList.toggle('on', $('restart').checked); }
 $('ended').onclick = () => { $('restart').checked = !$('restart').checked; showFinish(); };
