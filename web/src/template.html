@@ -608,9 +608,15 @@ async function onHead(head) {
   await rebuildShared(SYNC.order.map((id) => SYNC.ops.get(id)).filter((o) => o && opKey(o) > marker), '正在读取共享账本');
 }
 async function sharedLogin() {
-  const r = await ask('登录共享账本', [{ label: '邮箱', value: localStorage.getItem('zdz81858-email') || '' }, { label: '密码', value: '' }], [['取消', ''], ['第一次使用：创建账号', 'reg'], ['登录', 'ok', 'primary']],
-    '<p class="sync" style="text-align:left">三个人用同一个邮箱和密码登录，记录自动同步（最多10台设备）。</p>');
+  const r = await ask('登录共享账本', [{ label: '邮箱', value: localStorage.getItem('zdz81858-email') || '' }, { label: '密码', value: '' }], [['取消', ''], ['忘记密码', 'forgot'], ['第一次使用：创建账号', 'reg'], ['登录', 'ok', 'primary']],
+    '<p class="sync" style="text-align:left">三个人用同一个邮箱和密码登录，记录自动同步（最多10台设备）。每台设备只需登录一次，之后一直保持登录。忘记密码：填上邮箱，点“忘记密码”，到邮箱里点链接设新密码。</p>');
   if (!r) return; const [email, pw] = r.values; localStorage.setItem('zdz81858-email', email);
+  if (r.action === 'forgot') {   // 忘记密码：发重设密码邮件，账本数据不受影响
+    if (!email) { toast('请先填上注册时用的邮箱，再点“忘记密码”'); return sharedLogin(); }
+    try { await SYNC.fb.resetPassword(email); await ask('重设密码的邮件已发出', [], [['知道了', 'ok', 'primary']], `<p>已发到 <b>${esc(email)}</b>。请打开邮件里的链接设新密码（几分钟内没收到，看一下垃圾邮件）。设好后回来用新密码登录，账本记录不会丢。</p>`); }
+    catch (e) { toast(({ 'auth/invalid-email': '邮箱格式不对', 'auth/user-not-found': '这个邮箱还没注册过', 'auth/network-request-failed': '网络连不上', 'auth/too-many-requests': '发送太频繁，请稍后再试' })[e.code] || '发送失败：' + (e.code || e.message)); }
+    return sharedLogin();
+  }
   try { if (r.action === 'reg') await SYNC.fb.register(email, pw); else await SYNC.fb.login(email, pw); }
   catch (e) { toast(({ 'auth/invalid-credential': '邮箱或密码不对', 'auth/wrong-password': '密码不对', 'auth/user-not-found': '没有这个账号', 'auth/email-already-in-use': '这个邮箱已经注册过，请直接登录', 'auth/weak-password': '密码至少6位', 'auth/invalid-email': '邮箱格式不对', 'auth/network-request-failed': '网络连不上' })[e.code] || '登录失败：' + (e.code || e.message)); sharedLogin(); }
 }

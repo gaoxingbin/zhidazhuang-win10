@@ -4,7 +4,7 @@
 //          users/{uid}/books/{模式}/ops/{id}    → 还没打包的操作（每记一口一条）
 //          users/{uid}/devices/{设备号}         → 设备名（最多10台）
 import { initializeApp } from 'firebase/app';
-import { getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from 'firebase/auth';
+import { getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, sendPasswordResetEmail } from 'firebase/auth';
 import { initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager, doc, collection, setDoc, getDoc, getDocs, onSnapshot, query, orderBy, serverTimestamp, runTransaction, writeBatch, deleteDoc } from 'firebase/firestore';
 
 let app, auth, db;
@@ -19,6 +19,7 @@ export const onUser = (cb) => onAuthStateChanged(auth, cb);
 export const login = (email, pw) => signInWithEmailAndPassword(auth, email, pw);
 export const register = (email, pw) => createUserWithEmailAndPassword(auth, email, pw);
 export const logout = () => signOut(auth);
+export function resetPassword(email) { auth.languageCode = 'zh-CN'; return sendPasswordResetEmail(auth, email); }   // 忘记密码：发重设密码邮件
 
 const bookRef = (uid, mode) => doc(db, 'users', uid, 'books', mode);
 const opsCol = (uid, mode) => collection(db, 'users', uid, 'books', mode, 'ops');
