@@ -20,7 +20,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .plaque{position:relative;background:#e9eaee;padding:2px 0 4px;min-height:clamp(78px,22vw,100px)}
 .plaque .name{text-align:center;font-weight:900;font-size:clamp(12px,3.4vw,15px);color:#ffe08e;text-shadow:1px 1px 0 #683006,0 0 2px #683006;line-height:1.3}
 .plaque .art{display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.plaque .ling{width:48%;max-width:300px;height:auto}
+.plaque .ling{width:var(--pw);max-width:300px;height:auto}
 .plaque .dragon,.plaque .tiger{width:13%;max-width:80px;height:auto}
 .rules{display:none;background:#fff8e6;border-top:1px solid #e6c97a;border-bottom:1px solid #e6c97a;padding:8px 10px}
 .rules.on{display:block}
@@ -29,16 +29,22 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .rules .rb{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .rules .rb button{min-height:38px;border-radius:6px;border:1px solid #d9b45c;background:#fff;font:inherit;padding:0 12px}
 .box{position:absolute;top:6px;background:#eef0f3;border:1px solid #9aa0aa;border-radius:4px;font-size:13px;padding:3px 6px;color:#3b4250}
-.box.l{left:4px}.box.r{right:4px;cursor:pointer}
+.box.l{left:4px;cursor:pointer}.box.r{right:4px;cursor:pointer}
+.box.on{background:#c8323f;color:#fff;border-color:#c8323f}
+#top.small .box{top:3px;font-size:12px;padding:2px 5px}
 .start{position:absolute;right:4px;bottom:4px;display:flex;align-items:center;gap:4px;font-weight:900;font-size:13px}
 .start button{font-weight:900;font-size:15px;font-family:inherit;border:1px solid #9aa0aa;border-radius:4px;background:#fff;padding:3px 8px;min-height:26px}
-.betrow{display:grid;grid-template-columns:auto 1fr 1.5fr 1.5fr auto;gap:6px;align-items:center;padding:6px;background:#fff;border-bottom:2px solid var(--cellb)}
+.betrow{display:grid;grid-template-columns:1fr var(--pw) 1fr;align-items:center;padding:6px 4px;background:#fff;border-bottom:2px solid var(--cellb)}
+.betrow .left{display:flex;align-items:center;gap:4px;padding-right:6px}
+.betrow .mid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.betrow .right{display:flex;justify-content:flex-start;padding-left:6px}
+.betrow .left b{flex:none}
 .betrow b{font-size:15px}
-#stake{width:100%;font-weight:900;font-size:20px;font-family:inherit;text-align:center;border:1px solid var(--cellb);border-radius:6px;padding:8px 2px;min-height:44px}
-.rec{border:0;border-radius:6px;color:#fff;font-weight:900;font-size:clamp(15px,4.6vw,19px);font-family:inherit;min-height:44px;white-space:nowrap}
+#stake{width:100%;min-width:3.2em;font-weight:900;font-size:20px;font-family:inherit;text-align:center;border:1px solid var(--cellb);border-radius:6px;padding:8px 2px;min-height:44px}
+.rec{border:0;border-radius:6px;color:#fff;font-weight:900;font-size:clamp(13px,3.9vw,17px);font-family:inherit;min-height:44px;white-space:nowrap;padding:0 2px}
 .rec.w{background:var(--win)}.rec.l{background:var(--lose)}
 .rec:active{filter:brightness(.9)}
-#dir{font-weight:900;font-size:17px;font-family:inherit;border:1px solid var(--cellb);border-radius:6px;min-height:44px;padding:0 4px;background:#fff}
+#dir{width:100%;max-width:4.2em;font-weight:900;font-size:17px;font-family:inherit;border:1px solid var(--cellb);border-radius:6px;min-height:44px;padding:0 4px;background:#fff}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--cellb);padding:2px}
 .c{background:var(--cell);padding:3px 7px;min-height:clamp(50px,13vw,64px)}
 .c .t{font-weight:900;font-size:clamp(14px,4vw,17px);display:flex;align-items:center;gap:4px}
@@ -60,24 +66,23 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .quick input{width:7em;font-size:16px;padding:6px;border:1px solid var(--cellb);border-radius:6px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:6px;background:#fff;border-bottom:1px solid var(--cellb)}
 .chips button{flex:none;font-weight:700;font-size:15px;font-family:inherit;border:1px solid var(--cellb);border-radius:16px;background:#f6f7f9;padding:6px 12px;min-height:34px}
-#top.small .tools,#top.small details,#top.small .box,#top.small .start{display:none}
+#top.small .tools,#top.small details,#top.small .start{display:none}
 #top.small .plaque{min-height:0;padding-bottom:2px}
-#top.small .plaque .ling{width:42%}#top.small .plaque .dragon,#top.small .plaque .tiger{width:12%}
-.bar .exp{display:none;border:1px solid rgba(255,255,255,.6)!important;border-radius:6px;padding:0 8px!important}
-#top.small .bar .exp{display:block}
-@media(max-width:420px){#top.small .bar{font-size:12px}}
+#top{--pw:48%}#top.small{--pw:42%}#top.small .plaque .dragon,#top.small .plaque .tiger{width:12%}
 #bottom{flex:1;overflow-y:auto;background:#fff;-webkit-overflow-scrolling:touch}
 .thead{position:sticky;top:0;z-index:2;background:#dfe9f5}
 .thead .h{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;font-weight:900;color:#2c3e57}
 .thead .h span{font-weight:400;font-size:13px;color:var(--mute)}
 .thead .h button{background:none;border:0;color:var(--blue);font:inherit;font-size:14px;min-height:30px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+thead th{position:sticky;top:var(--hh,38px);z-index:1}
 th{background:#e8eef6;color:#2c4e7a;font-size:14px;padding:6px 2px;border:1px solid #d5dbe3}
 td{text-align:center;padding:7px 2px;border:1px solid #e1e4e9;font-size:16px}
 td.r{font-weight:900;font-size:18px}
 .W{color:var(--win)}.L{color:var(--lose)}
 td.m{color:#888;letter-spacing:2px;cursor:pointer}
 .empty{padding:20px;color:var(--mute);text-align:center}
+tr.blank td{height:38px}
 .sync{font-size:12px;color:var(--mute);padding:4px 10px;text-align:right}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:10}
 .sheet.on{display:block}
@@ -105,7 +110,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </head>
 <body>
 <div id="top" class="small">
-  <div class="bar"><button id="openCur">当前回合指标与功能集锦 ▸</button><button id="expand" class="exp">展开▾</button><button id="openHis">历史回合指标与功能集锦 ▸</button></div>
+  <div class="bar"><button id="openCur">当前回合指标与功能集锦 ▸</button><button id="openHis">历史回合指标与功能集锦 ▸</button></div>
   <div class="plaque">
     <div class="name">只打%%SIDE%%81858</div>
     <div class="art" id="plaqueArt" role="button" tabindex="0" aria-label="定盘令，点开看纪律">
@@ -113,8 +118,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       <img class="ling" alt="定盘令" src="data:image/png;base64,%%PLAQUE%%">
       <img class="tiger" alt="右白虎" src="data:image/png;base64,%%TIGER%%">
     </div>
-    <div class="box l" id="ended">结束：0</div>
-    <div class="box r" id="shrink" role="button" tabindex="0">缩回30%</div>
+    <div class="box l" id="ended" role="button" tabindex="0" aria-label="下一口重开">结束：0</div>
+    <div class="box r" id="shrink" role="button" tabindex="0">放大30%</div>
     <div class="start">起始注 <button id="startStake">15.00</button></div>
   </div>
   <div class="rules" id="rules"><ol id="rulesList"></ol>
@@ -122,9 +127,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div class="rb"><button id="rulesEditBtn">修改条文</button><button id="rulesSave" hidden>保存条文</button><button id="rulesClose">收起</button></div>
   </div>
   <div class="betrow">
-    <b>注额</b><input id="stake" inputmode="decimal" autocomplete="off" value="15" aria-label="注额">
-    <button class="rec w" id="btnWin">记录赢 B</button><button class="rec l" id="btnLose">记录输 P</button>
-    <select id="dir" aria-label="预览方向"><option>%%SIDE%%</option><option>%%OTHER%%</option></select>
+    <div class="left"><b>注额</b><input id="stake" inputmode="decimal" autocomplete="off" value="15" aria-label="注额"></div>
+    <div class="mid"><button class="rec w" id="btnWin">记录赢 B</button><button class="rec l" id="btnLose">记录输 P</button></div>
+    <div class="right"><select id="dir" aria-label="预览方向"><option>%%SIDE%%</option><option>%%OTHER%%</option></select></div>
   </div>
   <div class="chips" id="chips" hidden></div>
   <div class="grid">
@@ -193,7 +198,6 @@ function stakeCents() { try { return cents($('stake').value || '0'); } catch { r
 function render() {
   view = replay(book);
   const v = view, s = v.state, cur = v.current;
-  $('ended').textContent = '结束：' + v.rows.filter((r) => r.end).length;
   const b9 = book.b9[book.b9.length - 1]; $('startStake').textContent = money(b9.stake);
   $('g-avg').textContent = cur.average === null ? '—' : String(cur.average);
   $('g-vp').textContent = W(v.virtual.combined_profit);
@@ -218,10 +222,24 @@ function render() {
   $('rows').innerHTML = rows.length ? rows.map((r) => {
     const won = r.result === WIN;
     return `<tr><td>${r.count}</td><td class="r ${won ? 'W' : 'L'}">${sym(r.result)}</td><td>${esc(W(r.bet))}</td><td class="${r.profit > 0n ? 'W' : r.profit < 0n ? 'L' : ''}">${esc(r.profit % 100n ? money(r.profit) : W(r.profit))}</td><td>${r.diff}</td><td class="m" data-id="${r.id}">···</td></tr>`;
-  }).join('') : '<tr><td colspan="6" class="empty">还没有记录。输入注额，点“记录赢 B”或“记录输 P”。</td></tr>';
-  if (atBottom || !render.done) bot.scrollTop = bot.scrollHeight; render.done = true;
+  }).join('') : '';
+  if (atBottom || !render.done) fillBlank(); else { const keep = bot.scrollTop; fillBlank(); bot.scrollTop = keep; } render.done = true;
   if ($('sheetCur').classList.contains('on')) fillCur(); if ($('sheetHis').classList.contains('on')) fillHis();
 }
+// 记录表下面画出空格子（像记录纸一样，新的一口填进下一格）
+function fillBlank() {
+  const body = $('rows'), bot = $('bottom'); body.querySelectorAll('tr.blank').forEach((r) => r.remove());
+  const first = body.querySelector('tr'); const rowH = first ? first.getBoundingClientRect().height : 38;
+  const head = document.querySelector('.thead').offsetHeight + document.querySelector('table thead').offsetHeight + $('sync').offsetHeight + 2;
+  const capacity = Math.max(1, Math.floor((bot.clientHeight - head) / rowH));
+  const have = body.querySelectorAll('tr').length;
+  const need = have < capacity ? capacity - have : 1;   // 没满一屏：补满空格；满了：最后留一格空的
+  body.insertAdjacentHTML('beforeend', '<tr class="blank"><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(need));
+  if (have >= capacity) bot.scrollTop = bot.scrollHeight; else bot.scrollTop = 0;
+}
+function setHead() { document.documentElement.style.setProperty('--hh', document.querySelector('.thead').offsetHeight + 'px'); }
+window.addEventListener('resize', () => { setHead(); fillBlank(); });
+setHead();
 function renderChips() {
   const list = [...new Set([...view.current.dynamic.slice(0, 6).map(String), ...book.tiers.current])];
   $('chips').innerHTML = list.map((x) => `<button data-v="${esc(x)}">${esc(x)}</button>`).join('');
@@ -299,15 +317,19 @@ function apply(next, firstChanged = null, msg = '') { book = next; render(); sav
 const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message || String(e)); } };
 function rec(side) {
   const stake = $('stake').value.trim() || '0';
-  const next = record(book, side, stake, { restart: $('restart').checked, at: new Date().toISOString() }); $('restart').checked = false;
+  const next = record(book, side, stake, { restart: $('restart').checked, at: new Date().toISOString() }); $('restart').checked = false; showFinish();
   apply(next, null, (side === WIN ? '赢 ' : '输 ') + stake);
 }
 $('btnWin').onclick = guard(() => rec(WIN)); $('btnLose').onclick = guard(() => rec(LOSE));
 $('stake').oninput = () => render(); $('dir').onchange = () => render();
 $('tChips').onclick = () => { $('chips').hidden = !$('chips').hidden; if (!$('chips').hidden) renderChips(); };
 $('chips').onclick = (e) => { const v = e.target.dataset?.v; if (v) { $('stake').value = v; render(); } };
-$('shrink').onclick = () => $('top').classList.add('small');
-$('expand').onclick = () => $('top').classList.remove('small');
+function showZoom() { $('shrink').textContent = $('top').classList.contains('small') ? '放大30%' : '恢复25%'; }
+$('shrink').onclick = () => { $('top').classList.toggle('small'); showZoom(); fillBlank(); };
+// 左上角“结束”= 下一口重开的开关（与电脑版一致）
+function showFinish() { $('ended').textContent = '结束：' + ($('restart').checked ? '1' : '0'); $('ended').classList.toggle('on', $('restart').checked); }
+$('ended').onclick = () => { $('restart').checked = !$('restart').checked; showFinish(); };
+$('restart').onchange = showFinish;
 $('quickbox').ontoggle = () => { $('quicksum').textContent = ($('quickbox').open ? '▾' : '▸') + ' 快速盈亏 · 码洞 —'; };
 const DEFAULT_RULES = ['利润来自于下风中的码洞、胜率的回归，以及胜进金额与加权平均负之间的码差。', '做好应对下风六百口、历时三百小时的思想与资金准备。', '以上两点是只打' + OWN + '操盘的核心理论，请务必悟透并执行。'];
 const rulesText = () => (book.notes?.discipline ?? DEFAULT_RULES.join('\n'));
