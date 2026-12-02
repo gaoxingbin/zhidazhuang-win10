@@ -48,4 +48,6 @@ for i in range(n):
     except ValueError as e:
         op=['skip',str(e)]
     ops.append(op); snaps.append(snap())
-json.dump({'ops':ops,'snaps':snaps},sys.stdout,ensure_ascii=False)
+charts={k:c.chart(k) for k in ('current_diff','history_diff','round_profit','history_profit','funds','manual_diff','settled_profit','settled_funds','current_rate','history_rate','original_round_profit','recent_settled_profit','recent_settled_total')}
+for k in ('funds','history_rate'): charts[k+'_b40']=c.chart(k,buckets=40)
+json.dump({'ops':ops,'snaps':snaps,'charts':charts},sys.stdout,ensure_ascii=False)

@@ -75,6 +75,9 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .stt{border-collapse:collapse;margin:4px 0;font-size:12px}.stt td,.stt th{border:1px solid #334155;padding:2px 6px;text-align:center}
 .kl .kh button:disabled{opacity:.4}
 #stCycles{max-height:40vh;overflow:auto}
+.kl.lt{background:#f8fafc;color:#111}.kl.lt .kh{color:#dde5f0}.kl.lt .kinfo{color:#334155}.kl.lt .kf{color:#475569;padding:6px 8px;font-size:12.5px;overflow:auto;max-height:30vh}
+.kl.lt .kh select{font-size:14px;min-height:32px;max-width:52vw}
+.cltab{overflow:auto;max-height:24vh;background:#fff}.cltab table{font-size:12px;white-space:nowrap}.cltab td,.cltab th{padding:4px 6px;font-size:12px}.cltab thead th{top:0}.cltab tr.sel{background:#fff3c4}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:6px;background:#fff;border-bottom:1px solid var(--cellb)}
 .chips button{flex:none;font-weight:700;font-size:15px;font-family:inherit;border:1px solid var(--cellb);border-radius:16px;background:#f6f7f9;padding:6px 12px;min-height:34px}
 #top.small .tools,#top.small details,#top.small .start{display:none}
@@ -170,7 +173,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <button id="tKline">百家乐K线↗</button><button id="tStrength">庄闲强弱↗</button>
     <button id="tTiers">设置注码</button><button id="tChips">注码快捷键</button>
     <label><input type="checkbox" id="restart">下一口重开</label>
-    <button data-open="cur-virtual">修改追加</button><button id="tUndo">撤销</button>
+    <button data-open="cur-virtual">修改追加</button><button id="tUndo">撤销</button><button id="tGraph">走势图</button><button id="tClose">收盘日志</button>
   </div>
   <details class="quick" id="quickbox"><summary id="quicksum">▸ 快速盈亏 · 码洞 —</summary>
     <div class="in"><input id="qamt" inputmode="decimal" placeholder="金额"><button class="rec w" id="qWin" style="padding:0 14px">快速赢</button><button class="rec l" id="qLose" style="padding:0 14px">快速输</button><span class="sync">不记口，只调整真实盈亏</span></div>
@@ -200,6 +203,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div class="kl" id="rdv"><div class="kh"><b>三珠路图 · 固定三口一组</b><button id="rdPrev">◀ 前90组</button><button id="rdNext">后90组 ▶</button><button id="rdLatest">最新</button><button id="rdClose">关闭</button></div>
   <div class="kinfo" id="rdInfo"></div><div class="rdbox" id="rdbox"><canvas id="rdcv"></canvas></div>
   <div class="kf">只记庄闲，0.2 记账口与和牌不计；从第1口起每三口一组。</div></div>
+<div class="kl lt" id="grv"><div class="kh"><b>已记录数据走势图</b><select id="grSel"></select><button id="grClose">关闭</button></div>
+  <div class="kinfo" id="grInfo"></div><div class="kc" id="grc"><canvas id="grcv"></canvas></div>
+  <div class="kf">使用实际口号；资金存取在同一口号处显示资金跳变，不增加庄闲口数。较多数据保留区间首尾与极值。</div></div>
+<div class="kl lt" id="clv"><div class="kh"><b>收盘日志 · 资金曲线</b><button id="clDo">已收盘</button><button id="clCur" class="on">当前曲线</button><button id="clHis">历史曲线</button><button id="clEnd">结束曲线回合</button><button id="clClose">关闭</button></div>
+  <div class="kinfo" id="clLive"></div><div class="kc" id="clc" style="flex:none;height:34vh"><canvas id="clcv"></canvas></div>
+  <div class="kinfo" id="clInfo"></div>
+  <div class="cltab"><table><thead><tr><th>日期</th><th>昨日资产</th><th>今日资产</th><th>资金盈亏</th><th>昨日上下风</th><th>今日上下风</th><th>净口差变化</th><th>每口平均</th><th>当日加权均负</th><th>均负高低</th></tr></thead><tbody id="clRows"></tbody></table></div>
+  <div class="kf" id="clDetail">连续两小时未新增有效牌局自动收盘，也可手动点“已收盘”；只读取真实账户余额，不计入虚拟资产、不影响任何原有计算。点一行看对比总结、写备注。</div></div>
 <dialog id="dlg"><form method="dialog"><h3 id="dlgtitle" style="margin:0 0 6px"></h3><div id="dlgbody"></div><div class="dlgbtn" id="dlgbtns"></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="importfile" accept=".json,application/json" hidden>
@@ -1051,6 +1062,70 @@ function assetDisplay(v, dir, outcomeCounts = false) {
   return { initial: num2(v.initial), account_assets: v.account_assets != null ? num2(v.account_assets) : '—', hands: String(v.hands ?? hands), bp: `${b} / ${p}`, rate, net_hands: String(netHands), net: num2(net), average: avg };
 }
 
+// ---------- 走势图（电脑版 controller.chart：最多500段，每段保留首、最低、最高、末点）----------
+const CHART_SERIES = { 当前回合庄闲差: 'current_diff', 历史庄闲差: 'history_diff', 回合真实盈亏: 'round_profit', 历史累计盈亏: 'history_profit', 总资金: 'funds', 手动区间庄闲差: 'manual_diff',
+  已结算回合盈亏: 'settled_profit', 已结算回合资金: 'settled_funds', '回合庄胜率回归（%）': 'current_rate', '历史庄胜率回归（%）': 'history_rate', '原版当前回合盈亏（归零为0）': 'original_round_profit',
+  '最近30局·各局结算盈亏': 'recent_settled_profit', '最近30局·历史累计盈亏（双线）': 'recent_settled_history' };
+const CHART_FIELD = { current_diff: 'F', history_diff: 'K', round_profit: 'T', history_profit: 'L', manual_diff: 'N', settled_profit: 'X', settled_funds: 'AC', current_rate: 'H', history_rate: 'J', original_round_profit: 'I' };
+function eachState(book, fn) {   // 只重放账本（不做投影），给走势图用
+  const st = book.store; let state = zero(), inputRow = 10;
+  for (let i = 0; i < st.length; i++) { const ev = st.get(i); const boundary = state.S > 0 && state.S % BATCH === 0 && (state.E === 'B' || state.E === 'P');
+    const row = boundary ? 11 : inputRow + 1; const prev = { ...state }; if (row === 11) prev.AE = 0; const [s, valid] = step(prev, { ...ev, dir: book.direction }, row, book.initial); inputRow = row; state = s; fn(s, valid, ev, i); }
+  return state;
+}
+function chartSeries(book, series, buckets = 500) {
+  const yuan = (c) => Number(c) / 100;
+  if (series === 'recent_settled_profit' || series === 'recent_settled_total' || series === 'recent_settled_history') {
+    const ring = []; const last = eachState(book, (s, valid) => { if (valid && s.W !== '') { ring.push(s); if (ring.length > 30) ring.shift(); } });
+    if (!last.S || (last.R === 1 && last.F !== 0)) return series === 'recent_settled_history' ? [[], []] : [];
+    const a = ring.map((s) => [s.W, yuan(s.X)]), b = ring.map((s) => [s.W, yuan(s.AD)]);
+    return series === 'recent_settled_history' ? [a, b] : series === 'recent_settled_profit' ? a : b;
+  }
+  const funds_ = series === 'funds', field = CHART_FIELD[series], start = funds_ ? 0 : 1;
+  let count = 0; eachState(book, (s) => { count = s.S; });
+  if (count < start) return [];
+  const width = Math.max(1, Math.floor((count - start + 1 + buckets - 1) / buckets)), out = []; let bucket = null, sel = [];
+  const finish = () => { if (!sel.length) return; const mn = sel.reduce((a, p) => (p[1] < a[1] ? p : a)), mx = sel.reduce((a, p) => (p[1] > a[1] ? p : a));
+    const set = [...new Set([sel[0], mn, mx, sel[sel.length - 1]])].sort((x, y) => x[2] - y[2]); for (const p of set) out.push([p[0], p[1]]); };
+  let ord = 0; const last = eachState(book, (s, valid, ev) => {
+    ord++; if (!(valid || (funds_ && ev.u != null && ev.u !== 0n))) return;
+    let v; if (funds_) v = yuan(funds(s, book.initial)); else { const raw = s[field]; if (raw === '') return; v = MONEY.has(field) ? yuan(raw) : Number(raw);
+      if (series === 'current_rate' || series === 'history_rate') { const den = series === 'current_rate' ? s.G : s.S; if (!den) return; v = v * 100 / den; } }
+    const g = Math.floor((s.S - start) / width); if (g < 0) return; if (bucket !== g) { finish(); sel = []; bucket = g; }
+    const p = [s.S, v, ord]; if (!sel.length) sel = [p]; else { const all = [...sel, p]; sel = [sel[0], all.reduce((a, q) => (q[1] < a[1] ? q : a)), all.reduce((a, q) => (q[1] > a[1] ? q : a)), p]; }
+  });
+  finish();
+  if (funds_) { const live = [count, yuan(funds(last, book.initial))]; const e = out[out.length - 1]; if (!e || e[0] !== live[0] || e[1] !== live[1]) out.push(live); }
+  return out;
+}
+
+// ---------- 收盘日志（电脑版 daily_close_log_102）----------
+const shownC = (c, sign = false) => { let t = money(c); if (t.includes('.')) t = t.replace(/0+$/, '').replace(/\.$/, ''); if (t === '-0') t = '0'; return (sign && c > 0n ? '+' : '') + t; };
+const windText = (d) => (d > 0 ? '上风' + d + '口' : d < 0 ? '下风' + (-d) + '口' : '平衡0口');
+function closeSnapshot(view, date, note = '') {
+  const c = view.current, pad = (n) => String(n).padStart(2, '0');
+  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return { day, closed_at: date.toISOString(), balance: view.funds.toString(), diff: view.state.F, money_round: c.money_number, weighted_average: c.average === null ? null : String(c.average), note };
+}
+function describeClose(today, yesterday) {
+  const r = { ...today, previous_day: null, previous_balance: null, previous_wind: null, balance_change: null, hand_change: null, per_hand: null, relation: '—', explanation: '第一次收盘，保存真实账户余额和当前口差作为对比基准。' };
+  if (!yesterday) return r;
+  r.previous_day = yesterday.day; r.previous_balance = yesterday.balance; r.previous_wind = windText(yesterday.diff);
+  const change = BigInt(today.balance) - BigInt(yesterday.balance); r.balance_change = shownC(change, true);
+  let words = (change > 0n ? '真实资产增加' : change < 0n ? '真实资产减少' : '真实资产未变') + shownC(change < 0n ? -change : change) + '元';
+  if (today.money_round !== yesterday.money_round) { r.explanation = words + '；资金回合已经切换，口数变化及每口均额不作跨回合比较。'; return r; }
+  const hands = today.diff - yesterday.diff; r.hand_change = hands;
+  words += '；庄闲差' + (hands > 0 ? '改善' : hands < 0 ? '恶化' : '不变') + Math.abs(hands) + '口';
+  if (hands === 0) { r.explanation = words + '；口差没有变化，无法计算每口平均资金变化。'; return r; }
+  const perC = new Q(change, BigInt(Math.abs(hands))).roundTo(0); r.per_hand = perC ? (perC > 0n ? '+' : '') + money(perC) : '0.00';
+  words += '；每净变化1口对应资金盈亏' + r.per_hand + '元';
+  if (today.weighted_average !== null && today.weighted_average !== undefined) { const ref = new Q(BigInt(today.weighted_average) * 100n, 1n), mag = new Q(change < 0n ? -change : change, BigInt(Math.abs(hands)));
+    const cmp = mag.n * ref.d - ref.n * mag.d; r.relation = cmp > 0n ? '高于' : cmp < 0n ? '低于' : '等于'; words += '，' + r.relation + '当天加权均负' + today.weighted_average + '元'; }
+  else words += '；当前加权均负无有效数字，暂不比较';
+  if ((hands > 0 && change < 0n) || (hands < 0 && change > 0n)) words += '；注意：资产变化与口差方向不一致';
+  r.explanation = words + '。余额变化包括存取款影响，本日志不自动将其认定为下注净盈利。'; return r;
+}
+
 
 const DIRECTION = 'P';
 const OWN = DIRECTION === 'P' ? '闲' : '庄', OTHER = DIRECTION === 'P' ? '庄' : '闲';
@@ -1091,7 +1166,7 @@ function render() {
   view = ses.view();
   const v = view, s = v.state, cur = v.current;
   entryFill(v.entry, s.S);
-  if (typeof stMain === 'function') { stMain(ses.engine.strengthView()); holeRender(); stDraw(); rdDraw(); }
+  if (typeof stMain === 'function') { stMain(ses.engine.strengthView()); holeRender(); stDraw(); rdDraw(); grDraw(); clDraw(); }
   const b9 = book.b9[book.b9.length - 1]; $('startStake').textContent = money(b9.stake);
   $('g-avg').textContent = cur.average === null ? '—' : String(cur.average);
   $('g-vp').textContent = W(v.virtual.combined_profit);
@@ -1172,6 +1247,7 @@ function fillHis() {
   <h3>历史统计</h3>${(() => { const d = assetDisplay(ses.engine.assetStats().history, DIRECTION); return [['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均输', 'average']].map(([l, k]) => kv(l, d[k])).join(''); })()}
   <h3>已结束资金回合</h3>${closed.length ? closed.map((r) => kv('第' + r.number + '回合 · ' + r.hands + '口 · ' + (r.type === 'manual' ? '手动' : '自动'), '盈亏 ' + W(r.real_profit) + ' / 目标 ' + W(r.virtual_goal))).join('') : '<p class="sync" style="text-align:left">还没有结束的资金回合</p>'}
   <h3>最大动用资产（各资金回合）</h3>${v.asset_rounds.slice().reverse().map((r) => kv('第' + r.number + '回合', W(r.max_assets))).join('')}${kv('当前回合', W(v.max_assets))}
+  <h3>走势图与收盘日志</h3><div class="ops"><button data-op="graph">走势图</button><button data-op="closelog">收盘日志 · 资金曲线</button></div>
   <h3>备份与恢复</h3><div class="ops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button></div>
   <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-215 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
 }
@@ -1354,6 +1430,7 @@ const OPS = {
   tiers: guard(async () => { const f = (side, name) => book.tiers[side].map((x, i) => ({ label: name + '第' + (i + 1) + '档', value: x }));
     const r = await ask('四档注码', [...f('current', '本回合'), ...f('history', '历史')]); if (r) apply(ses.setTiers(r.values.slice(0, 4), r.values.slice(4)), '注码已保存'); }),
   download: guard(async () => { const dl = await claude.use('downloads'); if (!dl) return toast('这里不能下载，请用“复制备份文字”'); try { await dl.save({ filename: `只打${OWN}81858手机版备份-${new Date().toISOString().slice(0, 10)}.json`, data: serialize(book) }); } catch { toast('下载被取消'); } }),
+  graph: () => { $('sheetHis').classList.remove('on'); grOpen(); }, closelog: () => { $('sheetHis').classList.remove('on'); clOpen(); },
   srRestart: guard(async () => { const r = await ask('重启小回合？', [], [['取消', ''], ['重启', 'ok', 'danger']], '<p>从当前口起重新统计小回合；当前回合及资金账本不变。上一小回合的实际盈亏加进累计盈利。</p>'); if (r) { await apply(ses.restartSmallRound(), '小回合已重启；当前回合及资金账本不变。'); fillCur(); } }),
   srClear: guard(async () => { const r = await ask('清空累计盈利？', [], [['取消', ''], ['清空', 'ok', 'danger']]); if (r) { await apply(ses.clearSmallRoundProfit(), '累计盈利已清空'); fillCur(); } }),
   srBase: guard(async () => { const r = await ask('小回合码洞基础码', [{ label: '基础码（空=不填）', value: srBase() }]); if (!r) return; const raw = r.values[0]; if (raw !== '' && !(/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) && Number(raw) > 0)) throw Error('请输入有效的基础码'); book.notes = { ...book.notes, smallRoundHoleBase: raw }; save(); fillCur(); }),
@@ -1390,6 +1467,101 @@ $('importfile').onchange = guard(async (ev) => {
   if (next.direction !== DIRECTION) throw Error('这是只打' + (next.direction === 'P' ? '闲' : '庄') + '的备份，不能导入这里');
   await openBook(next, '正在导入'); save(0); toast('备份已导入，共' + view.state.S + '口');
 });
+
+// ---------- 走势图（电脑版 graph）----------
+$('grSel').innerHTML = Object.keys(CHART_SERIES).map((k) => `<option${k === '总资金' ? ' selected' : ''}>${esc(k)}</option>`).join('');
+function lineChart(canvasId, boxId, sets, title, opt = {}) {
+  const cv = $(canvasId), box = $(boxId), dpr = window.devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  c.font = '12px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#111'; c.fillText(title, W / 2, 15);
+  const all = sets.flatMap((s) => s.points); if (!all.length) { c.fillStyle = '#666'; c.fillText(opt.empty || '暂无有效记录', W / 2, H / 2); return; }
+  const refs = opt.refs || []; const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]).concat(refs.map((r) => r[0]));
+  const xmin = Math.min(...xs), xmax = Math.max(...xs); let lo = Math.min(...ys), hi = Math.max(...ys); const span = Math.max(1, hi - lo); lo -= span * .08; hi += span * .14;
+  const L = 52, R = W - 12, T = 44, B = H - 26, y = (v) => T + (hi - v) / (hi - lo) * (B - T), x = (v) => L + (v - xmin) / Math.max(opt.time ? 1e-9 : 1, xmax - xmin) * (R - L);
+  c.textAlign = 'left'; for (const [v, label, color, dash] of refs) { c.strokeStyle = color; c.setLineDash(dash || []); c.lineWidth = 1.5; c.beginPath(); c.moveTo(L, y(v)); c.lineTo(R, y(v)); c.stroke(); c.setLineDash([]); c.fillStyle = color; c.fillText(label, L + 4, y(v) - 5); }
+  sets.forEach((s, n) => { c.strokeStyle = s.color; c.lineWidth = 2; c.beginPath(); s.points.forEach((p, i) => (i ? c.lineTo(x(p[0]), y(p[1])) : c.moveTo(x(p[0]), y(p[1])))); c.stroke();
+    if (s.points.length === 1) { c.fillStyle = s.color; c.beginPath(); c.arc(x(s.points[0][0]), y(s.points[0][1]), 3, 0, 7); c.fill(); }
+    if (sets.length > 1) { c.fillStyle = s.color; c.fillRect(L + n * 130, 33, 18, 2); c.fillText(s.label, L + n * 130 + 22, 38); } });
+  c.fillStyle = '#333'; c.fillText(Math.round(hi).toString(), 2, T + 4); c.fillText(Math.round(lo).toString(), 2, B);
+  c.textAlign = 'center'; c.fillText(opt.time ? new Date(xmin).toLocaleDateString() : String(xmin), L, H - 8); c.fillText(opt.time ? new Date(xmax).toLocaleDateString() : String(xmax), R - 10, H - 8);
+  if (opt.endLabels) { const f = sets[0].points[0], l = sets[0].points[sets[0].points.length - 1]; c.fillStyle = '#b51d36'; c.textAlign = 'left'; c.fillText('起 ' + f[1].toFixed(2), x(f[0]) + 4, y(f[1]) + 14); c.textAlign = 'right'; c.fillText('末 ' + l[1].toFixed(2), x(l[0]) - 4, y(l[1]) - 6);
+    c.strokeStyle = '#b51d36'; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(L, y(l[1])); c.lineTo(R, y(l[1])); c.stroke(); c.setLineDash([]); }
+}
+function grDraw() {
+  if (!$('grv').classList.contains('on')) return;
+  const title = $('grSel').value, series = CHART_SERIES[title], fundsLike = series === 'funds' || series === 'settled_funds';
+  $('grInfo').textContent = fundsLike ? '当前账户资产：' + Number(view.funds) / 100 : '';
+  const refs = series.endsWith('rate') ? [[50, '50%回归参考', '#b51d36', [7, 4]]] : [[0, '0轴：0', '#293241']].concat(fundsLike ? [[Number(book.initial) / 100, '初始资金：' + whole(book.initial) + '元', '#b51d36', [8, 4]]] : []);
+  const data = chartSeries(book, series);
+  const sets = series === 'recent_settled_history' ? [{ points: data[0], color: '#1367b2', label: '本局盈亏' }, { points: data[1], color: '#c35713', label: '历史累计盈亏' }] : [{ points: data, color: '#1367b2' }];
+  lineChart('grcv', 'grc', sets, title, { refs });
+}
+$('grSel').onchange = grDraw; $('grClose').onclick = () => $('grv').classList.remove('on');
+function grOpen() { $('grv').classList.add('on'); grDraw(); }
+
+// ---------- 收盘日志与资金曲线（电脑版 daily_close_log_102 / daily_capital_curves_119）----------
+const CL = { hist: false, sel: null };
+const clRows = () => (book.notes?.dailyClose || []).slice().sort((a, b) => (a.day < b.day ? -1 : 1));
+const clEnds = () => book.notes?.curveEnds || [];
+function clStore(rows) { book.notes = { ...book.notes, dailyClose: rows }; save(); }
+function clClose(date, source, note) {
+  const row = { ...closeSnapshot(view, date, note || ''), close_source: source }, rows = clRows();
+  if (rows.length && row.day < rows[rows.length - 1].day) throw Error('系统日期早于现有收盘日期，请核对手机日期。');
+  const old = rows.find((r) => r.day === row.day); if (old && !note) row.note = old.note || '';
+  clStore([...rows.filter((r) => r.day !== row.day), row]);
+}
+function clAuto() {   // 连续两小时没有新的有效口：按最后一口的时间自动收盘（每个日期一条）
+  const st = book.store; let li = st.length - 1; while (li >= 0 && !st.isValid(li)) li--; if (li < 0 || !st.t[li]) return;
+  const t = st.t[li] * 1000; if (Date.now() - t < 7200000) return;
+  const d = new Date(t), snap = closeSnapshot(view, d), old = clRows().find((r) => r.day === snap.day);
+  if (old && Date.parse(old.closed_at) >= t) return; const rows = clRows(); if (rows.length && snap.day < rows[rows.length - 1].day) return;
+  clClose(d, 'auto'); toast('已自动收盘（' + snap.day + '）');
+}
+function curveSegments() {
+  const toP = (r) => [Date.parse(r.closed_at), Number(BigInt(r.balance)) / 100];
+  const daily = clRows().map(toP).sort((a, b) => a[0] - b[0]), ends = clEnds().map(toP);
+  const merged = [...daily, ...ends].sort((a, b) => a[0] - b[0]), uniq = []; for (const p of merged) { if (uniq.length && uniq[uniq.length - 1][0] === p[0]) continue; uniq.push(p); }
+  if (!uniq.length) return []; const segs = []; let base = uniq[0];
+  for (const end of ends) { segs.push({ archived: true, points: [base, ...uniq.filter((p) => base[0] < p[0] && p[0] <= end[0])] }); base = end; }
+  segs.push({ archived: false, points: [base, ...daily.filter((p) => p[0] > base[0])] }); return segs;
+}
+function withLive(points, origin) {
+  const bal = Number(view.funds) / 100, init = Number(book.initial) / 100, now = Date.now();
+  if (!points.length) return init === bal ? [[now, bal]] : [[now - 1, init], [now, bal]];
+  if (origin && points[0][1] !== init) points = [[points[0][0] - 1, init], ...points];
+  if (points[points.length - 1][1] === bal) return points; return [...points, [Math.max(now, points[points.length - 1][0] + 1), bal]];
+}
+function clDraw() {
+  if (!$('clv').classList.contains('on')) return;
+  const c = view.current; $('clLive').textContent = '当前真实资产：' + shownYuan(view.funds) + '　' + windText(view.state.F) + '　当前加权均负：' + (c.average === null ? '—' : c.average);
+  const rows = clRows(), hist = rows.map((r, i) => describeClose(r, i ? rows[i - 1] : null));
+  $('clRows').innerHTML = hist.slice().reverse().map((r) => `<tr data-day="${r.day}"${r.day === CL.sel ? ' class="sel"' : ''}><td>${r.day}${r.close_source === 'auto' ? '·自动' : ''}</td><td>${r.previous_balance ? shownYuan(BigInt(r.previous_balance)) : '—'}</td><td>${shownYuan(BigInt(r.balance))}</td><td>${r.balance_change ?? '—'}</td><td>${r.previous_wind ?? '—'}</td><td>${windText(r.diff)}</td><td>${r.hand_change ?? '—'}</td><td>${r.per_hand ?? '—'}</td><td>${r.weighted_average ?? '—'}</td><td>${r.relation}</td></tr>`).join('') || '<tr><td colspan="10">还没有收盘记录</td></tr>';
+  const sel = hist.find((r) => r.day === CL.sel);
+  if (sel) $('clDetail').innerHTML = `<b>${sel.day} 对比总结</b>：${esc(sel.explanation)}<br><textarea id="clNote" style="width:100%;min-height:60px" placeholder="备注">${esc(sel.note || '')}</textarea><button id="clNoteSave">保存备注</button>`;
+  const segs = curveSegments(); let pts, label;
+  if (!segs.length) { pts = withLive([], false); label = '尚无收盘记录'; }
+  else if (CL.hist) { pts = withLive(segs.flatMap((s) => s.points).filter((p, i, a) => !i || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]), true); label = '全部历史'; }
+  else { pts = withLive(segs[segs.length - 1].points, segs.length === 1); label = `当前第${segs.length}回合`; }
+  const first = pts[0][1], last = pts[pts.length - 1][1];
+  $('clInfo').textContent = `${label}｜起始资金：${first.toFixed(2)}｜实时账户资产：${last.toFixed(2)}｜累计资金变化：${(last - first >= 0 ? '+' : '') + (last - first).toFixed(2)}｜记录点：${pts.length}｜已归档回合：${Math.max(0, segs.length - 1)}`;
+  lineChart('clcv', 'clc', [{ points: pts, color: '#1367b2' }], CL.hist ? '历史资金曲线图' : '当前回合资金曲线图', { time: true, endLabels: true });
+}
+const shownYuan = (c) => { let t = money(c); if (t.includes('.')) t = t.replace(/0+$/, '').replace(/\.$/, ''); return t; };
+$('clRows').onclick = (e) => { const tr = e.target.closest('tr[data-day]'); if (tr) { CL.sel = tr.dataset.day; clDraw(); } };
+$('clDetail').onclick = (e) => { if (e.target.id !== 'clNoteSave') return; const note = $('clNote').value; if (note.length > 10000) return toast('备注最多10000字'); clStore(clRows().map((r) => (r.day === CL.sel ? { ...r, note } : r))); toast('备注已保存'); clDraw(); };
+$('clDo').onclick = guard(async () => { clClose(new Date(), 'manual'); toast('已记录今日收盘'); clDraw(); });
+$('clCur').onclick = () => { CL.hist = false; $('clCur').classList.add('on'); $('clHis').classList.remove('on'); clDraw(); };
+$('clHis').onclick = () => { CL.hist = true; $('clHis').classList.add('on'); $('clCur').classList.remove('on'); clDraw(); };
+$('clEnd').onclick = guard(async () => {
+  const segs = curveSegments(); if (!segs.length) throw Error('请先保存至少一次收盘日志，建立曲线基准');
+  const r = await ask('结束曲线回合？', [], [['取消', ''], ['结束', 'ok', 'danger']], '<p>只归档当前曲线并从新曲线回合开始，不改变真实资产、下注和原资金结算。</p>'); if (!r) return;
+  const cur = segs[segs.length - 1].points, now = Date.now(); if (now <= cur[cur.length - 1][0]) throw Error('结束时间必须晚于最后一条收盘或归档记录');
+  if (cur.length === 1 && Number(view.funds) / 100 === cur[0][1]) throw Error('当前曲线尚无新的收盘或资产变化');
+  book.notes = { ...book.notes, curveEnds: [...clEnds(), { closed_at: new Date(now).toISOString(), balance: view.funds.toString() }] }; save(); clDraw();
+});
+$('clClose').onclick = () => $('clv').classList.remove('on');
+function clOpen() { $('clv').classList.add('on'); clDraw(); }
+setInterval(() => { try { if (!busy) { clAuto(); clDraw(); } } catch {} }, 60000);
 
 // ---------- 庄闲强弱（电脑版 86主强弱 / 85融合）----------
 const M = (t) => mirrorText(t, DIRECTION);
@@ -1455,7 +1627,7 @@ function stDraw() {
     if (moved) { const lf = ST.data.count - ST.view.vis, f = Math.max(0, Math.min(lf, sf - d)); ST.first = f >= lf ? null : f; stDraw(); } });
   box.addEventListener('pointerup', (e) => { if (sx !== null && !moved && ST.view) { const r = box.getBoundingClientRect(), px = e.clientX - r.left; if (px >= ST.view.left && px < ST.view.right) { ST.sel = ST.view.first + Math.floor((px - ST.view.left) * ST.view.vis / (ST.view.right - ST.view.left)); stDraw(); } } sx = null; });
 })();
-$('tStrength').onclick = stOpen; $('stClose').onclick = () => $('stv').classList.remove('on'); $('stLatest').onclick = () => { ST.first = null; stDraw(); };
+$('tStrength').onclick = stOpen; $('tGraph').onclick = grOpen; $('tClose').onclick = clOpen; $('stClose').onclick = () => $('stv').classList.remove('on'); $('stLatest').onclick = () => { ST.first = null; stDraw(); };
 $('stMode').onclick = () => { ST.mode = ST.mode === '86' ? '85' : '86'; stDraw(); };
 $('stCyc').onclick = () => { ST.cyc = !ST.cyc; $('stCycles').hidden = !ST.cyc; $('stCyc').classList.toggle('on', ST.cyc); stDraw(); };
 window.addEventListener('resize', () => { stDraw(); rdDraw(); });
@@ -1528,6 +1700,7 @@ function srSection() {
       if (legacy) save(0); else { await localSaveFrom(0); $('sync').textContent = '已从云端读取 · ' + view.state.S + '口'; }
     } else { if (m && !m.batch) savedChunks = Math.ceil(m.eventCount / m.chunk); else if (m) savedChunks = Math.ceil(m.eventCount / m.batch); save(0); }
   } catch (e) { clearTimeout(timer); db = null; $('sync').textContent = '云端读取失败：' + (e.code || e.message) + '（已用本机记录）'; }
+  try { clAuto(); } catch {}
 })();
 </script>
 </body>

@@ -843,3 +843,67 @@ export function assetDisplay(v, dir, outcomeCounts = false) {
   const rate = hands ? (other > mine ? '-' : '') + String(Number(new Q(BigInt(mine) * 100n, BigInt(hands)).roundTo(0))) + '%' : '—';
   return { initial: num2(v.initial), account_assets: v.account_assets != null ? num2(v.account_assets) : '—', hands: String(v.hands ?? hands), bp: `${b} / ${p}`, rate, net_hands: String(netHands), net: num2(net), average: avg };
 }
+
+// ---------- 走势图（电脑版 controller.chart：最多500段，每段保留首、最低、最高、末点）----------
+export const CHART_SERIES = { 当前回合庄闲差: 'current_diff', 历史庄闲差: 'history_diff', 回合真实盈亏: 'round_profit', 历史累计盈亏: 'history_profit', 总资金: 'funds', 手动区间庄闲差: 'manual_diff',
+  已结算回合盈亏: 'settled_profit', 已结算回合资金: 'settled_funds', '回合庄胜率回归（%）': 'current_rate', '历史庄胜率回归（%）': 'history_rate', '原版当前回合盈亏（归零为0）': 'original_round_profit',
+  '最近30局·各局结算盈亏': 'recent_settled_profit', '最近30局·历史累计盈亏（双线）': 'recent_settled_history' };
+const CHART_FIELD = { current_diff: 'F', history_diff: 'K', round_profit: 'T', history_profit: 'L', manual_diff: 'N', settled_profit: 'X', settled_funds: 'AC', current_rate: 'H', history_rate: 'J', original_round_profit: 'I' };
+function eachState(book, fn) {   // 只重放账本（不做投影），给走势图用
+  const st = book.store; let state = zero(), inputRow = 10;
+  for (let i = 0; i < st.length; i++) { const ev = st.get(i); const boundary = state.S > 0 && state.S % BATCH === 0 && (state.E === 'B' || state.E === 'P');
+    const row = boundary ? 11 : inputRow + 1; const prev = { ...state }; if (row === 11) prev.AE = 0; const [s, valid] = step(prev, { ...ev, dir: book.direction }, row, book.initial); inputRow = row; state = s; fn(s, valid, ev, i); }
+  return state;
+}
+export function chartSeries(book, series, buckets = 500) {
+  const yuan = (c) => Number(c) / 100;
+  if (series === 'recent_settled_profit' || series === 'recent_settled_total' || series === 'recent_settled_history') {
+    const ring = []; const last = eachState(book, (s, valid) => { if (valid && s.W !== '') { ring.push(s); if (ring.length > 30) ring.shift(); } });
+    if (!last.S || (last.R === 1 && last.F !== 0)) return series === 'recent_settled_history' ? [[], []] : [];
+    const a = ring.map((s) => [s.W, yuan(s.X)]), b = ring.map((s) => [s.W, yuan(s.AD)]);
+    return series === 'recent_settled_history' ? [a, b] : series === 'recent_settled_profit' ? a : b;
+  }
+  const funds_ = series === 'funds', field = CHART_FIELD[series], start = funds_ ? 0 : 1;
+  let count = 0; eachState(book, (s) => { count = s.S; });
+  if (count < start) return [];
+  const width = Math.max(1, Math.floor((count - start + 1 + buckets - 1) / buckets)), out = []; let bucket = null, sel = [];
+  const finish = () => { if (!sel.length) return; const mn = sel.reduce((a, p) => (p[1] < a[1] ? p : a)), mx = sel.reduce((a, p) => (p[1] > a[1] ? p : a));
+    const set = [...new Set([sel[0], mn, mx, sel[sel.length - 1]])].sort((x, y) => x[2] - y[2]); for (const p of set) out.push([p[0], p[1]]); };
+  let ord = 0; const last = eachState(book, (s, valid, ev) => {
+    ord++; if (!(valid || (funds_ && ev.u != null && ev.u !== 0n))) return;
+    let v; if (funds_) v = yuan(funds(s, book.initial)); else { const raw = s[field]; if (raw === '') return; v = MONEY.has(field) ? yuan(raw) : Number(raw);
+      if (series === 'current_rate' || series === 'history_rate') { const den = series === 'current_rate' ? s.G : s.S; if (!den) return; v = v * 100 / den; } }
+    const g = Math.floor((s.S - start) / width); if (g < 0) return; if (bucket !== g) { finish(); sel = []; bucket = g; }
+    const p = [s.S, v, ord]; if (!sel.length) sel = [p]; else { const all = [...sel, p]; sel = [sel[0], all.reduce((a, q) => (q[1] < a[1] ? q : a)), all.reduce((a, q) => (q[1] > a[1] ? q : a)), p]; }
+  });
+  finish();
+  if (funds_) { const live = [count, yuan(funds(last, book.initial))]; const e = out[out.length - 1]; if (!e || e[0] !== live[0] || e[1] !== live[1]) out.push(live); }
+  return out;
+}
+
+// ---------- 收盘日志（电脑版 daily_close_log_102）----------
+const shownC = (c, sign = false) => { let t = money(c); if (t.includes('.')) t = t.replace(/0+$/, '').replace(/\.$/, ''); if (t === '-0') t = '0'; return (sign && c > 0n ? '+' : '') + t; };
+export const windText = (d) => (d > 0 ? '上风' + d + '口' : d < 0 ? '下风' + (-d) + '口' : '平衡0口');
+export function closeSnapshot(view, date, note = '') {
+  const c = view.current, pad = (n) => String(n).padStart(2, '0');
+  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return { day, closed_at: date.toISOString(), balance: view.funds.toString(), diff: view.state.F, money_round: c.money_number, weighted_average: c.average === null ? null : String(c.average), note };
+}
+export function describeClose(today, yesterday) {
+  const r = { ...today, previous_day: null, previous_balance: null, previous_wind: null, balance_change: null, hand_change: null, per_hand: null, relation: '—', explanation: '第一次收盘，保存真实账户余额和当前口差作为对比基准。' };
+  if (!yesterday) return r;
+  r.previous_day = yesterday.day; r.previous_balance = yesterday.balance; r.previous_wind = windText(yesterday.diff);
+  const change = BigInt(today.balance) - BigInt(yesterday.balance); r.balance_change = shownC(change, true);
+  let words = (change > 0n ? '真实资产增加' : change < 0n ? '真实资产减少' : '真实资产未变') + shownC(change < 0n ? -change : change) + '元';
+  if (today.money_round !== yesterday.money_round) { r.explanation = words + '；资金回合已经切换，口数变化及每口均额不作跨回合比较。'; return r; }
+  const hands = today.diff - yesterday.diff; r.hand_change = hands;
+  words += '；庄闲差' + (hands > 0 ? '改善' : hands < 0 ? '恶化' : '不变') + Math.abs(hands) + '口';
+  if (hands === 0) { r.explanation = words + '；口差没有变化，无法计算每口平均资金变化。'; return r; }
+  const perC = new Q(change, BigInt(Math.abs(hands))).roundTo(0); r.per_hand = perC ? (perC > 0n ? '+' : '') + money(perC) : '0.00';
+  words += '；每净变化1口对应资金盈亏' + r.per_hand + '元';
+  if (today.weighted_average !== null && today.weighted_average !== undefined) { const ref = new Q(BigInt(today.weighted_average) * 100n, 1n), mag = new Q(change < 0n ? -change : change, BigInt(Math.abs(hands)));
+    const cmp = mag.n * ref.d - ref.n * mag.d; r.relation = cmp > 0n ? '高于' : cmp < 0n ? '低于' : '等于'; words += '，' + r.relation + '当天加权均负' + today.weighted_average + '元'; }
+  else words += '；当前加权均负无有效数字，暂不比较';
+  if ((hands > 0 && change < 0n) || (hands < 0 && change > 0n)) words += '；注意：资产变化与口差方向不一致';
+  r.explanation = words + '。余额变化包括存取款影响，本日志不自动将其认定为下注净盈利。'; return r;
+}

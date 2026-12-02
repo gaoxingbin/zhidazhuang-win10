@@ -42,4 +42,9 @@ for (let i = 0; i < data.ops.length; i++) {
     if (bad <= 3) { const A = norm(mine), B = norm(p); const diffs = []; const walk = (x, y, path) => { if (JSON.stringify(x) === JSON.stringify(y)) return; if (x && y && typeof x === 'object' && !Array.isArray(x)) { for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) walk(x[k], y[k], path + '.' + k); } else diffs.push(path + ' js=' + JSON.stringify(x) + ' py=' + JSON.stringify(y)); }; walk(A, B, ''); console.log('op', i, JSON.stringify(op), diffs.slice(0, 8).join(' | ')); }
   }
 }
+if (data.charts) for (const [k, pts] of Object.entries(data.charts)) {
+  const series = k.replace('_b40', ''), mine = e.chartSeries(book, series, k.endsWith('_b40') ? 40 : 500);
+  const a = JSON.stringify(mine.map(([x, y]) => [x, Math.round(y * 1e6) / 1e6])), b = JSON.stringify(pts.map(([x, y]) => [x, Math.round(Number(y) * 1e6) / 1e6]));
+  if (a !== b) { bad++; console.log('chart', k, a.slice(0, 200), '|', b.slice(0, 200)); }
+}
 console.log(file, 'ops', data.ops.length, 'mismatches', bad);
