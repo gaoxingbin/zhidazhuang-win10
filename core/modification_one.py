@@ -32,7 +32,8 @@ def goal_nodes(goal):
     result.append((20,left))
     return tuple(result)
 
-DEFAULT_DISCIPLINE=['利润来自于下风中的码洞、胜率的回归，以及胜进金额与加权平均负之间的码差。','做好应对下风六百口、历时三百小时的思想与资金准备。','以上两点是只打{side}操盘的核心理论，请务必悟透并执行。']
+DEFAULT_DISCIPLINE=['利润来自于下风中的码洞、胜率的回归，以及胜进金额与加权平均负之间的码差。','做好应对下风六百口、历时三百小时的思想与资金准备。','以上两点是只打{side}操盘的核心理论，请务必悟透并执行。','胜进只在一倍注码内，超一倍即为负追。','加注看码洞与加权平均。']
+DISCIPLINE_ADDED_217=DEFAULT_DISCIPLINE[3:]
 def integer(x):return int(D(str(x)).quantize(D(1),rounding=ROUND_HALF_UP))
 def positive(value):
     try:v=D(str(value))
@@ -260,6 +261,12 @@ class Rules:
         with self.db:
             self.db.execute('CREATE TABLE IF NOT EXISTS modification_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
             for k,v in [('direction','B'),('current.goal','1000'),('history.goal','1000'),('clock.rate',''),('recovery.rate','100'),('clock.boundaries','[]'),('wage.segments','[]')]:self.db.execute('INSERT OR IGNORE INTO modification_settings VALUES(?,?)',(k,v))
+            # 217: append the two new discipline lines once to a user-saved text; keep the original lines untouched.
+            saved=self.db.execute("SELECT value FROM modification_settings WHERE key='discipline'").fetchone()
+            if saved and not self.db.execute("SELECT 1 FROM modification_settings WHERE key='discipline.added.217'").fetchone():
+                text=saved[0];missing=[t for t in DISCIPLINE_ADDED_217 if t not in text]
+                if missing:self.db.execute("UPDATE modification_settings SET value=? WHERE key='discipline'",(text.rstrip('\n')+'\n'+'\n'.join(missing),))
+            self.db.execute("INSERT OR IGNORE INTO modification_settings VALUES('discipline.added.217','1')")
         with self.db:
             self.db.execute('CREATE TABLE IF NOT EXISTS money_manual_closures(anchor_event INTEGER PRIMARY KEY, created_ns INTEGER NOT NULL, end_count INTEGER NOT NULL)')
         with self.db:

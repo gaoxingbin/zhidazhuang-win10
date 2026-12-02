@@ -91,9 +91,9 @@ class All25Panel:
                 ttk.Entry(line,textvariable=self.range_end,width=9).pack(side='left',padx=4)
                 ttk.Button(line,text='查询',command=self.query_interval).pack(side='left',padx=4)
             if index==21:
-                self.discipline=tk.Text(f,height=4,wrap='word',font=('Microsoft YaHei',10))
+                self.discipline=tk.Text(f,height=6,wrap='word',font=('Microsoft YaHei',10))
                 self.discipline.pack(fill='x',pady=4)
-                ttk.Button(f,text='保存三条定盘令',command=lambda:self.owner.save_setting(
+                ttk.Button(f,text='保存定盘令',command=lambda:self.owner.save_setting(
                     'discipline',self.discipline.get('1.0','end-1c'))).pack(anchor='w')
                 self.discipline_saved=None
             if index==24:
@@ -256,7 +256,7 @@ class All25Panel:
         self.info[19].set('本项显示起止口数和实际净输赢，点击下面查询按钮。')
         if self.info[20].get() in ('正在读取本地账本…',''):
             self.info[20].set('请在第19条选择起止口号并查询；不使用虚拟利润。')
-        self.info[21].set('主界面定盘令仍可点击；在本区直接编辑三条正文并保存。')
+        self.info[21].set('主界面定盘令仍可点击；在本区直接编辑定盘令正文并保存。')
         discipline=settings.get('discipline') or '\n'.join(t.format(side='庄' if DIRECTION=='B' else '闲') for t in DEFAULT_DISCIPLINE)
         if getattr(self,'discipline_saved',None)!=discipline and self.app.root.focus_get()!=self.discipline:
             self.discipline.delete('1.0','end');self.discipline.insert('1.0',discipline)

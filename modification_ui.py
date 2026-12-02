@@ -33,7 +33,7 @@ class ModificationUI:
         self.banner.pack(fill='x')
         self.banner.bind('<Configure>',self.draw_banner)
         self.banner.bind('<Button-1>',lambda e:self.toggle_discipline())
-        self.discipline=tk.Text(header,height=5,wrap='word',foreground='#68421c',font=('Microsoft YaHei',11,'bold'))
+        self.discipline=tk.Text(header,height=7,wrap='word',foreground='#68421c',font=('Microsoft YaHei',11,'bold'))
         self.discipline_controls=ttk.Frame(header)
         ttk.Button(self.discipline_controls,text='保存条文',command=self.save_discipline).pack(anchor='e')
         self.discipline_open=False
