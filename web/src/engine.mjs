@@ -1084,6 +1084,7 @@ export class StrengthTracker {
     this.statistics = new StrengthStatistics(); this.double_statistics = new StrengthStatistics();
     this.double_signal = 0; this.signal = this.wave = this.peak = this.side = this.remaining = 0; this.tail = '';
     this.m60 = []; this.m60b = 0; this.medium_state = 0; this.lsi60 = NaN;
+    this.m120 = []; this.m120b = 0; this.long_state = 0; this.lsi120 = NaN; this.mini = [];   // 主界面小图：最近32口 CHOP / LSI60（电脑版 strength_panel）
   }
   consume(result) {
     this.count++; this.sbr.consume(result);
@@ -1097,6 +1098,12 @@ export class StrengthTracker {
     if (this.m60.length === 60) { const b = this.m60b, p = 60 - b; this.lsi60 = 100 * (b - p) / 60;
       if (this.medium_state === 1 && b <= 31) this.medium_state = 0; else if (this.medium_state === -1 && p <= 30) this.medium_state = 0;
       if (this.medium_state === 0) { if (b >= 34) this.medium_state = 1; else if (p >= 33) this.medium_state = -1; } }
+    // LSI120（电脑版 RollingLongIndicators：进 67/66，退 62/61）
+    if (this.m120.length === 120 && this.m120[0] === 'B') this.m120b--; this.m120.push(result); if (this.m120.length > 120) this.m120.shift(); if (result === 'B') this.m120b++;
+    if (this.m120.length === 120) { const b = this.m120b, p = 120 - b; this.lsi120 = 100 * (b - p) / 120;
+      if (this.long_state === 1 && b <= 62) this.long_state = 0; else if (this.long_state === -1 && p <= 61) this.long_state = 0;
+      if (this.long_state === 0) { if (b >= 67) this.long_state = 1; else if (p >= 66) this.long_state = -1; } }
+    this.mini.push([chop20(this.tail), this.m60.length === 60 ? this.lsi60 : NaN, this.m60.length === 60 ? this.medium_state : 0]); if (this.mini.length > 32) this.mini.shift();
     if (this.count < 20) return;
     const total = w.reduce((a, b) => a + b, 0);
     const dc = doubleSixty(recent, total - recent);
@@ -1115,7 +1122,7 @@ export class StrengthTracker {
       points: this.points.view(), openings: this.openings.view(), markers: this.markers.view(), double_markers: this.double_markers.view(), results: this.results.view(),
       recent: sum(w.slice(-10)), previous: w.length === 20 ? sum(w.slice(0, 10)) : null, total: sum(w), short: sum(w.slice(-5)),
       signal: this.signal, side: this.side, remaining: this.remaining, wave: this.wave, peak: this.peak,
-      chop: chop20(this.tail), flip: flipRate(this.tail), lsi60: this.lsi60, lsi60_state: this.medium_state };
+      chop: chop20(this.tail), flip: flipRate(this.tail), lsi60: this.lsi60, lsi60_state: this.medium_state, lsi120: this.lsi120, lsi120_state: this.long_state, mini: this.mini.slice() };
   }
 }
 
