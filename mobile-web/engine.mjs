@@ -907,3 +907,22 @@ export function describeClose(today, yesterday) {
   if ((hands > 0 && change < 0n) || (hands < 0 && change > 0n)) words += '；注意：资产变化与口差方向不一致';
   r.explanation = words + '。余额变化包括存取款影响，本日志不自动将其认定为下注净盈利。'; return r;
 }
+
+// ---------- 统计：历史回合（round_rows）、流水（turnover_report）----------
+export function roundRows(book) { const out = []; eachState(book, (s, valid) => { if (valid && s.W !== '') out.push({ W: s.W, X: s.X, Y: s.Y, Z: s.Z, AB: s.AB, AC: s.AC, AD: s.AD }); }); return out.reverse(); }
+export function turnover(book, fromDay = '', toDay = '') {
+  const pad = (n) => String(n).padStart(2, '0'), dayOf = (t) => { if (!t) return '日期未知'; const d = new Date(t * 1000); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  let total = 0n, roundTotal = 0n, round = null, count = 0, positive = 0, roundCount = 0, range = 0n; const daily = new Map();
+  eachState(book, (s, valid, ev) => {
+    if (!valid) return; if (s.R !== round) { round = s.R; roundTotal = 0n; roundCount = 0; }
+    const v = ev.b > 0n ? ev.b : 0n; total += v; roundTotal += v; if (v > 0n) positive++; roundCount++; count++;
+    const day = dayOf(ev.t); if ((!fromDay || day >= fromDay) && (!toDay || day <= toDay)) { daily.set(day, (daily.get(day) || 0n) + v); range += v; }
+  });
+  return { total, roundTotal, round: round || 0, count, positive, roundCount, range, daily: [...daily.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)) };
+}
+export function exportHistoryCsv(book) {   // 电脑版 export_history 同样的列
+  const lines = [['事件序号', '全局有效口数', book.direction === 'P' ? '记号（B=闲赢，P=庄输）' : '庄闲（B=庄，P=闲）', '本口盈亏', '所属回合', '本回合差', '历史差', '历史盈亏', '累计资金存取'].join(',')];
+  eachState(book, (s, valid, ev) => { if (!valid) return; const E = book.direction === 'P' ? (s.E === 'B' ? 'P' : 'B') : s.E, flip = book.direction === 'P' ? -1 : 1;
+    lines.push([ev.id, s.S, E, money(s.D), s.R, s.F * flip, s.K * flip, money(s.L), money(s.V)].join(',')); });
+  return '﻿' + lines.join('\r\n') + '\r\n';
+}

@@ -78,6 +78,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .kl.lt{background:#f8fafc;color:#111}.kl.lt .kh{color:#dde5f0}.kl.lt .kinfo{color:#334155}.kl.lt .kf{color:#475569;padding:6px 8px;font-size:12.5px;overflow:auto;max-height:30vh}
 .kl.lt .kh select{font-size:14px;min-height:32px;max-width:52vw}
 .cltab{overflow:auto;max-height:24vh;background:#fff}.cltab table{font-size:12px;white-space:nowrap}.cltab td,.cltab th{padding:4px 6px;font-size:12px}.cltab thead th{top:0}.cltab tr.sel{background:#fff3c4}
+.sabody{flex:1;overflow:auto;padding:8px 10px;font-size:14px}.sabody .ops{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:6px;background:#fff;border-bottom:1px solid var(--cellb)}
 .chips button{flex:none;font-weight:700;font-size:15px;font-family:inherit;border:1px solid var(--cellb);border-radius:16px;background:#f6f7f9;padding:6px 12px;min-height:34px}
 #top.small .tools,#top.small details,#top.small .start{display:none}
@@ -173,7 +174,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <button id="tKline">百家乐K线↗</button><button id="tStrength">庄闲强弱↗</button>
     <button id="tTiers">设置注码</button><button id="tChips">注码快捷键</button>
     <label><input type="checkbox" id="restart">下一口重开</label>
-    <button data-open="cur-virtual">修改追加</button><button id="tUndo">撤销</button><button id="tGraph">走势图</button><button id="tClose">收盘日志</button>
+    <button data-open="cur-virtual">修改追加</button><button id="tUndo">撤销</button><button id="tGraph">走势图</button><button id="tClose">收盘日志</button><button id="tStats">统计</button>
   </div>
   <details class="quick" id="quickbox"><summary id="quicksum">▸ 快速盈亏 · 码洞 —</summary>
     <div class="in"><input id="qamt" inputmode="decimal" placeholder="金额"><button class="rec w" id="qWin" style="padding:0 14px">快速赢</button><button class="rec l" id="qLose" style="padding:0 14px">快速输</button><span class="sync">不记口，只调整真实盈亏</span></div>
@@ -211,6 +212,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="kinfo" id="clInfo"></div>
   <div class="cltab"><table><thead><tr><th>日期</th><th>昨日资产</th><th>今日资产</th><th>资金盈亏</th><th>昨日上下风</th><th>今日上下风</th><th>净口差变化</th><th>每口平均</th><th>当日加权均负</th><th>均负高低</th></tr></thead><tbody id="clRows"></tbody></table></div>
   <div class="kf" id="clDetail">连续两小时未新增有效牌局自动收盘，也可手动点“已收盘”；只读取真实账户余额，不计入虚拟资产、不影响任何原有计算。点一行看对比总结、写备注。</div></div>
+<div class="kl lt" id="sav"><div class="kh"><b>统计</b><button data-t="rounds" class="on">历史回合</button><button data-t="virtual">虚拟追加</button><button data-t="turn">流水</button><button data-t="region">1-2庄区域</button><button id="saClose">关闭</button></div>
+  <div class="sabody" id="saBody"></div></div>
 <dialog id="dlg"><form method="dialog"><h3 id="dlgtitle" style="margin:0 0 6px"></h3><div id="dlgbody"></div><div class="dlgbtn" id="dlgbtns"></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="importfile" accept=".json,application/json" hidden>
@@ -1126,6 +1129,25 @@ function describeClose(today, yesterday) {
   r.explanation = words + '。余额变化包括存取款影响，本日志不自动将其认定为下注净盈利。'; return r;
 }
 
+// ---------- 统计：历史回合（round_rows）、流水（turnover_report）----------
+function roundRows(book) { const out = []; eachState(book, (s, valid) => { if (valid && s.W !== '') out.push({ W: s.W, X: s.X, Y: s.Y, Z: s.Z, AB: s.AB, AC: s.AC, AD: s.AD }); }); return out.reverse(); }
+function turnover(book, fromDay = '', toDay = '') {
+  const pad = (n) => String(n).padStart(2, '0'), dayOf = (t) => { if (!t) return '日期未知'; const d = new Date(t * 1000); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  let total = 0n, roundTotal = 0n, round = null, count = 0, positive = 0, roundCount = 0, range = 0n; const daily = new Map();
+  eachState(book, (s, valid, ev) => {
+    if (!valid) return; if (s.R !== round) { round = s.R; roundTotal = 0n; roundCount = 0; }
+    const v = ev.b > 0n ? ev.b : 0n; total += v; roundTotal += v; if (v > 0n) positive++; roundCount++; count++;
+    const day = dayOf(ev.t); if ((!fromDay || day >= fromDay) && (!toDay || day <= toDay)) { daily.set(day, (daily.get(day) || 0n) + v); range += v; }
+  });
+  return { total, roundTotal, round: round || 0, count, positive, roundCount, range, daily: [...daily.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)) };
+}
+function exportHistoryCsv(book) {   // 电脑版 export_history 同样的列
+  const lines = [['事件序号', '全局有效口数', book.direction === 'P' ? '记号（B=闲赢，P=庄输）' : '庄闲（B=庄，P=闲）', '本口盈亏', '所属回合', '本回合差', '历史差', '历史盈亏', '累计资金存取'].join(',')];
+  eachState(book, (s, valid, ev) => { if (!valid) return; const E = book.direction === 'P' ? (s.E === 'B' ? 'P' : 'B') : s.E, flip = book.direction === 'P' ? -1 : 1;
+    lines.push([ev.id, s.S, E, money(s.D), s.R, s.F * flip, s.K * flip, money(s.L), money(s.V)].join(',')); });
+  return '﻿' + lines.join('\r\n') + '\r\n';
+}
+
 
 const DIRECTION = 'P';
 const OWN = DIRECTION === 'P' ? '闲' : '庄', OTHER = DIRECTION === 'P' ? '庄' : '闲';
@@ -1166,7 +1188,7 @@ function render() {
   view = ses.view();
   const v = view, s = v.state, cur = v.current;
   entryFill(v.entry, s.S);
-  if (typeof stMain === 'function') { stMain(ses.engine.strengthView()); holeRender(); stDraw(); rdDraw(); grDraw(); clDraw(); }
+  if (typeof stMain === 'function') { stMain(ses.engine.strengthView()); holeRender(); stDraw(); rdDraw(); grDraw(); clDraw(); saDraw(); }
   const b9 = book.b9[book.b9.length - 1]; $('startStake').textContent = money(b9.stake);
   $('g-avg').textContent = cur.average === null ? '—' : String(cur.average);
   $('g-vp').textContent = W(v.virtual.combined_profit);
@@ -1247,8 +1269,8 @@ function fillHis() {
   <h3>历史统计</h3>${(() => { const d = assetDisplay(ses.engine.assetStats().history, DIRECTION); return [['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均输', 'average']].map(([l, k]) => kv(l, d[k])).join(''); })()}
   <h3>已结束资金回合</h3>${closed.length ? closed.map((r) => kv('第' + r.number + '回合 · ' + r.hands + '口 · ' + (r.type === 'manual' ? '手动' : '自动'), '盈亏 ' + W(r.real_profit) + ' / 目标 ' + W(r.virtual_goal))).join('') : '<p class="sync" style="text-align:left">还没有结束的资金回合</p>'}
   <h3>最大动用资产（各资金回合）</h3>${v.asset_rounds.slice().reverse().map((r) => kv('第' + r.number + '回合', W(r.max_assets))).join('')}${kv('当前回合', W(v.max_assets))}
-  <h3>走势图与收盘日志</h3><div class="ops"><button data-op="graph">走势图</button><button data-op="closelog">收盘日志 · 资金曲线</button></div>
-  <h3>备份与恢复</h3><div class="ops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button></div>
+  <h3>走势图与收盘日志</h3><div class="ops"><button data-op="graph">走势图</button><button data-op="closelog">收盘日志 · 资金曲线</button><button data-op="stats">历史回合 · 流水 · 统计</button></div>
+  <h3>备份与恢复</h3><div class="ops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button></div>
   <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-215 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
 }
 function openSheet(which, anchor) {
@@ -1430,10 +1452,12 @@ const OPS = {
   tiers: guard(async () => { const f = (side, name) => book.tiers[side].map((x, i) => ({ label: name + '第' + (i + 1) + '档', value: x }));
     const r = await ask('四档注码', [...f('current', '本回合'), ...f('history', '历史')]); if (r) apply(ses.setTiers(r.values.slice(0, 4), r.values.slice(4)), '注码已保存'); }),
   download: guard(async () => { const dl = await claude.use('downloads'); if (!dl) return toast('这里不能下载，请用“复制备份文字”'); try { await dl.save({ filename: `只打${OWN}81858手机版备份-${new Date().toISOString().slice(0, 10)}.json`, data: serialize(book) }); } catch { toast('下载被取消'); } }),
+  stats: () => { $('sheetHis').classList.remove('on'); saOpen(); },
   graph: () => { $('sheetHis').classList.remove('on'); grOpen(); }, closelog: () => { $('sheetHis').classList.remove('on'); clOpen(); },
   srRestart: guard(async () => { const r = await ask('重启小回合？', [], [['取消', ''], ['重启', 'ok', 'danger']], '<p>从当前口起重新统计小回合；当前回合及资金账本不变。上一小回合的实际盈亏加进累计盈利。</p>'); if (r) { await apply(ses.restartSmallRound(), '小回合已重启；当前回合及资金账本不变。'); fillCur(); } }),
   srClear: guard(async () => { const r = await ask('清空累计盈利？', [], [['取消', ''], ['清空', 'ok', 'danger']]); if (r) { await apply(ses.clearSmallRoundProfit(), '累计盈利已清空'); fillCur(); } }),
   srBase: guard(async () => { const r = await ask('小回合码洞基础码', [{ label: '基础码（空=不填）', value: srBase() }]); if (!r) return; const raw = r.values[0]; if (raw !== '' && !(/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) && Number(raw) > 0)) throw Error('请输入有效的基础码'); book.notes = { ...book.notes, smallRoundHoleBase: raw }; save(); fillCur(); }),
+  csv: guard(async () => { const dl = await claude.use('downloads'); if (!dl) return toast('这里不能下载'); try { await dl.save({ filename: `只打${OWN}81858历史-${new Date().toISOString().slice(0, 10)}.csv`, data: exportHistoryCsv(book) }); } catch { toast('下载被取消'); } }),
   copy: guard(async () => { try { await navigator.clipboard.writeText(serialize(book)); toast('已复制，可粘贴到备忘录保存'); } catch { toast('复制失败'); } }),
   import: guard(async () => { const r = await ask('导入备份？', [], [['取消', ''], ['选择文件', 'ok', 'danger']], '<p>导入会替换当前账本。建议先下载一份当前备份。</p>'); if (r) $('importfile').click(); }),
 };
@@ -1563,6 +1587,41 @@ $('clClose').onclick = () => $('clv').classList.remove('on');
 function clOpen() { $('clv').classList.add('on'); clDraw(); }
 setInterval(() => { try { if (!busy) { clAuto(); clDraw(); } } catch {} }, 60000);
 
+// ---------- 统计（历史回合、虚拟追加历史、流水统计、1-2庄区域统计）----------
+const SA = { tab: 'rounds', page: 0, from: '', to: '' };
+function saDraw() {
+  if (!$('sav').classList.contains('on')) return;
+  document.querySelectorAll('#sav [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === SA.tab));
+  let h = '';
+  if (SA.tab === 'rounds') {
+    const rows = roundRows(book), per = 100, pages = Math.max(1, Math.ceil(rows.length / per)); SA.page = Math.min(SA.page, pages - 1);
+    h = `<p>共 ${rows.length} 个已结算回合（最新在上）。</p><div class="cltab" style="max-height:none"><table><thead><tr><th>回合号</th><th>回合真实盈亏</th><th>结束类型</th><th>历史口数</th><th>回合口数</th><th>结算资金</th></tr></thead><tbody>${rows.slice(SA.page * per, SA.page * per + per).map((r) => `<tr><td>${r.W}</td><td style="color:${r.X > 0n ? '#b51d36' : r.X < 0n ? '#1767aa' : '#222'}">${whole(r.X)}</td><td>${esc(r.Y)}</td><td>${r.Z}</td><td>${r.AB}</td><td>${whole(r.AC)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="ops"><button data-pg="-1"${SA.page ? '' : ' disabled'}>上一页</button><span>第 ${SA.page + 1}/${pages} 页</span><button data-pg="1"${SA.page < pages - 1 ? '' : ' disabled'}>下一页</button></div>`;
+  } else if (SA.tab === 'virtual') {
+    const rows = book.virtual.slice().reverse();
+    h = `<p>逐笔手动虚拟追加，共 ${rows.length} 笔（最新在上）。重新做盘 ${book.resets.length} 次。</p><div class="cltab" style="max-height:none"><table><thead><tr><th>追加编号</th><th>挂在第几条记录后</th><th>追加金额</th><th>登记时间</th></tr></thead><tbody>${rows.map((v) => `<tr><td>${esc(v.id)}</td><td>${v.anchor}</td><td>${whole(v.amount)}</td><td>${v.t ? new Date(v.t * 1000).toLocaleString() : '—'}</td></tr>`).join('') || '<tr><td colspan="4">暂无</td></tr>'}</tbody></table></div>`;
+  } else if (SA.tab === 'turn') {
+    const t = turnover(book, SA.from, SA.to);
+    h = `<p><b>历史累计流水 ${money(t.total)}｜第${t.round}回合流水 ${money(t.roundTotal)}｜有效口 ${t.count}（有注额 ${t.positive}）｜本回合 ${t.roundCount} 口</b></p>
+    <p>流水只累计注额，不参与任何下注或资金计算；0.2 按 0.2 计入。日期范围含首尾两天（格式 2026-10-23）。</p>
+    <div class="ops"><input id="saFrom" placeholder="开始日期" value="${esc(SA.from)}" style="width:120px"><input id="saTo" placeholder="结束日期" value="${esc(SA.to)}" style="width:120px"><button id="saGo">查询</button></div>
+    <p>所选范围流水：${money(t.range)}</p><div class="cltab" style="max-height:none"><table><thead><tr><th>日期</th><th>当天流水</th></tr></thead><tbody>${t.daily.map(([d, v]) => `<tr><td>${d}</td><td>${money(v)}</td></tr>`).join('') || '<tr><td colspan="2">暂无</td></tr>'}</tbody></table></div>`;
+  } else {
+    const r = ses.engine.strengthView().short_banker_region, diff = r.banker - r.player, lead = diff ? M(`${diff > 0 ? '庄' : '闲'}多${Math.abs(diff)}口`) : M('庄闲持平');
+    const ratio = r.banker + r.player ? M('闲占 ') + (r.player / (r.banker + r.player) * 100).toFixed(1) + '%' : M('闲占 —');
+    const cmp = r.previous !== null ? M(`前10口 ${r.previous}庄${10 - r.previous}闲｜最近10口 ${r.recent}庄${10 - r.recent}闲`) : `本段计入 ${r.hands}/20口，待满20口`;
+    h = `<h3>${M('1-2庄区域统计')}</h3><p>${M(`累计 ${r.banker}庄、${r.player}闲`)}｜${lead}｜${ratio}<br>${cmp}</p><p class="sync" style="text-align:left">${M('只统计确认的1~2连庄及其后面的闲；出现3连庄时本段清零重计。')}</p>`;
+  }
+  $('saBody').innerHTML = h;
+}
+$('sav').addEventListener('click', (e) => {
+  const t = e.target.dataset?.t; if (t) { SA.tab = t; SA.page = 0; saDraw(); return; }
+  const pg = e.target.dataset?.pg; if (pg) { SA.page += Number(pg); saDraw(); return; }
+  if (e.target.id === 'saGo') { SA.from = $('saFrom').value.trim(); SA.to = $('saTo').value.trim(); saDraw(); }
+  if (e.target.id === 'saClose') $('sav').classList.remove('on');
+});
+function saOpen(tab) { document.querySelector('#sav [data-t=region]').textContent = M('1-2庄区域'); if (tab) SA.tab = tab; $('sav').classList.add('on'); saDraw(); }
+
 // ---------- 庄闲强弱（电脑版 86主强弱 / 85融合）----------
 const M = (t) => mirrorText(t, DIRECTION);
 const ST = { mode: '86', first: null, sel: null, cyc: false, data: null };
@@ -1627,7 +1686,7 @@ function stDraw() {
     if (moved) { const lf = ST.data.count - ST.view.vis, f = Math.max(0, Math.min(lf, sf - d)); ST.first = f >= lf ? null : f; stDraw(); } });
   box.addEventListener('pointerup', (e) => { if (sx !== null && !moved && ST.view) { const r = box.getBoundingClientRect(), px = e.clientX - r.left; if (px >= ST.view.left && px < ST.view.right) { ST.sel = ST.view.first + Math.floor((px - ST.view.left) * ST.view.vis / (ST.view.right - ST.view.left)); stDraw(); } } sx = null; });
 })();
-$('tStrength').onclick = stOpen; $('tGraph').onclick = grOpen; $('tClose').onclick = clOpen; $('stClose').onclick = () => $('stv').classList.remove('on'); $('stLatest').onclick = () => { ST.first = null; stDraw(); };
+$('tStrength').onclick = stOpen; $('tGraph').onclick = grOpen; $('tStats').onclick = () => saOpen(); $('tClose').onclick = clOpen; $('stClose').onclick = () => $('stv').classList.remove('on'); $('stLatest').onclick = () => { ST.first = null; stDraw(); };
 $('stMode').onclick = () => { ST.mode = ST.mode === '86' ? '85' : '86'; stDraw(); };
 $('stCyc').onclick = () => { ST.cyc = !ST.cyc; $('stCycles').hidden = !ST.cyc; $('stCyc').classList.toggle('on', ST.cyc); stDraw(); };
 window.addEventListener('resize', () => { stDraw(); rdDraw(); });
