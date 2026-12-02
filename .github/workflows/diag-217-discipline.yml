@@ -1,0 +1,27 @@
+name: 诊断 217 定盘令高度
+on:
+  push:
+    branches: [diag-217-discipline]
+jobs:
+  measure:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          git worktree add ../v216 origin/81858-B-216
+          Copy-Item scripts/diag_discipline_217.py ../measure.py
+          Write-Host "== 216"
+          Push-Location ../v216; python ../measure.py (Get-Location).Path; Pop-Location
+          Write-Host "== 217"
+          python ../measure.py (Get-Location).Path
