@@ -2,22 +2,25 @@ import * as e from '../engine.mjs';
 import fs from 'fs';
 const [file, direction] = process.argv.slice(2);
 const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-let book = e.newBook(direction);
+const book = e.newBook(direction); const ses = new e.Session(book);
 const num = (x) => (x === null || x === undefined || x === '—' || x === '') ? String(x ?? '') : (/^-?\d+(\.\d+)?$/.test(String(x)) ? String(Number(x)) : String(x));
 const qn = (x) => (x instanceof e.Q ? num(e.decimalText(x)) : typeof x === 'bigint' ? num(e.money(x)) : num(x));
-let bad = 0;
+let bad = 0; const big = (k, x) => (typeof x === 'bigint' ? x.toString() : x);
 for (let i = 0; i < data.ops.length; i++) {
   const op = data.ops[i];
   try {
-    if (op[0] === 'cash') book = e.cash(book, op[1]);
-    else if (op[0] === 'virt') book = e.addVirtual(book, op[1]);
-    else if (op[0] === 'reset') book = e.resetVirtual(book);
-    else if (op[0] === 'close') book = e.finishMoneyRound(book);
-    else if (op[0] === 'auto') book = e.setAutoTarget(book, op[1]);
-    else if (op[0] === 'quick') book = e.quickResult(book, op[1], op[2]);
-    else if (op[0] === 'rec') book = e.record(book, op[1], op[2], { restart: op[3] });
+    let r = {};
+    if (op[0] === 'cash') r = ses.cash(op[1]);
+    else if (op[0] === 'virt') r = ses.addVirtual(op[1]);
+    else if (op[0] === 'reset') r = ses.resetVirtual();
+    else if (op[0] === 'close') r = ses.finishMoneyRound();
+    else if (op[0] === 'auto') r = ses.setAutoTarget(op[1]);
+    else if (op[0] === 'quick') r = ses.quick(op[1], op[2]);
+    else if (op[0] === 'rec') r = ses.record(op[1], op[2], { restart: op[3] });
+    if (r && r.rebuild) ses.rebuild();
+    if (process.env.FULL) { const full = e.replay(book), inc = ses.view(); if (e.serialize(book) && JSON.stringify(full, big) !== JSON.stringify(inc, big)) { console.log(i, 'incremental != full', JSON.stringify(op)); bad++; } }
   } catch (err) { if (op[0] !== 'skip') { console.log(i, 'JS threw', err.message, op); bad++; } }
-  const v = e.replay(book); const p = data.snaps[i];
+  const v = ses.view(); const p = data.snaps[i];
   const pv = e.preview(v.strategy, 10000n, '庄'), pv2 = e.preview(v.strategy, 10000n, '闲');
   const mine = { funds: qn(v.funds), S: v.state.S, F: v.state.F, K: v.state.K, L: qn(v.state.L), I: qn(v.state.I), R: v.state.R, V: qn(v.state.V),
     cur: { average: v.current.average === null ? '—' : String(v.current.average), dynamic: v.current.dynamic, target: qn(v.current.target), auto: qn(v.current.auto_target), manual: qn(v.current.manual_target),
