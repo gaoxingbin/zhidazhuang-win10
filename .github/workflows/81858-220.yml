@@ -434,7 +434,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p test_discipline_217.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -p test_breakthrough_220.py -v
+          python -m unittest discover -s tests -p test_breakthrough_219.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Capture layout screenshots (sample data)
         continue-on-error: true
