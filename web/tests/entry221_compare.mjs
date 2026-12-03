@@ -1,5 +1,5 @@
 // 手机版 221 买点显示 对 电脑版 221（tests/entry221_desktop.py 的输出）逐口对照
-import * as e from '../engine.mjs'; import fs from 'fs';
+import * as e from '../src/engine.mjs'; import fs from 'fs';
 const d = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), c = d.cfg;
 const S = { stakes: c.stakes, enabled: c.enabled, manual: c.manual, player: c.player, graph: c.graph, unified: c.unified, playerEnabled: c.player_enabled,
   ratioPercent: c.ratio_percent, ratioSource: c.ratio_source, casinoAmount: c.casino_amount, casinoEnabled: c.casino_enabled, progression: c.third };

@@ -1,4 +1,4 @@
-import * as e from '../engine.mjs'; import fs from 'fs';
+import * as e from '../src/engine.mjs'; import fs from 'fs';
 const d = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')); const S = e.defaultEntrySettings(); const c = d.cfg || {}; for (const k of ['enabled', 'manual', 'graph']) Object.assign(S[k], c[k] || {}); for (const k of ['stakes', 'casinoAmount', 'casinoEnabled', 'progression']) if (k in c) S[k] = c[k];
 const t = new e.EntryTracker(S.stakes); let bad = 0;
 for (let i = 0; i < d.ops.length; i++) {

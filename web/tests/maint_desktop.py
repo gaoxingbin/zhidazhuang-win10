@@ -2,7 +2,7 @@
 # 按口号更正、撤销最近N口、删除所选（不连续）多口、和局（不计口）；每步之后记下全部数字。
 # 另取几段选中区间，记下电脑版 interval_selection 的区间统计文字。
 import sys,json,random,tempfile
-import os; R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path[:0]=[R,os.path.join(R,'core')]
+import os; R=os.environ.get('DESKTOP') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path[:0]=[R,os.path.join(R,'core')]
 from app_controller import Controller
 from history_edit import prepare_edit,finish_edit
 from interval_selection import summarize,report

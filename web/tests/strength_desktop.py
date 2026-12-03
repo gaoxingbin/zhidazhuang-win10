@@ -1,5 +1,5 @@
 import sys, json, random, math
-import os; R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path[:0]=[R,os.path.join(R,'core')]
+import os; R=os.environ.get('DESKTOP') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path[:0]=[R,os.path.join(R,'core')]
 from strength_tracker import StrengthTracker
 from baccarat_long_indicators import RollingLongIndicators, chop20_from_symbols
 from flip_rate_160 import flip_rate

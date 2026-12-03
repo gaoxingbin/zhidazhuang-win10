@@ -1,5 +1,5 @@
 import sys,json,random,tempfile
-import os; R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path[:0]=[R,os.path.join(R,'core')]
+import os; R=os.environ.get('DESKTOP') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path[:0]=[R,os.path.join(R,'core')]
 from decimal import Decimal as D
 from app_controller import Controller
 seed=int(sys.argv[1]); direction=sys.argv[2]; n=int(sys.argv[3])

@@ -1,5 +1,5 @@
 import sys,os,json,random
-R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));sys.path[:0]=[R,os.path.join(R,'core')]
+R=os.environ.get('DESKTOP') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));sys.path[:0]=[R,os.path.join(R,'core')]
 from stock_kline_engine import StockKLine,MA_PERIODS
 rnd=random.Random(int(sys.argv[1]));n=int(sys.argv[2])
 sym=[rnd.choice('BBBBBBBPPPPPP') for _ in range(n)]

@@ -3,7 +3,7 @@ Replays FourEntryTracker exactly as the controller does, then runs the presenter
 steps of SixModelUI._sync_original_bet / refresh_dual_caption with default settings.
 Output per hand: caption, suggested amount, ledger source, autofill action."""
 import sys, json, random, re
-import os; R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path[:0]=[R,os.path.join(R,'core')]
+import os; R=os.environ.get('DESKTOP') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path[:0]=[R,os.path.join(R,'core')]
 from four_entry_120 import FourEntryTracker
 from entry_rules_206 import banker_state, banker_quotes, bollinger_state
 from entry_ratio_154 import proposal as ratio_proposal

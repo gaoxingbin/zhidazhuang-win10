@@ -183,7 +183,8 @@ class Summary {
       money_manual_added: 0n, money_stage_added: 0n, money_b9_added: 0n, money_other_auto_added: 0n, money_peak: 0n,
       money_active: false, money_start: 0, money_max_downwind: 0, money_max_upwind: 0, money_rounds: [], money_max_average: 0,
       b9_enabled: false, b9_stake: 1500n, b9_baseline: null, b9_max_deficit: 0, count_boundaries: {},
-      reserve_budget: null, money_max_capacity: null, money_capacity_partial: false, money_max_capacity_details: null });
+      reserve_budget: null, money_max_capacity: null, money_capacity_partial: false, money_max_capacity_details: null,
+      auto_enabled: true, money_max_average_old: 0, avg_real_since: 0 });   // 238：虚拟利润自动追加开关；240：平均负只算真实输赢（升级前结束的资金回合保留原来的加权最大值）
   }
   resetB9() { this.count_boundaries = {}; this.b9_baseline = null; this.b9_max_deficit = 0; }
   resetCurrent() { Object.assign(this, { diff: 0, real: 0n, real_for_average: 0n, target: 0n, target_auto: 0n, manual_target: 0n, auto_target: 0n, reached: new Set() }); this.resetB9(); }
@@ -202,15 +203,19 @@ class Summary {
     const reserve = availableStakes(this.reserve_budget, this.money_real, this.money_diff);
     this.money_rounds.push({ max_capacity: this.money_max_capacity, capacity_partial: this.money_capacity_partial, number: this.money_number, max_assets: this.money_peak, end: this.count, end_event: eventId, type: reason,
       hands: this.count - this.money_start, real_profit: this.money_real, virtual_goal: this.money_target,
-      max_downwind: -this.money_max_downwind, max_upwind: this.money_max_upwind, max_average: this.money_max_average });
+      max_downwind: -this.money_max_downwind, max_upwind: this.money_max_upwind, max_average: this.count <= this.avg_real_since ? this.money_max_average_old : this.money_max_average, max_average_old: this.count <= this.avg_real_since });
     if (reserve.remaining !== null) this.reserve_budget = reserve.remaining;
     Object.assign(this, { money_max_capacity: null, money_capacity_partial: false, money_max_capacity_details: null, money_diff: 0, money_number: this.money_number + 1, money_start: this.count, money_max_downwind: 0, money_max_upwind: 0,
       money_real: 0n, money_target: 0n, money_manual_added: 0n, money_stage_added: 0n, money_b9_added: 0n, money_other_auto_added: 0n,
-      money_peak: 0n, money_active: false, money_max_average: 0 });
+      money_peak: 0n, money_active: false, money_max_average: 0, money_max_average_old: 0 });
   }
   needQ() { return Q.cents(this.manual_target + this.auto_target - this.real_for_average); }
-  weightedAverage() { const need = this.manual_target + this.auto_target - this.real_for_average; return this.diff < 0 && need > 0n ? dec28(Q.cents(need).div(-this.diff)) : null; }
-  observeAverage() { if (this.count <= this.money_start || this.diff >= 0) return; const need = this.manual_target + this.auto_target - this.real_for_average; if (need <= 0n) return; const den = BigInt(-this.diff) * 100n; const v = Number((2n * need + den) / (2n * den)); if (v > this.money_max_average) this.money_max_average = v; }
+  // 240：平均负＝真实输÷下风口数（不含虚拟追加）；手动/自动虚拟追加各自÷下风口数，放进注码组合
+  weightedAverage() { const need = -this.real_for_average; return this.diff < 0 && need > 0n ? dec28(Q.cents(need).div(-this.diff)) : null; }
+  perHand(amount) { return this.diff < 0 && amount > 0n ? dec28(Q.cents(amount).div(-this.diff)) : null; }
+  observeAverage() { if (this.count <= this.money_start || this.diff >= 0) return; const den = BigInt(-this.diff) * 100n, half = (need) => Number((2n * need + den) / (2n * den));
+    const need = -this.real_for_average; if (need > 0n) { const v = half(need); if (v > this.money_max_average) this.money_max_average = v; }
+    if (this.count <= this.avg_real_since) { const old = this.manual_target + this.auto_target - this.real_for_average; if (old > 0n) { const v = half(old); if (v > this.money_max_average_old) this.money_max_average_old = v; } } }
   virtual(amount, source = 'manual', kind = null) {
     this.target += amount; this.money_target += amount;
     if (source === 'automatic') { this.auto_target += amount; this.target_auto += amount; if (kind === 'stage') this.money_stage_added += amount; else if (kind === 'b9') this.money_b9_added += amount; else this.money_other_auto_added += amount; }
@@ -227,7 +232,7 @@ class Summary {
     const deficit = Math.max(0, -this.diff);
     if (deficit >= 5 && this.reached.size < NODES.length) {
       for (const [t, add] of (this.b9_enabled ? b9Nodes(this.b9_stake) : goalNodes(this.goal)))
-        if (deficit >= t && !this.reached.has(t)) { this.reached.add(t); if (autoStages) this.virtual(add, 'automatic', 'stage'); }
+        if (deficit >= t && !this.reached.has(t)) { this.reached.add(t); if (autoStages && this.auto_enabled) this.virtual(add, 'automatic', 'stage'); }
     }
     if (deficit >= 20 && this.b9_baseline === null) {
       const need = this.manual_target + this.auto_target - this.real_for_average;
@@ -235,9 +240,9 @@ class Summary {
     }
     if (this.b9_enabled && this.b9_baseline !== null && deficit > this.b9_max_deficit && deficit >= 30 && deficit % 10 === 0) {
       const extraB9 = (deficit <= this.b9_max_deficit) ? 0n : b9Addition(deficit, this.b9_baseline, this.needQ(), deficit, this.b9_stake);
-      if (extraB9) this.virtual(extraB9, 'automatic', 'b9');
+      if (extraB9 && this.auto_enabled) this.virtual(extraB9, 'automatic', 'b9');
     }
-    if (extra) this.virtual(extra, 'automatic', 'b9');
+    if (extra && this.auto_enabled) this.virtual(extra, 'automatic', 'b9');
     this.b9_max_deficit = Math.max(this.b9_max_deficit, deficit);
     this.observeAverage();
     if (-this.money_real > this.money_peak) this.money_peak = -this.money_real;
@@ -253,6 +258,7 @@ class Summary {
     return { count: this.count, diff: this.diff, real: this.real, real_for_average: this.real_for_average, target: this.target,
       manual_target: this.manual_target, auto_target: this.auto_target, profit: this.real - this.target,
       average: avg ? Number(avg.roundTo(0)) : null, average_exact: avg, dynamic: dynamicTiers(avg),
+      auto_enabled: this.auto_enabled, manual_average: this.perHand(this.manual_target), auto_average: this.perHand(this.auto_target),
       count_dynamic: countQuotes(deficit, this.needQ(), this.count_boundaries, this.direction),
       money_number: this.money_number, money_hands: this.count - this.money_start, money_profit: this.money_real, money_goal: this.money_target,
       money_pending: this.money_target - this.money_real > 0n ? this.money_target - this.money_real : 0n,
@@ -332,8 +338,16 @@ const now = () => NOW_OVERRIDE ?? Math.floor(Date.now() / 1000);
 // ---------- 账本 ----------
 export function newBook(direction, initialYuan = '2000') {
   return { schema: 2, direction, initial: cents(initialYuan), goal: 100000n, nextId: 1, store: new EventStore(), virtual: [], resets: [], closes: [],
-    autoTargets: [], reserves: [], b9: [{ anchor: 0, enabled: true, stake: 1500n, order: 0 }], tiers: { current: ['30', '100', '200', '300'], history: ['30', '100', '200', '300'] },
+    autoTargets: [], reserves: [], autoSwitch: [{ anchor: 0, enabled: false, order: 0 }], avgRealSince: 0, b9: [{ anchor: 0, enabled: true, stake: 1500n, order: 0 }], tiers: { current: ['30', '100', '200', '300'], history: ['30', '100', '200', '300'] },
     notes: {}, entry: defaultEntrySettings(), _order: 0 };
+}
+// 240 升级（电脑版 modification_one 第一次打开时）：自动追加从现有最后一口以后默认关闭；平均负从现有最后一个有效口以后只算真实输赢
+export function upgrade240(book, force = false) {
+  if (book.autoSwitch && !force) return false;
+  const st = book.store; let li = st.length - 1; while (li >= 0 && !st.isValid(li)) li--;
+  book._order = (book._order || 0) + 1; book.autoSwitch = [{ anchor: st.length ? st.lastId() : 0, enabled: false, order: book._order }];
+  if (book.avgRealSince == null) { let n = 0; for (let i = 0; i < st.length; i++) if (st.isValid(i) && (st.kind[i] === 1 || st.kind[i] === 2)) n++; book.avgRealSince = n; }
+  return true;
 }
 const nextOrder = (book) => (book._order = (book._order || 0) + 1, book._order);
 
@@ -354,8 +368,10 @@ export class Engine {
     for (const c of b.closes) put(c.anchor, 'money_close', null, c.order);
     for (const a of b.autoTargets) put(a.anchor, 'auto_target', a.amount, a.order);
     for (const r of b.reserves || []) put(r.anchor, 'reserve_budget', r.amount, r.order);
+    for (const a of b.autoSwitch || []) put(a.anchor, 'auto_switch', a.enabled, a.order);
     this.closeAt = new Map(); this.closeT = new Map(); for (const c of b.closes) { const a = fix(c.anchor); this.closeAt.set(a, Math.max(this.closeAt.get(a) || 0, c.at ?? c.anchor)); if (c.t) this.closeT.set(a, c.t); }
     this.sum = { current: new Summary(this.dir, b.goal), history: new Summary(this.dir, b.goal) };
+    for (const x of Object.values(this.sum)) x.avg_real_since = b.avgRealSince || 0;
     this.entry = new EntryTracker((b.entry || defaultEntrySettings()).stakes); this.strength = new StrengthTracker();
     const win = (start) => ({ start, b: 0, p: 0, w: 0, l: 0, net: 0n, first: null });
     this.newWin = win; this.hw = win(0); this.aw = win(0);
@@ -368,6 +384,7 @@ export class Engine {
     if (kind === 'auto_target') { cur.target += value - cur.target_auto; cur.target_auto = value; cur.auto_target = value; cur.observeAverage(); }
     else if (kind === 'b9') { cur.b9_enabled = value.enabled; cur.b9_stake = value.stake; }
     else if (kind === 'reserve_budget') { for (const s of Object.values(this.sum)) s.reserve_budget = value; }
+    else if (kind === 'auto_switch') { for (const s of Object.values(this.sum)) s.auto_enabled = value; }
     else if (kind === 'money_close') { for (const s of Object.values(this.sum)) if (s.count > s.money_start) s.closeMoney('manual', eid); }
     else if (kind === 'reset') { cur.real = 0n; cur.target = 0n; cur.target_auto = 0n; cur.manual_target = 0n; }
     else for (const s of Object.values(this.sum)) s.virtual(value);
@@ -488,6 +505,9 @@ export class Session {
   resetVirtual() { return this._anchorItem(this.book.resets, { anchor: this.book.store.lastId() }, 'reset', null); }
   setAutoTarget(yuan) { const t = cents(yuan); if (t < 0n) throw Error('自动虚拟追加不得小于0'); if (this.view().current.auto_target === t) return { from: null }; return this._anchorItem(this.book.autoTargets, { anchor: this.book.store.lastId(), amount: t }, 'auto_target', t); }
   // 电脑版改总资产后整本重算：挂在最后一口上的总资产排在这一口之后的观察之前，所以这里也从头重算
+  // 238：虚拟利润自动追加（预盈分档／B9）开关，从最新一口以后生效；已发生的追加不变，手动追加不受影响
+  setAutoEnabled(on) { const b = this.book; b.autoSwitch = b.autoSwitch || []; if (this.view().current.auto_enabled === !!on) return { from: null }; return this._anchorItem(b.autoSwitch, { anchor: b.store.lastId(), enabled: !!on }, 'auto_switch', !!on); }
+  upgrade240() { if (this.book.autoSwitch) return { from: null }; upgrade240(this.book); return { rebuild: true, from: null }; }
   setReserve(yuan) { const v = budgetValue(yuan); const b = this.book; b.reserves = b.reserves || []; b.reserves.push({ anchor: b.store.lastId(), amount: v, order: nextOrder(b) }); return { rebuild: true, from: null }; }
   setStartStake(yuan, enabled = true) { const s = cents(yuan); if (s <= 0n) throw Error('起始注必须为正数'); const item = { anchor: this.book.store.lastId(), enabled, stake: s }; return this._anchorItem(this.book.b9, item, 'b9', item); }
   finishMoneyRound() {
@@ -1346,9 +1366,12 @@ export function bookFromImport(data, mode) {
     else if (it.kind === 'money_close') b.closes.push({ anchor, at: anchor, order });
     else if (it.kind === 'auto_target') b.autoTargets.push({ anchor, amount: BigInt(it.value), order });
     else if (it.kind === 'reserve_budget') (b.reserves = b.reserves || []).push({ anchor, amount: BigInt(it.value), order });
+    else if (it.kind === 'auto_switch') { if (!b._sw) { b._sw = 1; b.autoSwitch = []; } b.autoSwitch.push({ anchor, enabled: !!it.value, order }); }
     else if (it.kind === 'b9') b9.push({ anchor, enabled: it.value.enabled, stake: BigInt(it.value.stake), order });
   }
   if (b9.length) b.b9 = b9;
+  if (b._sw) delete b._sw; else upgrade240(b, true);   // 221 及以前的电脑版备份：照电脑版240第一次打开时那样，从最后一口起关闭自动追加
+  if (data.avgRealSince != null) b.avgRealSince = data.avgRealSince;
   b._order = order; b.notes = { ...(b.notes || {}), imported: { at: Math.floor(Date.now() / 1000), from: data.kind || 'desktop', version: data.version || '' } };
   return b;
 }

@@ -409,7 +409,7 @@ body.desk.dksm #dkBuy #roadBtn{font-size:10px;padding:0 2px}
   <div class="entry"><button id="entryBtn">买点 ▾</button><button id="roadBtn">三珠路</button><div id="entryCap" class="idle">等待信号</div><span id="entryTier"></span><button id="moreBtn" aria-expanded="false">更多 ▸</button></div>
   <div class="chips" id="chips" hidden></div>
   <div class="grid">
-    <div class="c tap" data-open="cur-dyn"><div class="t">加权平均负 ▸</div><div class="v" id="g-avg">—</div></div>
+    <div class="c tap" data-open="cur-dyn"><div class="t">平均负 ▸</div><div class="v" id="g-avg">—</div></div>
     <div class="c"><div class="t">做盘盈亏</div><div class="v" id="g-vp">0</div></div>
     <div class="c"><div class="t">有效口数</div><div class="v nb"><span id="g-count">0</span> <small style="color:#15181d">已借:</small><input id="borrowed" aria-label="已借"></div></div>
     <div class="c tap" data-open="cur-assets" id="g-tiers-c"><div class="t" id="g-tiers-t">资金 ▸</div><div class="v" id="g-tiers">—</div></div>
@@ -561,6 +561,7 @@ if (DESK) {
   strip.append($('entryCap'), mk('dkCapL', '‹', '买点明细往左'), mk('dkCapR', '›', '买点明细往右'), mk('dkCapD', '▾', '买点明细逐条'));
   const sndLabel = $('snd').closest('label'); sndLabel.lastChild.textContent = '买点提示音'; strip.append(sndLabel);
   const cell = (id) => $(id).closest('.c');
+  cell('g-avg').querySelector('.t').textContent = '平均负';   // 电脑版240：平均负标题不带▸
   $('g-tiers-c').dataset.open = 'cur-dyn'; $('g-tiers-t').textContent = '注码动态：▸';
   cell('g-virt').querySelector('.t').innerHTML = '虚拟追加 <button class="dkplus" id="dkPlus" aria-label="手动虚拟追加">+</button> ▸';
   const dt = cell('g-diff').querySelector('.t'); dt.textContent = dt.textContent.replace(' ▸', '') + ' / 胜率 ▸';
@@ -728,8 +729,9 @@ function fillCur() {
   const stake = stakeCents(), side = $('dir').value; const p = stake && stake > 0n ? preview(v.strategy, stake, side) : null;
   const dw = cur.money_max_downwind;
   $('panelCur').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">当前回合指标与功能集锦</h3>
-  <h3 id="cur-dyn">加权平均负与动态注码</h3>${kv('加权平均负', cur.average === null ? '—' : String(cur.average))}
+  <h3 id="cur-dyn">平均负与动态注码</h3>${kv('平均负（只算真实输赢）', cur.average === null ? '—' : String(cur.average))}${kv('每口手动虚拟 / 每口自动虚拟', (cur.manual_average === null ? '—' : cur.manual_average.roundTo(0).toString()) + ' / ' + (cur.auto_average === null ? '—' : cur.auto_average.roundTo(0).toString()))}
   <div class="tiers">${cur.dynamic.length ? cur.dynamic.map((t, i) => `<div>${(13 + i) / 10}倍<b>${t}</b></div>`).join('') : '<div style="grid-column:1/-1">处于下风、且有追加目标时显示</div>'}</div>
+  <div class="ops"><button data-op="tiers">四档注码设置</button></div>
   <h3>按口数回收（下风满20口后）</h3><div class="tiers">${cur.count_dynamic.map((r) => `<div>回收${r.rate}%<b>${r.stake === null ? '—' : esc(whole(cents(r.stake)))}</b></div>`).join('')}</div>
   <h3>下注核心参考（${esc(side)}，注额 ${esc($('stake').value || '0')}）</h3>
   ${p ? kv('假如赢 / 平均', W(v.strategy.I + p.B9) + ' / ' + Qt(p.B5)) + kv('假如输 / 平均', W(v.strategy.I - stake) + ' / ' + Qt(p.B6)) + kv('历史盈亏（赢 / 输）', W(p.I7) + ' / ' + W(p.K7)) + kv('历史平均（赢 / 输）', Qt(p.I9) + ' / ' + Qt(p.K9)) : kv('假如赢 / 假如输', '请输入注额')}
@@ -741,8 +743,8 @@ function fillCur() {
   ${kv('可动用注码余额', (cur.reserve.capacity === null ? '—' : cur.reserve.capacity) + '注')}${kv('本回合最大可动用注码数', capacityText(cur.money_max_capacity, cur.money_max_capacity_details, cur.money_capacity_partial))}
   <div class="ops"><button data-op="source">计算来源</button><button data-op="usage">动用统计 ▸</button><button data-op="reserve">可动用注码设置 ▸</button></div>
   <div class="ops"><button data-op="kline">百家乐K线</button><button data-op="close">结束资金回合</button><button data-op="cash">资金存取</button><button data-op="initial">初始资金</button><button data-op="tiers">四档注码</button></div>
-  <h3 id="cur-virtual">虚拟追加</h3>${kv('本回合虚拟追加', W(v.virtual.combined_added))}${kv('自动 / 手动', W(v.virtual.auto_added) + ' / ' + W(v.virtual.manual_added))}
-  <div class="ops"><button data-op="add">＋手动虚拟追加</button><button data-op="auto">修改自动追加</button><button data-op="reset">重新做盘（仅虚拟）</button><button data-op="start">修改起始注</button></div>
+  <h3 id="cur-virtual">虚拟追加</h3>${kv('本回合虚拟追加', W(v.virtual.combined_added))}${kv('自动 / 手动', W(v.virtual.auto_added) + ' / ' + W(v.virtual.manual_added))}${kv('虚拟利润自动追加（预盈分档／B9）', cur.auto_enabled ? '开启' : '关闭')}
+  <div class="ops"><button data-op="add">＋手动虚拟追加</button><button data-op="autosw">虚拟利润自动追加：${cur.auto_enabled ? '关' : '开'}</button><button data-op="auto">修改自动追加</button><button data-op="reset">重新做盘（仅虚拟）</button><button data-op="start">修改起始注</button></div>
   <h3>庄闲录入</h3><div class="ops"><button data-op="tie">和局 T（不计口）</button><button data-op="undon">撤销最近N口</button></div>
   <h3 id="cur-wind">庄闲差与上下风</h3>${kv('本回合' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.F : s.F))}${kv('本回合口数 / ' + OWN + '赢', s.G + ' / ' + (DIRECTION === 'P' ? s.G - s.H : s.H))}
   ${kv('资金回合最大下风', dw ? OTHER + '多' + Math.abs(dw) + '口' : '0口')}${kv('资金回合最大上风', OWN + '多' + cur.money_max_upwind + '口')}
@@ -753,16 +755,17 @@ function fillHis() {
   const closed = v.current.money_rounds.slice().reverse();
   $('panelHis').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">历史回合指标与功能集锦</h3>
   ${kv('历史有效口数', String(s.S))}${kv('历史庄 / 闲', s.J + ' / ' + (s.S - s.J))}${kv('历史' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.K : s.K))}
-  ${kv('历史均负', his.average === null ? '—' : String(his.average))}${kv('历史注码区间', v.interval.history.text)}
+  ${kv('历史平均负', his.average === null ? '—' : String(his.average))}${kv('历史注码区间', v.interval.history.text)}
   ${kv('历史真实盈亏', W(s.L))}${kv('累计存取款', W(s.V))}${kv('历史回归零轴次数', String(s.M))}${kv('历史虚拟追加', W(his.target))}
   <h3>历史统计</h3>${(() => { const d = assetDisplay(ses.engine.assetStats().history, DIRECTION); return [['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均输', 'average']].map(([l, k]) => kv(l, d[k])).join(''); })()}
-  <h3>已结束资金回合</h3>${closed.length ? closed.map((r) => kv('第' + r.number + '回合 · ' + r.hands + '口 · ' + (r.type === 'manual' ? '手动' : '自动'), '盈亏 ' + W(r.real_profit) + ' / 目标 ' + W(r.virtual_goal))).join('') : '<p class="sync" style="text-align:left">还没有结束的资金回合</p>'}
+  <h3>已结束资金回合</h3>${closed.length ? closed.map((r) => kv('第' + r.number + '回合 · ' + r.hands + '口 · ' + (r.type === 'manual' ? '手动' : '自动'), '盈亏 ' + W(r.real_profit) + ' / 目标 ' + W(r.virtual_goal) + ' / 最大平均负' + (r.max_average_old ? '（升级前为加权）' : '') + ' ' + (r.max_average ?? '—'))).join('') : '<p class="sync" style="text-align:left">还没有结束的资金回合</p>'}
+  <h3>资金回合与庄闲回合</h3><div class="ops"><button data-op="avghis">最大平均负历史</button></div>
   <h3>最大动用资产（各资金回合）</h3>${v.asset_rounds.slice().reverse().map((r) => kv('第' + r.number + '回合', W(r.max_assets))).join('')}${kv('当前回合', W(v.max_assets))}
   <h3>逐口记录与区间查询</h3><div class="ops"><button data-op="selmode">选中区间统计</button><button data-op="selrange">按起末口统计</button></div>
   <h3>更正与撤销</h3><div class="ops"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button><button data-op="undon">撤销最近N口</button></div>
   <h3>走势图与收盘日志</h3><div class="ops"><button data-op="graph">走势图</button><button data-op="closelog">收盘日志 · 资金曲线</button><button data-op="stats">历史回合 · 流水 · 统计</button></div>
   <h3>备份与恢复</h3><div class="ops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button></div>
-  <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-221 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
+  <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-240 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
 }
 function openSheet(which, anchor) {
   const sh = $(which === 'his' ? 'sheetHis' : 'sheetCur'); (which === 'his' ? fillHis : fillCur)(); sh.classList.add('on');
@@ -822,7 +825,9 @@ async function loadCloud(m) {
 }
 async function openBook(b, label = '正在计算') {   // 换一本账：从头算一遍（50万口约1~3秒）
   book = b; ses = new Session(book); busy = true;
+  const up = !SHARED && upgrade240(book);   // 240：自动追加从现有最后一口以后默认关闭，平均负以后只算真实输赢（与电脑版240第一次打开时相同）
   try { await ses.engine.catchUpAsync((i, n) => { $('sync').textContent = label + ' ' + Math.floor(i * 100 / n) + '%'; }); } finally { busy = false; }
+  if (up) save();
   $('borrowed').value = book.notes?.borrowed || ''; render();
 }
 function klRefresh() { if ($('kl').classList.contains('on')) { KL.data = kline(klineSymbols(book)); klDraw(); } }
@@ -834,7 +839,7 @@ async function apply(result, msg = '') {
 // 每次改动账本（记一口、修改、删除、设置……）都变成一条“操作”，按服务器时间排好，各台设备按同样顺序执行，结果一致。
 // 操作攒到约1500条时打包进历史分段（每段2500口），只写有变化的分段，保证在 Firebase 免费额度内。
 const TEST_COMPACT = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('compact')) || 0 : 0;   // 只在本机测试时用
-const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAutoTarget: '自动虚拟追加' };
+const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加' };
 const NOTE_LABEL = { discipline: '定盘令条文', borrowed: '已借', holeBase: '码洞基础注码' };
 const fnv = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const opKey = (o) => String(o.atMs).padStart(15, '0') + '|' + o.id;
@@ -951,7 +956,7 @@ async function startShared() {
       if (local) { for (const o of local.order) SYNC.ops.set(o.id, o); SYNC.order = local.order.map((o) => o.id); for (const o of local.order) if (o.dev === SYNC.dev.id) SYNC.mine.set(o.id, o); }
       if (!local && book.store.length) await rebuildShared([], '正在读取共享账本');
     }
-    SYNC.ready = true; render(); lightNow();
+    SYNC.ready = true; if (!book.autoSwitch) { try { apply(act('upgrade240')); } catch {} } render(); lightNow();   // 240：共享账本升级也走操作，几台设备结果一样
     stop.push(SYNC.fb.watchHead(SYNC.uid, MODE, (h) => onHead(h).catch((e) => console.warn(e)), () => lightNow()));
     stop.push(SYNC.fb.watchOps(SYNC.uid, MODE, (ops) => onOps(ops).catch((e) => { console.warn(e); toast('同步出错：' + e.message); }), (e) => { setLight('red', '同步连接出错：' + (e.code || e.message)); }));
   });
@@ -1034,7 +1039,7 @@ $('moreBtn').onclick = () => { const on = $('top').classList.toggle('more'); $('
 function showFinish() { $('ended').textContent = '结束：' + ($('restart').checked ? '1' : '0'); $('ended').classList.toggle('on', $('restart').checked); }
 $('ended').onclick = () => { $('restart').checked = !$('restart').checked; showFinish(); };
 $('restart').onchange = showFinish;
-const DEFAULT_RULES = ['利润来自于下风中的码洞、胜率的回归，以及胜进金额与加权平均负之间的码差。', '做好应对下风六百口、历时三百小时的思想与资金准备。', '以上两点是只打' + OWN + '操盘的核心理论，请务必悟透并执行。'];
+const DEFAULT_RULES = ['利润来自于下风中的码洞、胜率的回归，以及胜进金额与加权平均负之间的码差。', '做好应对下风六百口、历时三百小时的思想与资金准备。', '以上两点是只打' + OWN + '操盘的核心理论，请务必悟透并执行。', '胜进只在一倍注码内，超一倍即为负追。', '加注看码洞与加权平均。'];
 const rulesText = () => (book.notes?.discipline ?? DEFAULT_RULES.join('\n'));
 function showRules() { $('rulesList').innerHTML = rulesText().split('\n').filter((x) => x.trim()).map((x) => `<li>${esc(x)}</li>`).join(''); }
 $('plaqueArt').onclick = () => { const r = $('rules'); r.classList.toggle('on'); showRules(); $('rulesEdit').hidden = true; $('rulesSave').hidden = true; $('rulesEditBtn').hidden = false; $('rulesList').hidden = false; };
@@ -1256,6 +1261,10 @@ const OPS = {
   close: guard(async () => { const c = view.current; const r = await ask('结束资金回合？', [], [['取消', ''], ['结束', 'ok', 'danger']], `<p>第${c.money_number}资金回合，已打${c.money_hands}口，真实净盈亏 ${esc(W(c.money_profit))}，目标 ${esc(W(c.money_goal))}。不删除记录、不改变真实余额。</p>`); if (r) await apply(act('finishMoneyRound'), '资金回合已结束'); }),
   cash: guard(async () => { const r = await ask('资金存取', [{ label: '存入填正数，取出填负数', value: '' }]); if (r && r.values[0]) apply(act('cash', r.values[0]), '已记录存取款'); }),
   initial: guard(async () => { const r = await ask('初始账户资产', [{ label: '金额（不改变历史下注盈亏）', value: money(book.initial) }]); if (r) await apply(act('setInitial', r.values[0]), '初始资金已修改'); }),
+  autosw: guard(async () => { const on = view.current.auto_enabled, r = await ask('虚拟利润自动追加', [], [['取消', ''], [on ? '关闭' : '开启', 'ok']], `<p>虚拟利润自动追加（预盈分档／B9）现在是「${on ? '开启' : '关闭'}」。<br>要从下一口起${on ? '关闭' : '开启'}吗？<br>已发生的追加不变，手动虚拟追加不受影响。</p>`); if (r) apply(act('setAutoEnabled', !on), '虚拟利润自动追加已' + (on ? '关闭' : '开启')); }),
+  avghis: () => { const c = view.current, entry = (n, tiers, peak, status, old) => `第${n}资金回合（${status}）\n${tiers ? '注码范围：' + tiers + '\n' : ''}本回合${old ? '最大加权平均负（旧）' : '最大平均负'}：${peak === undefined || peak === null ? '更新前未记录' : peak}\n`;
+    const rows = [entry(c.money_number, book.tiers.current.join(' / '), c.max_average, '进行中', false), ...c.money_rounds.slice().sort((a, b) => (b.max_average || 0) - (a.max_average || 0) || a.number - b.number).map((r) => entry(r.number, '', r.max_average, '已结束', r.max_average_old))];
+    ask('最大平均负历史', [], [['关闭', '']], `<p class="sync" style="text-align:left">本回合最大平均负与历史记录（240 前结束的资金回合保留原来的最大加权平均负）</p><pre class="ireport">${esc(rows.join('\n'))}</pre>`); },
   tiers: guard(async () => { const f = (side, name) => book.tiers[side].map((x, i) => ({ label: name + '第' + (i + 1) + '档', value: x }));
     const r = await ask('四档注码', [...f('current', '本回合'), ...f('history', '历史')]); if (r) apply(act('setTiers', r.values.slice(0, 4), r.values.slice(4)), '注码已保存'); }),
   download: guard(async () => { downloadBackup(); }),
@@ -1287,7 +1296,7 @@ $('entryBtn').onclick = guard(async () => {
     <h4>${M('买闲总开关')}</h4><div class="row"><label><input type="checkbox" id="epl"${E.playerEnabled ? ' checked' : ''}>${M('显示买闲提示（拍拍闲、庄庄闲闲、布林线买闲）')}</label></div>
     <div class="sync" style="text-align:left">${M('关闭时只保留二加一突破（突破打单跳）这一个买闲；多个买庄同时成立时注额留空，请手动填写。')}</div>
     <h4>比例联动注码</h4><div class="row"><label>比例<select id="erat">${opt('', E.ratioPercent ?? '', '手填注码（关闭联动）')}${RATIOS.map((r) => opt(r, E.ratioPercent ?? '', r + '%')).join('')}</select></label>
-      <label>来源<select id="esrc">${opt('average', E.ratioSource, '加权平均负 ' + basis.average)}${opt('count', E.ratioSource, '注码动态 ' + basis.count)}${opt('amount', E.ratioSource, '资金动态 ' + basis.amount)}</select></label></div>
+      <label>来源<select id="esrc">${opt('average', E.ratioSource, '平均负 ' + basis.average)}${opt('count', E.ratioSource, '注码动态 ' + basis.count)}${opt('amount', E.ratioSource, '资金动态 ' + basis.amount)}</select></label></div>
     <div class="row"><label>注码动态<select id="edr">${[90, 80, 70, 60, 50, 40].map((r) => opt(r, E.dynRate, '回收' + r + '%')).join('')}</select></label><label>资金动态<select id="edi">${Array.from({ length: 13 }, (_, i) => opt(i, E.dynIndex, '第' + (i + 1) + '档 ×' + (1.3 + i / 10).toFixed(1))).join('')}</select></label></div>
     <div class="sync" style="text-align:left">联动金额 = 来源 × 比例，四舍五入到十位；单独填了注码的买点按所填金额。</div>
     <h4>统一注码（空=不用）</h4><div class="row"><label>${M('买庄统一')}<input id="euB" inputmode="decimal" value="${v(E.unified.B)}"></label><label>${M('买闲统一')}<input id="euP" inputmode="decimal" value="${v(E.unified.P)}"></label></div>

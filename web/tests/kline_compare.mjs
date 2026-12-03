@@ -1,4 +1,4 @@
-import * as e from '../engine.mjs'; import fs from 'fs';
+import * as e from '../src/engine.mjs'; import fs from 'fs';
 const d = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')); const k = e.kline([...d.symbols]);
 let bad = 0, worst = 0; const cmp = (name, py, js) => { for (let i = 0; i < py.length; i++) { const a = py[i], b = js[i];
   if (a === null) { if (Number.isFinite(b)) { bad++; if (bad < 4) console.log(name, i, 'py NaN js', b); } continue; }

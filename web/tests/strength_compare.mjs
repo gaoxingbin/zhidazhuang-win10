@@ -1,4 +1,4 @@
-import * as e from '../engine.mjs'; import fs from 'fs';
+import * as e from '../src/engine.mjs'; import fs from 'fs';
 const d = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')); const t = new e.StrengthTracker(); let bad = 0;
 const r9 = (x) => (x === null || Number.isNaN(x) ? null : Math.round(x * 1e9) / 1e9), r6 = (x) => Math.round(x * 1e6) / 1e6;
 const mapObj = (m) => Object.fromEntries([...m.entries()].map(([a, b]) => [String(a), b]));

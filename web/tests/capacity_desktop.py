@@ -1,7 +1,7 @@
 # 228：可动用注码对照。电脑版221随机记录（含快速盈亏、资金存取、虚拟追加、结束资金回合），中途设置/修改总资产，
 # 每一步记下：可动用注码余额（总资产、剩余资产、真实平均输、可动用注数）、本回合最大可动用注码数及显示文字、已结束资金回合的最大可动用注数。
 import sys,json,random,tempfile
-import os; R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path[:0]=[R,os.path.join(R,'core')]
+import os; R=os.environ.get('DESKTOP') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path[:0]=[R,os.path.join(R,'core')]
 from app_controller import Controller
 from statistics_display import capacity_text
 from display_rounding import whole

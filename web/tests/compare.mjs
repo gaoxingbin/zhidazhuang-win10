@@ -1,4 +1,4 @@
-import * as e from '../engine.mjs';
+import * as e from '../src/engine.mjs';
 import fs from 'fs';
 const [file, direction] = process.argv.slice(2);
 const data = JSON.parse(fs.readFileSync(file, 'utf8'));

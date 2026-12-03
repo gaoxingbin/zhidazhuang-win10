@@ -1,4 +1,4 @@
-import * as e from '../engine.mjs'; import fs from 'fs';
+import * as e from '../src/engine.mjs'; import fs from 'fs';
 const d = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')); let bad = 0;
 for (const [i, c] of d.entries()) {
   const v = { ...c.v, net: e.cents(c.v.net), initial: e.cents(c.v.initial), account_assets: e.cents(c.v.account_assets) };

@@ -1,4 +1,4 @@
-import * as e from '../engine.mjs'; import fs from 'fs';
+import * as e from '../src/engine.mjs'; import fs from 'fs';
 const d = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')); const book = e.newBook('B'); const ses = new e.Session(book); let bad = 0, k = 0;
 const same = (a, b) => Math.abs(Number(a) - Number(b)) < 1e-9;
 for (let i = 0; i < d.ops.length; i++) {

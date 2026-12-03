@@ -1,5 +1,5 @@
 // 手机版账本里的买点（Session.view().entry）= 用同样的牌重新从头算的 221 买点；备份导出导入后不变。庄、闲两版。
-import * as e from '../engine.mjs'; import fs from 'fs';
+import * as e from '../src/engine.mjs'; import fs from 'fs';
 const d = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), dir = process.argv[3] || 'B', c = d.cfg;
 const S = { stakes: c.stakes, enabled: c.enabled, manual: c.manual, player: c.player, graph: c.graph, unified: c.unified, playerEnabled: c.player_enabled,
   ratioPercent: c.ratio_percent, ratioSource: c.ratio_source, casinoAmount: c.casino_amount, casinoEnabled: c.casino_enabled, progression: c.third };

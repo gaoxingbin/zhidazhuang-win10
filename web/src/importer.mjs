@@ -46,6 +46,7 @@ function parseDb(db) {
   if (has('virtual_sessions') && has('virtual_provenance')) for (const [anchor, ns] of rows("SELECT s.anchor_event,s.created_ns FROM virtual_sessions s JOIN virtual_provenance p ON p.session_id=s.id WHERE p.kind='manual'")) put('reset', anchor, ns, null);
   if (has('money_manual_closures')) for (const [anchor, ns] of rows('SELECT anchor_event,created_ns FROM money_manual_closures')) put('money_close', anchor, ns, null);
   if (has('b9_changes')) for (const [anchor, ns, v] of rows('SELECT anchor_event,created_ns,value FROM b9_changes ORDER BY id')) { const x = JSON.parse(v); put('b9', anchor, ns, { enabled: !!x.enabled, stake: cents(x.stake) }); }
+  if (has('auto_virtual_switch_changes')) for (const [anchor, ns, v] of rows('SELECT anchor_event,created_ns,enabled FROM auto_virtual_switch_changes ORDER BY id')) put('auto_switch', anchor, ns, !!Number(v));   // 238：虚拟利润自动追加开关
   if (has('reserve_budget_changes')) for (const [anchor, ns, v] of rows('SELECT anchor_event,created_ns,amount FROM reserve_budget_changes ORDER BY id')) put('reserve_budget', anchor, ns, cents(v));   // 228：可动用注码的总资产
   if (has('virtual_auto_overrides')) for (const [anchor, ns, v] of rows('SELECT anchor_event,created_ns,amount FROM virtual_auto_overrides ORDER BY id')) put('auto_target', anchor, ns, cents(v));
   let tiers = null;
@@ -56,7 +57,7 @@ function parseDb(db) {
   if (invalid) warnings.push(invalid + ' 条电脑版标为无效的庄闲记录不导入（与电脑版相同）');
   const initial = conf.initial ?? '2000';
   const S = last ? last.S : 0, L = last ? last.L : '0', V = last ? last.V : '0';
-  return { direction: mod.direction || 'B', initial: cents(initial), goal: cents(mod['current.goal'] ?? '1000'), tiers, events, timeline, warnings,
+  return { direction: mod.direction || 'B', initial: cents(initial), goal: cents(mod['current.goal'] ?? '1000'), avgRealSince: mod['average.real.since'] != null ? Number(mod['average.real.since']) : undefined, tiers, events, timeline, warnings,
     desktop: { hands: S, funds: (cents(initial) + cents(L) + cents(V)), L: cents(L), V: cents(V), F: last ? last.F : 0, K: last ? last.K : 0, R: last ? last.R : 0 },
     version: has('application_metadata') ? Object.fromEntries(rows('SELECT key,value FROM application_metadata')).app_version || '' : '' };
 }

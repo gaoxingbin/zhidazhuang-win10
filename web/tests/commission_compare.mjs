@@ -1,5 +1,5 @@
 // 手机版抽水统计、强弱逐条记录 对 电脑版221（tests/commission_desktop.py）
-import * as e from '../engine.mjs'; import fs from 'fs';
+import * as e from '../src/engine.mjs'; import fs from 'fs';
 const d = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), book = e.newBook('B'), ses = new e.Session(book); let bad = 0, k = 0;
 for (let i = 0; i < d.ops.length; i++) {
   const [sym, stake, t] = d.ops[i]; ses.record(sym, stake); book.store.t[book.store.length - 1] = t;
