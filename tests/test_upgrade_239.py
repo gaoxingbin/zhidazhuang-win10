@@ -11,24 +11,26 @@ def small_round(banker, player, net, active=True):
     return {'active': active, 'banker': banker, 'player': player, 'net': str(net)}
 
 
-class NoSignalBanker238(unittest.TestCase):
-    def test_hidden_before_first_banker_or_without_small_round(self):
-        self.assertEqual(label(small_round(0, 3, -30)), '')
-        self.assertEqual(label(small_round(2, 1, -30, active=False)), '')
-        self.assertEqual(label(None), '')
+class NoSignalBanker239(unittest.TestCase):
+    def test_only_after_a_banker_hand_in_the_round_road(self):
+        self.assertEqual(label(small_round(1, 4, -130), False), '')
+        self.assertEqual(label(small_round(0, 3, -30), True), NAME + ' 10')   # small round needs no 庄
+        self.assertEqual(label(None, True), NAME)
+        self.assertEqual(label(small_round(2, 1, -30, active=False), True), NAME)
 
     def test_losing_small_round_uses_average_loss_rounded_to_ten(self):
-        # 平均盈亏 = -130 / |1-4| = -43.33 -> 40
-        self.assertEqual(label(small_round(1, 4, -130)), NAME + ' 40')
-        # -135 / |2-5| = -45 -> 50 (half up)
+        # 闲20 庄10 下风10口 输100 -> 10
+        self.assertEqual(label(small_round(10, 20, -100), True), NAME + ' 10')
+        # -130 / |1-4| = -43.33 -> 40 ; -135 / 3 = -45 -> 50 (half up)
+        self.assertEqual(label(small_round(1, 4, -130), True), NAME + ' 40')
         self.assertEqual(amount(small_round(2, 5, -135)), '50')
 
     def test_profit_zero_or_no_average_shows_hint_only(self):
-        self.assertEqual(label(small_round(3, 1, 40)), NAME)          # 盈利
-        self.assertEqual(label(small_round(2, 2, 0)), NAME)           # 0
-        self.assertEqual(label(small_round(2, 2, -20)), NAME)         # 庄闲相等：—
-        self.assertEqual(label(small_round(5, 2, -20)), NAME)         # 负溢出
-        self.assertEqual(label(small_round(1, 5, -12)), NAME)         # 3 rounds to 0
+        self.assertEqual(label(small_round(3, 1, 40), True), NAME)          # 盈利
+        self.assertEqual(label(small_round(2, 2, 0), True), NAME)           # 0
+        self.assertEqual(label(small_round(2, 2, -20), True), NAME)         # 庄闲相等：—
+        self.assertEqual(label(small_round(5, 2, -20), True), NAME)         # 负溢出
+        self.assertEqual(label(small_round(1, 5, -12), True), NAME)         # 3 rounds to 0
 
 
 class AutoVirtualSwitch238(unittest.TestCase):

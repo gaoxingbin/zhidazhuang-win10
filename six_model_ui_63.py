@@ -638,6 +638,13 @@ class SixModelUI:
                 self._last_auto_amount = suggested
             else:
                 suggested = input_amount(selected)
+                if not selected and not self._banker_quotes:
+                    # 239: 无信号买庄 fills its small-round amount into 下一注.
+                    self.selected_entry = None
+                    from nosignal_238 import NAME
+                    hint = self.no_signal_label(state)
+                    if hint.startswith(NAME + ' '):
+                        suggested = hint[len(NAME) + 1:]
                 self.app.bet.set(suggested)
                 if rules_206:
                     self._last_auto_amount = suggested
@@ -716,11 +723,14 @@ class SixModelUI:
         from edition import DIRECTION
         if not (state and getattr(self, 'rules_206', False) and DIRECTION == 'B'):
             return ''
-        if (getattr(self, '_breakthrough_221', None) or getattr(self, '_banker_quotes', ())
-                or getattr(self, '_banker_filtered', False)):
+        if getattr(self, '_breakthrough_221', None) or getattr(self, '_banker_quotes', ()):
             return ''
+        if getattr(self, 'selected_entry', None):
+            return ''
+        # 239: shown whenever the hand just recorded in the 本回合 road is 庄.
+        tail = ''.join(c for c in (state.get('casino_rolling_tail') or '') if c in ('B', 'P'))
         from nosignal_238 import label
-        return label((getattr(self.app, 'view', None) or {}).get('small_round'))
+        return label((getattr(self.app, 'view', None) or {}).get('small_round'), tail.endswith('B'))
 
     def update(self, state, current=None, road=None):
         self._ratio_inputs = (state, road)

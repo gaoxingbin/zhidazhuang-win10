@@ -1,7 +1,9 @@
 """238: 无信号买庄 — display-only hint for the next hand.
 
-After the first Banker of the current small round has appeared, when the next
-hand has no formal Banker buy point at all, show "无信号买庄".
+239: whenever the hand just recorded in the 本回合 B/P road is 庄 and the next
+hand matches none of the formal buy points, show "无信号买庄" and fill its
+amount into 下一注 (the small-round average is used because a no-signal bet
+should be smaller; every formal buy point keeps its own 本回合 amount).
 
 * Small round in loss: the amount is the small round's 平均输 (the panel's
   平均盈亏 = 实际盈亏 ÷ |庄 − 闲|), rounded half-up to a whole ten.
@@ -9,7 +11,7 @@ hand has no formal Banker buy point at all, show "无信号买庄".
   show the hint only, without an amount.
 * A formal buy point always wins: this hint is never shown next to one.
 
-Nothing here touches the ledger, 下一注, stakes or any accounting formula.
+Nothing here touches the ledger or any accounting formula.
 """
 from decimal import Decimal as D, ROUND_HALF_UP, InvalidOperation
 
@@ -35,12 +37,14 @@ def amount(small_round):
     return str(int(rounded)) if rounded > 0 else ''
 
 
-def label(small_round):
-    """'无信号买庄 [金额]' once the small round has its first Banker, else ''."""
-    if not isinstance(small_round, dict):
+def label(small_round, last_banker):
+    """239: '无信号买庄 [金额]' when the latest 本回合 hand is 庄, else ''.
+
+    Whether to show is decided by the 本回合 B/P road (the hand just recorded
+    must be 庄); the small round only supplies the amount.
+    """
+    if not last_banker:
         return ''
-    view = small_round
-    if not view.get('active') or int(view.get('banker', 0) or 0) < 1:
-        return ''
+    view = small_round if isinstance(small_round, dict) and small_round.get('active') else {}
     stake = amount(view)
     return NAME + (' ' + stake if stake else '')
