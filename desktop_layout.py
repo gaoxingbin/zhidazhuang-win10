@@ -138,7 +138,17 @@ def build(app,root,directory):
     from six_model_ui_63 import SixModelUI
     app.entry_switch_directory = directory  # B134: same per-edition local preferences folder
     app.six_model_ui=SixModelUI(app,core)
-    summary_panels=ttk.Frame(core)
+    style.configure('Summary518.TFrame',background='#42454c')
+    style.configure('Summary518.Card.TFrame',background='#55585f')
+    style.configure('Summary518.Title.TLabel',background='#55585f',foreground='#f0f0f0',
+                    font=app.ui_fonts['dashboard_title'],anchor='center')
+    style.configure('Summary518.Value.TLabel',background='#55585f',foreground='#ffffff',
+                    font=dashboard_value,anchor='center')
+    style.configure('Summary518.TButton',font=app.ui_fonts['dashboard_title'],padding=(4,2),
+                    background='#666970',foreground='#ffffff')
+    style.map('Summary518.TButton',background=[('active','#787b82')],
+              foreground=[('disabled','#d1d3d7')])
+    summary_panels=ttk.Frame(core,style='Summary518.TFrame',padding=3)
     summary_panels.grid(row=2,column=0,sticky='ew')
     app.six_model_ui.frame.grid_remove()
     # B122: preserve two existing grey rows; keep both entry tools adjacent.
@@ -269,15 +279,18 @@ def build(app,root,directory):
     summary_columns=[]
     for col in range(3):
         summary_panels.columnconfigure(col,weight=1,uniform='summary')
-        group=ttk.Frame(summary_panels)
+        group=ttk.Frame(summary_panels,style='Summary518.TFrame')
         group.grid(row=0,column=col,sticky='nsew')
         group.columnconfigure(0,weight=1)
         summary_columns.append(group)
         for row in range(3):
-            cell=ttk.Frame(group,padding=(2,0),relief='solid',borderwidth=1)
-            cell.grid(row=row,column=0,sticky='nsew')
+            cell=ttk.Frame(group,padding=(2,1),style='Summary518.Card.TFrame')
+            cell.grid(row=row,column=0,sticky='nsew',padx=(3,1) if col==1 else 1,pady=1)
             app.summary_cells[row,col]=cell
     current,preview_panel,assets=summary_columns
+    divider=tk.Frame(current,bg='#868990',width=2)
+    divider.place(relx=1,rely=0,relheight=1,anchor='ne')
+
     app.current_panel=current;app.assets_panel=assets;app.preview_panel=preview_panel
     app.sides={side:{key:tk.StringVar(value='—') for key in ('count','bp','rate','diff','profit','average','interval')} for side in ('current','history')}
     app.tiers={side:[tk.StringVar(value=value) for value in ('30','100','200','300')] for side in ('current','history')}
@@ -306,19 +319,36 @@ def build(app,root,directory):
     app.win_preview=tk.StringVar(value='假如赢：—');app.loss_preview=tk.StringVar(value='假如输：—')
     app.win_history_preview=tk.StringVar(value='历史盈亏 —');app.loss_history_preview=tk.StringVar(value='历史盈亏 —')
     app.virtual_added_text=tk.StringVar(value='—')
-    def heading(cell,text=None,variable=None):
-        line=ttk.Frame(cell);line.pack(side='left',anchor='w')
-        ttk.Label(line,text=text or '',textvariable=variable or '',style='DashboardTitle.TLabel').pack(side='left')
+    def heading(cell,text=None,variable=None,*,card=True):
+        line=ttk.Frame(cell,style='Summary518.Card.TFrame' if card else 'TFrame')
+        line.pack(side='top' if card else 'left')
+        label_style='Summary518.Title.TLabel' if card else 'DashboardTitle.TLabel'
+        ttk.Label(line,text=text or '',textvariable=variable or '',style=label_style).pack(side='left')
         return line
-    def value(cell,variable):
-        label=ttk.Label(cell,textvariable=variable,style='DashboardValue.TLabel');label.pack(side='left',padx=(4,0))
+    def value(cell,variable,*,card=True):
+        label_style='Summary518.Value.TLabel' if card else 'DashboardValue.TLabel'
+        label=ttk.Label(cell,textvariable=variable,style=label_style)
+        label.pack(side='top' if card else 'left',padx=2)
         return label
-    compact=app.summary_cells[1,0];app.core_current=ttk.Frame(compact)
+    footer=ttk.Frame(summary_panels,style='Summary518.TFrame')
+    footer.grid(row=3,column=0,columnspan=3,sticky='ew',pady=(2,0))
+    legacy=ttk.Frame(summary_panels)
+    legacy.grid(row=4,column=0,columnspan=3,sticky='ew',pady=(2,0))
+    legacy_cells=[]
+    for col in range(4):
+        legacy.columnconfigure(col%2,weight=1)
+        cell=ttk.Frame(legacy)
+        cell.grid(row=col//2,column=col%2,sticky='ew',padx=2)
+        legacy_cells.append(cell)
+    compact=legacy_cells[0]
+    app.core_current=ttk.Frame(compact)
     average_head=heading(app.summary_cells[0,0],'加权平均负')
     ttk.Button(average_head,text='▸',width=1,style='Fold.TButton',command=lambda:app.modification_ui.toggle_average_history()).pack(side='left')
     value(app.summary_cells[0,0],app.sides['current']['average'])
+    heading(app.summary_cells[1,0],'庄闲比' if not p_view else '赢 / 输')
+    value(app.summary_cells[1,0],app.sides['current']['bp'])
     app.dynamic_mode_label=tk.StringVar(value='注码动态')
-    dynamic_head=heading(compact,variable=app.dynamic_mode_label)
+    dynamic_head=heading(compact,variable=app.dynamic_mode_label,card=False)
     dynamic_menu=tk.Menu(root,tearoff=False);app.dashboard_dynamic_menu=dynamic_menu
     def choose_dynamic(mode):
         panel=app.modification_ui.dynamic_panel
@@ -327,7 +357,7 @@ def build(app,root,directory):
     dynamic_menu.add_command(label='注码动态 · 六档',command=lambda:choose_dynamic('count'))
     dynamic_menu.add_command(label='资金动态 · 十三档',command=lambda:choose_dynamic('amount'))
     dynamic_button=ttk.Menubutton(dynamic_head,text='▸',width=1,style='Fold.TButton',menu=dynamic_menu);dynamic_button.pack(side='left')
-    value(compact,app.sides['current']['interval'])
+    value(compact,app.sides['current']['interval'],card=False)
     virtual_cell=app.summary_cells[2,0]
     virtual_head=heading(virtual_cell,'虚拟追加')
     app.dashboard_virtual_actions={}
@@ -344,28 +374,30 @@ def build(app,root,directory):
     virtual_amount = value(virtual_cell,app.virtual_added_text)
     virtual_amount.configure(cursor='hand2')
     virtual_amount.bind('<Button-1>', app.choose_virtual_total)
-    heading(app.summary_cells[0,1],'做盘盈亏')
-    app.profit_indicator=value(app.summary_cells[0,1],app.sides['current']['profit'])
+    heading(legacy_cells[1],'做盘盈亏',card=False)
+    app.profit_indicator=value(legacy_cells[1],app.sides['current']['profit'],card=False)
     app.preview_combined={}
-    for row,kind,title in [(1,'win','假如赢'),(2,'loss','假如输')]:
-        cell=app.summary_cells[row,1];heading(cell,title)
-        combined=tk.StringVar();app.preview_combined[kind]=combined
+    for index,kind,title in [(2,'win','假如赢'),(3,'loss','假如输')]:
+        cell=legacy_cells[index]
+        heading(cell,title,card=False)
+        combined=tk.StringVar()
+        app.preview_combined[kind]=combined
         def combine(*_,key=kind):
             app.preview_combined[key].set(app.preview_totals[key].get()+'  均'+app.preview_averages[key].get())
-        app.preview_totals[kind].trace_add('write',combine);app.preview_averages[kind].trace_add('write',combine)
-        value(cell,combined)
-    count_cell=app.summary_cells[0,2]
-    heading(count_cell,'有效口数')
-    count_line=ttk.Frame(count_cell);count_line.pack(side='left',padx=(4,0))
-    ttk.Label(count_line,textvariable=app.sides['current']['count'],style='DashboardValue.TLabel').pack(side='left')
-    heading(app.summary_cells[1,2],'庄/闲' if not p_view else '赢/输')
-    value(app.summary_cells[1,2],app.sides['current']['bp'])
-    difference_head=heading(app.summary_cells[2,2],'庄闲差 / 胜率' if not p_view else '赢输差 / 胜率')
+        app.preview_totals[kind].trace_add('write',combine)
+        app.preview_averages[kind].trace_add('write',combine)
+        value(cell,combined,card=False)
+    for (row,col),title in {
+        (0,1):'累计盈利', (0,2):'有效口数',
+        (1,2):'实际盈亏', (2,1):'平均盈亏', (2,2):'码洞 / 平均码洞',
+    }.items():
+        heading(app.summary_cells[row,col],title)
+    difference_head=heading(app.summary_cells[1,1],'庄闲差 / 胜率' if not p_view else '赢输差 / 胜率')
     ttk.Button(difference_head,text='▸',width=1,style='Fold.TButton',command=toggle_downwind_details).pack(side='left')
-    app.difference_rate=tk.StringVar()
+    app.difference_rate=tk.StringVar(value='—')
     def combine_difference(*_):app.difference_rate.set(app.sides['current']['diff'].get()+' / '+app.sides['current']['rate'].get())
     for key in ('diff','rate'):app.sides['current'][key].trace_add('write',combine_difference)
-    value(app.summary_cells[2,2],app.difference_rate)
+    ttk.Label(downwind_frame,textvariable=app.difference_rate,font=app.ui_fonts['stats']).pack(anchor='w')
     # Reserve information is no longer a main-dashboard cell.
     app.reserve_text=tk.StringVar(value='—注')
     app.fund_text=tk.StringVar(value='账户检查中……')
@@ -987,6 +1019,37 @@ def build(app,root,directory):
     app.feature_hubs = FeatureHubs43(app, header_tools, header_right)
     from small_round_ui_144 import SmallRoundUI
     app.small_round_ui=SmallRoundUI(app,header_tools,app.current_assets_window,app.small_asset_panel)
+    small_round=app.small_round_ui
+    fields=small_round.fields
+    for (row,col),variable in {
+        (0,1):small_round.cumulative_profit, (0,2):fields['hands'],
+        (1,2):fields['net'], (2,1):fields['average'],
+        (2,2):small_round.code_hole_pair,
+    }.items():
+        value(app.summary_cells[row,col],variable)
+    small_difference=tk.StringVar(value='—')
+    def refresh_small_difference(*_):
+        small_difference.set(fields['net_hands'].get()+' / '+fields['rate'].get())
+    for key in ('net_hands','rate'):
+        fields[key].trace_add('write',refresh_small_difference)
+    value(app.summary_cells[1,1],small_difference)
+    for col,text,command in (
+        (0,'重启小回合',small_round.restart),
+        (1,'清空累计盈利',small_round.clear_cumulative_profit),
+        (3,'▾',small_round.toggle),
+    ):
+        button=ttk.Button(footer,text=text,command=command,style='Summary518.TButton')
+        button.grid(row=0,column=col,sticky='ew',padx=1)
+        app.action_widgets.append(button)
+    base=ttk.Frame(footer,style='Summary518.Card.TFrame',padding=2)
+    base.grid(row=0,column=2,sticky='nsew',padx=1)
+    heading(base,'小回合基础码')
+    base_entry=ttk.Entry(base,textvariable=small_round.code_hole_base,width=6,justify='center',
+                         validate='key',validatecommand=small_round.code_hole_entry.cget('validatecommand'))
+    base_entry.pack()
+    app.edit_widgets.append((base_entry,'normal'))
+    for col in range(3):
+        footer.columnconfigure(col,weight=1)
     app.dashboard_expanded=False
     def toggle_dashboard_size():
         app.dashboard_expanded=not app.dashboard_expanded

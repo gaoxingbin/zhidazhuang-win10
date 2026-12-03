@@ -63,6 +63,7 @@ class SmallRoundUI:
         self._code_hole_directory=getattr(app,'entry_switch_directory',None)
         self.code_hole_base=tk.StringVar(value=code_hole.load(self._code_hole_directory))
         self.code_hole_text=tk.StringVar(value='—')
+        self.code_hole_pair=tk.StringVar(value='— / —')
         row=ttk.Frame(panel)
         row.grid(row=5,column=0,columnspan=2,sticky='ew',pady=(3,0))
         # B170: fixed, identical field geometry and left-aligned captions.
@@ -181,6 +182,7 @@ class SmallRoundUI:
         self.code_hole_label.configure(fg=color)
         average, average_color = code_hole.average_present(self._code_hole_view,self.code_hole_base.get())
         self.average_code_hole_label.configure(text='平均码洞：'+average,foreground=average_color)
+        self.code_hole_pair.set(value+' / '+average)
         p=code_hole.projection(self._code_hole_view,self.code_hole_base.get())
         if p is None:
             detail='小回合未启动或数据不可用'
