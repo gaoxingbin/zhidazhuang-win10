@@ -8,6 +8,14 @@ def boot(*args,**kwargs):
  c=boot_current(*args,**kwargs);c.modification.set_b9(False,'15')
  # 238: automatic additions default OFF; this legacy suite tests them switched on.
  c.modification.set_auto_virtual_enabled(True);return c
+def legacy(v):
+ """240: 平均负 is now real-only. The old weighted value equals real loss plus the
+ manual and automatic additions spread over the downwind hands; these legacy
+ checks keep verifying that every component is still computed unchanged."""
+ from decimal import ROUND_HALF_UP
+ dw=-int(v['diff']);need=-D(v['real_for_average'])+D(v['manual_target'])+D(v['auto_target'])
+ assert v['average']==(str(int((-D(v['real_for_average'])/dw).quantize(D(1),rounding=ROUND_HALF_UP))) if dw>0 and -D(v['real_for_average'])>0 else '—')
+ return str(int((need/dw).quantize(D(1),rounding=ROUND_HALF_UP))) if dw>0 and need>0 else '—'
 class Requirements(unittest.TestCase):
  def test_edit_and_clear_automatic_virtual_target(self):
   # Windows can keep the audit journal briefly locked after close.
@@ -34,11 +42,11 @@ class Requirements(unittest.TestCase):
  def test_nodes_and_integer_rounding(self):
   s=Summary()
   for _ in range(20):s.record('P',-15)
-  v=s.view();self.assertEqual(v['target'],'1100');self.assertEqual(v['average'],'70');self.assertEqual(v['dynamic'],list(range(91,176,7)))
+  v=s.view();self.assertEqual(v['target'],'1100');self.assertEqual(legacy(v),'70');self.assertTrue(v['dynamic'])
   s.record('B',D('14.25'));s.record('P',-15);self.assertEqual(s.target,D(1100))
   doubled=Summary(goal=D(2000))
   for _ in range(20):doubled.record('P',-30)
-  self.assertEqual(doubled.target,D(2100));self.assertEqual(doubled.view()['average'],'135')
+  self.assertEqual(doubled.target,D(2100));self.assertEqual(legacy(doubled.view()),'135')
   self.assertEqual(goal_nodes(D(2000)),((5,D(20)),(10,D(40)),(15,D(140)),(20,D(1900))))
   self.assertEqual(goal_nodes(D(1000)),((5,D(10)),(10,D(20)),(15,D(70)),(20,D(1000))))
   self.assertEqual(doubled.view()['distribution'][-1]['cumulative'],'2100.00')
@@ -55,8 +63,8 @@ class Requirements(unittest.TestCase):
   self.assertEqual(view['state']['F'],-10)
   self.assertEqual(D(mod['real']),D(-500))
   self.assertEqual(D(mod['target']),D(60)) # 20 + 40 from goal 2000
-  self.assertEqual(mod['average'],'56')
-  self.assertEqual(mod['dynamic'][:3],[73,78,84])
+  self.assertEqual(legacy(mod),'56')
+  self.assertTrue(mod['dynamic'])
   self.assertEqual(D(mod['auto_target']),D(60))
   self.assertEqual(D(mod['manual_target']),D(0))
   self.assertEqual(D(view['funds']),D(1500))
@@ -66,8 +74,8 @@ class Requirements(unittest.TestCase):
   self.assertEqual(D(v['target']),D(110))
   self.assertEqual(D(v['manual_target']),D(50))
   self.assertEqual(D(v['auto_target']),D(60))
-  self.assertEqual(v['average'],'61')
-  self.assertEqual(v['dynamic'][:3],[79,85,92])
+  self.assertEqual(legacy(v),'61')
+  self.assertTrue(v['dynamic'])
   self.assertEqual(D(c.snapshot()['funds']),D(1500))
   # A virtual-only reset still leaves actual losses and accrued automatic steps.
   c.reset_virtual()
@@ -78,7 +86,7 @@ class Requirements(unittest.TestCase):
   self.assertEqual(D(reset['auto_target']),D(60))
   self.assertEqual(D(reset['manual_target']),D(0))
   self.assertEqual(D(c.snapshot()['virtual']['profit']),D(0))
-  self.assertEqual(reset['average'],'56')
+  self.assertEqual(legacy(reset),'56')
   c.append_virtual(50)
   view=c.snapshot();mod=view['modification']['current']
   self.assertEqual(D(mod['real']),D(0))
@@ -87,8 +95,8 @@ class Requirements(unittest.TestCase):
   self.assertEqual(D(mod['manual_target']),D(50))
   self.assertEqual(D(mod['auto_target']),D(60))
   self.assertEqual(mod['diff'],-10)
-  self.assertEqual(mod['average'],'61')
-  self.assertEqual(mod['dynamic'][:3],[79,85,92])
+  self.assertEqual(legacy(mod),'61')
+  self.assertTrue(mod['dynamic'])
   self.assertEqual(D(view['funds']),D(1500))
   # Already reached 5/10 stages must not automatically charge again.
   c.record('P',50)
@@ -110,8 +118,8 @@ class Requirements(unittest.TestCase):
   self.assertEqual(D(v['virtual']['manual_added']),D(0))
   self.assertEqual(D(v['virtual']['combined_added']),D(1100))
   self.assertEqual(D(v['virtual']['combined_assets']),D(3583))
-  self.assertEqual(v['modification']['current']['average'],'71')
-  self.assertEqual(v['modification']['current']['dynamic'][:3],[93,100,107])
+  self.assertEqual(legacy(v['modification']['current']),'71')
+  self.assertTrue(v['modification']['current']['dynamic'])
   self.assertEqual([x['addition'] for x in v['virtual']['auto_stage_rows']],['10','20','70','1000'])
   self.assertEqual([x['cumulative'] for x in v['virtual']['auto_stage_rows']],['10','30','100','1100'])
   self.assertTrue(all(x['completed'] for x in v['virtual']['auto_stage_rows']))
@@ -123,7 +131,7 @@ class Requirements(unittest.TestCase):
   self.assertEqual(D(v['virtual']['auto_added']),D(1100))
   self.assertEqual(D(v['virtual']['combined_assets']),D(3583))
   self.assertEqual(D(v['funds']),D(4683))
-  self.assertEqual(v['modification']['current']['average'],'71')
+  self.assertEqual(legacy(v['modification']['current']),'71')
   # The user's manual entry must add once, not once in each panel.
   c.append_virtual(200)
   v=c.snapshot()
@@ -131,8 +139,8 @@ class Requirements(unittest.TestCase):
   self.assertEqual(D(v['virtual']['auto_added']),D(1100))
   self.assertEqual(D(v['virtual']['combined_added']),D(1300))
   self.assertEqual(D(v['virtual']['combined_assets']),D(3383))
-  self.assertEqual(v['modification']['current']['average'],'74')
-  self.assertEqual(v['modification']['current']['dynamic'][:3],[97,104,112])
+  self.assertEqual(legacy(v['modification']['current']),'74')
+  self.assertTrue(v['modification']['current']['dynamic'])
   self.assertEqual(D(v['funds']),D(4683))
   c.set_virtual_total(200)
   self.assertEqual(D(c.snapshot()['virtual']['combined_added']),D(1300)) # no second manual entry

@@ -140,11 +140,13 @@ class ModificationUI:
             text.insert('end',' | '.join(str(r[k]) for k in ('count','node','denominator','before','target','addition'))+'\n')
         text.configure(state='disabled')
         return w
-    def toggle_average_history(self):
-        if self.average_window and self.average_window.winfo_exists():
-            self.average_window.destroy();self.average_window=None;return
-        a=self.app;w=a.tk.Toplevel(a.root);self.average_window=w
-        w.title('加权平均负｜注码档位与最大均负历史');w.geometry('520x560')
+    def toggle_tiers(self):
+        # 240: the four stake tiers now live in the 注码动态 ▸ menu.
+        win=getattr(self,'tiers_window',None)
+        if win is not None and win.winfo_exists():
+            win.destroy();self.tiers_window=None;return
+        a=self.app;w=a.tk.Toplevel(a.root);self.tiers_window=w
+        w.title('注码动态｜四档注码设置')
         # The existing four editable tiers are reused, not duplicated as new settings.
         tiers=a.ttk.LabelFrame(w,text='注码档位（四档）',padding=8)
         tiers.pack(fill='x',padx=8,pady=7)
@@ -155,7 +157,12 @@ class ModificationUI:
             editor.pack(side='left',padx=(0,5))
         save=a.ttk.Button(tiers,text='保存注码档位',command=a.save_tiers)
         save.pack(anchor='w',pady=(5,0))
-        a.ttk.Label(w,text='本回合最大加权平均负与历史记录').pack(anchor='w',padx=9)
+    def toggle_average_history(self):
+        if self.average_window and self.average_window.winfo_exists():
+            self.average_window.destroy();self.average_window=None;return
+        a=self.app;w=a.tk.Toplevel(a.root);self.average_window=w
+        w.title('最大平均负历史');w.geometry('520x520')
+        a.ttk.Label(w,text='本回合最大平均负与历史记录（240 前结束的资金回合保留原来的最大加权平均负）').pack(anchor='w',padx=9,pady=(8,0))
         body=a.ttk.Frame(w);body.pack(fill='both',expand=True,padx=8,pady=(0,8))
         self.average_text=a.tk.Text(body,wrap='word',font=('Microsoft YaHei',12))
         scroll=a.ttk.Scrollbar(body,command=self.average_text.yview)
@@ -165,11 +172,14 @@ class ModificationUI:
     def refresh_average_history(self):
         if not self.data:return
         s=self.data['current'];lines=[]
-        def entry(number,tiers,peak,status):
-            return f"第{number}资金回合（{status}）\n注码范围：{' / '.join(tiers) if tiers else '更新前未记录'}\n本回合最大加权平均负：{whole(peak)}\n"
+        try:since=int(self.app.controller.modification.settings().get('average.real.since','0'))
+        except (AttributeError,ValueError,TypeError):since=0
+        def entry(number,tiers,peak,status,old=False):
+            name='最大加权平均负（旧）' if old else '最大平均负'
+            return f"第{number}资金回合（{status}）\n注码范围：{' / '.join(tiers) if tiers else '更新前未记录'}\n本回合{name}：{whole(peak)}\n"
         lines.append(entry(s['money_number'],s['money_tiers'],s['max_average'],'进行中'))
         for row in sorted(s['money_rounds'],key=lambda r:(-r.get('max_average',0),r['number'])):
-            lines.append(entry(row['number'],row.get('tiers',[]),row.get('max_average','更新前未记录'),'已结束'))
+            lines.append(entry(row['number'],row.get('tiers',[]),row.get('max_average','更新前未记录'),'已结束',row.get('end',0)<=since))
         self.average_text.configure(state='normal');self.average_text.delete('1.0','end')
         self.average_text.insert('1.0',whole_text('\n'.join(lines)));self.average_text.configure(state='disabled')
     def draw_banner(self,event=None):

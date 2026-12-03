@@ -7,11 +7,11 @@ from display_rounding import whole
 
 FILE='entry_source_155.json'
 SOURCES=('average','amount','count')
-NAMES={'average':'加权平均负','amount':'资金动态','count':'注码动态'}
+NAMES={'average':'平均负','amount':'资金动态','count':'注码动态'}
 
 
 def validate(source):
-    if source not in SOURCES:raise ValueError('请选择加权平均负、资金动态或注码动态')
+    if source not in SOURCES:raise ValueError('请选择平均负、资金动态或注码动态')
     return source
 
 

@@ -199,11 +199,17 @@ def build(app,root,directory):
     app.three_bead_button.grid(row=0, column=0, sticky='w', padx=(2,0))
     # One editable amount field: this is the EXACT real bet variable used
     # by previews/settlements, not a second display-only proposal amount.
+    # 240: ▸ beside 注码框 opens the 注码组合 box (ticked items = stake).
+    amount_box = ttk.Frame(bead_cell)
+    amount_box.grid(row=0, column=1, sticky='ew', padx=(3,0))
     app.three_bead_amount = tk.Entry(
-        bead_cell, textvariable=app.bet, relief='solid', bd=1,
+        amount_box, textvariable=app.bet, relief='solid', bd=1,
         bg='#ffffff', fg='#bd1935', justify='center',
         font=('Microsoft YaHei', 10, 'bold'), width=7)
-    app.three_bead_amount.grid(row=0, column=1, sticky='ew', padx=(3,0))
+    app.three_bead_amount.pack(side='left', fill='x', expand=True)
+    app.stake_combo_button = ttk.Button(amount_box, text='▸', width=1, style='Fold.TButton',
+        command=lambda:app.six_model_ui.stake_combo().toggle())
+    app.stake_combo_button.pack(side='left', padx=(1,0))
     app.edit_widgets.append((app.three_bead_amount, 'normal'))
     app.six_model_ui.compact_amount_label = app.three_bead_amount
     # B177: remove narrow wrapping captions and the vertical popup from
@@ -314,8 +320,9 @@ def build(app,root,directory):
         label=ttk.Label(cell,textvariable=variable,style='DashboardValue.TLabel');label.pack(side='left',padx=(4,0))
         return label
     compact=app.summary_cells[1,0];app.core_current=ttk.Frame(compact)
-    average_head=heading(app.summary_cells[0,0],'加权平均负')
-    ttk.Button(average_head,text='▸',width=1,style='Fold.TButton',command=lambda:app.modification_ui.toggle_average_history()).pack(side='left')
+    # 240: 加权平均负 → 平均负 (real casino loss only). Its peak history moved
+    # to 历史回合集锦; the four stake tiers moved into the 注码动态 ▸ menu.
+    average_head=heading(app.summary_cells[0,0],'平均负')
     value(app.summary_cells[0,0],app.sides['current']['average'])
     app.dynamic_mode_label=tk.StringVar(value='注码动态')
     dynamic_head=heading(compact,variable=app.dynamic_mode_label)
@@ -326,6 +333,7 @@ def build(app,root,directory):
         (panel.toggle_count if mode=='count' else panel.toggle_amount)()
     dynamic_menu.add_command(label='注码动态 · 六档',command=lambda:choose_dynamic('count'))
     dynamic_menu.add_command(label='资金动态 · 十三档',command=lambda:choose_dynamic('amount'))
+    dynamic_menu.add_command(label='四档注码设置',command=lambda:app.modification_ui.toggle_tiers())
     dynamic_button=ttk.Menubutton(dynamic_head,text='▸',width=1,style='Fold.TButton',menu=dynamic_menu);dynamic_button.pack(side='left')
     value(compact,app.sides['current']['interval'])
     virtual_cell=app.summary_cells[2,0]
@@ -716,7 +724,7 @@ def build(app,root,directory):
     ttk.Label(hw,text='历史统计（使用原版数据）',font=app.ui_fonts['stats']).pack(anchor='w')
     app.history_asset_stats=AssetStatsPanel(app,hw)
     app.history_asset_stats.frame.pack(fill='x',pady=(2,4))
-    for title,key in [('庄闲差','diff'),('加权平均负','average'),('动态下注','interval')]:
+    for title,key in [('庄闲差','diff'),('平均负','average'),('动态下注','interval')]:
         line=ttk.Frame(hw);line.pack(fill='x',pady=1)
         ttk.Label(line,text=title+'：',width=14).pack(side='left')
         ttk.Label(line,textvariable=app.sides['history'][key],font=app.ui_fonts['stats']).pack(side='left')
