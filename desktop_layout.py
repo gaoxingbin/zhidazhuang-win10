@@ -149,12 +149,12 @@ def build(app,root,directory):
     style.map('Summary518.TButton',background=[('active','#787b82')],
               foreground=[('disabled','#d1d3d7')])
     summary_panels=ttk.Frame(core,style='Summary518.TFrame',padding=3)
-    summary_panels.grid(row=2,column=0,sticky='ew')
+    summary_panels.grid(row=3,column=0,sticky='ew')
     app.six_model_ui.frame.grid_remove()
     # B122: preserve two existing grey rows; keep both entry tools adjacent.
     # Strength / four-style / pattern / CHOP, then manual memo / K-line.
     analysis_bar = ttk.Frame(core, padding=(1, 0))
-    analysis_bar.grid(row=3, column=0, sticky='ew', pady=0)
+    analysis_bar.grid(row=2, column=0, sticky='ew', pady=0)
     app.analysis_bar = analysis_bar
     for col, weight in ((0, 0), (2, 1), (4, 0), (6, 0)):
         analysis_bar.columnconfigure(col, weight=weight)
@@ -858,6 +858,10 @@ def build(app,root,directory):
             summary_panels.columnconfigure(col, weight=1, uniform='summary')
             group.grid_configure(row=0, column=col, columnspan=1)
         small=width<700
+        compact_indicators=width<420
+        app.three_bead_amount.configure(width=4 if compact_indicators else 7)
+        for graph in (app.strength_panel.lsi_graph,app.strength_panel.chop_graph):
+            graph.configure(width=24 if compact_indicators else 42)
         for key in ('core_value','preview_value','stats'):
             app.ui_fonts[key].configure(size=(9 if width<700 else 11) if expanded else (7 if height<950 else 10))
         app.ui_fonts['preview_label'].configure(size=(8 if width<700 else 9) if expanded else (6 if height<800 else (7 if height<950 else 9)))
