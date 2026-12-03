@@ -325,7 +325,7 @@ def build(app,root,directory):
         label_style='Summary518.Title.TLabel' if card else 'DashboardTitle.TLabel'
         ttk.Label(line,text=text or '',textvariable=variable or '',style=label_style).pack(side='left')
         return line
-    def value(cell,variable,*,card=True):
+    def add_summary_value(cell,variable,*,card=True):
         label_style='Summary518.Value.TLabel' if card else 'DashboardValue.TLabel'
         label=ttk.Label(cell,textvariable=variable,style=label_style)
         label.pack(side='top' if card else 'left',padx=2)
@@ -344,9 +344,9 @@ def build(app,root,directory):
     app.core_current=ttk.Frame(compact)
     average_head=heading(app.summary_cells[0,0],'加权平均负')
     ttk.Button(average_head,text='▸',width=1,style='Fold.TButton',command=lambda:app.modification_ui.toggle_average_history()).pack(side='left')
-    value(app.summary_cells[0,0],app.sides['current']['average'])
+    add_summary_value(app.summary_cells[0,0],app.sides['current']['average'])
     heading(app.summary_cells[1,0],'庄闲比' if not p_view else '赢 / 输')
-    value(app.summary_cells[1,0],app.sides['current']['bp'])
+    add_summary_value(app.summary_cells[1,0],app.sides['current']['bp'])
     app.dynamic_mode_label=tk.StringVar(value='注码动态')
     dynamic_head=heading(compact,variable=app.dynamic_mode_label,card=False)
     dynamic_menu=tk.Menu(root,tearoff=False);app.dashboard_dynamic_menu=dynamic_menu
@@ -357,7 +357,7 @@ def build(app,root,directory):
     dynamic_menu.add_command(label='注码动态 · 六档',command=lambda:choose_dynamic('count'))
     dynamic_menu.add_command(label='资金动态 · 十三档',command=lambda:choose_dynamic('amount'))
     dynamic_button=ttk.Menubutton(dynamic_head,text='▸',width=1,style='Fold.TButton',menu=dynamic_menu);dynamic_button.pack(side='left')
-    value(compact,app.sides['current']['interval'],card=False)
+    add_summary_value(compact,app.sides['current']['interval'],card=False)
     virtual_cell=app.summary_cells[2,0]
     virtual_head=heading(virtual_cell,'虚拟追加')
     app.dashboard_virtual_actions={}
@@ -371,11 +371,11 @@ def build(app,root,directory):
     ]:
         virtual_menu.add_command(label=caption, command=action)
     ttk.Menubutton(virtual_head,text='▸',width=1,style='Fold.TButton',menu=virtual_menu).pack(side='left')
-    virtual_amount = value(virtual_cell,app.virtual_added_text)
+    virtual_amount = add_summary_value(virtual_cell,app.virtual_added_text)
     virtual_amount.configure(cursor='hand2')
     virtual_amount.bind('<Button-1>', app.choose_virtual_total)
     heading(legacy_cells[1],'做盘盈亏',card=False)
-    app.profit_indicator=value(legacy_cells[1],app.sides['current']['profit'],card=False)
+    app.profit_indicator=add_summary_value(legacy_cells[1],app.sides['current']['profit'],card=False)
     app.preview_combined={}
     for index,kind,title in [(2,'win','假如赢'),(3,'loss','假如输')]:
         cell=legacy_cells[index]
@@ -386,7 +386,7 @@ def build(app,root,directory):
             app.preview_combined[key].set(app.preview_totals[key].get()+'  均'+app.preview_averages[key].get())
         app.preview_totals[kind].trace_add('write',combine)
         app.preview_averages[kind].trace_add('write',combine)
-        value(cell,combined,card=False)
+        add_summary_value(cell,combined,card=False)
     for (row,col),title in {
         (0,1):'累计盈利', (0,2):'有效口数',
         (1,2):'实际盈亏', (2,1):'平均盈亏', (2,2):'码洞 / 平均码洞',
@@ -1026,13 +1026,13 @@ def build(app,root,directory):
         (1,2):fields['net'], (2,1):fields['average'],
         (2,2):small_round.code_hole_pair,
     }.items():
-        value(app.summary_cells[row,col],variable)
+        add_summary_value(app.summary_cells[row,col],variable)
     small_difference=tk.StringVar(value='—')
     def refresh_small_difference(*_):
         small_difference.set(fields['net_hands'].get()+' / '+fields['rate'].get())
     for key in ('net_hands','rate'):
         fields[key].trace_add('write',refresh_small_difference)
-    value(app.summary_cells[1,1],small_difference)
+    add_summary_value(app.summary_cells[1,1],small_difference)
     for col,text,command in (
         (0,'重启小回合',small_round.restart),
         (1,'清空累计盈利',small_round.clear_cumulative_profit),
