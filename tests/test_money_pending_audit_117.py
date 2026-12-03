@@ -60,6 +60,7 @@ class FundingTargetAudit117(unittest.TestCase):
             c=boot(Path(folder)/"ZhiDaZhuang81858-B-77",auto_import=False)
             try:
                 c.modification.set_b9(False,15)
+                c.modification.set_auto_virtual_enabled(True)  # 238: default OFF
                 for result in "PPPPPBBBBB":
                     c.record(result,"10")
                 first=c.snapshot()

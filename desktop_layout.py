@@ -338,6 +338,7 @@ def build(app,root,directory):
     for caption, action in [
         ('修改手动追加', app.edit_virtual_total),
         ('修改自动追加', app.edit_auto_virtual_total),
+        ('虚拟利润自动追加：开／关', app.toggle_auto_virtual),
     ]:
         virtual_menu.add_command(label=caption, command=action)
     ttk.Menubutton(virtual_head,text='▸',width=1,style='Fold.TButton',menu=virtual_menu).pack(side='left')

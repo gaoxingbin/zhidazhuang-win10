@@ -711,6 +711,17 @@ class SixModelUI:
             if var is not None and var.get() != value:
                 var.set(value)
 
+    def no_signal_label(self, state):
+        """238: '无信号买庄' when the next hand has no formal Banker buy point."""
+        from edition import DIRECTION
+        if not (state and getattr(self, 'rules_206', False) and DIRECTION == 'B'):
+            return ''
+        if (getattr(self, '_breakthrough_221', None) or getattr(self, '_banker_quotes', ())
+                or getattr(self, '_banker_filtered', False)):
+            return ''
+        from nosignal_238 import label
+        return label((getattr(self.app, 'view', None) or {}).get('small_round'))
+
     def update(self, state, current=None, road=None):
         self._ratio_inputs = (state, road)
         if current is not None:
@@ -755,11 +766,16 @@ class SixModelUI:
             chart = getattr(self.app, 'stock_kline_window', None)
             if chart is not None and chart.alive():
                 chart.request_draw()
-            self.text.set("")
+            # 238: no formal Banker buy point -> 无信号买庄 (display only).
+            no_signal = self.no_signal_label(state)
+            self.text.set(no_signal)
             self.compact_amount.set("")
-            self.compact_source.set(reference_text)
+            self.compact_source.set(no_signal or reference_text)
             if self.signal_label is not None:
-                self.signal_label.configure(text=reference_text or "等待信号", foreground="#1558bb" if reference_text else "#586474")
+                if no_signal:
+                    self.signal_label.configure(text=no_signal, foreground="#bd1935")
+                else:
+                    self.signal_label.configure(text=reference_text or "等待信号", foreground="#1558bb" if reference_text else "#586474")
             return
         stake = input_amount(selected) if selected else state.get("stake", "")
         direction = ("闲" if selected["direction"] == "P" else "庄") if selected else (state.get("direction", "庄") or "庄")

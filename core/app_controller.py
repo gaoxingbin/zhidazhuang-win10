@@ -424,6 +424,15 @@ class Controller:
             self.modification.set_auto_target(target)
         return self.snapshot()
 
+    def set_auto_virtual_enabled(self, enabled):
+        # 238: switch automatic virtual-profit additions on/off from the latest hand on.
+        if self.blocked:
+            raise ValueError('请先完成备份恢复检查')
+        if bool(enabled) != self.modification.auto_virtual_enabled():
+            self.backup_now()
+            self.modification.set_auto_virtual_enabled(bool(enabled))
+        return self.snapshot()
+
     def reset_virtual(self):
         if self.blocked:raise ValueError('请先完成备份恢复检查')
         self.backup_now();self.virtual.reset();return self.snapshot()

@@ -104,6 +104,9 @@ class Summary:
     b9_baseline:object=None
     b9_max_deficit:int=0
     b9_rows:list=field(default_factory=list)
+    # 238: automatic virtual-profit additions (预盈分档 / B9) can be switched off;
+    # manual virtual additions are never affected.
+    auto_enabled:bool=True
     count_boundaries:dict=field(default_factory=dict)
     def reset_b9(self):
         self.count_boundaries.clear()
@@ -207,7 +210,7 @@ class Summary:
             for threshold,addition in (b9_nodes(self.b9_stake) if self.b9_enabled else goal_nodes(self.goal)):
                 if deficit>=threshold and threshold not in self.reached:
                     self.reached.add(threshold)
-                    if auto_stages:self.virtual(addition,'automatic',kind='stage')
+                    if auto_stages and self.auto_enabled:self.virtual(addition,'automatic',kind='stage')
         if deficit>=20 and self.b9_baseline is None:
             self.b9_baseline=max(D(0),self.manual_target+self.auto_target-self.real_for_average)/D(deficit)
         if self.b9_enabled and self.b9_baseline is not None and deficit>self.b9_max_deficit and deficit>=30 and deficit%10==0:
@@ -215,8 +218,8 @@ class Summary:
             extra=self.b9_preview(self.diff,need)
             goal=b9_target(deficit,self.b9_baseline,self.b9_stake)
             self.b9_rows.append({'count':self.count,'node':deficit,'denominator':deficit,'baseline':str(self.b9_baseline),'stake':str(self.b9_stake),'before':str(need/D(deficit)),'target':str(goal) if goal is not None else None,'addition':str(extra)})
-            if extra:self.virtual(extra,'automatic',kind='b9')
-        if extra_virtual:self.virtual(extra_virtual,'automatic',kind='b9')
+            if extra and self.auto_enabled:self.virtual(extra,'automatic',kind='b9')
+        if extra_virtual and self.auto_enabled:self.virtual(extra_virtual,'automatic',kind='b9')
         self.b9_max_deficit=max(self.b9_max_deficit,deficit)
         self.observe_average()
         self.money_peak=max(self.money_peak,-self.money_real)
@@ -246,7 +249,7 @@ class Summary:
         for threshold,addition in (b9_nodes(self.b9_stake) if self.b9_enabled else goal_nodes(self.goal)):
             total+=addition
             distribution.append({'deficit':threshold,'addition':str(addition),'cumulative':str(total)})
-        return {'count_dynamic':count_quotes(deficit,need_average,self.count_boundaries,self.direction),'reserve':available_stakes(self.reserve_budget,self.money_real,self.money_diff),'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_max_downwind':self.money_max_downwind,'money_max_capacity':self.money_max_capacity,'money_max_upwind':self.money_max_upwind,'money_capacity_partial':self.money_capacity_partial,'money_max_capacity_details':self.money_max_capacity_details,'money_profit':str(self.money_real),'money_goal':str(self.money_target),
+        return {'auto_enabled':self.auto_enabled,'count_dynamic':count_quotes(deficit,need_average,self.count_boundaries,self.direction),'reserve':available_stakes(self.reserve_budget,self.money_real,self.money_diff),'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_max_downwind':self.money_max_downwind,'money_max_capacity':self.money_max_capacity,'money_max_upwind':self.money_max_upwind,'money_capacity_partial':self.money_capacity_partial,'money_max_capacity_details':self.money_max_capacity_details,'money_profit':str(self.money_real),'money_goal':str(self.money_target),
             'money_manual_added':str(self.money_manual_added),'money_stage_added':str(self.money_stage_added),
             'money_b9_added':str(self.money_b9_added),'money_other_auto_added':str(self.money_other_auto_added),
             'money_virtual_resets':self.money_virtual_resets,'money_ordinary_returns':self.money_ordinary_returns,
@@ -290,6 +293,14 @@ class Rules:
                     (self.latest_id(),time.time_ns(),self.settings().get('dynamic.choice','count:80:0')))
         with self.db:
             self.db.execute('CREATE TABLE IF NOT EXISTS virtual_auto_overrides(id INTEGER PRIMARY KEY,anchor_event INTEGER NOT NULL,created_ns INTEGER NOT NULL,amount TEXT NOT NULL)')
+        with self.db:
+            # 238: automatic virtual-profit additions default OFF from the upgrade on.
+            # Anchored after the existing ledger, so every earlier hand keeps its
+            # original additions; the user can switch them back on at any time.
+            self.db.execute('CREATE TABLE IF NOT EXISTS auto_virtual_switch_changes(id INTEGER PRIMARY KEY,anchor_event INTEGER NOT NULL,created_ns INTEGER NOT NULL,enabled INTEGER NOT NULL)')
+            if not self.db.execute('SELECT 1 FROM auto_virtual_switch_changes LIMIT 1').fetchone():
+                self.db.execute('INSERT INTO auto_virtual_switch_changes(anchor_event,created_ns,enabled) VALUES(?,?,0)',
+                    (self.latest_id(),time.time_ns()))
         self.cache=None;self.replay=None
 
     def set_auto_target(self, target):
@@ -301,6 +312,16 @@ class Rules:
             )
         self.cache = self.replay = None
 
+    def auto_virtual_enabled(self):
+        row=self.db.execute('SELECT enabled FROM auto_virtual_switch_changes ORDER BY id DESC LIMIT 1').fetchone()
+        return bool(row[0]) if row else True
+    def set_auto_virtual_enabled(self,enabled):
+        if self.controller.blocked:raise ValueError('备份核对未完成，暂不可修改')
+        if bool(enabled)==self.auto_virtual_enabled():return
+        self.controller.ledger.store._check_main_file()
+        with self.db:self.db.execute('INSERT INTO auto_virtual_switch_changes(anchor_event,created_ns,enabled) VALUES(?,?,?)',
+            (self.latest_id(),time.time_ns(),1 if enabled else 0))
+        self.cache=None;self.replay=None
     def set_reserve_budget(self,value):
         if self.controller.blocked:raise ValueError('备份核对未完成，暂不可修改总资产')
         value=budget_value(value);self.controller.ledger.store._check_main_file()
@@ -399,6 +420,8 @@ class Rules:
             timeline.setdefault(anchor,[]).append((stamp_ns,'dynamic_choice',value))
         for anchor,stamp_ns,value in self.db.execute('SELECT anchor_event,created_ns,amount FROM virtual_auto_overrides ORDER BY id'):
             timeline.setdefault(anchor,[]).append((stamp_ns,'auto_target',D(value)))
+        for anchor,stamp_ns,value in self.db.execute('SELECT anchor_event,created_ns,enabled FROM auto_virtual_switch_changes ORDER BY id'):
+            timeline.setdefault(anchor,[]).append((stamp_ns,'auto_switch',bool(value)))
         def anchored(eid):
             # Windows' clock can assign an identical timestamp to a manual
             # reset and the entry created immediately after it.  The session
@@ -406,6 +429,8 @@ class Rules:
             for _,kind,value in sorted(timeline.get(eid,[]),key=lambda x:(x[0],0 if x[1]=='reset' else 1)):
                 if kind=='dynamic_choice':
                     for summary in summaries.values():summary.dynamic_choice=value
+                elif kind=='auto_switch':
+                    for summary in summaries.values():summary.auto_enabled=value
                 elif kind=='auto_target':
                     current = summaries['current']
                     # Change only the effective virtual target. Keep earned

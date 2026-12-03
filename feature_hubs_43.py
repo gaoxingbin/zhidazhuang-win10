@@ -46,6 +46,7 @@ CURRENT = [
  ("虚拟追加", [
   ("修改手动追加（0为清零）", "virtual_edit_total"),
   ("修改自动追加（0为清零）", "virtual_edit_auto"),
+  ("虚拟利润自动追加：开／关", "virtual_auto_switch"),
   ("逐笔追加记录", "virtual_history")]),
  ("预盈与B9", [
   ("设置预盈目标", "goal"),
@@ -320,6 +321,7 @@ class FeatureHubs43:
             "virtual_add":a.quick_add_virtual,"virtual_edit_total":a.edit_virtual_total,
             "virtual_zero":a.zero_virtual_total,"virtual_reset":a.reset_virtual,
             "virtual_edit_auto":a.edit_auto_virtual_total,"virtual_zero_auto":a.zero_auto_virtual_total,
+            "virtual_auto_switch":a.toggle_auto_virtual,
             "b9":ui.open_b9,"preview":a.preview,"clock_end":ui.end_clock,
             "wage_rate":ui.wage_rate,"discipline":ui.toggle_discipline,
             "rounds":a.rounds,"overview":a.overview,"recovery":ui.open_recovery,

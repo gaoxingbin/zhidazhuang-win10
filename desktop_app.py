@@ -528,6 +528,18 @@ class Desktop:
             self.submit(lambda:self.controller.set_auto_virtual_total(requested),
                         self.render, '正在备份并更新自动虚拟追加……')
 
+    def toggle_auto_virtual(self):
+        # 238: automatic virtual-profit additions are OFF by default; manual additions unchanged.
+        if not self.controller or self.busy:return
+        enabled = bool(self.view.get('modification', {}).get('current', {}).get('auto_enabled', True))
+        state, action = ('开启', '关闭') if enabled else ('关闭', '开启')
+        if self.messagebox.askyesno('虚拟利润自动追加',
+                f'虚拟利润自动追加（预盈分档／B9）现在是「{state}」。\n'
+                f'要从下一口起{action}吗？已发生的追加不变，手动虚拟追加不受影响。保存前会备份。',
+                parent=self.root):
+            self.submit(lambda:self.controller.set_auto_virtual_enabled(not enabled),
+                        self.render, f'正在备份并{action}虚拟利润自动追加……')
+
     def edit_virtual_total(self):
         if not self.controller or self.busy:return
         from tkinter.simpledialog import askstring

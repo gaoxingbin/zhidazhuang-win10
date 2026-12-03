@@ -5,7 +5,9 @@ from modification_one import Summary,D,net,duration,goal_nodes
 from desktop_app import boot as boot_current
 # Retained legacy-mode regression; B9-enabled paths have their own independent suite.
 def boot(*args,**kwargs):
- c=boot_current(*args,**kwargs);c.modification.set_b9(False,'15');return c
+ c=boot_current(*args,**kwargs);c.modification.set_b9(False,'15')
+ # 238: automatic additions default OFF; this legacy suite tests them switched on.
+ c.modification.set_auto_virtual_enabled(True);return c
 class Requirements(unittest.TestCase):
  def test_edit_and_clear_automatic_virtual_target(self):
   # Windows can keep the audit journal briefly locked after close.
