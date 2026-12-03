@@ -51,3 +51,37 @@ class RealAverage240(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ComboLinkedIntoStake240(unittest.TestCase):
+    def test_formal_buy_point_takes_combo_total_one_to_one(self):
+        from types import SimpleNamespace as NS
+        from entry_switches_134 import defaults as switches
+        from entry_amounts_153 import defaults
+        from six_model_ui_63 import SixModelUI
+
+        class Var:
+            def __init__(self, value=''): self.value = value
+            def get(self): return self.value
+            def set(self, value): self.value = str(value)
+
+        with tempfile.TemporaryDirectory() as folder:
+            save(folder, {'checks': dict(DEFAULT_CHECKS), 'increment': '12'})
+            ui = SixModelUI.__new__(SixModelUI)
+            app = NS(bet=Var('40'), direction=Var('庄'), view={})
+            ui.app = app; app.six_model_ui = ui
+            ui.switch_directory = folder; ui.enabled = switches(); ui.entry_amounts = defaults()
+            ui.ratio_percent = 60; ui.ratio_average = '—'; ui.ratio_source = 'amount'
+            ui.ratio_sources = {'count': '200', 'amount': '300'}
+            ui.ratio_panel = None; ui._ratio_refreshing = False; ui._ratio_inputs = None
+            ui._last_signal_signature = None; ui.road = None; ui.signal_label = None
+            ui.inline = NS(configure=lambda **kw: None)
+            for name in ('pat_count_label', 'text', 'compact_amount', 'compact_source'): setattr(ui, name, Var())
+            state = dict(active=True, models=('二加一',), graph_models=(), stake='40',
+                         full_board_pattern='', count=1, stakes=('40', '80', '160'))
+            current = {'average': '100', 'average_exact': '100', 'manual_average': '20', 'auto_average': None}
+            ui.update(state, current)
+            # 100 + 20 + 12 = 132 -> linked 1:1, rounded to ten; no 60% and no 资金动态 300
+            self.assertEqual(ui.app.bet.get(), '130')
+            self.assertEqual(ui.ratio_percent, 100)
+            self.assertEqual(ui.ratio_source, 'average')

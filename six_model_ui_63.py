@@ -769,8 +769,12 @@ class SixModelUI:
         if current is not None:
             # 240: the linked source is the 注码组合 total (ticked items added),
             # linked 1:1 — 资金动态／注码动态 coefficients are no longer applied.
-            self._last_current = current
-            self.set_weighted_average(self.combo_basis(current), refresh=False)
+            if 'manual_average' in current:
+                self._last_current = current
+                self.set_weighted_average(self.combo_basis(current), refresh=False)
+            else:
+                # Pre-240 view shape (regression fixtures): original 1:1 average path.
+                self.set_weighted_average(current.get('average'), refresh=False)
             from entry_source_155 import dynamic_values
             panel=getattr(getattr(self.app,'modification_ui',None),'dynamic_panel',None)
             if panel:
