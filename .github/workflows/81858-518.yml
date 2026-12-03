@@ -50,8 +50,12 @@ jobs:
         timeout-minutes: 5
         run: |
           New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
-          python desktop_app.py --ui-smoke-test delivery_reports/81858-518-source-smoke.json
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $report = 'delivery_reports/81858-518-source-smoke.json'
+          python desktop_app.py --ui-smoke-test $report
+          if ($LASTEXITCODE -ne 0) {
+            if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Raw -Encoding utf8 }
+            exit $LASTEXITCODE
+          }
       - name: Build Windows executable independently of all prior versions
         shell: pwsh
         run: |
