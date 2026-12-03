@@ -83,8 +83,9 @@ jobs:
           }
           Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop
           $status = Get-MpComputerStatus
-          if (!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled) {
-            throw 'Microsoft Defender is not active on this runner. The installer will not be uploaded.'
+          $status | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AMRunningMode | Format-List
+          if (!$status.AMServiceEnabled -or !$status.AntivirusEnabled) {
+            throw 'Microsoft Defender on-demand scanning is unavailable. The installer will not be uploaded.'
           }
           Update-MpSignature -ErrorAction Stop
           Get-MpComputerStatus | Select-Object AMProductVersion, AntivirusSignatureVersion, AntivirusSignatureLastUpdated
