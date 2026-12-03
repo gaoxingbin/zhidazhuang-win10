@@ -120,7 +120,7 @@ class SmallRoundUI:
 
     def fit_controls(self,width):
         # Still bigger than the original 6–8pt Fold buttons at compact sizes.
-        self.control_font.configure(size=10 if width<500 else 12)
+        self.control_font.configure(size=8 if width<500 else 10)
         self.profit_target_entry.configure(width=4 if width<500 else 6)
 
     @staticmethod

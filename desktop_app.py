@@ -178,7 +178,14 @@ class Desktop:
         if hasattr(self, 'daily_capital_curves'):
             self.daily_capital_curves.refresh_open_windows()
         stats=view.get('asset_statistics',{})
+        current_assets=stats.get('current') or {}
         self.current_code_hole.render(stats.get('current'))
+        if hasattr(self,'real_average_loss_text'):
+            from core.asset_stats_148 import number
+            staked_hands=current_assets.get('staked_hands',0)
+            real_profit=Decimal(view['modification']['current']['money_profit'])
+            self.real_average_loss_text.set(number(real_profit/staked_hands) if staked_hands else '—')
+            self.real_round_bp_text.set(f"{current_assets['banker']} / {current_assets['player']}" if current_assets else '—')
         if hasattr(self,'history_asset_stats'):self.history_asset_stats.render(stats.get('history'))
         from edition import DIRECTION
         for side in ('current','history'):
@@ -884,9 +891,9 @@ def main():
                     # UI-105: four columns share exactly ONE mapped analysis row.
                     assert not panel.winfo_ismapped() and not hasattr(panel, 'signal')
                     assert set(app.analysis_bar.grid_slaves(row=1)) == {app.dashboard_action_row}
-                    assert set(app.analysis_bar.grid_slaves(row=2)) == {app.entry_strip.frame}
+                    assert set(app.analysis_bar.grid_slaves(row=2)) == {app.entry_strip.frame,app.three_bead_button.master}
                     assert app.three_bead_button.grid_info()['row']==0
-                    assert app.three_bead_button.master.grid_info()['column']==2
+                    assert app.three_bead_button.master.grid_info()['column']==0
                     assert app.pattern_entry_ui.master is app.analysis_bar
                     assert not app.pattern_entry_ui.winfo_ismapped()
                     assert app.three_bead_button.cget('text')=='买点 ▾'
@@ -895,7 +902,7 @@ def main():
                     assert str(app.asset_separator.cget('orient')) == 'vertical'
                     assert len(app.asset_rows)==8
                     assert not hasattr(app,'current_asset_stats')
-                    assert {int(w.grid_info()['row']) for w in app.current_asset_panel.grid_slaves()}=={0,1,2,3,4}
+                    assert {int(w.grid_info()['row']) for w in app.current_asset_panel.grid_slaves()}=={0,1,2,3,4,5}
                     assert app.current_code_hole.base.get()=='150'
                     from upgrade_ui_181 import current_code_hole_previews
                     preview_stats = dict(net='0', banker=0, player=0, hands=0)
@@ -926,7 +933,8 @@ def main():
                     assert app.strength_panel.grid_info()['column']==0
                     assert app.strength_panel.chop_mark.master.grid_info()['column']==6
                     action_row = app.dashboard_action_row
-                    controls = (app.grey_manual_notes, app.quick_result_panel, app.kline_button)
+                    assert app.kline_button.master is app.analysis_bar
+                    controls = (app.grey_manual_notes, app.quick_result_panel)
                     for col, widget in enumerate(controls,1):
                         assert widget.master is action_row
                         assert widget.grid_info()['row'] == 0
@@ -967,7 +975,7 @@ def main():
                     strip=app.entry_strip
                     assert strip.frame.winfo_ismapped()
                     assert strip.frame.grid_info()['row']==2
-                    assert strip.frame.grid_info()['columnspan']==7
+                    assert strip.frame.grid_info()['columnspan']==5
                     assert not hasattr(app,'entry_details')
                     assert int(strip.text.cget('height'))==1
                     assert strip.text.cget('wrap')=='none'
@@ -982,7 +990,7 @@ def main():
                     assert strip.frame.winfo_height()==original_height
                     assert strip.text.tag_ranges('bank') and strip.text.tag_ranges('player')
                     assert root.grab_current() is None
-                    assert strip.frame.winfo_rooty() >= app.three_bead_amount.winfo_rooty()+app.three_bead_amount.winfo_height()
+                    assert strip.frame.winfo_rootx() >= app.three_bead_amount.winfo_rootx()+app.three_bead_amount.winfo_width()
 
                     app.six_model_ui.compact_bank_caption.set('')
                     app.six_model_ui.compact_player_caption.set('')

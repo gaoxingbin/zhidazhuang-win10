@@ -35,6 +35,7 @@ class UnifiedAssetStats148(unittest.TestCase):
                     self.assertEqual(display(data)['net'],'75')
                     self.assertEqual(display(data)['average'],'胜溢出')
                     self.assertEqual(display(data)['hands'],'4')
+                self.assertEqual(v['asset_statistics']['current']['staked_hands'],3)
                 old=v['asset_statistics']['history']
                 c.restart_small_round()
                 v=c.snapshot()
@@ -42,6 +43,7 @@ class UnifiedAssetStats148(unittest.TestCase):
                 self.assertEqual(v['small_round']['hands'],0)
                 v=c.finish_money_round()
                 self.assertEqual(v['asset_statistics']['current']['hands'],0)
+                self.assertEqual(v['asset_statistics']['current']['staked_hands'],0)
                 self.assertEqual(v['asset_statistics']['history'],old)
                 c.restart_small_round()
                 for result,stake in [('B',10),('B',10),('P',100)]:

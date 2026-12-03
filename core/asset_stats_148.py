@@ -1,5 +1,6 @@
 """B148 read-only asset statistics, independent of all accounting and stake rules."""
 import json
+from ledger_engine import numeric
 from decimal import Decimal as D, ROUND_HALF_UP
 
 def number(value):
@@ -33,7 +34,7 @@ FIELDS=(('启动真实账户资产','initial'),('当前真实账户资产','acco
 class _Window:
     def __init__(self,start):
         self.start=self.end=start
-        self.b=self.p=self.w=self.l=0
+        self.b=self.p=self.w=self.l=self.staked_hands=0
         self.net=D(0)
         self.first=None
 
@@ -47,6 +48,8 @@ class _Window:
                 self.first=D(str(initial))+D(str(s['L']))+D(str(s['V']))-d
             self.b+=p['a']=='B'
             self.p+=p['a']=='P'
+            stake=p.get('b')
+            self.staked_hands+=numeric(stake) and D(str(stake))>0
             self.w+=d>0
             self.l+=d<0
             self.net+=d
@@ -55,7 +58,8 @@ class _Window:
     def view(self,initial,funds,history=False):
         start=D(str(initial)) if history else self.first if self.first is not None else D(str(funds))
         return dict(initial=str(start),account_assets=str(funds),hands=self.b+self.p,
-            banker=self.b,player=self.p,wins=self.w,losses=self.l,net=str(self.net))
+            banker=self.b,player=self.p,wins=self.w,losses=self.l,net=str(self.net),
+            staked_hands=self.staked_hands)
 
 class AssetStats:
     """Incremental per-controller cache. Rebuild on import, edit or scope reset."""
