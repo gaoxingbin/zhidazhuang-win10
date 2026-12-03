@@ -45,6 +45,13 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check -r build/requirements-build.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify source UI startup
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          python desktop_app.py --ui-smoke-test delivery_reports/81858-518-source-smoke.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build Windows executable independently of all prior versions
         shell: pwsh
         run: |
@@ -55,8 +62,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
-          & 'dist518/ZhiDaZhuang81858-518/ZhiDaZhuang81858-518.exe' --ui-smoke-test 'delivery_reports/81858-518-ui-smoke.json'
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $program = (Resolve-Path 'dist518/ZhiDaZhuang81858-518/ZhiDaZhuang81858-518.exe').Path
+          $launch = Start-Process -FilePath $program -ArgumentList '--ui-smoke-test','delivery_reports/81858-518-ui-smoke.json' -PassThru
+          if (!$launch.WaitForExit(120000) -or $launch.ExitCode -ne 0) { throw 'Packaged application did not exit successfully' }
           $status=Get-Content 'delivery_reports/81858-518-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
           if ($status.status -ne 'passed') { throw "UI smoke test failed: $($status.reason)" }
       - name: Compile isolated installer
@@ -85,8 +93,8 @@ jobs:
           if (!(Test-Path -LiteralPath $program)) { throw 'Missing installed executable' }
           Write-Host 'Launching the installed 518 executable'
           $report = Join-Path $env:RUNNER_TEMP '81858-518-installed-smoke.json'
-          & $program --ui-smoke-test $report
-          if ($LASTEXITCODE -ne 0) { throw "Installed application exited with $LASTEXITCODE" }
+          $launch = Start-Process -FilePath $program -ArgumentList '--ui-smoke-test',"`"$report`"" -PassThru
+          if (!$launch.WaitForExit(120000) -or $launch.ExitCode -ne 0) { throw 'Installed application did not exit successfully' }
           if (!(Test-Path -LiteralPath $report)) { throw 'Installed application produced no report' }
           $result = Get-Content -LiteralPath $report -Raw -Encoding utf8 | ConvertFrom-Json
           if ($result.status -ne 'passed') { throw "Installed application failed: $($result.reason)" }

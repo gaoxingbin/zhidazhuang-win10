@@ -539,7 +539,7 @@ def build(app,root,directory):
     for part in (reserve_row,max_row,app.current_code_hole.frame):readable(part)
     from asset_stats_ui_148 import AssetStatsPanel
     from borrowed_note import attach
-    attach(app,count_line,directory,placement='pack')
+    attach(app,legacy_cells[1],directory,placement='pack')
     app.borrowed_note_entry.configure(width=4)
     def align_assets(*_):
         lines=app.fund_text.get().splitlines()
