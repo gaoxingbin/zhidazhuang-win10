@@ -887,6 +887,12 @@ def main():
                 if stage[0]==0:
                     # Edition-specific name is shown in the Windows title bar.
                     assert root.title().startswith(__import__('edition').NAME.rsplit('-',1)[0])
+                    if __import__('edition').NAME.endswith('-520'):
+                        root.update_idletasks()
+                        height=app.panes.winfo_height()
+                        sash=app.panes.sashpos(0)
+                        assert .30<=sash/height<=.35+1/height, ('dashboard height',sash,height)
+                        assert app.summary_panels.grid_info()['row']<app.analysis_bar.grid_info()['row']
                     panel=app.region_stats_panel
                     # UI-105: four columns share exactly ONE mapped analysis row.
                     assert not panel.winfo_ismapped() and not hasattr(panel, 'signal')

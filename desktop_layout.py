@@ -57,14 +57,29 @@ def build(app,root,directory):
     # separate 20px-wide row above the ledger.
     panes=ttk.Panedwindow(root,orient='vertical');panes.pack(fill='both',expand=True);app.panes=panes
     upper=ttk.Frame(panes);lower=ttk.Frame(panes);panes.add(upper,weight=25);panes.add(lower,weight=75)
-    # The upper summary targets 20%; the lower B/P ledger takes the rest.
-    # Two hairline dividers form three compact information columns.
-    # Unlike the old canvas, the entire upper panel is fixed and never
-    # scrolls. Only the lower B/P Treeview has vertical scrolling.
-    top=ttk.Frame(upper,padding=(1,0));top.grid(row=0,column=0,sticky='nsew');app.dashboard=top
-    app.top_scroll=None
-    upper.columnconfigure(0,weight=1);upper.rowconfigure(0,weight=1)
+    # Keep the ledger's height even when a short window or expanded rules
+    # need more dashboard space. The upper scrollbar appears only on overflow.
+    canvas=tk.Canvas(upper,background='#e5e5e5',highlightthickness=0,width=1,height=1)
+    canvas.grid(row=0,column=0,sticky='nsew')
+    top=ttk.Frame(canvas,padding=(1,0))
+    app.dashboard=top
+    app.top_scroll=canvas
+    top_window=canvas.create_window(0,0,window=top,anchor='nw')
+    scrollbar=ttk.Scrollbar(upper,orient='vertical',command=canvas.yview)
+    canvas.configure(yscrollcommand=scrollbar.set)
+    upper.columnconfigure(0,weight=1)
+    upper.rowconfigure(0,weight=1)
     top.columnconfigure(0,weight=1)
+    def fit_dashboard_view(event=None):
+        height=top.winfo_reqheight()
+        canvas.itemconfigure(top_window,width=max(1,canvas.winfo_width()))
+        canvas.configure(scrollregion=(0,0,canvas.winfo_width(),height))
+        if height>canvas.winfo_height():
+            scrollbar.grid(row=0,column=1,sticky='ns')
+        else:
+            scrollbar.grid_remove()
+            canvas.yview_moveto(0)
+    canvas.bind('<Configure>',fit_dashboard_view,add='+')
     compact_asset_labels=[True]
     asset_aliases={'本回合账户资产':'本回合资产','初始账户资产':'初始资产',
                    '本回合最大动用资产':'最大动用资产','本回合虚拟追加':'虚拟追加',
@@ -75,6 +90,7 @@ def build(app,root,directory):
     def size_content(event=None):
         compact_asset_labels[0]=top.winfo_width()<700
         if hasattr(app,'align_assets'):app.align_assets()
+        fit_dashboard_view()
     top.bind('<Configure>',size_content)
     core=ttk.Frame(top);core.grid(row=0,column=0,sticky='ew');core.columnconfigure(0,weight=1)
     app.core_reference=core
@@ -983,16 +999,16 @@ def build(app,root,directory):
                 needed=max(app.summary_cells[row,col].winfo_reqheight() for col in range(3))
                 for group in summary_columns:group.rowconfigure(row,minsize=needed)
             root.update_idletasks()
-            app.dashboard_target_height=max(round(height*.32),top.winfo_reqheight()+2)
+            app.dashboard_target_height=min(round(height*ratio),max(round(height*.31),top.winfo_reqheight()+2))
             panes.sashpos(0,app.dashboard_target_height)
             root.update_idletasks()
+            fit_dashboard_view()
             app.modification_ui.draw_banner()
         finally:
             app.dashboard_font_busy=False
             app.dashboard_font_fitting=False
         root.after(30,fit_top)
-    # Prevent users accidentally dragging the dividing sash. Only the B/P
-    # ledger scrolls; the upper values stay put during the whole session.
+    # Preserve the B/P height when dragging near the dividing sash.
     panes.bind('<B1-Motion>',lambda e:'break')
     last_size=[None]
     def resized(event):
@@ -1006,6 +1022,7 @@ def build(app,root,directory):
     root.after(150,fit_top)
     from modification_ui import ModificationUI
     app.modification_ui=ModificationUI(app,top,assets,body)
+    app.modification_ui.banner.configure(bg='#e5e5e5')
     # Use empty left/right stretches of the original 44px banner; never overlay
     # the centered golden plaque. In particular no extra toolbar row is added.
     header_tools.place(in_=app.modification_ui.banner,x=2,y=1)
