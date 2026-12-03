@@ -19,9 +19,14 @@ class RefreshTests(unittest.TestCase):
             ui.update(state())
             dynamic=NS(mode=Var('count'),select=Mock())
             ui.app.modification_ui=NS(dynamic_panel=dynamic)
-            self.assertTrue(ui.set_link_source('amount'))
-            dynamic.select.assert_called_once_with(sync_link=False)
-            self.assertEqual(ui.app.bet.get(),'180')
+            from edition import DIRECTION
+            if DIRECTION=='B':
+                self.assertFalse(ui.set_link_source('amount'))   # 241: 只作观察
+                dynamic.select.assert_not_called()
+            else:
+                self.assertTrue(ui.set_link_source('amount'))
+                dynamic.select.assert_called_once_with(sync_link=False)
+                self.assertEqual(ui.app.bet.get(),'180')
 
     def test_dynamic_selection_updates_source_before_persist_and_does_not_echo(self):
         events=[]

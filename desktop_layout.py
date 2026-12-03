@@ -119,8 +119,10 @@ def build(app,root,directory):
         app.record_group.columnconfigure(col,weight=1,uniform='record-buttons')
     for col in (0,2):bet_controls.columnconfigure(col,weight=1,uniform='input-sides')
     bet_controls.columnconfigure(1,weight=0)
-    app.bet_caption=ttk.Label(app.bet_input_group,text='下一注：',style='CoreLabel.TLabel')
+    # 241: 「下一注▸」点一下打开注码组合（平均负、平均码洞、手动/自动虚拟追加、增量资金）
+    app.bet_caption=ttk.Label(app.bet_input_group,text='下一注▸',style='CoreLabel.TLabel',cursor='hand2')
     app.bet_caption.grid(row=0,column=0,sticky='w')
+    app.bet_caption.bind('<Button-1>',lambda e:app.six_model_ui.stake_combo().toggle(app.bet_caption))
     entry=ttk.Entry(app.bet_input_group,textvariable=app.bet,width=6,justify='center');entry.grid(row=0,column=1,padx=1);app.edit_widgets.append((entry,'normal'))
     entry=ttk.Combobox(app.bet_input_group,textvariable=app.direction,values=('庄','闲'),state='readonly',width=2);entry.grid(row=0,column=2,padx=1);app.edit_widgets.append((entry,'readonly'))
     app.record_buttons=[]
@@ -314,7 +316,7 @@ def build(app,root,directory):
         label=ttk.Label(cell,textvariable=variable,style='DashboardValue.TLabel');label.pack(side='left',padx=(4,0))
         return label
     compact=app.summary_cells[1,0];app.core_current=ttk.Frame(compact)
-    average_head=heading(app.summary_cells[0,0],'加权平均负')
+    average_head=heading(app.summary_cells[0,0],'平均负')   # 241：只算赌场真实输赢
     ttk.Button(average_head,text='▸',width=1,style='Fold.TButton',command=lambda:app.modification_ui.toggle_average_history()).pack(side='left')
     value(app.summary_cells[0,0],app.sides['current']['average'])
     app.dynamic_mode_label=tk.StringVar(value='注码动态')
@@ -716,7 +718,7 @@ def build(app,root,directory):
     ttk.Label(hw,text='历史统计（使用原版数据）',font=app.ui_fonts['stats']).pack(anchor='w')
     app.history_asset_stats=AssetStatsPanel(app,hw)
     app.history_asset_stats.frame.pack(fill='x',pady=(2,4))
-    for title,key in [('庄闲差','diff'),('加权平均负','average'),('动态下注','interval')]:
+    for title,key in [('庄闲差','diff'),('平均负','average'),('动态下注','interval')]:
         line=ttk.Frame(hw);line.pack(fill='x',pady=1)
         ttk.Label(line,text=title+'：',width=14).pack(side='left')
         ttk.Label(line,textvariable=app.sides['history'][key],font=app.ui_fonts['stats']).pack(side='left')
@@ -846,7 +848,7 @@ def build(app,root,directory):
         if hasattr(app,'dashboard_finish_button'):app.dashboard_finish_button.place_configure(y=2,height=banner_height-4)
         app.ui_fonts['record_button'].configure(size=7 if width<600 else 9)
         app.ui_fonts['core_label'].configure(size=7 if width<600 else 8)
-        app.bet_caption.configure(text='注：' if width<400 else '下一注：')
+        app.bet_caption.configure(text='注▸' if width<400 else '下一注▸')
         app.bet_input_group.grid_slaves(row=0,column=1)[0].configure(width=3 if width<400 else (4 if width<600 else 6))
         goal_entry.configure(width=4 if width<600 else 5)
         goal_panel.grid_configure(row=0,column=2,columnspan=1,sticky='e',padx=(1,8 if width>=650 else 5))
@@ -898,7 +900,7 @@ def build(app,root,directory):
                 # Evaluate the previous version's space budget first so that
                 # the larger banner/headings cannot enlarge or shrink digits.
                 old_banner_height=36 if expanded else (18 if height<800 else (26 if height<950 else 36))
-                old_caption=app.bet_caption.winfo_reqwidth()+app.ui_fonts['core_label'].measure('下一注：')-app.ui_fonts['core_label'].measure(app.bet_caption.cget('text'))
+                old_caption=app.bet_caption.winfo_reqwidth()+app.ui_fonts['core_label'].measure('下一注▸')-app.ui_fonts['core_label'].measure(app.bet_caption.cget('text'))
                 bet_entry=app.bet_input_group.grid_slaves(row=0,column=1)[0]
                 old_entry=bet_entry.winfo_reqwidth()+app.ui_fonts['base'].measure('0')*((4 if width<600 else 6)-int(bet_entry.cget('width')))
                 direction_entry=app.bet_input_group.grid_slaves(row=0,column=2)[0]

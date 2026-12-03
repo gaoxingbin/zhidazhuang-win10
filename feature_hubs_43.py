@@ -37,7 +37,7 @@ CURRENT = [
   ("调整初始资金", "initial"),
   ("收盘日志", "daily_close"),
   ("可动用注码设置", "reserve")]),
- ("加权平均负与注码", [
+ ("平均负与注码", [
   ("均负历史", "average"),
   ("注码动态六档", "count_dynamic"),
   ("资金动态十三档", "amount_dynamic"),
@@ -445,7 +445,7 @@ class FeatureHubs43:
                 f'最大上风：{row.get("max_upwind","—")}口',
                 f'结束时庄闲差：{row.get("end_diff","—")}',
                 f'最大动用资产：{whole(row.get("max_assets"))}',
-                f'最大加权平均负：{whole(row.get("max_average"))}',
+                f'最大平均负：{whole(row.get("max_average"))}',
                 f'最大可动用注码数：{row.get("max_capacity") if row.get("max_capacity") is not None else "未记录"}',
                 f'峰值计算依据：{"真实平均输" if info.get("basis")=="real_average" else info.get("choice","未记录")}',
                 f'峰值计算分母：{whole(info.get("stake"))}',

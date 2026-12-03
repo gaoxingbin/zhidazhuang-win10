@@ -122,6 +122,15 @@ class RatioPanel:
         self.sources=SourcePanel(ui,self.frame)
         ttk.Label(self.frame,text='拍拍连优先采用独立手填注码，不参加比例联动。其他买点沿用原设置。',
                   font=('Microsoft YaHei',10)).grid(row=8,column=0,columnspan=3,sticky='w',pady=(6,0))
+        from edition import DIRECTION
+        if DIRECTION=='B':
+            # 241: 只打庄的下注金额由“下一注▸注码组合”决定（合计四舍五入到整十）；
+            # 比例和资金动态／注码动态只作观察，不再参与下注金额。
+            self.frame.configure(text='买点注码｜由“下一注▸注码组合”决定（比例与动态只作观察）')
+            for child in self.frame.winfo_children():
+                if isinstance(child,ttk.Radiobutton):child.state(['disabled'])
+            ttk.Label(self.frame,text='241起：正式买点的下注金额＝下一注▸注码组合的合计；资金动态、注码动态只作观察，不参与资金联动。',
+                      foreground='#bd1935',wraplength=560).grid(row=9,column=0,columnspan=3,sticky='w',pady=(4,0))
         self.refresh()
 
     def changed(self):

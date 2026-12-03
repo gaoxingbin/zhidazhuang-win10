@@ -172,9 +172,16 @@ class Summary:
                 'remaining':reserve['remaining'],'count':self.count}
 
     def weighted_average(self):
-        """Unrounded weighted loss used by the visible average and the funding peak."""
-        need=self.manual_target+self.auto_target-self.real_for_average
+        """240: 平均负 = real casino loss only ÷ downwind hands (no virtual additions).
+
+        Used by the visible average and the funding peak. Manual/automatic
+        virtual additions are now separate per-hand items of the 注码组合.
+        """
+        need=-self.real_for_average
         return need/D(-self.diff) if self.diff<0 and need>0 else None
+    def per_hand(self,amount):
+        """240: an addition spread over the current downwind hands (unrounded)."""
+        return D(amount)/D(-self.diff) if self.diff<0 and D(amount)>0 else None
 
     def observe_average(self):
         # The new funding cycle cannot record a peak before its first hand.
@@ -249,7 +256,8 @@ class Summary:
         for threshold,addition in (b9_nodes(self.b9_stake) if self.b9_enabled else goal_nodes(self.goal)):
             total+=addition
             distribution.append({'deficit':threshold,'addition':str(addition),'cumulative':str(total)})
-        return {'auto_enabled':self.auto_enabled,'count_dynamic':count_quotes(deficit,need_average,self.count_boundaries,self.direction),'reserve':available_stakes(self.reserve_budget,self.money_real,self.money_diff),'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_max_downwind':self.money_max_downwind,'money_max_capacity':self.money_max_capacity,'money_max_upwind':self.money_max_upwind,'money_capacity_partial':self.money_capacity_partial,'money_max_capacity_details':self.money_max_capacity_details,'money_profit':str(self.money_real),'money_goal':str(self.money_target),
+        manual_avg=self.per_hand(self.manual_target);auto_avg=self.per_hand(self.auto_target)
+        return {'auto_enabled':self.auto_enabled,'manual_average':str(manual_avg) if manual_avg is not None else None,'auto_average':str(auto_avg) if auto_avg is not None else None,'count_dynamic':count_quotes(deficit,need_average,self.count_boundaries,self.direction),'reserve':available_stakes(self.reserve_budget,self.money_real,self.money_diff),'count':self.count,'diff':self.diff,'real':str(self.real),'real_for_average':str(self.real_for_average),'target':str(self.target),'manual_target':str(self.manual_target),'auto_target':str(self.auto_target),'average_need':str(need_average),'profit':str(-need),'average':str(integer(avg)) if avg is not None else '—','average_exact':str(avg) if avg is not None else None,'dynamic':dynamic_values(avg,self.b9_stake if self.b9_enabled else None),'b9':{'enabled':self.b9_enabled,'stake':str(self.b9_stake),'baseline':str(self.b9_baseline) if self.b9_baseline is not None else None,'max_deficit':self.b9_max_deficit,'rows':list(self.b9_rows)},'max_assets':str(self.money_peak),'money_rounds':self.money_rounds,'max_average':self.money_max_average,'money_tiers':list(self.money_tiers),'money_number':self.money_number,'money_hands':self.count-self.money_start,'money_max_downwind':self.money_max_downwind,'money_max_capacity':self.money_max_capacity,'money_max_upwind':self.money_max_upwind,'money_capacity_partial':self.money_capacity_partial,'money_max_capacity_details':self.money_max_capacity_details,'money_profit':str(self.money_real),'money_goal':str(self.money_target),
             'money_manual_added':str(self.money_manual_added),'money_stage_added':str(self.money_stage_added),
             'money_b9_added':str(self.money_b9_added),'money_other_auto_added':str(self.money_other_auto_added),
             'money_virtual_resets':self.money_virtual_resets,'money_ordinary_returns':self.money_ordinary_returns,
@@ -298,6 +306,11 @@ class Rules:
             # Anchored after the existing ledger, so every earlier hand keeps its
             # original additions; the user can switch them back on at any time.
             self.db.execute('CREATE TABLE IF NOT EXISTS auto_virtual_switch_changes(id INTEGER PRIMARY KEY,anchor_event INTEGER NOT NULL,created_ns INTEGER NOT NULL,enabled INTEGER NOT NULL)')
+            # 240: remember where 平均负 became real-only, so earlier funding-cycle
+            # peaks keep their original (weighted) label in the history.
+            if not self.db.execute("SELECT 1 FROM modification_settings WHERE key='average.real.since'").fetchone():
+                last=self.db.execute('SELECT state FROM events WHERE valid=1 ORDER BY id DESC LIMIT 1').fetchone()
+                self.db.execute("INSERT INTO modification_settings VALUES('average.real.since',?)",(str(json.loads(last[0])['S'] if last else 0),))
             if not self.db.execute('SELECT 1 FROM auto_virtual_switch_changes LIMIT 1').fetchone():
                 self.db.execute('INSERT INTO auto_virtual_switch_changes(anchor_event,created_ns,enabled) VALUES(?,?,0)',
                     (self.latest_id(),time.time_ns()))

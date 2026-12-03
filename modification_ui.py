@@ -128,7 +128,7 @@ class ModificationUI:
             except (ValueError,ArithmeticError):plan_text.set('请输入有效起始注金额')
         stake.trace_add('write',show_plan);show_plan()
         a.ttk.Label(w,textvariable=plan_text,wraplength=730,foreground='#164cc3').pack(anchor='w',pady=5)
-        a.ttk.Label(w,text='首次下风20锁定实际平均负；30—100每10个下风口分八档补差。\n100后每10个下风口继续补足130×起始注÷15；达标不补，同一节点不重复。\n启用时前四档追加也按起始注÷15等比缩放，B9起始注优先于预盈输入。\n资金动态按加权平均负×1.3至×2.5计算，不设金额封顶；虚拟追加不改变真实资金。设置从当前口以后生效。',wraplength=730).pack(anchor='w',pady=8)
+        a.ttk.Label(w,text='首次下风20锁定实际平均负；30—100每10个下风口分八档补差。\n100后每10个下风口继续补足130×起始注÷15；达标不补，同一节点不重复。\n启用时前四档追加也按起始注÷15等比缩放，B9起始注优先于预盈输入。\n资金动态按平均负×1.3至×2.5计算，不设金额封顶；虚拟追加不改变真实资金。设置从当前口以后生效。',wraplength=730).pack(anchor='w',pady=8)
         def save():
             enabled_value=enabled.get();stake_value=stake.get()
             def task():a.controller.modification.set_b9(enabled_value,stake_value);return a.controller.snapshot()
@@ -144,7 +144,7 @@ class ModificationUI:
         if self.average_window and self.average_window.winfo_exists():
             self.average_window.destroy();self.average_window=None;return
         a=self.app;w=a.tk.Toplevel(a.root);self.average_window=w
-        w.title('加权平均负｜注码档位与最大均负历史');w.geometry('520x560')
+        w.title('平均负｜注码档位与最大平均负历史');w.geometry('520x560')
         # The existing four editable tiers are reused, not duplicated as new settings.
         tiers=a.ttk.LabelFrame(w,text='注码档位（四档）',padding=8)
         tiers.pack(fill='x',padx=8,pady=7)
@@ -155,7 +155,7 @@ class ModificationUI:
             editor.pack(side='left',padx=(0,5))
         save=a.ttk.Button(tiers,text='保存注码档位',command=a.save_tiers)
         save.pack(anchor='w',pady=(5,0))
-        a.ttk.Label(w,text='本回合最大加权平均负与历史记录').pack(anchor='w',padx=9)
+        a.ttk.Label(w,text='本回合最大平均负与历史记录（241起平均负只算真实输赢）').pack(anchor='w',padx=9)
         body=a.ttk.Frame(w);body.pack(fill='both',expand=True,padx=8,pady=(0,8))
         self.average_text=a.tk.Text(body,wrap='word',font=('Microsoft YaHei',12))
         scroll=a.ttk.Scrollbar(body,command=self.average_text.yview)
@@ -166,7 +166,7 @@ class ModificationUI:
         if not self.data:return
         s=self.data['current'];lines=[]
         def entry(number,tiers,peak,status):
-            return f"第{number}资金回合（{status}）\n注码范围：{' / '.join(tiers) if tiers else '更新前未记录'}\n本回合最大加权平均负：{whole(peak)}\n"
+            return f"第{number}资金回合（{status}）\n注码范围：{' / '.join(tiers) if tiers else '更新前未记录'}\n本回合最大平均负：{whole(peak)}\n"
         lines.append(entry(s['money_number'],s['money_tiers'],s['max_average'],'进行中'))
         for row in sorted(s['money_rounds'],key=lambda r:(-r.get('max_average',0),r['number'])):
             lines.append(entry(row['number'],row.get('tiers',[]),row.get('max_average','更新前未记录'),'已结束'))
@@ -280,15 +280,19 @@ class ModificationUI:
             if b.get('enabled'):
                 from core.b9_plan import nodes
                 old_nodes=new_nodes=dict(nodes(b['stake']))
-            scaled_auto=D(current.get('auto_target',0))+sum(new_nodes[n]-old_nodes[n] for n in reached if n in old_nodes)
-            manual=D(current.get('manual_target',0))
+            # 241: 平均负只算赌场真实输赢（真实亏损 ÷ 下风口数），虚拟追加一律不算。
+            # 以前这里用“手动+自动虚拟追加－真实盈亏”重算并覆盖主画面与下注基数（240 的毛病）。
             real_for_average=D(current.get('real_for_average',current['real']))
-            need_average=manual+scaled_auto-real_for_average
-            avg=need_average/D(-current['diff']) if current['diff']<0 and need_average>0 else None
+            real_loss=-real_for_average
+            avg=real_loss/D(-current['diff']) if current['diff']<0 and real_loss>0 else None
+            # 注码动态（按口数回收）是另一项计算，仍用原来的待回收金额（含虚拟追加），与核心程序一致。
+            scaled_auto=D(current.get('auto_target',0))+sum(new_nodes[n]-old_nodes[n] for n in reached if n in old_nodes)
+            need_average=D(current.get('manual_target',0))+scaled_auto-real_for_average
             from core.modification_one import integer
             self.app.sides['current']['average'].set(str(integer(avg)) if avg is not None else '—')
             if hasattr(self.app, 'six_model_ui'):
-                self.app.six_model_ui.set_weighted_average(str(integer(avg)) if avg is not None else '—')
+                # 下注基数＝注码组合合计（开着的项目相加），不是单独的平均负。
+                self.app.six_model_ui.combo_changed()
             from core.b9_plan import dynamic
             b=current.get('b9',{});text=' / '.join(whole(v) for v in dynamic(avg,b.get('stake') if b.get('enabled') else None)[:3]) or '—'
             self.app.sides['current']['interval'].set(text);self.dynamic.set(text)

@@ -7,11 +7,11 @@ from display_rounding import whole
 
 FILE='entry_source_155.json'
 SOURCES=('average','amount','count')
-NAMES={'average':'加权平均负','amount':'资金动态','count':'注码动态'}
+NAMES={'average':'平均负','amount':'资金动态','count':'注码动态'}
 
 
 def validate(source):
-    if source not in SOURCES:raise ValueError('请选择加权平均负、资金动态或注码动态')
+    if source not in SOURCES:raise ValueError('请选择平均负、资金动态或注码动态')
     return source
 
 
@@ -61,12 +61,18 @@ class SourcePanel:
                            command=lambda mode=source:self.open_tier(mode)).grid(row=row,column=2)
         ttk.Label(self.frame,text='动态金额取各自已选中的档位；选档后按左侧比例联动。',
                   wraplength=360).grid(row=3,column=0,columnspan=3,sticky='w',pady=(6,0))
+        from edition import DIRECTION
+        if DIRECTION=='B':
+            # 241: 资金动态、注码动态只作观察，不能再选为联动来源。
+            self.frame.configure(text='联动来源（241起固定为注码组合）')
+            for radio in self.radios.values():radio.state(['disabled'])
         self.refresh()
 
     def changed(self):self.ui.set_link_source(self.choice.get())
 
     def open_tier(self,mode):
-        if not self.ui.set_link_source(mode):return
+        from edition import DIRECTION
+        if DIRECTION!='B' and not self.ui.set_link_source(mode):return   # 241: 只打庄只打开查看，不改联动来源
         panel=getattr(getattr(self.ui.app,'modification_ui',None),'dynamic_panel',None)
         if panel is None:return
         opened=getattr(panel,'count_open' if mode=='count' else 'amount_open')

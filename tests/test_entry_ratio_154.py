@@ -105,6 +105,11 @@ class RatioTests(unittest.TestCase):
         live.data={'current':deepcopy(data),'history':deepcopy(data),
                    'settings':{'current.goal':'1000','history.goal':'1000'}}
         live.live()
+        from edition import DIRECTION
+        if DIRECTION=='B':
+            # 241: 平均负只算真实输赢；只有虚拟追加1000、真实盈亏0 → 平均负为“—”
+            self.assertEqual(app.sides['current']['average'].get(),'—')
+            return
         self.assertEqual(app.sides['current']['average'].get(),'100')
         live.data['current']['manual_target']='1200'
         before=deepcopy(live.data)
@@ -160,6 +165,13 @@ class NativeRatioTests(unittest.TestCase):
             self.assertEqual(len({r.winfo_x() for r in panel.radios}),1)
             self.assertEqual(len({v.winfo_x() for v in panel.values}),1)
             self.assertEqual([int(r.grid_info()['row']) for r in panel.radios],list(range(2,8)))
+            from edition import DIRECTION
+            if DIRECTION=='B':
+                # 241: 只打庄的下注金额由“下一注▸注码组合”决定，比例按钮变灰，点了不改金额。
+                self.assertTrue(all(r.instate(['disabled']) for r in panel.radios))
+                before=app.bet.get(); panel.radios[1].invoke()
+                self.assertIsNone(load(folder)); self.assertEqual(app.bet.get(),before)
+                return
             panel.radios[1].invoke() # 60% (one mutually exclusive variable)
             self.assertEqual(load(folder),60)
             self.assertEqual(app.bet.get(),'60')

@@ -66,6 +66,12 @@ class SourceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             ui=presenter(folder);ui.update(state())
             self.assertEqual(ui.app.bet.get(),'60')
+            from edition import DIRECTION
+            if DIRECTION=='B':
+                # 241: 资金动态只作观察；选它不改下注金额
+                self.assertFalse(ui.set_link_source('amount')); self.assertEqual(ui.app.bet.get(),'60')
+                ui.set_dynamic_sources({'amount':'400','count':'250'}); self.assertEqual(ui.app.bet.get(),'60')
+                return
             ui.set_link_source('amount');self.assertEqual(ui.app.bet.get(),'180')
             self.assertIn('180',ui.compact_source.get())
             ui.set_dynamic_sources({'amount':'400','count':'250'})
@@ -99,6 +105,12 @@ class SourceTests(unittest.TestCase):
             data={'diff':-20,'count_dynamic':rows,'dynamic':[str(300+i*10) for i in range(13)],'reserve':{}}
             before=deepcopy(data);dynamic.data=data
             app.modification_ui=NS(dynamic_panel=dynamic)
+            from edition import DIRECTION
+            if DIRECTION=='B':
+                # 241: 在资金动态／注码动态里选档只是查看，不改联动来源和下注金额
+                before=app.bet.get(); dynamic.select_amount()
+                self.assertEqual(ui.ratio_source,'average'); self.assertEqual(app.bet.get(),before)
+                return
             dynamic.select_amount()
             self.assertEqual(ui.ratio_source,'amount')
             self.assertEqual(ui.source_basis(),'320')
@@ -149,6 +161,13 @@ class NativeSourceTests(unittest.TestCase):
             self.assertEqual(len({w.master for w in box.radios.values()}),1)
             self.assertEqual(len({w.winfo_x() for w in box.radios.values()}),1)
             self.assertEqual([int(w.grid_info()['row']) for w in ui.ratio_panel.radios],list(range(2,8)))
+            from edition import DIRECTION
+            if DIRECTION=='B':
+                # 241: 资金动态、注码动态变灰，只作观察
+                self.assertTrue(box.radios['amount'].instate(['disabled']) and box.radios['count'].instate(['disabled']))
+                before=app.bet.get(); box.radios['amount'].invoke()
+                self.assertEqual(box.choice.get(),'average'); self.assertEqual(app.bet.get(),before)
+                return
             box.radios['amount'].invoke()
             self.assertEqual(box.choice.get(),'amount')
             self.assertEqual(app.bet.get(),'120')

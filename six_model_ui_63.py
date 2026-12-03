@@ -99,6 +99,9 @@ class SixModelUI:
             self.refresh_ratio_selection()
 
     def set_link_source(self, source, sync_dynamic=True):
+        from edition import DIRECTION
+        if DIRECTION == 'B' and source != 'average':
+            return False   # 241: 资金动态、注码动态只作观察，不参与下注金额（只打庄）
         from entry_source_155 import save as save_source
         previous=getattr(self,'ratio_source','average')
         try:
@@ -718,6 +721,38 @@ class SixModelUI:
             if var is not None and var.get() != value:
                 var.set(value)
 
+    def stake_combo(self):
+        combo = getattr(self, '_stake_combo', None)
+        if combo is None:
+            from stake_combo_241 import StakeComboWindow
+            combo = self._stake_combo = StakeComboWindow(self.app, self.switch_directory, self.combo_changed)
+        return combo
+
+    def combo_basis(self, current):
+        from edition import DIRECTION
+        from stake_combo_241 import values, total
+        combo = self.stake_combo()
+        small = (getattr(self.app, 'view', None) or {}).get('small_round')
+        base = ''
+        sr = getattr(self.app, 'small_round_ui', None)
+        if sr is not None and hasattr(sr, 'code_hole_base'):
+            try:
+                base = sr.code_hole_base.get()
+            except Exception:
+                base = ''
+        items = values(current, small, base, combo.settings['increment'])
+        combo.last_items = items
+        combo.refresh(items)
+        if DIRECTION == 'B':
+            self.ratio_source = 'average'
+            self.ratio_percent = 100
+        return total(items, combo.settings['checks'])
+
+    def combo_changed(self):
+        current = getattr(self, '_last_current', None)
+        if current is not None:
+            self.set_weighted_average(self.combo_basis(current), refresh=True)
+
     def no_signal_label(self, state):
         """238: '无信号买庄' when the next hand has no formal Banker buy point."""
         from edition import DIRECTION
@@ -735,7 +770,14 @@ class SixModelUI:
     def update(self, state, current=None, road=None):
         self._ratio_inputs = (state, road)
         if current is not None:
-            self.set_weighted_average(current.get('average'), refresh=False)
+            # 240: the linked source is the 注码组合 total (ticked items added),
+            # linked 1:1 — 资金动态／注码动态 coefficients are no longer applied.
+            if 'manual_average' in current:
+                self._last_current = current
+                self.set_weighted_average(self.combo_basis(current), refresh=False)
+            else:
+                # Pre-240 view shape (regression fixtures): original 1:1 average path.
+                self.set_weighted_average(current.get('average'), refresh=False)
             from entry_source_155 import dynamic_values
             panel=getattr(getattr(self.app,'modification_ui',None),'dynamic_panel',None)
             if panel:

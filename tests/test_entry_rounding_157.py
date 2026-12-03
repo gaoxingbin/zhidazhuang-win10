@@ -22,6 +22,14 @@ class RoundingTests(unittest.TestCase):
             ui.set_weighted_average('111.3')
             ui.set_dynamic_sources({'amount':'127','count':'115'})
             ui.update(state())
+            from edition import DIRECTION
+            if DIRECTION=='B':
+                # 241: 资金动态、注码动态只作观察，不能选为联动来源，金额不跟着变
+                self.assertEqual(ui.app.bet.get(),'110')
+                for source in ('amount','count'):
+                    self.assertFalse(ui.set_link_source(source))
+                    self.assertEqual(ui.ratio_source,'average'); self.assertEqual(ui.app.bet.get(),'110')
+                return
             for source,expected in [('average','110'),('amount','130'),('count','120')]:
                 ui.set_link_source(source)
                 self.assertEqual(ui.app.bet.get(),expected)
