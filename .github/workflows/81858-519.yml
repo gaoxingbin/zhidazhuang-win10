@@ -76,6 +76,12 @@ jobs:
         shell: powershell
         timeout-minutes: 10
         run: |
+          $service = Get-Service WinDefend -ErrorAction Stop
+          if ($service.Status -ne 'Running') {
+            Set-Service WinDefend -StartupType Automatic -ErrorAction Stop
+            Start-Service WinDefend -ErrorAction Stop
+          }
+          Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop
           $status = Get-MpComputerStatus
           if (!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled) {
             throw 'Microsoft Defender is not active on this runner. The installer will not be uploaded.'
