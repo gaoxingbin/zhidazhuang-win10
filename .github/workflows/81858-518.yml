@@ -71,18 +71,25 @@ jobs:
           Get-FileHash -Algorithm SHA256 -Path $f[0].FullName
       - name: Install and launch the Windows setup
         shell: pwsh
+        timeout-minutes: 5
         run: |
           $installed = Join-Path $env:RUNNER_TEMP '81858-518-installed'
-          $setup = Start-Process -FilePath (Resolve-Path 'installer518/ZhiDaZhuang81858-518-Setup.exe').Path -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$installed`"" -Wait -PassThru
-          if ($setup.ExitCode -ne 0) { throw "Setup failed: $($setup.ExitCode)" }
+          $log = Join-Path $env:RUNNER_TEMP '81858-518-setup.log'
+          Write-Host 'Installing 518 silently'
+          $setup = Start-Process -FilePath (Resolve-Path 'installer518/ZhiDaZhuang81858-518-Setup.exe').Path -ArgumentList '/SP-','/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$installed`"","/LOG=`"$log`"" -PassThru
+          if (!$setup.WaitForExit(90000) -or $setup.ExitCode -ne 0) {
+            if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 35 }
+            throw 'Silent setup timed out or failed'
+          }
           $program = Join-Path $installed 'ZhiDaZhuang81858-518.exe'
           if (!(Test-Path -LiteralPath $program)) { throw 'Missing installed executable' }
+          Write-Host 'Launching the installed 518 executable'
           $report = Join-Path $env:RUNNER_TEMP '81858-518-installed-smoke.json'
-          $launch = Start-Process -FilePath $program -WorkingDirectory $installed -ArgumentList '--ui-smoke-test',"`"$report`"" -Wait -PassThru
-          $launchExit = $launch.ExitCode
-          if (!(Test-Path -LiteralPath $report)) { throw "Installed application produced no report (exit $launchExit)" }
+          & $program --ui-smoke-test $report
+          if ($LASTEXITCODE -ne 0) { throw "Installed application exited with $LASTEXITCODE" }
+          if (!(Test-Path -LiteralPath $report)) { throw 'Installed application produced no report' }
           $result = Get-Content -LiteralPath $report -Raw -Encoding utf8 | ConvertFrom-Json
-          if ($launchExit -ne 0 -or $result.status -ne 'passed') { throw "Installed application failed ($launchExit): $($result.reason)" }
+          if ($result.status -ne 'passed') { throw "Installed application failed: $($result.reason)" }
       - name: Verify account and small-round regressions
         shell: pwsh
         run: |
