@@ -2378,7 +2378,7 @@ function srSection() {
   const p = codeHoleProjection(r, srBase(), DIRECTION);
   const detail = !p ? '小回合未启动或数据不可用' : p.net_losses <= 0 ? `盈亏口数：${-p.net_losses}｜实际盈亏：${money(p.net)}　码洞：${ht}` : p.theoretical === null ? '请输入基础码' : `净输口数：${p.net_losses}｜实际盈亏：${money(p.net)}｜理论亏损：${money(p.theoretical)}｜码洞：${ht}`;
   const cm = commissionStats(book).session;
-  return `<h3 id="cur-small">小回合资产</h3>${kv(r.status, '累计盈利 ' + money(r.cumulative_profit || 0n))}${kv('抽水（本时段）', `${cm.count}口｜$${cm.amount}｜口均$${cm.average}`)}
+  return `<h3 id="cur-small">小回合资产</h3>${kv(r.status, '累计盈利 ' + money(r.cumulative_profit || 0n))}${kv('累计盈亏（从重启算起）', `<span style="color:${r.net > 0n ? '#bd1935' : r.net < 0n ? '#1767aa' : 'inherit'}">${esc(money(r.net))}</span>`, true)}${kv('抽水（本时段）', `${cm.count}口｜$${cm.amount}｜口均$${cm.average}`)}
   ${[['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均盈亏', 'average']].map(([l, k]) => kv(l, `<span style="color:${['net_hands', 'net', 'average'].includes(k) ? col(d[k]) : '#222'}">${esc(d[k])}</span>` + (k === 'initial' && r.active ? ' <button class="srtri" data-op="srInit" title="修改启动真实账户资产">▸</button>' : k === 'account_assets' ? ' <button class="srtri" data-op="setfunds" title="修改当前真实账户资产">▸</button>' : ''), true)).join('')}
   ${kv('码洞 / 平均码洞', `<span style="color:${hc}">${esc(ht)}</span> / <span style="color:${hac}">${esc(ha)}</span>`, true)}${kv('假如赢 / 假如输（小回合实际盈亏，按下一注）', srIf, true)}${kv('假如赢 / 假如输（码洞，按下一注' + (srBase() ? '' : '，基础码' + esc(holeBase())) + '）', `<span style="color:#bd1935">${esc(pw[0])}</span> / <span style="color:#1558bb">${esc(pl[0])}</span>`, true)}
   <p class="sync" style="text-align:left">${esc(detail)}</p>
