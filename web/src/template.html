@@ -595,9 +595,9 @@ body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align
 
 <div class="sheet" id="sheetCur"><div class="panel" id="panelCur"></div></div>
 <div class="sheet" id="sheetHis"><div class="panel" id="panelHis"></div></div>
-<div class="kl" id="kl"><div class="kh"><b>百家乐K线图 · 只打%%SIDE%%</b><button id="kTools">工具 ▸</button><button id="kStats">统计 ▸</button><button id="kClose">关闭</button></div>
+<div class="kl" id="kl"><div class="kh"><b>百家乐K线图 · 只打%%SIDE%%</b><button id="kTools">工具 ▸</button><button id="kStats" hidden>统计 ▸</button><button id="kClose">关闭</button></div>
   <div class="kms" id="kms"><span class="g"><b class="kb">庄</b>计划<input id="kmBP" class="kb" autocomplete="off">本注<input id="kmBC" class="kb s" autocomplete="off"><button data-kmc="B">清除</button></span><span class="g"><b class="kp2">闲</b>计划<input id="kmPP" class="kp2" autocomplete="off">本注<input id="kmPC" class="kp2 s" autocomplete="off"><button data-kmc="P">清除</button></span></div>
-  <div class="kst" id="kst" hidden><div id="kStatus"></div><div id="kDir" class="b" hidden></div><div id="kDetail">庄红涨1点，闲蓝跌1点；所有指标按股票公式，绝不参与资金计算。</div><div id="kRangeT" class="b">区间统计：点击左侧按钮，再用鼠标依次点击两根K线（含两端）。</div><div id="kDrawT"></div></div>
+  <div class="kst" id="kst" hidden><div id="kStatus" hidden></div><div id="kDir" class="b" hidden></div><div id="kDetail" hidden></div><div id="kRangeT" class="b"></div><div id="kDrawT"></div></div>
   <div class="kwv" id="kwv" hidden></div>
   <div class="kbody"><div class="kpn" id="kpn" hidden>
     <button class="ksec" id="kDrawSec">▸ 画线工具</button>
@@ -1375,6 +1375,7 @@ const KL = { data: null, bars: 180, start: null, sel: null, cursor: true, level:
 try { const a = JSON.parse(localStorage.getItem(KDRAW_KEY) || '[]'); if (Array.isArray(a)) KL.ann = a.filter((x) => x && KPOINTS[x.tool] && Array.isArray(x.points)); } catch {}
 try { const r = JSON.parse(localStorage.getItem(KPANE_KEY) || 'null')?.ratios; if (Array.isArray(r) && r.length === 3 && r.every((v) => Number.isFinite(v) && v >= 0.08) && Math.abs(r[0] + r[1] + r[2] - 1) < 0.001) KL.panes = r; } catch {}
 const kSaveDraw = () => { try { localStorage.setItem(KDRAW_KEY, JSON.stringify(KL.ann)); return true; } catch (e) { $('kDrawT').textContent = '画线保存失败：' + e.message; return false; } };
+const kstShow = (on) => { $('kst').hidden = !on; klDraw(); };   // 256：K线图上方的文字说明去掉，只在区间统计时显示结果
 const kDrawStatus = (t) => { $('kDrawT').textContent = M(t); };
 function fmt(x, d = 2) { return Number.isFinite(x) ? x.toFixed(d) : '—'; }
 function klOpen() { KL.data = kline(klineSymbols(book)); KL.start = null; if (KL.cursor && KL.data.count) KL.sel = KL.data.count - 1; klPop(); $('kl').classList.add('on'); klDraw(); }   // 253：工具平时收起，点 ▸ 才露出来
@@ -1546,7 +1547,7 @@ function kRangeStats() {
   if (KL.rf === null || KL.rl === null) return; const k = KL.data;
   if (Math.max(KL.rf, KL.rl) >= k.count) { KL.rf = KL.rl = null; KL.choosing = false; $('kRangeB').textContent = '区间统计：选两根K线'; $('kRangeT').textContent = '庄闲历史已缩短，原区间已失效；请重新选择。'; return; }
   const r = klineRange(k, KL.rf, KL.rl), d = r.difference, lead = d > 0 ? `庄比闲多${d.toLocaleString()}口` : d < 0 ? `闲比庄多${(-d).toLocaleString()}口` : '庄闲相同';
-  $('kRangeT').textContent = M(`区间第${r.start.toLocaleString()}—${r.end.toLocaleString()}口（含两端）｜共${r.hands.toLocaleString()}口｜庄${r.banker.toLocaleString()}｜闲${r.player.toLocaleString()}｜${lead}`);
+  kstShow(true); $('kRangeT').textContent = M(`区间第${r.start.toLocaleString()}—${r.end.toLocaleString()}口（含两端）｜共${r.hands.toLocaleString()}口｜庄${r.banker.toLocaleString()}｜闲${r.player.toLocaleString()}｜${lead}`);
 }
 function kWaveText(i) {
   if (!KL.waveT) return; const k = KL.data; if (!(i >= 0 && i < k.count)) { $('kwv').textContent = '尚无有效庄闲K线，无法计算波浪。'; return; }
@@ -1589,8 +1590,8 @@ function kSetCursor(v) { KL.cursor = v === undefined ? !KL.cursor : !!v; KL.drag
   document.querySelectorAll('#kl [data-kz]').forEach((b) => { b.onclick = () => kZoom(Number(b.dataset.kz)); });
   $('kLatest').onclick = () => { KL.start = null; if (KL.data.count) { KL.sel = KL.data.count - 1; KL.level = null; } klDraw(); };
   $('kCursor').onclick = () => kSetCursor();
-  $('kRangeB').onclick = () => { KL.rf = KL.rl = null; KL.choosing = true; KL.drag = null; KL.pending = []; $('kRangeB').textContent = '区间统计：等待第1根K线'; $('kRangeT').textContent = '区间统计：请点击起点K线，再点击终点K线。'; klDraw(); };
-  $('kRangeC').onclick = () => { KL.choosing = false; KL.rf = KL.rl = null; $('kRangeB').textContent = '区间统计：选两根K线'; $('kRangeT').textContent = '区间统计已清除；点击左侧按钮可重新选择。'; klDraw(); };
+  $('kRangeB').onclick = () => { kstShow(true); KL.rf = KL.rl = null; KL.choosing = true; KL.drag = null; KL.pending = []; $('kRangeB').textContent = '区间统计：等待第1根K线'; $('kRangeT').textContent = '区间统计：请点击起点K线，再点击终点K线。'; klDraw(); };
+  $('kRangeC').onclick = () => { kstShow(false); KL.choosing = false; KL.rf = KL.rl = null; $('kRangeB').textContent = '区间统计：选两根K线'; $('kRangeT').textContent = '区间统计已清除；点击左侧按钮可重新选择。'; klDraw(); };
   $('kRefresh').onclick = () => { KL.data = kline(klineSymbols(book)); klDraw(); };
   $('kTools').onclick = () => { const p = $('kpn'); p.hidden = !p.hidden; $('kTools').textContent = p.hidden ? '工具 ▸' : '工具 ▾'; $('kTab').textContent = p.hidden ? '▸' : '◂'; klDraw(); }; $('kTab').onclick = () => $('kTools').click();   // 253：左边三角形收起/露出画线工具、指标
   $('kStats').onclick = () => { const p = $('kst'); p.hidden = !p.hidden; $('kStats').textContent = p.hidden ? '统计 ▸' : '统计 ▾'; klDraw(); };
