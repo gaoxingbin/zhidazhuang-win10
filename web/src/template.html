@@ -866,8 +866,8 @@ function stakeCents() { try { return cents($('stake').value || '0'); } catch { r
 // 中右两列小回合：累计盈利、有效口数、庄闲差/胜率、实际盈亏、平均盈亏、码洞/平均码洞（电脑版 desktop_layout 522 / current_round_average_display）
 const wholeText = (t) => (/^-?\d+(\.\d{1,2})?$/.test(String(t)) ? whole(cents(String(t))) : String(t));   // 电脑版 display_rounding.whole
 function dkGridFill(v) {
-  if (!DESK) return; const a = ses.engine.assetStats().current, mine = DIRECTION === 'P' ? a.player : a.banker, other = DIRECTION === 'P' ? a.banker : a.player, n = mine - other, prof = v.current.money_profit;
-  $('d-avg').textContent = n ? whole(new Q(prof, BigInt(Math.abs(n))).roundTo(0)) : '—';
+  if (!DESK) return; const a = ses.engine.assetStats().current, mine = DIRECTION === 'P' ? a.player : a.banker, other = DIRECTION === 'P' ? a.banker : a.player, n = mine - other, prof = a.account_assets - a.initial;   // 255：（现在账户资产 − 本资金回合开始资产）÷ 下风口数
+  $('d-avg').textContent = n ? whole(new Q(prof < 0n ? -prof : prof, BigInt(Math.abs(n))).roundTo(0)) : '—';
   $('d-net').textContent = n ? (n > 0 ? '+' : '') + n : '0';
   $('d-virt').textContent = W(v.virtual.combined_added);
   const r = ses.engine.smallRound(), d = assetDisplay(r, DIRECTION, true);
@@ -989,10 +989,10 @@ function fillCur() {
   <div class="ops"><button data-op="source">计算来源</button><button data-op="usage">动用统计 ▸</button><button data-op="peakfix">校正最大动用资产</button><button data-op="vassets">修改做盘虚拟资产</button><button data-op="setfunds">修改本回合账户资产</button><button data-op="reserve">可动用注码设置 ▸</button></div>
   <div class="ops"><button data-op="kline">百家乐K线</button><button data-op="close">结束资金回合</button><button data-op="cash">资金存取</button><button data-op="initial">初始资金</button><button data-op="tiers">四档注码</button></div>
   </details>
-  <h3 id="cur-dyn">平均负与动态注码</h3>${kv('平均负（只算真实输赢）', cur.average === null ? '—' : String(cur.average))}${kv('每口手动虚拟 / 每口自动虚拟', (cur.manual_average === null ? '—' : cur.manual_average.roundTo(0).toString()) + ' / ' + (cur.auto_average === null ? '—' : cur.auto_average.roundTo(0).toString()))}
+  <h3 id="cur-dyn">平均负与动态注码</h3>${kv('平均负（账户真实输掉 ÷ 下风口数）', cur.average === null ? '—' : String(cur.average))}${kv('每口手动虚拟 / 每口自动虚拟', (cur.manual_average === null ? '—' : cur.manual_average.roundTo(0).toString()) + ' / ' + (cur.auto_average === null ? '—' : cur.auto_average.roundTo(0).toString()))}
   <div class="tiers">${cur.dynamic.length ? cur.dynamic.map((t, i) => `<div>${(13 + i) / 10}倍<b>${t}</b></div>`).join('') : '<div style="grid-column:1/-1">处于下风、且有追加目标时显示</div>'}</div>
   ${DESK ? (() => { const a = ses.engine.assetStats().current, n = DIRECTION === 'P' ? a.player - a.banker : a.banker - a.player, t = (c) => { const x = money(c); return x.includes('.') ? x.replace(/\.?0+$/, '') : x; };
-    return kv('本回合平均负（主界面灰格）', `本回合真实净盈亏 ${t(cur.money_profit)} ÷ 盈亏口数绝对值 ${Math.abs(n)} = ${n ? t(new Q(cur.money_profit, BigInt(Math.abs(n))).roundTo(0)) : '—'}`) + kv('做盘盈亏', W(v.virtual.combined_profit)) + kv('已借', `<input class="dkborrow" aria-label="已借" value="${esc(book.notes?.borrowed || '')}">`, true)
+    return kv('本回合平均负（主界面灰格）', `（${t(a.initial)} − ${t(a.account_assets)}）÷ 下风口数 ${Math.abs(n)} = ${n ? t(new Q(a.initial - a.account_assets, BigInt(Math.abs(n))).roundTo(0)) : '—'}`) + kv('做盘盈亏', W(v.virtual.combined_profit)) + kv('已借', `<input class="dkborrow" aria-label="已借" value="${esc(book.notes?.borrowed || '')}">`, true)
       + kv(OWN + ' / ' + OTHER, (DIRECTION === 'P' ? s.G - s.H : s.H) + '/' + (DIRECTION === 'P' ? s.H : s.G - s.H)); })() : ''}
   <div class="ops"><button data-op="avghis">均负历史</button><button data-op="combo">下一注▸注码组合</button>${DESK ? '<button data-op="rcurve">本回合曲线 ▸</button>' : ''}</div>
   <h3>按口数回收（下风满20口后）</h3><div class="tiers">${cur.count_dynamic.map((r) => `<div>回收${r.rate}%<b>${r.stake === null ? '—' : esc(whole(cents(r.stake)))}</b></div>`).join('')}</div>

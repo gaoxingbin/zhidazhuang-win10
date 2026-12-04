@@ -413,7 +413,7 @@ export class Engine {
     this.newWin = win; this.hw = win(0); this.aw = win(0);
     this.recovery = new Downwind(); this.clkP = 0; this.clkS = []; this.wageP = -1; this.wageAcc = [];   // 时薪及口数（电脑版 modification_one clock / wage.segments）
     const sr = b.notes?.smallRound; this.sr = sr ? { ...win(0), marker: sr, start: sr.anchorId ? null : 0, initial: sr.initial, found: !sr.anchorId, lost: false, quick: 0n, zero: 0, gained: 0n, lostAmt: 0n, stakeSum: 0n, stakeHands: 0 } : null;
-    this.curVirt = []; this.currentRound = null; this.assetRef = null; this.assetRounds = []; this.peak = 0n; this.natPeak = 0n; this.natAtFix = null; this.moneyNo = 1; this.switchAt = null;
+    this.curVirt = []; this.currentRound = null; this.curStartFunds = null; this.assetRef = null; this.assetRounds = []; this.peak = 0n; this.natPeak = 0n; this.natAtFix = null; this.moneyNo = 1; this.switchAt = null;
     this.anchored(0);
   }
   applyItem(kind, value, eid) {
@@ -450,12 +450,13 @@ export class Engine {
       if (r && !r.found && ev.id === this.fixAnchor(r.marker.anchorId)) { r.found = true; r.start = s.S; r.initial = r.marker.initial + (s.L + s.V - r.marker.anchorDelta); }
       this.rows.push({ id: ev.id, count: s.S, result: s.E, side: ev.side, dev: this.book.store.dev[i] ? (this.book.devNames || [])[this.book.store.dev[i] - 1] || '' : '', bet: ev.b, profit: s.D, round: s.R, diff: s.F, roundProfit: s.I, funds: funds(s, this.initial), end: s.Y, t: ev.t });
       if (this.rows.length > 1200) this.rows.splice(0, 200);
+      if (s.R !== this.currentRound || this.curStartFunds === null) this.curStartFunds = funds(s, this.initial) - s.D;   // 255：本庄闲回合开始时的账户资产
       if (s.R !== this.currentRound) { if (this.currentRound !== null) { sum.current.resetCurrent(); this.curVirt = []; } this.currentRound = s.R; }
       const cur = sum.current, before = cur.auto_target;
       cur.record(s.E, s.D);
       const extra = cur.b9_enabled ? cur.auto_target - before : 0n;
       sum.history.record(s.E, s.D, extra, !cur.b9_enabled);
-      if (s.F === 0) { sum.current.resetCurrent(); this.curVirt = []; }
+      if (s.F === 0) { sum.current.resetCurrent(); this.curVirt = []; this.curStartFunds = funds(s, this.initial); }
     } else if (ev.quick) { if (this.sr && ev.id > this.sr.marker.quickFrom) this.sr.quick += ev.u; for (const x of Object.values(sum)) { x.real += ev.u; x.real_for_average += ev.u; x.money_real += ev.u; if (-x.money_real > x.money_peak) x.money_peak = -x.money_real; } }
     // 电脑版是“记完这一口就观察一次资产”，之后挂在这一口上的操作（如结束资金回合）再观察一次
     if (this.timeline.has(ev.id)) { this.observeAssets(ev.id); this.anchored(ev.id); } else this.observeCapacity();
@@ -535,6 +536,10 @@ export class Engine {
     this.observePeaks();
     const cur = this.sum.current.view(), hist = this.sum.history.view();
     if (this.sum.current.b9_enabled) hist.distribution = cur.distribution.slice();   // 电脑版：B9 开着时历史的预盈分布跟本回合一样（历史算的是同一批 B9 追加）
+    { // 255：平均负＝（回合开始时的账户资产 − 现在的账户资产）÷ 下风口数（赌场真实输掉的钱，含存取款）；第1回合本回合与历史一样
+      const f = funds(state, initial), av = (start, diff) => { const need = start - f; return diff < 0 && need > 0n ? dec28(Q.cents(need).div(-diff)) : null; };
+      const put = (o, a) => { o.average = a ? Number(a.roundTo(0)) : null; o.average_exact = a; o.dynamic = dynamicTiers(a); };
+      put(cur, av(this.curStartFunds ?? initial, cur.diff)); put(hist, av(initial, hist.diff)); }
     const strategy = { ...state, I: cur.profit, L: hist.profit };
     const combined = cur.auto_target + cur.manual_target;
     return { state, rows: this.rows, ended: this.ended, funds: funds(state, initial), initial, lastValidId: this.lastValidId, current: cur, history: hist, strategy,
