@@ -164,6 +164,9 @@ td small.sd{font-size:11px;font-weight:700;margin-left:1px}
   #bottom{flex:1}
 }
 #bottom{flex:1;overflow-y:auto;background:#fff;-webkit-overflow-scrolling:touch}
+/* 268：手机上整页不动（不回弹、不左右拖），功能区固定在上面，只有记录表上下滑，滑到头就停 */
+html.phone,html.phone body{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+html.phone #bottom{overscroll-behavior:contain;overflow-x:hidden}
 .thead{position:sticky;top:0;z-index:2;background:#dfe9f5}
 .thead .h{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;font-weight:900;color:#2c3e57}
 .thead .h span{font-weight:400;font-size:13px;color:var(--mute)}
@@ -719,7 +722,9 @@ const PHONE = !(matchMedia('(hover:hover) and (pointer:fine)').matches && screen
 const DESK = new URLSearchParams(location.search).get('layout') !== 'mobile';
 const PHONE_W = 600;
 function phoneViewport() { if (!PHONE || !DESK) return; const m = document.querySelector('meta[name="viewport"]'), land = matchMedia('(orientation: landscape)').matches, dw = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-  const want = dw < PHONE_W ? `width=${PHONE_W}` : 'width=device-width,initial-scale=1'; if (m && m.content !== want) m.content = want; }
+  // 268：锁定缩放（iPhone 点输入框会自动放大，整页就能拖动，功能区被推出屏幕）
+  const sc = dw < PHONE_W ? +(dw / PHONE_W).toFixed(4) : 1, want = dw < PHONE_W ? `width=${PHONE_W},initial-scale=${sc},minimum-scale=${sc},maximum-scale=${sc},user-scalable=no` : 'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no';
+  if (m && m.content !== want) m.content = want; document.documentElement.classList.add('phone'); }
 phoneViewport(); addEventListener('orientationchange', () => setTimeout(phoneViewport, 200)); matchMedia('(orientation: landscape)').addEventListener?.('change', () => setTimeout(phoneViewport, 200));
 const IND = { red: '#b3233c', blue: '#1558bb', yellow: '#F5B800' };   // 电脑版 baccarat_long_indicators 指标颜色
 let DKBIG = false;
@@ -944,7 +949,7 @@ function fillBlank() {
   const capacity = Math.max(1, Math.floor((bot.clientHeight - head) / rowH));
   const have = body.querySelectorAll('tr').length;
   // 下面补一屏空格子：最后一口可以一直往上推到表格第一行的位置，下面露出空白（像记录纸）。
-  const need = Math.max(capacity - have, capacity - 1);
+  const need = PHONE ? Math.max(capacity - have, 1) : Math.max(capacity - have, capacity - 1);   // 268：手机上最新一口下面只留一格空白，滑到底就停，不会滑成一片空白
   body.insertAdjacentHTML('beforeend', ('<tr class="blank">' + '<td></td>'.repeat(DESK ? 7 : 6) + '</tr>').repeat(need));
   showLatest(rowH);
 }
