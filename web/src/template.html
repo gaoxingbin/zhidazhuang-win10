@@ -499,6 +499,7 @@ body.desk .dkcells .dkflip{font-size:11px}
 body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}body.desk.pop .pcB{border-left:3px solid #9aa4b2;padding-left:12px;position:sticky;top:0}
 #refreshBtn{flex:none;font:inherit;font-size:12px;font-weight:700;padding:0 8px;margin-left:4px;border:1px solid #c9a24a;border-radius:4px;background:#f0c66e;color:#111;cursor:pointer}
 .srtri{border:1px solid #c9d1db;background:#f4f6f9;border-radius:4px;padding:0 6px;margin-left:4px;font-size:12px;cursor:pointer;color:#555}
+.books a[hidden]{display:none!important}
 #gate{position:fixed;inset:0;z-index:9000;background:#2a2e35;display:flex;align-items:center;justify-content:center;padding:16px}#gate[hidden]{display:none}#gate .gbox{background:#fff;border-radius:10px;max-width:460px;padding:18px 20px;font-size:16px;line-height:1.6}#gate h3{margin:0 0 8px;color:#c92336}#gate .gbtn{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}#gate .gbtn button{padding:8px 14px;border-radius:6px;border:1px solid #bbb;background:#f4f4f4;font-size:15px}
 </style>
 </head>
@@ -1337,7 +1338,7 @@ async function startShared() {
       localStorage.setItem(DEVST_KEY, st);
       if (st === 'ok') { gateHide(); if (!opened) { opened = true; await proceed(); } return; }
       live.forEach((f) => f()); stop = stop.filter((f) => !live.includes(f)); live.length = 0; SYNC.ready = false; opened = false;
-      if (st === 'pending') await wipeShared(); else await wipeAll(); gateShow(st); setLight('red', st === 'pending' ? '等待管理员批准' : '这台设备不能使用共享账本');
+      if (st === 'pending' || st === 'mine') await wipeShared(); else await wipeAll(); gateShow(st); setLight('red', st === 'pending' ? '等待管理员批准' : '这台设备不能使用共享账本');
     };
     const known = reg.err ? localStorage.getItem(DEVST_KEY) : reg.me?.status || 'ok';
     if (known === 'ok' || (reg.err && !known)) { opened = true; gateHide(); await proceed(); } else await decide(known || 'pending');
@@ -1364,12 +1365,13 @@ async function startGuard() {   // 272：“我的账本”也要登录、经过
     while (!dev.name) { const r = await ask('给这台设备取个名字', [{ label: '设备名（例如：小王手机、店里电脑）', type: 'text', value: '' }], [['确定', 'ok', 'primary']]); const v = r?.values[0]?.trim(); if (v) { dev.name = v.slice(0, 20); localStorage.setItem(DEV_KEY, JSON.stringify(dev)); } }
     const reg = await FBM.registerDevice(user.uid, dev.id, dev.name).catch((e) => ({ ok: true, err: e }));
     if (!reg.ok) { gateShow('pending'); toast('这个账号已有10台设备，请管理员在共享账本里点“设备”删除不用的'); return; }
-    const decide = async (st) => { localStorage.setItem(DEVST_KEY, st); if (st !== 'ok') { gateShow(st); if (st !== 'pending') await wipeAll(); return; } if (START_BLOCKED) return location.reload(); gateHide(); };
+    const decide = async (st) => { localStorage.setItem(DEVST_KEY, st); hideSharedLink(); if (st !== 'ok' && st !== 'mine') { gateShow(st); if (st !== 'pending') await wipeAll(); return; } if (START_BLOCKED) return location.reload(); gateHide(); };
     const known = reg.err ? localStorage.getItem(DEVST_KEY) || 'ok' : reg.me?.status || 'ok'; decide(known);
-    stop = FBM.watchDevice(user.uid, dev.id, (d, fromCache) => { if (!d && fromCache) return; const st = !d ? 'removed' : d.status || 'ok'; if (st !== localStorage.getItem(DEVST_KEY) || st !== 'ok') decide(st); });
+    stop = FBM.watchDevice(user.uid, dev.id, (d, fromCache) => { if (!d && fromCache) return; const st = !d ? 'removed' : d.status || 'ok'; if (st !== localStorage.getItem(DEVST_KEY) || (st !== 'ok' && st !== 'mine')) decide(st); });
   });
 }
-const DEVST_KEY = 'zdz81858-devstatus';   // 272：设备权限不分账本、不分模式
+const DEVST_KEY = 'zdz81858-devstatus';
+function hideSharedLink() { const a = document.querySelector('.books a[data-book="shared"]'); if (a) a.hidden = localStorage.getItem(DEVST_KEY) === 'mine'; }   // 275：只能用我的账本的设备看不到“共享账本”   // 272：设备权限不分账本、不分模式
 function gateShow(st) {
   let g = $('gate'); if (!g) { g = document.createElement('div'); g.id = 'gate'; document.body.appendChild(g); }
   const name = esc(device().name || '');
@@ -1377,11 +1379,12 @@ function gateShow(st) {
     pending: ['等待管理员批准', `这台设备（${name}）已经申请使用，请管理员在他的设备上打开共享账本，点“设备·管理”→“批准”。批准后这里会自动打开，不用刷新。`],
     locked: ['这台设备已被锁住', '管理员已经锁住这台设备：我的账本和共享账本都不能使用，这台设备上保存的记录（我的账本和共享账本）已全部清掉。需要恢复请联系管理员解锁。'],
     removed: ['这台设备已被删除', '这台设备已经被管理员删除，我的账本和共享账本都不能使用，这台设备上保存的记录已全部清掉。重新打开页面会再次申请，需要管理员批准。'],
+    mine: ['这台设备只能用我的账本', '管理员只给这台设备开了“我的账本”，不能进入共享账本（本机保存的共享账本已清掉）。请点“去我的账本”。'],
     offline: ['需要联网', '这台设备还没有经过批准，第一次使用要联网登录。请连上网络后点“刷新”。'] }[st] || ['不能使用', ''];
-  g.innerHTML = `<div class="gbox"><h3>${T[0]}</h3><p>${T[1]}</p><div class="gbtn">${st === 'login' ? '<button data-gate="in" class="primary">登录</button>' : st === 'offline' ? '<button data-gate="re">刷新</button>' : '<button data-gate="out">退出登录，换账号</button>'}</div></div>`;
+  g.innerHTML = `<div class="gbox"><h3>${T[0]}</h3><p>${T[1]}</p><div class="gbtn">${st === 'login' ? '<button data-gate="in" class="primary">登录</button>' : st === 'offline' ? '<button data-gate="re">刷新</button>' : st === 'mine' ? '<button data-gate="mine">去我的账本</button>' : '<button data-gate="out">退出登录，换账号</button>'}</div></div>`;
   g.hidden = false; document.body.classList.add('gated');
   const b = g.querySelector('button');
-  b.onclick = b.dataset.gate === 'in' ? () => { if (FBM) sharedLogin(); else location.reload(); } : b.dataset.gate === 're' ? () => location.reload()
+  b.onclick = b.dataset.gate === 'mine' ? () => { localStorage.setItem('zdz81858-web-book', 'mine'); location.reload(); } : b.dataset.gate === 'in' ? () => { if (FBM) sharedLogin(); else location.reload(); } : b.dataset.gate === 're' ? () => location.reload()
     : async () => { try { await FBM.logout(); } catch {} localStorage.removeItem(DEVST_KEY); location.reload(); };
 }
 function gateHide() { const g = $('gate'); if (g) g.hidden = true; document.body.classList.remove('gated'); }
@@ -1400,23 +1403,23 @@ async function wipeShared() {   // 清掉本机保存的共享账本（被锁住
 async function devicesDialog() {
   if (!SYNC?.uid) return toast('请先登录');
   const list = await SYNC.fb.listDevices(SYNC.uid), me = list.find((d) => d.id === SYNC.dev.id) || {}, admin = !!me.admin, hasAdmin = list.some((d) => d.admin);
-  const tag = (d) => (d.admin ? '<b style="color:#8a6100">管理员</b>' : d.status === 'pending' ? '<b style="color:#c92336">等待批准</b>' : d.status === 'locked' ? '<b style="color:#666">已锁住</b>' : '<span style="color:#2f8a4e">已批准</span>');
+  const tag = (d) => (d.admin ? '<b style="color:#8a6100">管理员</b>' : d.status === 'pending' ? '<b style="color:#c92336">等待批准</b>' : d.status === 'locked' ? '<b style="color:#666">已锁住</b>' : d.status === 'mine' ? '<b style="color:#1558bb">只能用我的账本</b>' : '<span style="color:#2f8a4e">已批准</span>');
   const btn = (d) => { if (!admin || d.id === SYNC.dev.id) return ''; const b = (k, t) => `<button data-dv="${k}" data-id="${esc(d.id)}">${t}</button>`;
-    return (d.status === 'pending' ? b('ok', '批准') + b('lock', '锁住') : d.status === 'locked' ? b('ok', '解锁') : b('lock', '锁住')) + (d.admin ? '' : b('admin', '设为管理员')) + b('rm', '删除'); };
+    return (d.status === 'pending' ? b('ok', '全部批准') + b('mine', '只给我的账本') + b('lock', '锁住') : d.status === 'locked' ? b('ok', '解锁(全部)') + b('mine', '解锁(只给我的账本)') : d.status === 'mine' ? b('ok', '也给共享账本') + b('lock', '锁住') : b('mine', '只给我的账本') + b('lock', '锁住')) + (d.admin ? '' : b('admin', '设为管理员')) + b('rm', '删除'); };
   const html = list.sort((a, b) => (a.status === 'pending' ? -1 : 0) - (b.status === 'pending' ? -1 : 0)).map((d) => `<div class="kv"><span>${esc(d.name || d.id)}${d.id === SYNC.dev.id ? '（这台）' : ''} ${tag(d)}<br><small style="color:#888">${d.seen ? '最近 ' + new Date(d.seen).toLocaleString() : ''}</small></span><b>${btn(d)}</b></div>`).join('');
   const claim = hasAdmin ? '' : '<p style="text-align:left;color:#c92336">还没有管理员：请在你自己的设备上点下面“把这台设为管理员”。设好以后，新设备登录都要你批准才能看账本，你也可以随时锁住某台设备。</p>';
-  const note = admin ? '你是管理员：新设备登录后会出现在最上面“等待批准”，点“批准”才能看账本；“锁住”后那台设备马上不能看也不能记，本机保存的共享账本会清掉；“解锁”恢复。' : hasAdmin ? '只有管理员可以批准、锁住或删除设备。' : '';
+  const note = admin ? '你是管理员：新设备登录后会出现在最上面“等待批准”。“全部批准”：我的账本和共享账本都能用；“只给我的账本”：只能用我的账本，进不了共享账本（本机保存的共享账本会清掉）；“锁住”后那台设备马上不能看也不能记，本机保存的共享账本会清掉；“解锁”恢复。' : hasAdmin ? '只有管理员可以批准、锁住或删除设备。' : '';
   const r = await ask('共享账本的设备（' + list.length + '/10）', [], hasAdmin ? [['关闭', '']] : [['关闭', ''], ['把这台设为管理员', 'claim', 'primary']], claim + html + `<p class="sync" style="text-align:left">${note}</p>`);
   if (r?.action === 'claim') { await new Promise((r2) => setTimeout(r2, 60)); const ok = await ask('把这台设为管理员？', [], [['取消', ''], ['确定', 'ok', 'primary']], `<p>这台（${esc(SYNC.dev.name)}）设为管理员后，只有管理员能批准、锁住、删除设备。请只在你自己的设备上点。</p>`); if (ok) { await SYNC.fb.setDevice(SYNC.uid, SYNC.dev.id, { admin: true, status: 'ok' }); toast('这台已设为管理员'); devicesDialog(); } }
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-dv]')) guard(devBtnClick)(e); });   // 设备管理按钮（对话框里的）
 async function devBtnClick(e) {
   const b = e.target.closest('[data-dv]'); if (!b) return; e.preventDefault(); const id = b.dataset.id, k = b.dataset.dv, name = b.closest('.kv')?.querySelector('span')?.firstChild?.textContent || id;
-  const say = { ok: ['批准/解锁 ' + name + '？', '可以查看和记录共享账本。'], lock: ['锁住 ' + name + '？', '那台设备马上不能查看、不能记录，它本机保存的共享账本会清掉。以后可以解锁。'], admin: ['把 ' + name + ' 也设为管理员？', '管理员可以批准、锁住、删除设备。'], rm: ['删除 ' + name + '？', '删除后那台设备本机的共享账本会清掉；它再登录要重新批准。'] }[k];
+  const say = { ok: ['批准/解锁 ' + name + '？', '可以查看和记录共享账本。'], lock: ['锁住 ' + name + '？', '那台设备马上不能查看、不能记录，它本机保存的共享账本会清掉。以后可以解锁。'], mine: ['只给 ' + name + ' 用我的账本？', '那台设备只能用“我的账本”，进不了共享账本，它本机保存的共享账本会清掉。'], admin: ['把 ' + name + ' 也设为管理员？', '管理员可以批准、锁住、删除设备。'], rm: ['删除 ' + name + '？', '删除后那台设备本机的共享账本会清掉；它再登录要重新批准。'] }[k];
   try { $('dlg').close(); } catch {} await new Promise((r) => setTimeout(r, 60));
   const ok = await ask(say[0], [], [['取消', ''], ['确定', 'ok', k === 'lock' || k === 'rm' ? 'danger' : 'primary']], `<p>${esc(say[1])}</p>`); if (!ok) return devicesDialog();
-  if (k === 'rm') await SYNC.fb.removeDevice(SYNC.uid, id); else await SYNC.fb.setDevice(SYNC.uid, id, k === 'ok' ? { status: 'ok' } : k === 'lock' ? { status: 'locked' } : { admin: true, status: 'ok' });
-  toast({ ok: '已批准', lock: '已锁住', admin: '已设为管理员', rm: '已删除' }[k]); devicesDialog();
+  if (k === 'rm') await SYNC.fb.removeDevice(SYNC.uid, id); else await SYNC.fb.setDevice(SYNC.uid, id, k === 'ok' ? { status: 'ok' } : k === 'mine' ? { status: 'mine', admin: false } : k === 'lock' ? { status: 'locked' } : { admin: true, status: 'ok' });
+  toast({ mine: '已设为只能用我的账本', ok: '已批准', lock: '已锁住', admin: '已设为管理员', rm: '已删除' }[k]); devicesDialog();
 }
 function auditDialog() {
   const n = book.notes || {}, a = (n.audit || []).slice().reverse().slice(0, 300), bin = (n.recycle || []).slice().reverse();
@@ -2577,7 +2580,7 @@ if (DESK && !PHONE) {
 (async () => {
   render();
   try {
-    const blocked = ['locked', 'pending', 'removed'].includes(localStorage.getItem(DEVST_KEY)); START_BLOCKED = blocked; if (blocked) { gateShow(localStorage.getItem(DEVST_KEY)); if (localStorage.getItem(DEVST_KEY) !== 'pending') await wipeAll(); }   // 271/272：被锁住/等待批准的设备打开时两本账都不显示
+    const blocked = ['locked', 'pending', 'removed'].includes(localStorage.getItem(DEVST_KEY)) || (SHARED && localStorage.getItem(DEVST_KEY) === 'mine'); hideSharedLink(); START_BLOCKED = blocked; if (blocked) { gateShow(localStorage.getItem(DEVST_KEY)); const s0 = localStorage.getItem(DEVST_KEY); if (s0 === 'mine') await wipeShared(); else if (s0 !== 'pending') await wipeAll(); }   // 271/272：被锁住/等待批准的设备打开时两本账都不显示
     let local = blocked ? null : await localLoad().catch(() => null), migrated = false;
     if (!local) { const t = localStorage.getItem(CACHE); if (t) { local = deserialize(t); migrated = true; } }   // 第一版存在 localStorage
     if (local && local.direction === MODE) { await openBook(local, '正在读取本机记录'); if (migrated) { await localSaveFrom(0); try { localStorage.removeItem(CACHE); } catch {} } }
