@@ -297,7 +297,7 @@ def build(app,root,directory):
         group.columnconfigure(0,weight=1)
         summary_columns.append(group)
         for row in range(3):
-            cell=ttk.Frame(group,padding=(4,2),style='Summary518.Card.TFrame',relief='solid',borderwidth=1)
+            cell=ttk.Frame(group,padding=(4,0),style='Summary518.Card.TFrame',relief='solid',borderwidth=1)
             cell.grid(row=row,column=0,sticky='nsew',padx=2,pady=1)
             cell.columnconfigure(1,weight=1)
             app.summary_cells[row,col]=cell

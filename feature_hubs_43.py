@@ -100,6 +100,8 @@ def unique_actions(groups):
 unique_actions(CURRENT);unique_actions(HISTORY)
 
 class FeatureHubs43:
+    button_captions = {'current':'本回合功能','history':'历史回合功能'}
+
     def __init__(self, app, left, right):
         self.app = app
         self.windows = {}
@@ -116,11 +118,8 @@ class FeatureHubs43:
                         font=("Microsoft YaHei", 13), rowheight=30)
         style.configure("FeatureHubRebate.Treeview.Heading",
                         font=("Microsoft YaHei", 13, "bold"))
-        for side, parent, title in (
-            ("current", left, "当前回合指标与功能集锦"),
-            ("history", right, "历史回合指标与功能集锦"),
-        ):
-            button = ttk.Button(parent, text=title+" ▸", style="Feature43.TButton",
+        for side, parent in (("current", left), ("history", right)):
+            button = ttk.Button(parent, text=self.button_captions[side]+" ▸", style="Feature43.TButton",
                                 command=lambda key=side:self.toggle(key))
             button.pack(side="left" if side == "current" else "right", padx=2)
             self.buttons[side] = button
@@ -131,11 +130,11 @@ class FeatureHubs43:
         if window and window.winfo_exists():
             if window.state() != "withdrawn":
                 window.withdraw()
-                self.buttons[side].configure(text=("当前回合指标与功能集锦" if side=="current" else "历史回合指标与功能集锦")+" ▸")
+                self.buttons[side].configure(text=self.button_captions[side]+" ▸")
             else:
                 window.deiconify()
                 window.lift()
-                self.buttons[side].configure(text=("当前回合指标与功能集锦" if side=="current" else "历史回合指标与功能集锦")+" ▾")
+                self.buttons[side].configure(text=self.button_captions[side]+" ▾")
                 self.refresh()
             return
         self._build(side)
@@ -257,7 +256,7 @@ class FeatureHubs43:
         bind_wheel(body)
         win.deiconify()
         win.lift()
-        self.buttons[side].configure(text=title+" ▾")
+        self.buttons[side].configure(text=self.button_captions[side]+" ▾")
 
     def _expand_all(self,side,expand):
         for i,(frame,button,name) in enumerate(self.groups.get(side,[]),1):
