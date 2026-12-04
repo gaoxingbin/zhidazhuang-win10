@@ -459,6 +459,7 @@ body.desk #dkStrMenu.warn{background:#fde7c8;color:#b45309;font-weight:700}
 #kl .kpn .khint{color:#626a75;font-size:12px;margin:8px 0 0}#kl .kpn hr{border:0;border-top:1px solid #ccc;margin:8px 0}
 #kl .kc{flex:1;position:relative;touch-action:none;min-width:0}
 #kl #kScroll{width:100%;margin:0;accent-color:#64748b}
+body.desk.pop{margin:0;background:#fff;overflow:auto}body.desk.pop .sheet{position:static;display:block;background:none}body.desk.pop .sheet .panel{position:static;width:auto;max-height:none;min-height:100vh;box-sizing:border-box;border-radius:0}
 </style>
 </head>
 <body>
@@ -619,7 +620,7 @@ body.desk #dkStrMenu.warn{background:#fde7c8;color:#b45309;font-weight:700}
 const MODE = '%%MODE%%', DIRECTION = MODE === 'P' ? 'P' : 'B';   // 庄闲通用（U）：B=赢、P=输，买点按只打庄规则（B当庄、P当闲）
 const OWN = DIRECTION === 'P' ? '闲' : '庄', OTHER = DIRECTION === 'P' ? '庄' : '闲';
 const WIN = DIRECTION, LOSE = DIRECTION === 'P' ? 'B' : 'P';
-const $ = (id) => document.getElementById(id);
+const $ = (id) => document.getElementById(id) || window.ZPOP?.find(id);   // 235：本回合/小回合开成独立小窗口时也能找到里面的元素
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SHARED = localStorage.getItem('zdz81858-web-book') === 'shared';   // 我的账本（只存本机）/ 共享账本（自动同步），两本完全独立
 const CACHE = 'zdz81858-web-' + (SHARED ? 'shared-' : '') + MODE;   // 三个模式、两本账各自独立保存
@@ -697,7 +698,7 @@ const DK_NOTE = 'zdz81858-grey-note-' + MODE, DK_TARGET = CACHE + '/sr-target';
 function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调用）
   if (!DESK) return;
   $('shrink').onclick = () => { DKBIG = !DKBIG; $('shrink').textContent = DKBIG ? '常规字号' : '放大字号'; dkFit(); fillBlank(); };
-  $('dkSmall').onclick = () => openSheet('cur', 'cur-small'); $('dkRestart').onclick = () => OPS.srRestart(); $('dkCurF').onclick = () => openSheet('cur'); $('dkHisF').onclick = () => openSheet('his');
+  $('dkSmall').onclick = () => { if (!popOpen('sr')) openSheet('cur', 'cur-small'); }; $('dkRestart').onclick = () => OPS.srRestart(); $('dkCurF').onclick = () => { if (!popOpen('cur')) openSheet('cur'); }; $('dkHisF').onclick = () => openSheet('his');
   const tg = $('dkTarget'); tg.value = localStorage.getItem(DK_TARGET) || ''; tg.oninput = () => { tg.value = tg.value.replace(/[^0-9.]/g, ''); localStorage.setItem(DK_TARGET, tg.value); };   // 电脑版：目标只作提醒，不进账本
   const goalSave = () => { const v = $('dkGoal').value.trim(); if (!v || v === whole(book.goal)) { $('dkGoal').value = whole(book.goal); return; } guard(async () => { try { await apply(act('setGoal', 'current', v), '本回合预盈已改为 ' + v); } finally { $('dkGoal').value = whole(book.goal); } })(); };
   $('dkGoal').value = whole(book.goal); $('dkGoal').onkeydown = (e) => { if (e.key === 'Enter') $('dkGoal').blur(); }; $('dkGoal').onblur = goalSave;   // 233：预盈框，回车或离开时保存（电脑版 current.goal）
@@ -863,7 +864,7 @@ function render() {
     return `<tr data-id="${r.id}" data-c="${r.count}"${SEL.ids.has(r.id) ? ' class="sel"' : ''}><td>${r.count}${SHARED && r.dev ? `<small class="who">${esc(r.dev.slice(0, 4))}</small>` : ''}</td><td class="r ${won ? 'W' : 'L'}">${sym(r.result)}${MODE === 'U' && won ? `<small class="sd">${r.side === 'P' ? '闲' : '庄'}</small>` : ''}</td><td>${esc(W(r.bet))}</td><td class="${r.profit > 0n ? 'W' : r.profit < 0n ? 'L' : ''}">${esc(r.profit % 100n ? money(r.profit) : W(r.profit))}</td><td>${r.diff}</td><td class="m" data-id="${r.id}">···</td></tr>`;
   }).join('') : '';
   if (atBottom || !render.done) fillBlank(); else { const keep = bot.scrollTop; fillBlank(); bot.scrollTop = keep; } render.done = true;
-  if ($('sheetCur').classList.contains('on')) fillCur(); if ($('sheetHis').classList.contains('on')) fillHis();
+  if ($('sheetCur').classList.contains('on')) fillCur(); if ($('sheetHis').classList.contains('on')) fillHis(); popRefresh();
 }
 // 记录表下面画出空格子（像记录纸一样，新的一口填进下一格）
 function fillBlank() {
@@ -919,8 +920,8 @@ function fillCur() {
   const stake = stakeCents(), side = $('dir').value; const p = stake && stake > 0n ? preview(v.strategy, stake, side) : null;
   const dw = cur.money_max_downwind;
   $('panelCur').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">当前回合指标与功能集锦</h3>
-  ${srSection()}
-  <details id="cur-assets"${CUR_ASSETS_OPEN ? ' open' : ''}><summary class="assum">本回合资产（点开查看）</summary>
+  ${ZPOP.isOpen('sr') ? '' : srSection()}
+  <details id="cur-assets"${CUR_ASSETS_OPEN || ZPOP.isOpen('cur') ? ' open' : ''}><summary class="assum">本回合资产（点开查看）</summary>
   ${kv('本回合账户资产', W(v.funds))}${kv('2小时留存', idleText())}${kv('初始账户资产', W(v.initial))}${kv('本回合最大动用资产', W(v.max_assets))}
   ${kv('账户回合实盈亏', W(s.I))}${kv('做盘虚拟资产', W(v.virtual.combined_assets))}
   ${kv('资金回合', '第' + cur.money_number + '回合 · 已打' + cur.money_hands + '口')}${kv('资金回合目标 / 真实盈亏', W(cur.money_goal) + ' / ' + W(cur.money_profit))}${kv('尚未追回', W(cur.money_pending))}
@@ -970,10 +971,36 @@ function fillHis() {
 function openSheet(which, anchor) {
   const sh = $(which === 'his' ? 'sheetHis' : 'sheetCur'); (which === 'his' ? fillHis : fillCur)(); sh.classList.add('on');
   if (anchor === 'cur-assets') { CUR_ASSETS_OPEN = true; $('cur-assets').open = true; }
-  if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: 'start' }), 30);
+  if (anchor) setTimeout(() => $(anchor)?.scrollIntoView({ block: 'start' }), 30);
+  if (sh.ownerDocument !== document) sh.ownerDocument.defaultView.focus();
 }
+// 235：电脑上“本回合功能”“小回合”开成主界面左边的独立小窗口（小回合紧挨主界面，本回合在更左边；不盖主界面，可以自己拉大小）
+window.ZPOP = { w: {}, isOpen(k) { const w = this.w[k]; return !!(w && !w.closed); }, find(id) { for (const w of Object.values(this.w)) if (w && !w.closed) { const el = w.document.getElementById(id); if (el) return el; } return null; } };
+const ZPOP = window.ZPOP;
+function popGeom(kind) {
+  const L = screen.availLeft || 0, T = screen.availTop || 0, room = window.screenX - L, w = room >= 560 ? Math.floor(room / 2) : Math.max(340, Math.round(screen.availWidth / 3)), h = Math.max(420, Math.min(window.outerHeight || screen.availHeight, screen.availHeight - 12));
+  const x = Math.max(L, window.screenX - w * (kind === 'sr' ? 1 : 2)); return { w, h, x, y: Math.max(T, window.screenY || T) };
+}
+function popOpen(kind) {
+  if (!DESK) return false; if (ZPOP.isOpen(kind)) { ZPOP.w[kind].focus(); if (kind === 'cur') fillCur(); else popRefresh(); return true; }
+  const g = popGeom(kind), w = window.open('', 'zdz81858-' + MODE + '-' + kind, `popup=yes,width=${g.w},height=${g.h},left=${g.x},top=${g.y}`); if (!w) return false;
+  const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${kind === 'sr' ? '小回合' : '本回合功能'} · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"></body></html>`); d.close();
+  ZPOP.w[kind] = w;
+  if (kind === 'cur') {
+    const sh = document.getElementById('sheetCur') || ZPOP.find('sheetCur'); d.body.appendChild(d.adoptNode(sh)); fillCur(); sh.classList.add('on');
+    w.addEventListener('pagehide', () => { if (sh.ownerDocument !== document) { document.body.appendChild(document.adoptNode(sh)); sh.classList.remove('on'); } delete ZPOP.w.cur; });
+  } else {
+    d.body.innerHTML = '<div class="sheet on" id="sheetSr"><div class="panel" id="panelSr"></div></div>';
+    d.body.addEventListener('click', (e) => { const t = e.target.closest('[data-op],[data-close]'); if (!t) return; if (t.hasAttribute('data-close')) { w.close(); return; } const op = t.getAttribute('data-op'); if (OPS[op]) OPS[op](); });
+    w.addEventListener('pagehide', () => { delete ZPOP.w.sr; if ($('sheetCur').classList.contains('on')) fillCur(); });
+    popRefresh(); if ($('sheetCur').classList.contains('on')) fillCur();
+  }
+  w.focus(); return true;
+}
+function popRefresh() { if (ZPOP.isOpen('sr')) { const p = ZPOP.find('panelSr'); if (p) p.innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">小回合</h3>${srSection()}`; } }
+addEventListener('pagehide', () => { for (const w of Object.values(ZPOP.w)) try { w.close(); } catch {} });
 for (const id of ['sheetCur', 'sheetHis']) $(id).addEventListener('click', (e) => {
-  if (e.target === $(id) || e.target.hasAttribute('data-close')) $(id).classList.remove('on');
+  if (e.target === $(id) || e.target.hasAttribute('data-close')) { const sh = $(id); if (sh.ownerDocument !== document) { sh.ownerDocument.defaultView.close(); return; } sh.classList.remove('on'); }
   const op = e.target.getAttribute('data-op'); if (op) OPS[op]();
 });
 $('openCur').onclick = () => openSheet('cur'); $('openHis').onclick = () => openSheet('his');
