@@ -1,5 +1,5 @@
-"""231: Oracle: the REAL desktop 只打庄81858-240 buy-point presenter (238 无信号买庄, 240 注码组合).
-Based on entry221_desktop.py; every hand also feeds a random 240 `current` view and small round.
+"""232: Oracle: the REAL desktop 只打庄81858-241 buy-point presenter (238/239 无信号买庄, 241 注码组合).
+Based on entry221_desktop.py; every hand also feeds a random 241 `current` view and small round.
 
 Original 221 notes:
 
@@ -10,7 +10,7 @@ settings profile: 买闲总开关, 比例联动 (percent and source), per-entry 
 强弱 86/85 for the conflict vote. Per hand it records what the screen shows:
 买点明细 rows, both captions, 下一注 amount and direction, and ledger source.
 
-Usage: python entry240_desktop.py <desktop240 dir> <seed> <hands> > out.json
+Usage: python entry241_desktop.py <desktop241 dir> <seed> <hands> > out.json
 """
 import json
 import random

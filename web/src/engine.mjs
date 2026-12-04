@@ -453,7 +453,7 @@ export class Engine {
   strengthView() { const v = this.strength.view(); return v; }
   entryView(cur = this.sum.current.view()) {   // 221 买点（电脑版 SixModelUI 206 规则 + 221 每口审核）
     const S = this.book.entry || defaultEntrySettings(), dir = this.book.direction === 'P' ? 'P' : 'B', sr = this.smallRound();
-    const combo = comboSettings(this.book.combo), items = comboValues(cur, sr, this.book.notes?.smallRoundHoleBase ?? '', combo.increment, dir);
+    const combo = comboSettings(this.book.combo241), items = comboValues(cur, sr, this.book.notes?.smallRoundHoleBase ?? '', combo.increment, dir);
     const basis = linkBasis(cur, settings221(S), comboTotal(items, combo.checks));
     return { ...entryAdvice221(this.entry.state(), this.entry.roadSymbols(), S, basis, this.strength.view(), this.strengthMode || '86版', { dir, sr }), combo: { items, total: comboTotal(items, combo.checks), settings: combo } };
   }
@@ -545,7 +545,7 @@ export class Session {
   setTiers(current, history) { for (const v of [...current, ...history]) cents(v); this.book.tiers = { current: current.map(String), history: history.map(String) }; return { from: null }; }
   setCombo(c) {   // 240 注码组合：勾选项与增量资金（只改联动注码，不动账本数字）
     const inc = String(c.increment ?? '').trim(); if (inc && !posQ(inc)) throw Error('增量资金请填正数，或留空清零');
-    this.book.combo = { checks: comboSettings({ checks: c.checks }).checks, increment: inc }; return { rebuild: false, from: null };
+    this.book.combo241 = { checks: comboSettings({ checks: c.checks }).checks, increment: inc }; delete this.book.combo; return { rebuild: false, from: null };
   }
   setEntry(patch) {
     const e = { ...defaultEntrySettings(), ...(this.book.entry || {}) }, next = { ...e, ...patch, enabled: { ...e.enabled, ...(patch.enabled || {}) }, manual: { ...e.manual, ...(patch.manual || {}) }, graph: { ...e.graph, ...(patch.graph || {}) }, player: { ...(e.player || {}), ...(patch.player || {}) }, unified: patch.unified ? { ...patch.unified } : { ...(e.unified || {}) } };
@@ -1058,13 +1058,15 @@ export function noSignalAmount(sr) {
   const tens = (2n * c2 + 1000n) / 2000n; return tens > 0n ? String(tens * 10n) : '';
 }
 export function noSignalLabel(sr, lastBanker) { if (!lastBanker) return ''; const a = noSignalAmount(sr && sr.active ? sr : null); return NO_SIGNAL + (a ? ' ' + a : ''); }
-// ---------- 240 注码组合（stake_combo_240）：勾选的项目相加＝注码框联动金额 ----------
-export const COMBO_ITEMS = [['real', '真实平均负'], ['code_hole', '小回合平均码洞'], ['manual', '手动虚拟追加'], ['auto', '自动虚拟追加'], ['increment', '增量资金']];
-const COMBO_CHECKS = { real: true, code_hole: false, manual: true, auto: true, increment: true };
+// ---------- 241 注码组合（stake_combo_241，下一注▸）：开着的项目相加＝下一注联动金额 ----------
+export const COMBO_ITEMS = [['real', '平均负'], ['code_hole', '平均码洞'], ['manual', '手动虚拟追加'], ['auto', '自动虚拟追加'], ['increment', '增量资金']];
+const COMBO_CHECKS = { real: true, code_hole: true, manual: true, auto: false, increment: true };   // 241：自动虚拟追加默认关，其余四项默认开
 const posQ = (v) => { if (v == null) return null; const q = v instanceof Q ? v : qOf(v); return q && q.sign() > 0 ? q : null; };
 export function comboSettings(c) { const checks = { ...COMBO_CHECKS }; for (const k of Object.keys(COMBO_CHECKS)) if (c && c.checks && k in c.checks) checks[k] = !!c.checks[k]; return { checks, increment: c && posQ(c.increment) ? String(c.increment).trim() : '' }; }
-export function comboValues(cur, sr, base, increment, dir) { let hole = null; try { hole = posQ(codeHoleAverage(sr, base, dir)[0]); } catch { hole = null; }
+export function comboValues(cur, sr, base, increment, dir) { let hole = null;   // 241：下风时平均码洞是负数，按金额大小计入（-50 → 50）；负溢出、— 不计
+  try { const raw = String(codeHoleAverage(sr, base, dir)[0]); const q = raw === '—' || raw === '' ? null : qOf(raw); hole = q ? posQ(q.sign() < 0 ? q.neg() : q) : null; } catch { hole = null; }
   return { real: posQ(cur.average_exact), code_hole: hole, manual: posQ(cur.manual_average), auto: posQ(cur.auto_average), increment: posQ(increment) }; }
+export function roundTen(v) { const q = v instanceof Q ? v : qOf(v); return q ? String(q.div(10).roundTo(0) * 10n) : '—'; }   // 241：合计四舍五入到整十
 export function comboTotal(items, checks) { const parts = COMBO_ITEMS.map(([k]) => k).filter((k) => checks[k] && items[k]); if (!parts.length) return '—'; let t = new Q(0n); for (const k of parts) t = t.add(items[k]); return decimalText(t); }
 export function comboShow(v) { if (v == null || v === '—') return '—'; const q = v instanceof Q ? v : qOf(v); if (!q) return '—'; const t = decimalText(new Q(q.roundTo(2), 100n)); return t.includes('.') ? t.replace(/\.?0+$/, '') || '0' : t; }   // 两位小数，去掉末尾的0
 export const mirrorText = (t, dir) => (dir === 'P' ? t.replace(/[庄闲]/g, (c) => (c === '庄' ? '闲' : '庄')) : t);

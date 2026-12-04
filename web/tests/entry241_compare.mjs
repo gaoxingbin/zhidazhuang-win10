@@ -1,4 +1,4 @@
-// 231：网页版买点（无信号买庄 238/239、注码组合 240）对 电脑版240（tests/entry240_desktop.py 的输出）逐口对照
+// 232：网页版买点（无信号买庄 238/239、注码组合 241）对 电脑版241（tests/entry241_desktop.py 的输出）逐口对照
 import * as e from '../src/engine.mjs'; import fs from 'fs';
 const d = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), c = d.cfg;
 const S = { stakes: c.stakes, enabled: c.enabled, manual: c.manual, player: c.player, graph: c.graph, unified: c.unified, playerEnabled: c.player_enabled,
