@@ -36,7 +36,7 @@ def save_notes(directory, value):
 class GreyManualNotes(ttk.Frame):
     """One row: 注码 [editable /-separated text] [清除]."""
 
-    def __init__(self, parent, directory, on_error=None):
+    def __init__(self, parent, directory, on_error=None, *, clear_parent=None):
         super().__init__(parent, padding=(2, 0))
         self.directory = Path(directory)
         self.on_error = on_error
@@ -52,9 +52,12 @@ class GreyManualNotes(ttk.Frame):
             bg="#ffffff", fg="#202020", relief="solid", bd=1,
             justify="center", insertbackground="#202020")
         self.entry.grid(row=0, column=1, sticky="ew", padx=(0, 5))
-        self.clear_button = ttk.Button(self, text="清除", width=5,
+        self.clear_button = ttk.Button(self if clear_parent is None else clear_parent, text="清除", width=5,
                                        command=self.clear, style="AnalysisCompact.TButton")
-        self.clear_button.grid(row=0, column=2, sticky="e", padx=(0, 3))
+        if clear_parent is None:
+            self.clear_button.grid(row=0, column=2, sticky="e", padx=(0, 3))
+        else:
+            self.clear_button.pack(fill='x',expand=True)
         self.entry.bind("<FocusOut>", self.save_now, add="+")
         self.entry.bind("<Return>", self.save_now, add="+")
         self.value.trace_add("write", self._changed)

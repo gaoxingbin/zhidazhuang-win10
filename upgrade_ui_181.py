@@ -216,15 +216,20 @@ class IndicatorDescriptions:
                 label.configure(text=f'LSI{period}：{description}', foreground=lsi_color(side))
 
 
-def add_quick_results(app, parent):
+def add_quick_results(app, parent, *, loss_parent=None):
     panel = app.ttk.Frame(parent)
-    panel.grid(row=0, column=2, sticky='ew')
+    if loss_parent is None:
+        panel.grid(row=0, column=2, sticky='ew')
+    else:
+        panel.pack(fill='x',expand=True)
     app.quick_result_panel = panel
     fields = []
     for index, (caption, color) in enumerate((('赢：', '#bd1935'), ('输：', '#1558bb'))):
-        panel.columnconfigure(index, weight=1, uniform='quick-result')
-        frame = app.tk.Frame(panel, highlightbackground=color, highlightthickness=1)
-        frame.grid(row=0, column=index, sticky='ew', padx=(1, 4))
+        host = loss_parent if index==1 and loss_parent is not None else panel
+        column = 0 if loss_parent is not None else index
+        host.columnconfigure(column, weight=1, uniform='quick-result')
+        frame = app.tk.Frame(host, highlightbackground=color, highlightthickness=1)
+        frame.grid(row=0, column=column, sticky='ew', padx=1)
         app.tk.Label(frame, text=caption, foreground=color).pack(side='left')
         value = app.tk.StringVar(frame)
         entry = app.tk.Entry(frame, textvariable=value, foreground=color, width=4, relief='flat')
@@ -250,6 +255,7 @@ def add_quick_results(app, parent):
             return
         app.adjust_quick_result(side == 'B', raw)
 
-    button = app.ttk.Button(panel, text='确定', command=confirm, style='AnalysisCompact.TButton')
-    button.grid(row=0, column=2, sticky='e', padx=(2, 5))
+    button = app.ttk.Button(panel if loss_parent is None else loss_parent,
+                            text='确定', command=confirm, style='AnalysisCompact.TButton')
+    button.grid(row=0, column=2 if loss_parent is None else 1, sticky='ew', padx=1)
     app.record_buttons.append(button)

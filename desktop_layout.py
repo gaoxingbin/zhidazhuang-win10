@@ -1,6 +1,7 @@
 """Three-column compact dashboard; original accounting and all actions preserved."""
 from concurrent.futures import ThreadPoolExecutor
 from version_policy import APP_NAME,APP_VERSION,EXCEL_STANDARD
+from display_rounding import whole
 
 def build(app,root,directory):
     import tkinter as tk
@@ -169,53 +170,36 @@ def build(app,root,directory):
     analysis_bar = ttk.Frame(core, padding=(1, 0),style='Summary518.TFrame')
     analysis_bar.grid(row=3, column=0, sticky='ew', pady=0)
     app.analysis_bar = analysis_bar
-    for col, weight in ((0, 0), (2, 1), (4, 0), (6, 0)):
-        analysis_bar.columnconfigure(col, weight=weight)
-    analysis_bar.rowconfigure(0, minsize=26)
+    app.analysis_cells={}
+    for col in range(4):
+        analysis_bar.columnconfigure(col,weight=1,uniform='analysis')
+    for row in range(3):
+        for col in range(4):
+            cell=ttk.Frame(analysis_bar,style='Summary518.Card.TFrame',
+                           padding=(2,0),relief='solid',borderwidth=1)
+            cell.grid(row=row,column=col,sticky='nsew',padx=1,pady=1)
+            app.analysis_cells[row,col]=cell
     style.configure('AnalysisCompact.TButton',
-                    font=('Microsoft YaHei', 9, 'bold'), padding=(1, 0))
-    style.configure('AnalysisWarning.TButton', font=('Microsoft YaHei', 9, 'bold'),
-                    foreground='#E8791A', padding=(1, 0))
-    for col in (1,5):
-        ttk.Separator(analysis_bar, orient='vertical').grid(
-            row=0, column=col, sticky='ns', padx=1)
-
+                    font=('Microsoft YaHei', 8, 'bold'), padding=(1,0))
+    style.configure('AnalysisWarning.TButton',
+                    font=('Microsoft YaHei', 8, 'bold'),
+                    foreground='#E8791A', padding=(1,0))
     from strength_panel import StrengthPanel
-    chop_cell = ttk.Frame(analysis_bar, padding=0)
-    # Reserve CHOP at its full requested width and keep a right-hand inset.
-    chop_cell.grid(row=0, column=6, sticky='nsew', padx=(1, 5))
-    ttk.Label(chop_cell, text='CHOP',
-              font=('Microsoft YaHei', 8, 'bold')).grid(
-                  row=0, column=0, sticky='w')
-    left_cell = ttk.Frame(analysis_bar, padding=0)
-    left_cell.grid(row=0, column=0, sticky='nsew', padx=(1,2))
+    chop_cell=app.analysis_cells[0,1]
+    ttk.Label(chop_cell,text='CHOP',font=('Microsoft YaHei',7,'bold')).grid(row=0,column=0,sticky='w')
+    left_cell=app.analysis_cells[0,0]
     app.strength_panel = StrengthPanel(analysis_bar, chop_parent=chop_cell, lsi_parent=left_cell)
-    # Stable numeric slot: 0–100 and the warm-up counter (e.g. 19/20).
-    app.strength_panel.chop_mark.configure(width=6)
     app.chop_cell=chop_cell
-    app.strength_panel.grid(in_=left_cell,row=0, column=0, columnspan=3, sticky='ew')
-    app.strength_panel.lsi_mark.configure(width=6)
-    left_cell.rowconfigure(0,weight=1,uniform='indicator_row')
-    left_cell.rowconfigure(1,weight=1,uniform='indicator_row')
-    # B177: keep the two mini-indicator rows equal in height and their
-    # labels, readings and graphs in three aligned columns.
-    for row in (0,1):
-        chop_cell.rowconfigure(row, weight=1, uniform='indicator_row')
-    chop_cell.columnconfigure(0, weight=0)
-    chop_cell.columnconfigure(1, weight=0)
-    chop_cell.columnconfigure(2, weight=0)
-    for widget in (app.strength_panel.chop_mark, app.strength_panel.lsi_mark):
-        widget.configure(width=6, anchor='center', padding=(2,1))
-        widget.grid_configure(sticky='nsew', padx=(3,0), pady=0)
-    for widget in (app.strength_panel.chop_graph, app.strength_panel.lsi_graph):
-        widget.grid_configure(sticky='ew', padx=(3,0), pady=0)
-    for widget in chop_cell.grid_slaves(column=0):
-        widget.configure(width=6, anchor='w')
-        widget.grid_configure(sticky='ew', pady=0)
-    bead_cell = ttk.Frame(analysis_bar, padding=0)
-    bead_cell.grid(row=2, column=0, columnspan=2, sticky='ew', padx=1)
-    bead_cell.columnconfigure(1, weight=0)
-    bead_cell.columnconfigure(2, weight=1)
+    app.strength_panel.grid(in_=left_cell,row=0,column=0,columnspan=3,sticky='ew')
+    left_cell.columnconfigure(1,weight=1)
+    chop_cell.columnconfigure(1,weight=1)
+    for widget in (app.strength_panel.chop_mark,app.strength_panel.lsi_mark):
+        widget.configure(width=4,padding=(0,0),font=('Microsoft YaHei',8,'bold'))
+        widget.grid_configure(padx=(1,0))
+    app.strength_panel.chop_graph.grid_configure(row=1,column=0,columnspan=3,sticky='ew',padx=1)
+    app.strength_panel.lsi_graph.grid_configure(padx=1)
+    app.strength_panel.indicator_descriptions.button.configure(width=1,style='AnalysisCompact.TButton')
+    bead_cell=app.analysis_cells[2,0]
     bead_cell.rowconfigure(0, weight=1)
     app.three_bead_button = ttk.Button(bead_cell, text='买点 ▾',
         command=app.six_model_ui.settings, style='AnalysisCompact.TButton')
@@ -223,33 +207,45 @@ def build(app,root,directory):
     # One editable amount field: this is the EXACT real bet variable used
     # by previews/settlements, not a second display-only proposal amount.
     app.three_bead_amount = tk.Entry(
-        bead_cell, textvariable=app.bet, relief='solid', bd=1,
+        app.analysis_cells[2,1], textvariable=app.bet, relief='solid', bd=1,
         bg='#ffffff', fg='#bd1935', justify='center',
         font=('Microsoft YaHei', 10, 'bold'), width=7)
-    app.three_bead_amount.grid(row=0, column=1, sticky='ew', padx=(3,0))
+    app.three_bead_amount.pack(fill='x',expand=True)
     app.edit_widgets.append((app.three_bead_amount, 'normal'))
     app.six_model_ui.compact_amount_label = app.three_bead_amount
     # B177: remove narrow wrapping captions and the vertical popup from
     # the dashboard. The original caption variables remain the live sources.
     app.bet.trace_add('write', app.six_model_ui.refresh_dual_caption)
     from entry_strip_177 import EntryStrip
-    app.entry_strip = EntryStrip(analysis_bar,
+    app.entry_strip = EntryStrip(app.analysis_cells[2,2],
         app.six_model_ui.compact_bank_caption,
         app.six_model_ui.compact_player_caption)
-    app.entry_strip.frame.grid(row=2,column=2,columnspan=5,sticky='ew',padx=(1,5),pady=(1,0))
+    strip=app.entry_strip
+    strip.frame.pack(fill='both',expand=True)
+    strip.title.configure(font=('Microsoft YaHei',7,'bold'),padding=0)
+    strip.title.grid_configure(row=0,column=0,columnspan=2,padx=0)
+    strip.text.grid_configure(row=1,column=0,columnspan=5,sticky='ew')
+    strip.text.configure(font=('Microsoft YaHei',7,'bold'),pady=0)
+    strip.left.configure(width=1)
+    strip.right.configure(width=1)
+    strip.left.grid_configure(column=2,padx=0)
+    strip.right.grid_configure(column=3)
     from entry_details_174 import EntryDetails
     if app.six_model_ui.rules_206:
         strip = app.entry_strip
         app.banker_details_206 = EntryDetails(root, strip.frame, strip.frame)
-        app.banker_details_206.button.grid(row=0,column=4,sticky='ns',padx=(2,0))
+        app.banker_details_206.button.configure(width=1,style='AnalysisCompact.TButton')
+        app.banker_details_206.button.grid(row=0,column=4,sticky='ns')
     # 216: buy-point sound switch on the 买点明细 row. Controls ONLY the
     # buy-point chime; indicator alerts (强弱/LSI/CHOP/翻牌率/布林) keep their
     # own sound. Remembered across restarts; off until switched on.
     from entry_sound_210 import attach_switch
-    app.entry_sound_toggle = attach_switch(app.entry_strip.frame,
+    app.entry_sound_toggle = attach_switch(app.analysis_cells[2,3],
         app.strength_panel.entry_sound_enabled,
         app.six_model_ui.upgrade_preferences)
-    app.entry_sound_toggle.grid(row=0,column=5,sticky='ns',padx=(4,2))
+    style.configure('AnalysisSound.TCheckbutton',font=('Microsoft YaHei',7,'bold'),padding=0)
+    app.entry_sound_toggle.configure(style='AnalysisSound.TCheckbutton')
+    app.entry_sound_toggle.pack(expand=True)
     from pattern_entry_ui_121 import PatternEntryUI
     app.pattern_entry_ui = PatternEntryUI(
         analysis_bar, directory, root,
@@ -268,23 +264,21 @@ def build(app,root,directory):
     # One shared row above the buy-point details and the B/P ledger.
     from grey_manual_notes_112 import GreyManualNotes
     from upgrade_ui_181 import add_quick_results, CurrentCodeHole
-    action_row = ttk.Frame(analysis_bar)
-    action_row.grid(row=1, column=0, columnspan=7, sticky='ew', padx=2, pady=(2, 2))
-    action_row.columnconfigure(1, weight=1)
-    app.dashboard_action_row = action_row
-    app.strength_panel.flip_mark = ttk.Label(
-        chop_cell, text='翻牌率：等待', anchor='center',
-        font=('Microsoft YaHei', 8, 'bold'), padding=(1, 0),
-        borderwidth=1, relief='solid')
-    app.strength_panel.flip_mark.grid(row=1, column=0, columnspan=3, sticky='ew', padx=(1, 3))
-    app.grey_manual_notes = GreyManualNotes(
-        action_row, directory, on_error=lambda message: app.notice.set(message))
-    app.grey_manual_notes.entry.configure(width=2)
-    app.grey_manual_notes.grid(row=0, column=1, sticky='nsew', padx=(0,4))
-    add_quick_results(app, action_row)
-    app.kline_button = ttk.Button(analysis_bar, text='百家乐K线图',
-        command=app.open_kline, style='AnalysisCompact.TButton')
-    app.kline_button.grid(row=0, column=2, columnspan=3, sticky='ew', padx=(2,5))
+    app.dashboard_action_row=app.analysis_cells[1,0]
+    app.strength_panel.flip_mark=ttk.Label(
+        app.analysis_cells[0,2],text='翻牌率：等待',anchor='center',
+        font=('Microsoft YaHei',7,'bold'),padding=0)
+    app.strength_panel.flip_mark.pack(fill='x',expand=True)
+    app.analysis_cells[0,2].bind('<Configure>',lambda event:app.strength_panel.flip_mark.configure(wraplength=max(event.width-8,20)))
+    app.grey_manual_notes=GreyManualNotes(
+        app.dashboard_action_row,directory,
+        on_error=lambda message:app.notice.set(message),clear_parent=app.analysis_cells[1,1])
+    app.grey_manual_notes.entry.configure(width=4,font=('Microsoft YaHei',8,'bold'))
+    app.grey_manual_notes.pack(fill='x',expand=True)
+    add_quick_results(app,app.analysis_cells[1,2],loss_parent=app.analysis_cells[1,3])
+    app.kline_button=ttk.Button(app.analysis_cells[0,3],text='百家乐K线图',
+        command=app.open_kline,style='AnalysisCompact.TButton')
+    app.kline_button.pack(fill='x',expand=True)
     app.action_widgets.append(app.kline_button)
     app.save_grey_manual_notes = app.grey_manual_notes.save_now
     app.summary_panels=summary_panels
@@ -342,7 +336,14 @@ def build(app,root,directory):
         label_style='Summary518.Title.TLabel' if card else 'DashboardTitle.TLabel'
         ttk.Label(line,text=text or '',textvariable=variable or '',style=label_style).pack(side='left')
         return line
-    def add_summary_value(cell,variable,*,card=True):
+    def add_summary_value(cell,variable,*,card=True,formatter=None):
+        if formatter is not None:
+            source=variable
+            variable=tk.StringVar(cell)
+            def refresh(*_):
+                variable.set(formatter(source.get()))
+            source.trace_add('write',refresh)
+            refresh()
         label_style='Summary518.Value.TLabel' if card else 'DashboardValue.TLabel'
         label=ttk.Label(cell,textvariable=variable,style=label_style)
         if card:
@@ -382,10 +383,10 @@ def build(app,root,directory):
     app.real_average_loss_detail=tk.StringVar(value='本回合平均负：—')
     ttk.Label(legacy,textvariable=app.real_average_loss_detail).grid(
         row=2,column=0,columnspan=2,sticky='w',padx=2,pady=(3,0))
-    add_summary_value(app.summary_cells[0,0],app.real_average_loss_text)
-    heading(app.summary_cells[1,0],'庄闲比' if not p_view else '赢 / 输')
-    app.real_round_bp_text=tk.StringVar(value='—')
-    add_summary_value(app.summary_cells[1,0],app.real_round_bp_text)
+    add_summary_value(app.summary_cells[0,0],app.real_average_loss_text,formatter=whole)
+    heading(app.summary_cells[1,0],'盈亏口数')
+    app.real_round_net_hands_text=tk.StringVar(value='—')
+    add_summary_value(app.summary_cells[1,0],app.real_round_net_hands_text)
     app.dynamic_mode_label=tk.StringVar(value='注码动态')
     dynamic_head=heading(compact,variable=app.dynamic_mode_label,card=False)
     dynamic_menu=tk.Menu(root,tearoff=False);app.dashboard_dynamic_menu=dynamic_menu
@@ -610,6 +611,8 @@ def build(app,root,directory):
     for label,fn in [('查询',app.query_batch),('修改',app.edit_selected),('删除',app.delete_selected),('全选',app.select_all),('撤销N口',app.undo_recent),('总览',app.overview)]:
         b=ttk.Button(bar,text=label,command=fn,style='RecordTools.TButton');record_tools.append(b);app.action_widgets.append(b)
     bar.bind('<Configure>',lambda e:wrap_buttons(record_tools,e.width))
+    app.records_divider=tk.Frame(lower,height=3,background='#a82032')
+    app.records_divider.pack(fill='x')
     table=ttk.Frame(lower);table.pack(fill='both',expand=True,padx=1,pady=1)
     columns=('count','result','bet','profit','organizer','round','round_diff','round_profit','history_profit','funds','end')
     labels=('全局口数','记号' if p_view else '庄闲','注额','本口盈亏','盈亏整理','回合号','回合差','回合真实盈亏','累计真实盈亏','真实总资金','结算类型')
@@ -886,7 +889,7 @@ def build(app,root,directory):
         compact_indicators=width<420
         app.three_bead_amount.configure(width=4 if compact_indicators else 7)
         for graph in (app.strength_panel.lsi_graph,app.strength_panel.chop_graph):
-            graph.configure(width=24 if compact_indicators else 42)
+            graph.configure(width=12 if width<500 else 24,height=11)
         for key in ('core_value','preview_value','stats'):
             app.ui_fonts[key].configure(size=(9 if width<700 else 11) if expanded else (7 if height<950 else 10))
         app.ui_fonts['preview_label'].configure(size=(8 if width<700 else 9) if expanded else (6 if height<800 else (7 if height<950 else 9)))
@@ -1008,7 +1011,7 @@ def build(app,root,directory):
     def refit_dashboard_values(*_):
         app.layout46_size=None
         root.after_idle(fit_top)
-    for variable in (app.real_average_loss_text,app.real_round_bp_text):
+    for variable in (app.real_average_loss_text,app.real_round_net_hands_text):
         variable.trace_add('write',refit_dashboard_values)
     root.after(150,fit_top)
     from modification_ui import ModificationUI
@@ -1042,7 +1045,10 @@ def build(app,root,directory):
         (1,2):fields['net'], (2,1):fields['average'],
         (2,2):small_round.code_hole_pair,
     }.items():
-        add_summary_value(app.summary_cells[row,col],variable)
+        formatter=None if (row,col)==(0,2) else whole
+        if (row,col)==(2,2):
+            formatter=lambda value:' / '.join(whole(part) for part in value.split(' / '))
+        add_summary_value(app.summary_cells[row,col],variable,formatter=formatter)
     small_difference=tk.StringVar(value='—')
     def refresh_small_difference(*_):
         small_difference.set(fields['net_hands'].get()+' / '+fields['rate'].get())

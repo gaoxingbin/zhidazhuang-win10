@@ -82,6 +82,18 @@ def default_edition_directory():
     return local_data_directory().with_name(PROFILE)
 
 
+def current_round_average_display(current_assets, real_profit):
+    """Format the real funding-round result per net Banker/Player hand."""
+    from core.asset_stats_148 import number
+    if not current_assets:
+        return '—','—','本回合平均负：—'
+    net_hands=current_assets['banker']-current_assets['player']
+    count=f'{net_hands:+d}' if net_hands else '0'
+    average=number(real_profit/abs(net_hands)) if net_hands else '—'
+    detail=f'本回合真实净盈亏 {number(real_profit)} ÷ 盈亏口数绝对值 {abs(net_hands)} = {average}'
+    return average,count,detail
+
+
 class Desktop:
     def __init__(self,root,directory=None):
         from desktop_layout import build
@@ -181,14 +193,11 @@ class Desktop:
         current_assets=stats.get('current') or {}
         self.current_code_hole.render(stats.get('current'))
         if hasattr(self,'real_average_loss_text'):
-            from core.asset_stats_148 import number
-            staked_hands=current_assets.get('staked_hands',0)
             real_profit=Decimal(view['modification']['current']['money_profit'])
-            average=number(real_profit/staked_hands) if staked_hands else '—'
+            average, net_hands, detail=current_round_average_display(current_assets,real_profit)
             self.real_average_loss_text.set(average)
-            self.real_average_loss_detail.set(
-                f'本回合真实净盈亏 {number(real_profit)} ÷ 实际下分 {staked_hands} 口 = {average}')
-            self.real_round_bp_text.set(f"{current_assets['banker']} / {current_assets['player']}" if current_assets else '—')
+            self.real_round_net_hands_text.set(net_hands)
+            self.real_average_loss_detail.set(detail)
         if hasattr(self,'history_asset_stats'):self.history_asset_stats.render(stats.get('history'))
         from edition import DIRECTION
         for side in ('current','history'):
@@ -890,13 +899,20 @@ def main():
                 if stage[0]==0:
                     # Edition-specific name is shown in the Windows title bar.
                     assert root.title().startswith(__import__('edition').NAME.rsplit('-',1)[0])
-                    if __import__('edition').NAME.endswith(('-520','-521')):
+                    if __import__('edition').NAME.endswith(('-520','-521','-522')):
                         root.update_idletasks()
                         height=app.panes.winfo_height()
                         sash=app.panes.sashpos(0)
                         assert .30<=sash/height<=.35+1/height, ('dashboard height',sash,height)
                         assert app.summary_panels.grid_info()['row']<app.analysis_bar.grid_info()['row']
-                        if __import__('edition').NAME.endswith('-521'):
+                        if __import__('edition').NAME.endswith(('-521','-522')):
+                            if __import__('edition').NAME.endswith('-522'):
+                                assert current_round_average_display(
+                                    {'banker':1107,'player':1221},Decimal('-10760.21'))[:2]==('-94.39','-114')
+                                assert current_round_average_display(
+                                    {'banker':10,'player':0},Decimal('100'))[:2]==('10','+10')
+                                assert current_round_average_display(
+                                    {'banker':10,'player':10},Decimal('-1'))[:2]==('—','0')
                             assert len(app.summary_panels.grid_slaves())==3
                             original_geometry=root.geometry()
                             root.geometry('480x680')
@@ -918,8 +934,11 @@ def main():
                     panel=app.region_stats_panel
                     # UI-105: four columns share exactly ONE mapped analysis row.
                     assert not panel.winfo_ismapped() and not hasattr(panel, 'signal')
-                    assert set(app.analysis_bar.grid_slaves(row=1)) == {app.dashboard_action_row}
-                    assert set(app.analysis_bar.grid_slaves(row=2)) == {app.entry_strip.frame,app.three_bead_button.master}
+                    assert len(app.analysis_cells)==12
+                    for row in range(3):
+                        assert set(app.analysis_bar.grid_slaves(row=row))=={app.analysis_cells[row,col] for col in range(4)}
+                    assert app.records_divider.winfo_ismapped()
+                    assert app.records_divider.winfo_rooty()<app.tree.winfo_rooty()
                     assert app.three_bead_button.grid_info()['row']==0
                     assert app.three_bead_button.master.grid_info()['column']==0
                     assert app.pattern_entry_ui.master is app.analysis_bar
@@ -959,14 +978,12 @@ def main():
                     app.small_round_ui.toggle()
                     assert app.current_assets_window.state()=='withdrawn'
                     assert app.strength_panel.grid_info()['column']==0
-                    assert app.strength_panel.chop_mark.master.grid_info()['column']==6
-                    action_row = app.dashboard_action_row
-                    assert app.kline_button.master is app.analysis_bar
-                    controls = (app.grey_manual_notes, app.quick_result_panel)
-                    for col, widget in enumerate(controls,1):
-                        assert widget.master is action_row
-                        assert widget.grid_info()['row'] == 0
-                        assert widget.grid_info()['column'] == col
+                    assert app.strength_panel.chop_mark.master is app.analysis_cells[0,1]
+                    assert app.kline_button.master is app.analysis_cells[0,3]
+                    assert app.grey_manual_notes.master is app.analysis_cells[1,0]
+                    assert app.grey_manual_notes.clear_button.master is app.analysis_cells[1,1]
+                    assert app.quick_result_panel.master is app.analysis_cells[1,2]
+                    assert app.entry_sound_toggle.master is app.analysis_cells[2,3]
                     assert not app.analysis_bar.grid_slaves(row=3)
                     assert not app.analysis_bar.grid_slaves(row=4)
                     assert app.pattern_entry_ui.text.get()==''
@@ -979,8 +996,7 @@ def main():
                     assert app.strength_panel.chop_mark.winfo_ismapped()
                     flip = app.strength_panel.flip_mark
                     assert flip.winfo_ismapped()
-                    assert flip.master is app.chop_cell
-                    assert flip.grid_info()['row'] == 1
+                    assert flip.master is app.analysis_cells[0,2]
                     assert app.strength_panel.lsi_mark.master is not app.chop_cell
                     assert app.strength_panel.lsi_mark.winfo_rootx() < flip.winfo_rootx()
                     # B159: verify the actual native dashboard, not just mapping.
@@ -1002,8 +1018,7 @@ def main():
                     # B177: one aligned, horizontally scrollable native line.
                     strip=app.entry_strip
                     assert strip.frame.winfo_ismapped()
-                    assert strip.frame.grid_info()['row']==2
-                    assert strip.frame.grid_info()['columnspan']==5
+                    assert strip.frame.master is app.analysis_cells[2,2]
                     assert not hasattr(app,'entry_details')
                     assert int(strip.text.cget('height'))==1
                     assert strip.text.cget('wrap')=='none'
