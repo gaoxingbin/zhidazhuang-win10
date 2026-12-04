@@ -82,11 +82,17 @@ export async function deleteOps(uid, mode, ids) {
 }
 
 // 设备：最多10台
+// 271：设备权限。status：'ok' 已批准（旧设备没有这个字段也算已批准）、'pending' 等待管理员批准、'locked' 被锁住；admin：管理员
 export async function registerDevice(uid, devId, name, limit = 10) {
   const col = collection(db, 'users', uid, 'devices'), all = await getDocs(col), list = all.docs.map((d) => ({ id: d.id, ...d.data() }));
-  if (!list.some((d) => d.id === devId) && list.length >= limit) return { ok: false, list };
-  await setDoc(doc(col, devId), { name, lastSeen: serverTimestamp() }, { merge: true });
-  return { ok: true, list: list.filter((d) => d.id !== devId).concat([{ id: devId, name }]) };
+  const old = list.find((d) => d.id === devId);
+  if (!old && list.length >= limit) return { ok: false, list };
+  const status = old ? old.status || 'ok' : list.some((d) => d.admin) ? 'pending' : 'ok';   // 已经有管理员：新设备要等批准；还没有管理员：照旧直接用
+  await setDoc(doc(col, devId), { name, lastSeen: serverTimestamp(), ...(old ? {} : { status, asked: serverTimestamp() }) }, { merge: true });
+  return { ok: true, me: { ...(old || {}), id: devId, name, status }, list: list.filter((d) => d.id !== devId).concat([{ id: devId, name, status }]) };
 }
 export async function listDevices(uid) { const all = await getDocs(collection(db, 'users', uid, 'devices')); return all.docs.map((d) => ({ id: d.id, ...d.data(), seen: tsMs(d.data().lastSeen) })); }
+export function watchDevice(uid, devId, cb) { return onSnapshot(doc(db, 'users', uid, 'devices', devId), (d) => cb(d.exists() ? d.data() : null, d.metadata.fromCache), () => {}); }
+export function watchDevices(uid, cb) { return onSnapshot(collection(db, 'users', uid, 'devices'), (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => {}); }
+export const setDevice = (uid, devId, patch) => setDoc(doc(db, 'users', uid, 'devices', devId), patch, { merge: true });
 export const removeDevice = (uid, devId) => deleteDoc(doc(db, 'users', uid, 'devices', devId));
