@@ -59,7 +59,7 @@ function parseDb(db) {
   const initial = conf.initial ?? '2000';
   const S = last ? last.S : 0, L = last ? last.L : '0', V = last ? last.V : '0';
   return { direction: mod.direction || 'B', initial: cents(initial), goal: cents(mod['current.goal'] ?? '1000'), goalHis: cents(mod['history.goal'] ?? mod['current.goal'] ?? '1000'),   // 233：本回合与历史的预盈分开
-    clockRate: mod['clock.rate'] || '', clockBounds: JSON.parse(mod['clock.boundaries'] || '[]'), wageSegs: JSON.parse(mod['wage.segments'] || '[]'),   // 235：时薪及口数
+    recoveryRate: mod['recovery.rate'] || '100', clockRate: mod['clock.rate'] || '', clockBounds: JSON.parse(mod['clock.boundaries'] || '[]'), wageSegs: JSON.parse(mod['wage.segments'] || '[]'),   // 235：时薪及口数
     avgObserved, avgRealSince: mod['average.real.since'] != null ? Number(mod['average.real.since']) : undefined, tiers, events, timeline, warnings,
     desktop: { hands: S, funds: (cents(initial) + cents(L) + cents(V)), L: cents(L), V: cents(V), F: last ? last.F : 0, K: last ? last.K : 0, R: last ? last.R : 0 },
     version: has('application_metadata') ? Object.fromEntries(rows('SELECT key,value FROM application_metadata')).app_version || '' : '' };

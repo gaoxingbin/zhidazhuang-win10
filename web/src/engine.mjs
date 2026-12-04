@@ -202,7 +202,8 @@ class Summary {
     this.observeCapacity();
     const reserve = availableStakes(this.reserve_budget, this.money_real, this.money_diff);
     this.money_rounds.push({ max_capacity: this.money_max_capacity, capacity_partial: this.money_capacity_partial, number: this.money_number, max_assets: this.money_peak, end: this.count, end_event: eventId, type: reason,
-      hands: this.count - this.money_start, real_profit: this.money_real, virtual_goal: this.money_target,
+      hands: this.count - this.money_start, real_profit: this.money_real, virtual_goal: this.money_target, unrecovered_goal: this.money_target - this.money_real > 0n ? this.money_target - this.money_real : 0n,
+      direction: this.direction, end_diff: this.money_diff, max_capacity_details: this.money_max_capacity_details ? { ...this.money_max_capacity_details } : null,
       max_downwind: -this.money_max_downwind, max_upwind: this.money_max_upwind, max_average: this.count <= this.avg_real_since ? this.money_max_average_old : this.money_max_average, max_average_old: this.count <= this.avg_real_since });
     if (reserve.remaining !== null) this.reserve_budget = reserve.remaining;
     Object.assign(this, { money_max_capacity: null, money_capacity_partial: false, money_max_capacity_details: null, money_diff: 0, money_number: this.money_number + 1, money_start: this.count, money_max_downwind: 0, money_max_upwind: 0,
@@ -363,6 +364,29 @@ export function clockDuration(count, rate) {   // 电脑版 modification_one.dur
   if (rate === '' || rate == null) return null; const r = qParse(rate), minutes = new Q(BigInt(count) * 60n).div(r), hours = minutes.n / (minutes.d * 60n);
   return { hours: Number(hours), minutes: minutes.sub(new Q(hours * 60n)), hours_decimal: new Q(BigInt(count)).div(r) };
 }
+// 庄闲回归 50%/100%（电脑版 downwind_recovery.Downwind）：从第一口下风开始，峰值、回归一半、回到零轴
+export class Downwind {
+  constructor() { this.count = 0; this.number = 1; this.active = false; this.start = 0; this.peak = 0; this.peakAt = 0; this.diff = 0; this.halfAt = null; this.rounds = []; }
+  record(result, dir) {
+    if (result !== 'B' && result !== 'P') return; this.count++; const bad = dir === 'P' ? 'B' : 'P';
+    if (!this.active) { if (result !== bad) return; this.active = true; this.start = this.peakAt = this.count; this.peak = this.diff = 1; this.halfAt = null; return; }
+    this.diff += result === bad ? 1 : -1;
+    if (this.diff > this.peak) { this.peak = this.diff; this.peakAt = this.count; this.halfAt = null; }
+    if (this.halfAt === null && this.diff <= Math.floor(this.peak / 2)) this.halfAt = this.count;
+    if (this.diff === 0) { this.rounds.push(this.row(true)); this.number++; this.active = false; this.diff = this.peak = 0; this.halfAt = null; }
+  }
+  row(complete = false) {
+    const h = this.halfAt, end = complete ? this.count : null;
+    return { number: this.number, peak: this.peak, to_peak: this.peakAt - this.start + 1, peak_to_half: h !== null ? h - this.peakAt : null, total_half: h !== null ? h - this.start + 1 : null,
+      peak_to_zero: end !== null ? end - this.peakAt : null, total_zero: end !== null ? end - this.start + 1 : null, state: complete ? '100%已完成' : h !== null ? '50%已完成' : '进行中', deficit: complete ? 0 : this.diff };
+  }
+  view(order = 'latest') {
+    const rows = this.rounds.slice(); if (this.active) rows.push(this.row());
+    if (order === 'latest') rows.reverse(); else if (order === 'small') rows.sort((a, b) => a.peak - b.peak || b.number - a.number); else rows.sort((a, b) => b.peak - a.peak || b.number - a.number);
+    return rows;
+  }
+}
+export function rateValue(v) { let q; try { q = qParse(v); } catch { throw Error('每小时口数须为有效正数'); } if (q.gt(new Q(1000000000n))) throw Error('每小时口数须为有效正数'); return pyDec(String(v).trim()); }
 // ---------- 计算引擎：平时只算新的一口；修改以前的口才从头重算 ----------
 export class Engine {
   constructor(book) { this.book = book; this.reset(); }
@@ -387,7 +411,7 @@ export class Engine {
     this.entry = new EntryTracker((b.entry || defaultEntrySettings()).stakes); this.strength = new StrengthTracker();
     const win = (start) => ({ start, b: 0, p: 0, w: 0, l: 0, net: 0n, first: null });
     this.newWin = win; this.hw = win(0); this.aw = win(0);
-    this.clkP = 0; this.clkS = []; this.wageP = -1; this.wageAcc = [];   // 时薪及口数（电脑版 modification_one clock / wage.segments）
+    this.recovery = new Downwind(); this.clkP = 0; this.clkS = []; this.wageP = -1; this.wageAcc = [];   // 时薪及口数（电脑版 modification_one clock / wage.segments）
     const sr = b.notes?.smallRound; this.sr = sr ? { ...win(0), marker: sr, start: sr.anchorId ? null : 0, initial: sr.initial, found: !sr.anchorId, lost: false, quick: 0n, zero: 0, gained: 0n, lostAmt: 0n, stakeSum: 0n, stakeHands: 0 } : null;
     this.curVirt = []; this.currentRound = null; this.assetRef = null; this.assetRounds = []; this.peak = 0n; this.moneyNo = 1; this.switchAt = null;
     this.anchored(0);
@@ -417,7 +441,7 @@ export class Engine {
     const [s, valid] = step(prev, { ...ev, dir: this.dir }, row, this.initial); this.inputRow = row; this.state = s;
     const sum = this.sum;
     if (valid) {
-      this.lastValidId = ev.id; if (s.Y) this.ended++;
+      this.lastValidId = ev.id; if (s.Y) this.ended++; this.recovery.record(s.E, this.dir);
       const ws = this.book.wageSegs; if (ws && ws.length) { while (this.wageP + 1 < ws.length && ev.id > ws[this.wageP + 1].after) this.wageP++; if (this.wageP >= 0 && ev.id > ws[this.wageP].after) { const a = this.wageAcc[this.wageP] || (this.wageAcc[this.wageP] = { count: 0, profit: 0n }); a.count++; a.profit += s.D; } }
       if (st.amt[i] !== 20) { const sym = this.dir === 'P' ? (ev.a === 'B' ? 'P' : 'B') : ev.a; this.entry.consume(sym, money(ev.b), SRC_NAME(st.src[i])); this.strength.consume(sym); }   // 0.2 不进买点、强弱
       for (const w of [this.hw, this.aw]) { if (s.S <= w.start) continue; if (w.first === null) w.first = this.initial + s.L + s.V - s.D; if (s.E === 'B') w.b++; else w.p++; if (s.D > 0n) w.w++; else if (s.D < 0n) w.l++; w.net += s.D; }
@@ -565,6 +589,7 @@ export class Session {
     return this._editVirtual(changes);
   }
   // 时薪及口数（电脑版 modification_one：clock.rate / finish_clock / wage.rate）
+  setRecoveryRate(text) { this.book.recoveryRate = rateValue(text); return { from: null }; }
   setClockRate(text) { const v = String(text ?? '').trim(); if (v !== '') qParse(v); this.book.clockRate = v === '' ? '' : pyDec(v); return { from: null }; }
   finishClock(text) {
     if (text !== undefined) this.setClockRate(text); const b = this.book, st = b.store, cb = b.clockBounds || (b.clockBounds = []), last = cb.length ? cb[cb.length - 1].end : 0, end = st.lastId();
@@ -1307,6 +1332,12 @@ function eachState(book, fn) {   // 只重放账本（不做投影），给走�
     const row = boundary ? 11 : inputRow + 1; const prev = { ...state }; if (row === 11) prev.AE = 0; const [s, valid] = step(prev, { ...ev, dir: book.direction === 'P' ? 'P' : 'B' }, row, book.initial); inputRow = row; state = s; fn(s, valid, ev, i); }
   return state;
 }
+// 区间真实盈亏（电脑版 modification_one.interval）：起止全局口号之间所有有效口的本口盈亏
+export function intervalByCount(book, start, end) {
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start) throw Error('请输入有效的起止口号');
+  let count = 0, profit = 0n; eachState(book, (s, valid) => { if (valid && s.S >= start && s.S <= end) { count++; profit += s.D; } });
+  return { start, end, count, profit, average: count ? Q.cents(profit).div(BigInt(count)) : null };
+}
 export function chartSeries(book, series, buckets = 500, from = null) {
   const yuan = (c) => Number(c) / 100;
   if (series === 'recent_settled_profit' || series === 'recent_settled_total' || series === 'recent_settled_history') {
@@ -1452,6 +1483,7 @@ export function bookFromImport(data, mode) {
   if (data.initial != null) b.initial = BigInt(data.initial);
   if (data.goal != null) b.goal = BigInt(data.goal);
   if (data.goalHis != null) b.goalHis = BigInt(data.goalHis);
+  if (data.recoveryRate) b.recoveryRate = String(data.recoveryRate);
   if (data.clockRate) b.clockRate = String(data.clockRate); if (data.clockBounds?.length) b.clockBounds = data.clockBounds.map((x) => ({ end: Number(x.end), rate: String(x.rate) })); if (data.wageSegs?.length) b.wageSegs = data.wageSegs.map((x) => ({ after: Number(x.after), rate: String(x.rate) }));
   if (data.avgObserved && Object.keys(data.avgObserved).length) b.avgObserved = { ...data.avgObserved };
   if (data.tiers && data.tiers.current && data.tiers.history) b.tiers = { current: data.tiers.current.map(String), history: data.tiers.history.map(String) };

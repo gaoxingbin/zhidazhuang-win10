@@ -429,6 +429,7 @@ body.desk #dkSnd label input{width:13px;height:13px;margin:0}
 body.desk #bottom{border-top:3px solid #a82032}
 body.desk.dksm .dksr .dkfb{padding:0 6px;font-size:12px}body.desk.dksm .dksr .dkrs{padding:0 10px}
 body.desk.dksm .dksr .dkb{font-size:10px;padding:0 3px}
+#cur-assets>summary.assum{font-weight:700;font-size:15px;color:#24507b;cursor:pointer;padding:8px 0;border-top:1px solid #d7dde6;margin-top:6px}
 </style>
 </head>
 <body>
@@ -559,7 +560,7 @@ body.desk.dksm .dksr .dkb{font-size:10px;padding:0 3px}
   <div class="kinfo" id="clCom"></div><div class="cltab" id="clComTab" hidden></div>
   <div class="cltab"><table><thead><tr><th>日期</th><th>昨日资产</th><th>今日资产</th><th>资金盈亏</th><th>昨日上下风</th><th>今日上下风</th><th>净口差变化</th><th>每口平均</th><th>当日加权均负</th><th>均负高低</th></tr></thead><tbody id="clRows"></tbody></table></div>
   <div class="kf" id="clDetail">连续两小时未新增有效牌局自动收盘，也可手动点“已收盘”；只读取真实账户余额，不计入虚拟资产、不影响任何原有计算。点一行看对比总结、写备注。</div></div>
-<div class="kl lt" id="sav"><div class="kh"><b>统计</b><button data-t="rounds" class="on">历史回合</button><button data-t="virtual">虚拟追加</button><button data-t="turn">流水</button><button data-t="region">1-2庄区域</button><button id="saClose">关闭</button></div>
+<div class="kl lt" id="sav"><div class="kh"><b>统计</b><button data-t="rounds" class="on">历史回合</button><button data-t="virtual">虚拟追加</button><button data-t="money">资金回合明细</button><button data-t="recovery">庄闲回归</button><button data-t="turn">流水</button><button data-t="region">1-2庄区域</button><button id="saClose">关闭</button></div>
   <div class="sabody" id="saBody"></div></div>
 <dialog id="dlg"><form method="dialog"><h3 id="dlgtitle" style="margin:0 0 6px"></h3><div id="dlgbody"></div><div class="dlgbtn" id="dlgbtns"></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -823,11 +824,21 @@ function wageHtml() {
   return `${rows}${kv('综合时薪', `共${t.count}口｜真实净输赢${money(t.profit)}｜折算${qd(t.hours)}小时` + (t.hourly ? '｜综合时薪' + qd(t.hourly) : ''))}
   <h3>计时回合</h3>${cv.clock.map((r) => `<div class="kv"><span>${esc(clockLabel(r))}</span></div>`).join('')}`;
 }
+let CUR_ASSETS_OPEN = false;   // 235：本回合资产默认收起，放在小回合资产下面，点开再看
 function fillCur() {
   const v = view, s = v.state, cur = v.current;
   const stake = stakeCents(), side = $('dir').value; const p = stake && stake > 0n ? preview(v.strategy, stake, side) : null;
   const dw = cur.money_max_downwind;
   $('panelCur').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">当前回合指标与功能集锦</h3>
+  ${srSection()}
+  <details id="cur-assets"${CUR_ASSETS_OPEN ? ' open' : ''}><summary class="assum">本回合资产（点开查看）</summary>
+  ${kv('本回合账户资产', W(v.funds))}${kv('2小时留存', idleText())}${kv('初始账户资产', W(v.initial))}${kv('本回合最大动用资产', W(v.max_assets))}
+  ${kv('账户回合实盈亏', W(s.I))}${kv('做盘虚拟资产', W(v.virtual.combined_assets))}
+  ${kv('资金回合', '第' + cur.money_number + '回合 · 已打' + cur.money_hands + '口')}${kv('资金回合目标 / 真实盈亏', W(cur.money_goal) + ' / ' + W(cur.money_profit))}${kv('尚未追回', W(cur.money_pending))}
+  ${kv('可动用注码余额', (cur.reserve.capacity === null ? '—' : cur.reserve.capacity) + '注')}${kv('本回合最大可动用注码数', capacityText(cur.money_max_capacity, cur.money_max_capacity_details, cur.money_capacity_partial))}
+  <div class="ops"><button data-op="source">计算来源</button><button data-op="usage">动用统计 ▸</button><button data-op="reserve">可动用注码设置 ▸</button></div>
+  <div class="ops"><button data-op="kline">百家乐K线</button><button data-op="close">结束资金回合</button><button data-op="cash">资金存取</button><button data-op="initial">初始资金</button><button data-op="tiers">四档注码</button></div>
+  </details>
   <h3 id="cur-dyn">平均负与动态注码</h3>${kv('平均负（只算真实输赢）', cur.average === null ? '—' : String(cur.average))}${kv('每口手动虚拟 / 每口自动虚拟', (cur.manual_average === null ? '—' : cur.manual_average.roundTo(0).toString()) + ' / ' + (cur.auto_average === null ? '—' : cur.auto_average.roundTo(0).toString()))}
   <div class="tiers">${cur.dynamic.length ? cur.dynamic.map((t, i) => `<div>${(13 + i) / 10}倍<b>${t}</b></div>`).join('') : '<div style="grid-column:1/-1">处于下风、且有追加目标时显示</div>'}</div>
   ${DESK ? (() => { const a = ses.engine.assetStats().current, n = DIRECTION === 'P' ? a.player - a.banker : a.banker - a.player, t = (c) => { const x = money(c); return x.includes('.') ? x.replace(/\.?0+$/, '') : x; };
@@ -838,13 +849,6 @@ function fillCur() {
   <h3>下注核心参考（${esc(side)}，注额 ${esc($('stake').value || '0')}）</h3>
   ${p ? kv('假如赢 / 平均', W(v.strategy.I + p.B9) + ' / ' + Qt(p.B5)) + kv('假如输 / 平均', W(v.strategy.I - stake) + ' / ' + Qt(p.B6)) + kv('历史盈亏（赢 / 输）', W(p.I7) + ' / ' + W(p.K7)) + kv('历史平均（赢 / 输）', Qt(p.I9) + ' / ' + Qt(p.K9)) : kv('假如赢 / 假如输', '请输入注额')}
   ${kv('本回合注码区间', v.interval.current.text)}
-  <h3 id="cur-assets">本回合资产</h3>
-  ${kv('本回合账户资产', W(v.funds))}${kv('2小时留存', idleText())}${kv('初始账户资产', W(v.initial))}${kv('本回合最大动用资产', W(v.max_assets))}
-  ${kv('账户回合实盈亏', W(s.I))}${kv('做盘虚拟资产', W(v.virtual.combined_assets))}
-  ${kv('资金回合', '第' + cur.money_number + '回合 · 已打' + cur.money_hands + '口')}${kv('资金回合目标 / 真实盈亏', W(cur.money_goal) + ' / ' + W(cur.money_profit))}${kv('尚未追回', W(cur.money_pending))}
-  ${kv('可动用注码余额', (cur.reserve.capacity === null ? '—' : cur.reserve.capacity) + '注')}${kv('本回合最大可动用注码数', capacityText(cur.money_max_capacity, cur.money_max_capacity_details, cur.money_capacity_partial))}
-  <div class="ops"><button data-op="source">计算来源</button><button data-op="usage">动用统计 ▸</button><button data-op="reserve">可动用注码设置 ▸</button></div>
-  <div class="ops"><button data-op="kline">百家乐K线</button><button data-op="close">结束资金回合</button><button data-op="cash">资金存取</button><button data-op="initial">初始资金</button><button data-op="tiers">四档注码</button></div>
   <h3 id="cur-virtual">虚拟追加</h3>${kv('本回合虚拟追加', W(v.virtual.combined_added))}${kv('自动 / 手动', W(v.virtual.auto_added) + ' / ' + W(v.virtual.manual_added))}${kv('虚拟利润自动追加（预盈分档／B9）', cur.auto_enabled ? '开启' : '关闭')}
   ${kv('本回合预盈 / 历史预盈', whole(book.goal) + ' / ' + whole(book.goalHis ?? book.goal))}${kv('B9比例追加', cur.b9.enabled ? '开（起始注 ' + money(cur.b9.stake) + '）' : '关')}
   <div class="ops"><button data-op="add">＋手动虚拟追加</button><button data-op="vtotal">修改手动追加（0为清零）</button><button data-op="vhist">逐笔追加记录</button><button data-op="goal">预盈设置</button><button data-op="dist">虚拟预增分布</button><button data-op="b9">B9比例追加</button><button data-op="autosw">虚拟利润自动追加：${cur.auto_enabled ? '关' : '开'}</button><button data-op="auto">修改自动追加</button><button data-op="reset">重新做盘（仅虚拟）</button><button data-op="start">修改起始注</button></div>
@@ -852,7 +856,7 @@ function fillCur() {
   <div class="ops"><button data-op="tie">和局 T（不计口）</button><button data-op="undon">撤销最近N口</button><button data-op="crate">设置每小时口数</button><button data-op="cend">结束计时回合</button><button data-op="wage">时薪统计口速</button></div>
   <h3 id="cur-wind">庄闲差与上下风</h3>${kv('本回合' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.F : s.F))}${kv('本回合口数 / ' + OWN + '赢', s.G + ' / ' + (DIRECTION === 'P' ? s.G - s.H : s.H))}${kv('本回合' + OWN + OTHER + '差 / 胜率', $('g-diff').textContent)}
   ${kv('资金回合最大下风', dw ? OTHER + '多' + Math.abs(dw) + '口' : '0口')}${kv('资金回合最大上风', OWN + '多' + cur.money_max_upwind + '口')}
-  ${srSection()}`;
+`;
 }
 function fillHis() {
   const v = view, s = v.state, his = v.history;
@@ -864,7 +868,8 @@ function fillHis() {
   <h3>历史统计</h3>${(() => { const d = assetDisplay(ses.engine.assetStats().history, DIRECTION); return [['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均输', 'average']].map(([l, k]) => kv(l, d[k])).join(''); })()}
   <h3>已结束资金回合</h3>${closed.length ? closed.map((r) => kv('第' + r.number + '回合 · ' + r.hands + '口 · ' + (r.type === 'manual' ? '手动' : '自动'), '盈亏 ' + W(r.real_profit) + ' / 目标 ' + W(r.virtual_goal) + ' / 最大平均负 ' + (r.max_average ?? '—'))).join('') : '<p class="sync" style="text-align:left">还没有结束的资金回合</p>'}
   <h3>最大动用资产（各资金回合）</h3>${v.asset_rounds.slice().reverse().map((r) => kv('第' + r.number + '回合', W(r.max_assets))).join('')}${kv('当前回合', W(v.max_assets))}
-  <h3>逐口记录与区间查询</h3><div class="ops"><button data-op="selmode">选中区间统计</button><button data-op="selrange">按起末口统计</button></div>
+  <h3>逐口记录与区间查询</h3><div class="ops"><button data-op="selmode">选中区间统计</button><button data-op="selrange">按起末口统计</button><button data-op="interval">区间真实盈亏</button></div>
+  <h3>资金回合与庄闲回合</h3><div class="ops"><button data-op="mtable">资金回合明细表</button><button data-op="rounds">普通庄闲回合</button><button data-op="recovery">庄闲回归50%／100%</button></div>
   <h3>更正与撤销</h3><div class="ops"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button><button data-op="undon">撤销最近N口</button></div>
   <h3>流水、时薪与曲线图</h3><div class="ops"><button data-op="wagedet">计时与时薪明细</button><button data-op="wage">时薪统计口速</button><button data-op="graph">走势图</button><button data-op="closelog">收盘日志 · 资金曲线</button><button data-op="stats">历史回合 · 流水 · 统计</button></div>
   <h3>备份与恢复</h3><div class="ops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button></div>
@@ -872,6 +877,7 @@ function fillHis() {
 }
 function openSheet(which, anchor) {
   const sh = $(which === 'his' ? 'sheetHis' : 'sheetCur'); (which === 'his' ? fillHis : fillCur)(); sh.classList.add('on');
+  if (anchor === 'cur-assets') { CUR_ASSETS_OPEN = true; $('cur-assets').open = true; }
   if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: 'start' }), 30);
 }
 for (const id of ['sheetCur', 'sheetHis']) $(id).addEventListener('click', (e) => {
@@ -942,7 +948,7 @@ async function apply(result, msg = '') {
 // 每次改动账本（记一口、修改、删除、设置……）都变成一条“操作”，按服务器时间排好，各台设备按同样顺序执行，结果一致。
 // 操作攒到约1500条时打包进历史分段（每段2500口），只写有变化的分段，保证在 Firebase 免费额度内。
 const TEST_COMPACT = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('compact')) || 0 : 0;   // 只在本机测试时用
-const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额' };
+const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', setRecoveryRate: '回归统计每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额' };
 const NOTE_LABEL = { discipline: '定盘令条文', borrowed: '已借', holeBase: '码洞基础注码' };
 const fnv = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const opKey = (o) => String(o.atMs).padStart(15, '0') + '|' + o.id;
@@ -1214,6 +1220,7 @@ $('kClose').onclick = () => $('kl').classList.remove('on');
   window.addEventListener('resize', () => { if ($('kl').classList.contains('on')) klDraw(); });
 })();
 $('borrowed').onchange = () => { act('setNotes', { borrowed: $('borrowed').value }); save(); };
+$('panelCur').addEventListener('toggle', (e) => { if (e.target.id === 'cur-assets') CUR_ASSETS_OPEN = e.target.open; }, true);
 $('panelCur').addEventListener('change', (e) => { if (e.target.classList.contains('dkborrow')) { $('borrowed').value = e.target.value; $('borrowed').onchange(); } });   // 234：已借搬进本回合面板
 $('qWin').onclick = guard(() => { apply(act('quick', true, $('qamt').value || '0', $('dir').value === '闲' ? 'P' : 'B'), '快速赢已记入'); $('qamt').value = ''; });
 $('qLose').onclick = guard(() => { apply(act('quick', false, $('qamt').value || '0'), '快速输已记入'); $('qamt').value = ''; });
@@ -1389,6 +1396,10 @@ const OPS = {
   cend: guard(async () => { const c = ses.engine.clockView().clock[0]; const r = await ask('结束计时回合', [{ label: '一小时＝多少口', value: book.clockRate || '' }], undefined, '<p>' + esc(clockLabel(c)) + '</p>'); if (!r) return; await apply(act('finishClock', r.values[0]), '第' + c.number + '回合计时已结束'); if ($('sheetCur').classList.contains('on')) fillCur(); }),
   wage: guard(async () => { const ws = book.wageSegs || []; const r = await ask('时薪统计', [{ label: '一小时＝多少口；修改后开启新阶段', value: ws.length ? ws[ws.length - 1].rate : '' }]); if (!r) return; await apply(act('setWageRate', r.values[0]), '时薪口速已保存'); }),
   wagedet: () => ask('计时与时薪明细', [], [['关闭', '']], wageHtml()),
+  interval: guard(async () => { const r = await ask('区间真实盈亏', [{ label: '起始全局口号', value: '1' }, { label: '结束全局口号', value: String(view.state.S || 1) }]); if (!r) return;
+    const a = Number(r.values[0]), b = Number(r.values[1]); const d = intervalByCount(book, a, b);
+    ask('真实盈亏区间', [], [['关闭', '']], `<p>第${d.start}—${d.end}口｜实际${d.count}口</p><p>真实净盈亏：${esc(whole(d.profit))}</p><p>每口平均：${d.average === null ? '—' : esc(String(d.average.roundTo(0)))}</p>`); }),
+  mtable: () => { closeSheets(); saOpen('money'); }, rounds: () => { closeSheets(); saOpen('rounds'); }, recovery: () => { closeSheets(); saOpen('recovery'); },
   rcurve: () => { $('sheetCur').classList.remove('on'); $('tRound').click(); },
   avghis: guard(async () => {   // 241：平均负 ▸ = 注码档位（四档）＋ 本回合最大平均负与历史记录
     const pr = ask('平均负｜注码档位与最大平均负历史', book.tiers.current.map((x, i) => ({ label: '第' + (i + 1) + '档', value: x })), [['关闭', ''], ['保存注码档位', 'ok', 'primary']], `<p style="margin:2px 0;font-weight:700">注码档位（四档）</p>`);
@@ -1670,6 +1681,22 @@ function saDraw() {
     const rows = roundRows(book), per = 100, pages = Math.max(1, Math.ceil(rows.length / per)); SA.page = Math.min(SA.page, pages - 1);
     h = `<p>共 ${rows.length} 个已结算回合（最新在上）。</p><div class="cltab" style="max-height:none"><table><thead><tr><th>回合号</th><th>回合真实盈亏</th><th>结束类型</th><th>历史口数</th><th>回合口数</th><th>结算资金</th></tr></thead><tbody>${rows.slice(SA.page * per, SA.page * per + per).map((r) => `<tr><td>${r.W}</td><td style="color:${r.X > 0n ? '#b51d36' : r.X < 0n ? '#1767aa' : '#222'}">${whole(r.X)}</td><td>${esc(r.Y)}</td><td>${r.Z}</td><td>${r.AB}</td><td>${whole(r.AC)}</td></tr>`).join('')}</tbody></table></div>
     <div class="ops"><button data-pg="-1"${SA.page ? '' : ' disabled'}>上一页</button><span>第 ${SA.page + 1}/${pages} 页</span><button data-pg="1"${SA.page < pages - 1 ? '' : ' disabled'}>下一页</button></div>`;
+  } else if (SA.tab === 'money') {   // 电脑版 feature_hubs_43._money_table：资金回合综合明细（双击/点一行看完整极值）
+    const rows = view.current.money_rounds.slice(), keys = ['number', 'type', 'hands', 'end', 'real_profit', 'virtual_goal', 'unrecovered_goal', 'max_downwind', 'max_upwind', 'max_assets', 'max_average', 'max_capacity'];
+    const cell = (r, k) => { const x = r[k]; if (k === 'type') return x === 'manual' ? '手动' : '自动'; if (['real_profit', 'virtual_goal', 'unrecovered_goal', 'max_assets'].includes(k)) return W(x); if (k === 'max_average') return x == null ? '—' : String(x); return x == null ? '未记录' : String(x); };
+    h = `<p>资金回合历史（不同于庄闲归零回合）。点一行看完整极值。</p><div class="cltab" style="max-height:none"><table><thead><tr>${['资金回合', '结束类型', '有效口数', '结束口号', '真实净盈亏', '虚拟目标', '未追回', '最大下风', '最大上风', '最大动用资产', '最大均负', '最大可动用注数'].map((t) => `<th>${t}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map((r, i) => `<tr data-mr="${i}">${keys.map((k) => `<td>${esc(cell(r, k))}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="12">还没有结束的资金回合</td></tr>'}</tbody></table></div><p class="sync" style="text-align:left">已保存${rows.length}个历史资金回合；可动用注数按真实平均输计算，缺少总资产的时段不推算。</p>`;
+  } else if (SA.tab === 'recovery') {   // 电脑版 modification_ui.open_recovery：下风总口数回归50%与100%统计
+    const order = SA.rorder || 'latest', rate = book.recoveryRate || '100', rows = ses.engine.recovery.view(order);
+    let rq = null; try { rq = qParse(rate); } catch {}
+    const cnt = (n) => (n === null ? '未完成' : n + '口'), hrs = (n) => (n === null ? '未完成' : rq === null ? '—' : String(new Q(BigInt(n)).div(rq).roundTo(0)) + '小时');
+    const fields = (r) => [['回合状态', r.state], ['最大下风峰值', r.peak + '口'], ['到达最高峰值：实际口数', cnt(r.to_peak)], ['到达最高峰值：折算时间', hrs(r.to_peak)], ['峰值到回归50%：实际口数', cnt(r.peak_to_half)], ['峰值到回归50%：折算时间', hrs(r.peak_to_half)],
+      ['本轮累计回归50%：实际口数', cnt(r.total_half)], ['本轮累计回归50%：折算时间', hrs(r.total_half)], ['峰值到回归100%：实际口数', cnt(r.peak_to_zero)], ['峰值到回归100%：折算时间', hrs(r.peak_to_zero)], ['本轮累计回归100%：实际口数', cnt(r.total_zero)], ['本轮累计回归100%：折算时间', hrs(r.total_zero)]];
+    const per = 50, pages = Math.max(1, Math.ceil(rows.length / per)); SA.page = Math.min(SA.page, pages - 1);
+    h = `<h3>下风总口数回归50%与100%统计</h3><div class="ops">${[['latest', '最新回合'], ['small', '从小到大'], ['large', '从大到小']].map(([k, t]) => `<button data-ro="${k}"${order === k ? ' class="on"' : ''}>${t}</button>`).join('')}<span>每小时口数：</span><input id="saRate" value="${esc(rate)}" style="width:80px"><span>口／小时</span></div>
+    <p>共 ${rows.length} 轮${rows.length && rows[0].state !== '100%已完成' && order === 'latest' ? '（最新一轮进行中）' : ''}。点回合展开逐项口数和小时。</p>
+    ${rows.slice(SA.page * per, SA.page * per + per).map((r) => `<details${SA.ropen?.has(r.number) ? ' open' : ''} data-rn="${r.number}"><summary>第${r.number}轮｜峰值${r.peak}口｜${esc(r.state)}</summary>${fields(r).map(([a, b]) => kv(a, b)).join('')}</details>`).join('')}
+    <div class="ops"><button data-pg="-1"${SA.page ? '' : ' disabled'}>上一页</button><span>第 ${SA.page + 1}/${pages} 页</span><button data-pg="1"${SA.page < pages - 1 ? '' : ' disabled'}>下一页</button></div>`;
   } else if (SA.tab === 'virtual') {
     const rows = book.virtual.slice().reverse();
     h = `<p>虚拟利润逐笔追加历史，共 ${rows.length} 笔（最新在上）。重新做盘 ${book.resets.length} 次。点行选中（可多选），再修改或删除；真实下注不变，做盘数字自动重算。</p>
@@ -1692,9 +1719,17 @@ function saDraw() {
   }
   $('saBody').innerHTML = h;
 }
+$('sav').addEventListener('change', (e) => { if (e.target.id === 'saRate') { try { apply(act('setRecoveryRate', e.target.value.trim()), '回归统计每小时口数已保存'); } catch (err) { toast(err.message); } saDraw(); } });
 $('sav').addEventListener('click', (e) => {
   const t = e.target.dataset?.t; if (t) { SA.tab = t; SA.page = 0; saDraw(); return; }
   const pg = e.target.dataset?.pg; if (pg) { SA.page += Number(pg); saDraw(); return; }
+  const ro = e.target.dataset?.ro; if (ro) { SA.rorder = ro; SA.page = 0; saDraw(); return; }
+  const sm = e.target.closest('summary'); if (sm) { const n = Number(sm.parentElement.dataset.rn); SA.ropen = SA.ropen || new Set(); setTimeout(() => { if (sm.parentElement.open) SA.ropen.add(n); else SA.ropen.delete(n); }, 0); return; }
+  const mr = e.target.closest('tr[data-mr]'); if (mr) { const r = view.current.money_rounds[Number(mr.dataset.mr)], info = r.max_capacity_details || {};
+    const lines = [`第${r.number}资金回合`, `结束口号：${r.end ?? '—'}`, `有效口数：${r.hands ?? '—'}`, `最大下风：${r.max_downwind ?? '—'}口`, `最大上风：${r.max_upwind ?? '—'}口`, `结束时庄闲差：${r.end_diff ?? '—'}`, `最大动用资产：${W(r.max_assets)}`, `最大平均负：${r.max_average ?? '—'}`,
+      `最大可动用注码数：${r.max_capacity ?? '未记录'}`, `峰值计算依据：${info.basis === 'real_average' ? '真实平均输' : info.choice || '未记录'}`, `峰值计算分母：${info.stake != null ? W(info.stake) : '—'}`, `峰值剩余资产：${info.remaining != null ? W(info.remaining) : '—'}`, `峰值口号：${info.count ?? '未记录'}`,
+      `部分时段缺少总资产：${r.capacity_partial ? '是' : '否'}`, `真实净盈亏：${W(r.real_profit)}`, `虚拟目标：${W(r.virtual_goal)}`, `结束时未追回：${W(r.unrecovered_goal)}`];
+    ask('资金回合完整指标', [], [['关闭', '']], lines.map((l) => `<div>${esc(l)}</div>`).join('')); return; }
   if (e.target.id === 'saGo') { const f = $('saFrom').value.trim(), t = $('saTo').value.trim(); for (const d of [f, t]) if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast('日期请填写年-月-日，例如2026-10-23'); if (f && t && f > t) return toast('开始日期不能晚于结束日期'); SA.from = f; SA.to = t; SA.period = $('saPeriod').value; saDraw(); }
   if (e.target.id === 'saNewPeriod') guard(async () => { const ps = turnoverPeriods(book), now = Math.floor(Date.now() / 1000);
     const r = await ask('开始新一期流水？', [], [['取消', ''], ['开始', 'ok', 'primary']], `<p>${esc(ps[ps.length - 1].name)}到现在结束，之后录入的口计入第${ps.length + 1}期。只影响流水分期统计。</p>`); if (!r) return;
