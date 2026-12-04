@@ -725,11 +725,18 @@ const PAIRNAME = (n) => String(n).replaceAll('庄图形2', '庄庄闲闲买点')
 const PHONE = !(matchMedia('(hover:hover) and (pointer:fine)').matches && screen.width >= 1000);
 const DESK = new URLSearchParams(location.search).get('layout') !== 'mobile';
 const PHONE_W = 600;
+let VP_LOCK = false;
 function phoneViewport() { if (!PHONE || !DESK) return; const m = document.querySelector('meta[name="viewport"]'), land = matchMedia('(orientation: landscape)').matches, dw = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
   // 268：锁定缩放（iPhone 点输入框会自动放大，整页就能拖动，功能区被推出屏幕）
-  const sc = dw < PHONE_W ? +(dw / PHONE_W).toFixed(4) : 1, want = (dw < PHONE_W ? `width=${PHONE_W},initial-scale=${sc},minimum-scale=${sc},maximum-scale=${sc},user-scalable=no` : 'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no') + ',viewport-fit=cover';   // 269：viewport-fit=cover 配合下面的安全区留白，最上面一行不再被状态栏盖住变模糊
+  const sc = dw < PHONE_W ? +(dw / PHONE_W).toFixed(4) : 1, mx = VP_LOCK ? sc : +(sc * 4).toFixed(4), want = (dw < PHONE_W ? `width=${PHONE_W},initial-scale=${sc},minimum-scale=${sc},maximum-scale=${mx}` : `width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=${mx}`) + (VP_LOCK ? ',user-scalable=no' : ',user-scalable=yes') + ',viewport-fit=cover';   // 273：手机可以两指放大缩小；点输入框时临时锁住，免得 iPhone 自动放大   // 269：viewport-fit=cover 配合下面的安全区留白，最上面一行不再被状态栏盖住变模糊
   if (m && m.content !== want) m.content = want; document.documentElement.classList.add('phone'); }
-phoneViewport(); addEventListener('orientationchange', () => setTimeout(phoneViewport, 200)); matchMedia('(orientation: landscape)').addEventListener?.('change', () => setTimeout(phoneViewport, 200));
+phoneViewport();
+if (PHONE && DESK) {   // 273：手指碰到输入框前先锁住缩放（iPhone 不会自动放大），离开输入框后恢复两指缩放
+  const isIn = (t) => t && t.closest && t.closest('input,select,textarea');
+  addEventListener('touchstart', (e) => { if (isIn(e.target) && !VP_LOCK) { VP_LOCK = true; phoneViewport(); } }, { capture: true, passive: true });
+  addEventListener('focusout', () => setTimeout(() => { if (VP_LOCK && !isIn(document.activeElement)) { VP_LOCK = false; phoneViewport(); } }, 400), true);
+}
+addEventListener('orientationchange', () => setTimeout(phoneViewport, 200)); matchMedia('(orientation: landscape)').addEventListener?.('change', () => setTimeout(phoneViewport, 200));
 const IND = { red: '#b3233c', blue: '#1558bb', yellow: '#F5B800' };   // 电脑版 baccarat_long_indicators 指标颜色
 let DKBIG = false;
 function dkFit() {   // 电脑版 fit_top：窗口够高够宽时标题14号、数字11号，否则 10/9 号与 8 号；放大40%再乘1.4
@@ -1326,7 +1333,7 @@ async function startShared() {
       localStorage.setItem(DEVST_KEY, st);
       if (st === 'ok') { gateHide(); if (!opened) { opened = true; await proceed(); } return; }
       live.forEach((f) => f()); stop = stop.filter((f) => !live.includes(f)); live.length = 0; SYNC.ready = false; opened = false;
-      await wipeShared(); gateShow(st); setLight('red', st === 'pending' ? '等待管理员批准' : '这台设备不能使用共享账本');
+      if (st === 'pending') await wipeShared(); else await wipeAll(); gateShow(st); setLight('red', st === 'pending' ? '等待管理员批准' : '这台设备不能使用共享账本');
     };
     const known = reg.err ? localStorage.getItem(DEVST_KEY) : reg.me?.status || 'ok';
     if (known === 'ok' || (reg.err && !known)) { opened = true; gateHide(); await proceed(); } else await decide(known || 'pending');
@@ -1353,7 +1360,7 @@ async function startGuard() {   // 272：“我的账本”也要登录、经过
     while (!dev.name) { const r = await ask('给这台设备取个名字', [{ label: '设备名（例如：小王手机、店里电脑）', type: 'text', value: '' }], [['确定', 'ok', 'primary']]); const v = r?.values[0]?.trim(); if (v) { dev.name = v.slice(0, 20); localStorage.setItem(DEV_KEY, JSON.stringify(dev)); } }
     const reg = await FBM.registerDevice(user.uid, dev.id, dev.name).catch((e) => ({ ok: true, err: e }));
     if (!reg.ok) { gateShow('pending'); toast('这个账号已有10台设备，请管理员在共享账本里点“设备”删除不用的'); return; }
-    const decide = (st) => { localStorage.setItem(DEVST_KEY, st); if (st !== 'ok') return gateShow(st); if (START_BLOCKED) return location.reload(); gateHide(); };
+    const decide = async (st) => { localStorage.setItem(DEVST_KEY, st); if (st !== 'ok') { gateShow(st); if (st !== 'pending') await wipeAll(); return; } if (START_BLOCKED) return location.reload(); gateHide(); };
     const known = reg.err ? localStorage.getItem(DEVST_KEY) || 'ok' : reg.me?.status || 'ok'; decide(known);
     stop = FBM.watchDevice(user.uid, dev.id, (d, fromCache) => { if (!d && fromCache) return; const st = !d ? 'removed' : d.status || 'ok'; if (st !== localStorage.getItem(DEVST_KEY) || st !== 'ok') decide(st); });
   });
@@ -1364,8 +1371,8 @@ function gateShow(st) {
   const name = esc(device().name || '');
   const T = { login: ['请先登录', '这个系统要登录并经过管理员批准才能使用（我的账本和共享账本都一样）。请点“登录”，用共享账本的邮箱和密码登录。'],
     pending: ['等待管理员批准', `这台设备（${name}）已经申请使用，请管理员在他的设备上打开共享账本，点“设备·管理”→“批准”。批准后这里会自动打开，不用刷新。`],
-    locked: ['这台设备已被锁住', '管理员已经锁住这台设备：我的账本和共享账本都不能使用，本机保存的共享账本已清掉。需要恢复请联系管理员解锁。'],
-    removed: ['这台设备已被删除', '这台设备已经被管理员删除，我的账本和共享账本都不能使用。重新打开页面会再次申请，需要管理员批准。'],
+    locked: ['这台设备已被锁住', '管理员已经锁住这台设备：我的账本和共享账本都不能使用，这台设备上保存的记录（我的账本和共享账本）已全部清掉。需要恢复请联系管理员解锁。'],
+    removed: ['这台设备已被删除', '这台设备已经被管理员删除，我的账本和共享账本都不能使用，这台设备上保存的记录已全部清掉。重新打开页面会再次申请，需要管理员批准。'],
     offline: ['需要联网', '这台设备还没有经过批准，第一次使用要联网登录。请连上网络后点“刷新”。'] }[st] || ['不能使用', ''];
   g.innerHTML = `<div class="gbox"><h3>${T[0]}</h3><p>${T[1]}</p><div class="gbtn">${st === 'login' ? '<button data-gate="in" class="primary">登录</button>' : st === 'offline' ? '<button data-gate="re">刷新</button>' : '<button data-gate="out">退出登录，换账号</button>'}</div></div>`;
   g.hidden = false; document.body.classList.add('gated');
@@ -1374,6 +1381,12 @@ function gateShow(st) {
     : async () => { try { await FBM.logout(); } catch {} localStorage.removeItem(DEVST_KEY); location.reload(); };
 }
 function gateHide() { const g = $('gate'); if (g) g.hidden = true; document.body.classList.remove('gated'); }
+async function wipeAll() {   // 273：锁住/删除设备时，这台的“我的账本”和“共享账本”（三个模式）全部清掉
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('zdz81858-web-') && k !== 'zdz81858-web-book' && k !== 'zdz81858-web-mode') localStorage.removeItem(k); } catch {}
+  await idbRun((st) => st.clear()).catch(() => {});
+  if (SYNC) { SYNC.ops.clear(); SYNC.order = []; SYNC.mine.clear(); SYNC.base = null; SYNC.pending = 0; }
+  try { await openBook(newBook(MODE), '正在清空'); render(); } catch {}
+}
 async function wipeShared() {   // 清掉本机保存的共享账本（被锁住、被删除、等待批准时）
   try { localStorage.removeItem(SH_KEY); } catch {}
   const n = chunkCount(book) + 3; await idbRun((st) => { st.delete(SH_KEY + '/base'); st.delete(CACHE + '/meta'); for (let i = 0; i < n; i++) st.delete(lkey(i)); }).catch(() => {});
@@ -2560,7 +2573,7 @@ if (DESK && !PHONE) {
 (async () => {
   render();
   try {
-    const blocked = ['locked', 'pending', 'removed'].includes(localStorage.getItem(DEVST_KEY)); START_BLOCKED = blocked; if (blocked) gateShow(localStorage.getItem(DEVST_KEY));   // 271/272：被锁住/等待批准的设备打开时两本账都不显示
+    const blocked = ['locked', 'pending', 'removed'].includes(localStorage.getItem(DEVST_KEY)); START_BLOCKED = blocked; if (blocked) { gateShow(localStorage.getItem(DEVST_KEY)); if (localStorage.getItem(DEVST_KEY) !== 'pending') await wipeAll(); }   // 271/272：被锁住/等待批准的设备打开时两本账都不显示
     let local = blocked ? null : await localLoad().catch(() => null), migrated = false;
     if (!local) { const t = localStorage.getItem(CACHE); if (t) { local = deserialize(t); migrated = true; } }   // 第一版存在 localStorage
     if (local && local.direction === MODE) { await openBook(local, '正在读取本机记录'); if (migrated) { await localSaveFrom(0); try { localStorage.removeItem(CACHE); } catch {} } }
