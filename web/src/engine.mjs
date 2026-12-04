@@ -353,6 +353,16 @@ export function upgrade240(book, force = false) {
 }
 const nextOrder = (book) => (book._order = (book._order || 0) + 1, book._order);
 
+// 正数文字 → 精确分数（电脑版 positive：必须是有效正数）
+export function qParse(text) {
+  const t = String(text ?? '').trim(); if (!/^\d*\.?\d+$|^\d+\.$/.test(t)) throw Error('请输入有效正数');
+  const [a, f = ''] = t.split('.'); const q = new Q(BigInt((a || '0') + f), 10n ** BigInt(f.length)); if (q.n <= 0n) throw Error('请输入有效正数'); return q;
+}
+export function pyDec(t) { qParse(t); let [a, f] = String(t).trim().split('.'); a = (a || '0').replace(/^0+(?=\d)/, ''); return f ? a + '.' + f : a; }   // 照 Python str(Decimal(text))
+export function clockDuration(count, rate) {   // 电脑版 modification_one.duration：分钟保留分数，不另设舍入
+  if (rate === '' || rate == null) return null; const r = qParse(rate), minutes = new Q(BigInt(count) * 60n).div(r), hours = minutes.n / (minutes.d * 60n);
+  return { hours: Number(hours), minutes: minutes.sub(new Q(hours * 60n)), hours_decimal: new Q(BigInt(count)).div(r) };
+}
 // ---------- 计算引擎：平时只算新的一口；修改以前的口才从头重算 ----------
 export class Engine {
   constructor(book) { this.book = book; this.reset(); }
@@ -377,6 +387,7 @@ export class Engine {
     this.entry = new EntryTracker((b.entry || defaultEntrySettings()).stakes); this.strength = new StrengthTracker();
     const win = (start) => ({ start, b: 0, p: 0, w: 0, l: 0, net: 0n, first: null });
     this.newWin = win; this.hw = win(0); this.aw = win(0);
+    this.clkP = 0; this.clkS = []; this.wageP = -1; this.wageAcc = [];   // 时薪及口数（电脑版 modification_one clock / wage.segments）
     const sr = b.notes?.smallRound; this.sr = sr ? { ...win(0), marker: sr, start: sr.anchorId ? null : 0, initial: sr.initial, found: !sr.anchorId, lost: false, quick: 0n, zero: 0, gained: 0n, lostAmt: 0n, stakeSum: 0n, stakeHands: 0 } : null;
     this.curVirt = []; this.currentRound = null; this.assetRef = null; this.assetRounds = []; this.peak = 0n; this.moneyNo = 1; this.switchAt = null;
     this.anchored(0);
@@ -400,12 +411,14 @@ export class Engine {
   observeCapacity() { for (const s of Object.values(this.sum)) s.observeCapacity(); }   // 电脑版每条记录之后都观察一次（快速盈亏也算）
   feed(i) {
     const st = this.book.store, ev = st.get(i), prevS = this.state; this.curT = ev.t;
+    const cb = this.book.clockBounds; if (cb) while (this.clkP < cb.length && cb[this.clkP].end < ev.id) this.clkS[this.clkP++] = prevS.S;
     const boundary = prevS.S > 0 && prevS.S % BATCH === 0 && (prevS.E === 'B' || prevS.E === 'P');
     const row = boundary ? 11 : this.inputRow + 1; const prev = { ...prevS }; if (row === 11) prev.AE = 0;
     const [s, valid] = step(prev, { ...ev, dir: this.dir }, row, this.initial); this.inputRow = row; this.state = s;
     const sum = this.sum;
     if (valid) {
       this.lastValidId = ev.id; if (s.Y) this.ended++;
+      const ws = this.book.wageSegs; if (ws && ws.length) { while (this.wageP + 1 < ws.length && ev.id > ws[this.wageP + 1].after) this.wageP++; if (this.wageP >= 0 && ev.id > ws[this.wageP].after) { const a = this.wageAcc[this.wageP] || (this.wageAcc[this.wageP] = { count: 0, profit: 0n }); a.count++; a.profit += s.D; } }
       if (st.amt[i] !== 20) { const sym = this.dir === 'P' ? (ev.a === 'B' ? 'P' : 'B') : ev.a; this.entry.consume(sym, money(ev.b), SRC_NAME(st.src[i])); this.strength.consume(sym); }   // 0.2 不进买点、强弱
       for (const w of [this.hw, this.aw]) { if (s.S <= w.start) continue; if (w.first === null) w.first = this.initial + s.L + s.V - s.D; if (s.E === 'B') w.b++; else w.p++; if (s.D > 0n) w.w++; else if (s.D < 0n) w.l++; w.net += s.D; }
       const r = this.sr;
@@ -424,6 +437,16 @@ export class Engine {
     if (this.timeline.has(ev.id)) { this.observeAssets(ev.id); this.anchored(ev.id); } else this.observeCapacity();
     this.observeAssets(ev.id);
     this.pos = i + 1;
+  }
+  // 时薪及口数：手动计时回合（每小时口数折算时间）与时薪阶段（每段一小时口数，真实净输赢 ÷ 折算小时）
+  clockView() {
+    const b = this.book, cb = b.clockBounds || [], S = (k) => (k < this.clkP ? this.clkS[k] : this.state.S), out = []; let start = 0;
+    cb.forEach((x, k) => { const c = S(k); out.push({ number: k + 1, count: c - start, rate: x.rate, time: clockDuration(c - start, x.rate), ended: true }); start = c; });
+    out.push({ number: cb.length + 1, count: this.state.S - start, rate: b.clockRate || '', time: clockDuration(this.state.S - start, b.clockRate || ''), ended: false });
+    const wages = (b.wageSegs || []).map((w, k) => { const a = this.wageAcc[k] || { count: 0, profit: 0n }; return { after: w.after, rate: w.rate, count: a.count, profit: a.profit }; });
+    let hrs = new Q(0n), prof = 0n, cnt = 0;
+    for (const w of wages) { const h = new Q(BigInt(w.count) * 1n, 1n).div(qParse(w.rate)); w.hours = h; w.hourly = w.count && w.profit > 0n ? Q.cents(w.profit).div(h) : null; hrs = hrs.add(h); prof += w.profit; cnt += w.count; }
+    return { clock: out.reverse(), wages, total: { count: cnt, profit: prof, hours: hrs, hourly: cnt && prof > 0n ? Q.cents(prof).div(hrs) : null } };
   }
   observeAssets(eid) {
     const balance = funds(this.state, this.initial), cv = this.sum.current;
@@ -540,6 +563,18 @@ export class Session {
     if (delta > 0n) changes = [[entries[0].id, entries[0].amount + delta]];
     else { let left = -delta; for (const x of entries) { if (left <= 0n) break; const cut = x.amount < left ? x.amount : left, rest = x.amount - cut; changes.push([x.id, rest > 0n ? rest : null]); left -= cut; } if (left !== 0n) throw Error('虚拟追加调整金额超过有效历史'); }
     return this._editVirtual(changes);
+  }
+  // 时薪及口数（电脑版 modification_one：clock.rate / finish_clock / wage.rate）
+  setClockRate(text) { const v = String(text ?? '').trim(); if (v !== '') qParse(v); this.book.clockRate = v === '' ? '' : pyDec(v); return { from: null }; }
+  finishClock(text) {
+    if (text !== undefined) this.setClockRate(text); const b = this.book, st = b.store, cb = b.clockBounds || (b.clockBounds = []), last = cb.length ? cb[cb.length - 1].end : 0, end = st.lastId();
+    let ok = false; for (let i = st.length - 1; i >= 0 && st.id[i] > last; i--) if (st.isValid(i)) { ok = true; break; }
+    if (!ok) throw Error('当前回合没有有效口数'); qParse(b.clockRate); cb.push({ end, rate: b.clockRate }); return { from: null };
+  }
+  setWageRate(text) {
+    const v = pyDec(String(text ?? '').trim()), b = this.book, ws = b.wageSegs || (b.wageSegs = []);
+    if (!ws.length) { ws.push({ after: 0, rate: v }); return { rebuild: true, from: null }; }
+    if (ws[ws.length - 1].rate !== v) ws.push({ after: b.store.lastId(), rate: v }); return { from: null };
   }
   setGoal(side, yuan) {   // 预盈（电脑版 current.goal / history.goal）：改了以后整本重新计算
     const v = cents(yuan); if (v <= 0n) throw Error('预盈须为正数'); const key = side === 'history' ? 'goalHis' : 'goal';
@@ -1417,6 +1452,7 @@ export function bookFromImport(data, mode) {
   if (data.initial != null) b.initial = BigInt(data.initial);
   if (data.goal != null) b.goal = BigInt(data.goal);
   if (data.goalHis != null) b.goalHis = BigInt(data.goalHis);
+  if (data.clockRate) b.clockRate = String(data.clockRate); if (data.clockBounds?.length) b.clockBounds = data.clockBounds.map((x) => ({ end: Number(x.end), rate: String(x.rate) })); if (data.wageSegs?.length) b.wageSegs = data.wageSegs.map((x) => ({ after: Number(x.after), rate: String(x.rate) }));
   if (data.avgObserved && Object.keys(data.avgObserved).length) b.avgObserved = { ...data.avgObserved };
   if (data.tiers && data.tiers.current && data.tiers.history) b.tiers = { current: data.tiers.current.map(String), history: data.tiers.history.map(String) };
   const winSide = mode === 'P' ? 'P' : 'B';

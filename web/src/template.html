@@ -814,6 +814,15 @@ function renderChips() {
 }
 
 const kv = (k, val, html = false) => `<div class="kv"><span>${esc(k)}</span><b>${html ? val : esc(val)}</b></div>`;
+// 235：时薪及口数（电脑版 modification_ui.clock_label / 更多功能“时薪阶段”“综合时薪”）
+const clockLabel = (row, rate) => { let t; try { t = clockDuration(row.count, rate === undefined ? row.rate : rate); } catch { return '请输入每小时有效口数（正数）'; } const time = t === null ? '请填写每小时口数' : t.hours + '小时' + String(t.minutes.roundTo(0)) + '分钟'; return '第' + row.number + '回合｜' + (row.ended ? '本回合已结束｜共' : '本回合进行中｜累计') + row.count + '口｜折算' + time; };
+const qd = (q) => (q === null || q === undefined ? null : decimalText(q));
+function wageHtml() {
+  const cv = ses.engine.clockView(), t = cv.total;
+  const rows = cv.wages.map((w, i) => `<div class="kv"><span>第${i + 1}阶段｜每小时${esc(w.rate)}口</span><b>累计${w.count}口｜真实净输赢${esc(money(w.profit))}｜折算${esc(qd(w.hours))}小时${w.hourly ? '｜时薪' + esc(qd(w.hourly)) : ''}</b></div>`).join('') || '<p class="sync" style="text-align:left">还没有设置时薪口速（点“时薪统计口速”）</p>';
+  return `${rows}${kv('综合时薪', `共${t.count}口｜真实净输赢${money(t.profit)}｜折算${qd(t.hours)}小时` + (t.hourly ? '｜综合时薪' + qd(t.hourly) : ''))}
+  <h3>计时回合</h3>${cv.clock.map((r) => `<div class="kv"><span>${esc(clockLabel(r))}</span></div>`).join('')}`;
+}
 function fillCur() {
   const v = view, s = v.state, cur = v.current;
   const stake = stakeCents(), side = $('dir').value; const p = stake && stake > 0n ? preview(v.strategy, stake, side) : null;
@@ -839,7 +848,8 @@ function fillCur() {
   <h3 id="cur-virtual">虚拟追加</h3>${kv('本回合虚拟追加', W(v.virtual.combined_added))}${kv('自动 / 手动', W(v.virtual.auto_added) + ' / ' + W(v.virtual.manual_added))}${kv('虚拟利润自动追加（预盈分档／B9）', cur.auto_enabled ? '开启' : '关闭')}
   ${kv('本回合预盈 / 历史预盈', whole(book.goal) + ' / ' + whole(book.goalHis ?? book.goal))}${kv('B9比例追加', cur.b9.enabled ? '开（起始注 ' + money(cur.b9.stake) + '）' : '关')}
   <div class="ops"><button data-op="add">＋手动虚拟追加</button><button data-op="vtotal">修改手动追加（0为清零）</button><button data-op="vhist">逐笔追加记录</button><button data-op="goal">预盈设置</button><button data-op="dist">虚拟预增分布</button><button data-op="b9">B9比例追加</button><button data-op="autosw">虚拟利润自动追加：${cur.auto_enabled ? '关' : '开'}</button><button data-op="auto">修改自动追加</button><button data-op="reset">重新做盘（仅虚拟）</button><button data-op="start">修改起始注</button></div>
-  <h3>庄闲录入</h3><div class="ops"><button data-op="tie">和局 T（不计口）</button><button data-op="undon">撤销最近N口</button></div>
+  <h3 id="cur-clock">庄闲录入与计时</h3>${kv('每小时口数（计时）', book.clockRate || '未填')}${kv('计时', clockLabel(ses.engine.clockView().clock[0]))}
+  <div class="ops"><button data-op="tie">和局 T（不计口）</button><button data-op="undon">撤销最近N口</button><button data-op="crate">设置每小时口数</button><button data-op="cend">结束计时回合</button><button data-op="wage">时薪统计口速</button></div>
   <h3 id="cur-wind">庄闲差与上下风</h3>${kv('本回合' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.F : s.F))}${kv('本回合口数 / ' + OWN + '赢', s.G + ' / ' + (DIRECTION === 'P' ? s.G - s.H : s.H))}${kv('本回合' + OWN + OTHER + '差 / 胜率', $('g-diff').textContent)}
   ${kv('资金回合最大下风', dw ? OTHER + '多' + Math.abs(dw) + '口' : '0口')}${kv('资金回合最大上风', OWN + '多' + cur.money_max_upwind + '口')}
   ${srSection()}`;
@@ -856,7 +866,7 @@ function fillHis() {
   <h3>最大动用资产（各资金回合）</h3>${v.asset_rounds.slice().reverse().map((r) => kv('第' + r.number + '回合', W(r.max_assets))).join('')}${kv('当前回合', W(v.max_assets))}
   <h3>逐口记录与区间查询</h3><div class="ops"><button data-op="selmode">选中区间统计</button><button data-op="selrange">按起末口统计</button></div>
   <h3>更正与撤销</h3><div class="ops"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button><button data-op="undon">撤销最近N口</button></div>
-  <h3>走势图与收盘日志</h3><div class="ops"><button data-op="graph">走势图</button><button data-op="closelog">收盘日志 · 资金曲线</button><button data-op="stats">历史回合 · 流水 · 统计</button></div>
+  <h3>流水、时薪与曲线图</h3><div class="ops"><button data-op="wagedet">计时与时薪明细</button><button data-op="wage">时薪统计口速</button><button data-op="graph">走势图</button><button data-op="closelog">收盘日志 · 资金曲线</button><button data-op="stats">历史回合 · 流水 · 统计</button></div>
   <h3>备份与恢复</h3><div class="ops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button></div>
   <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-241 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
 }
@@ -932,7 +942,7 @@ async function apply(result, msg = '') {
 // 每次改动账本（记一口、修改、删除、设置……）都变成一条“操作”，按服务器时间排好，各台设备按同样顺序执行，结果一致。
 // 操作攒到约1500条时打包进历史分段（每段2500口），只写有变化的分段，保证在 Firebase 免费额度内。
 const TEST_COMPACT = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('compact')) || 0 : 0;   // 只在本机测试时用
-const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额' };
+const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额' };
 const NOTE_LABEL = { discipline: '定盘令条文', borrowed: '已借', holeBase: '码洞基础注码' };
 const fnv = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const opKey = (o) => String(o.atMs).padStart(15, '0') + '|' + o.id;
@@ -1375,6 +1385,10 @@ const OPS = {
     const r = await pr; if (!r) return; const on = document.getElementById('b9on').checked;
     await apply(act('setB9', on, r.values[0]), 'B9比例规则已保存（从当前口以后生效）'); }),
   autosw: guard(async () => { const on = view.current.auto_enabled, r = await ask('虚拟利润自动追加', [], [['取消', ''], [on ? '关闭' : '开启', 'ok']], `<p>虚拟利润自动追加（预盈分档／B9）现在是「${on ? '开启' : '关闭'}」。<br>要从下一口起${on ? '关闭' : '开启'}吗？<br>已发生的追加不变，手动虚拟追加不受影响。</p>`); if (r) apply(act('setAutoEnabled', !on), '虚拟利润自动追加已' + (on ? '关闭' : '开启')); }),
+  crate: guard(async () => { const r = await ask('设置每小时口数', [{ label: '一小时＝多少口（空＝不填）', value: book.clockRate || '' }]); if (!r) return; await apply(act('setClockRate', r.values[0]), '每小时口数已保存'); if ($('sheetCur').classList.contains('on')) fillCur(); }),
+  cend: guard(async () => { const c = ses.engine.clockView().clock[0]; const r = await ask('结束计时回合', [{ label: '一小时＝多少口', value: book.clockRate || '' }], undefined, '<p>' + esc(clockLabel(c)) + '</p>'); if (!r) return; await apply(act('finishClock', r.values[0]), '第' + c.number + '回合计时已结束'); if ($('sheetCur').classList.contains('on')) fillCur(); }),
+  wage: guard(async () => { const ws = book.wageSegs || []; const r = await ask('时薪统计', [{ label: '一小时＝多少口；修改后开启新阶段', value: ws.length ? ws[ws.length - 1].rate : '' }]); if (!r) return; await apply(act('setWageRate', r.values[0]), '时薪口速已保存'); }),
+  wagedet: () => ask('计时与时薪明细', [], [['关闭', '']], wageHtml()),
   rcurve: () => { $('sheetCur').classList.remove('on'); $('tRound').click(); },
   avghis: guard(async () => {   // 241：平均负 ▸ = 注码档位（四档）＋ 本回合最大平均负与历史记录
     const pr = ask('平均负｜注码档位与最大平均负历史', book.tiers.current.map((x, i) => ({ label: '第' + (i + 1) + '档', value: x })), [['关闭', ''], ['保存注码档位', 'ok', 'primary']], `<p style="margin:2px 0;font-weight:700">注码档位（四档）</p>`);
