@@ -486,11 +486,12 @@ body.desk .dc .t,body.desk .dc .v{font-size:var(--dg)}
 body.desk.dkbig .dc{--dg:max(14px,min(18px,var(--dt),8.6cqi))}
 body.desk .dkcells .dkflip{font-size:11px}
 body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}body.desk.pop .pcB{border-left:3px solid #9aa4b2;padding-left:12px;position:sticky;top:0}
+#refreshBtn{flex:none;font:inherit;font-size:12px;font-weight:700;padding:0 8px;margin-left:4px;border:1px solid #c9a24a;border-radius:4px;background:#f0c66e;color:#111;cursor:pointer}
 </style>
 </head>
 <body>
 <div id="top" class="small">
-  <nav class="modes" aria-label="模式"><a href="zhuang.html" data-mode="B">只打庄</a><a href="xian.html" data-mode="P">只打闲</a><a href="tong.html" data-mode="U">庄闲通用</a><span id="verTag" title="点一下检查更新" style="cursor:pointer">%%VERSION%%</span></nav>
+  <nav class="modes" aria-label="模式"><a href="zhuang.html" data-mode="B">只打庄</a><a href="xian.html" data-mode="P">只打闲</a><a href="tong.html" data-mode="U">庄闲通用</a><span id="verTag" title="点一下检查更新" style="cursor:pointer">%%VERSION%%</span><button id="refreshBtn" title="刷新：有新版本就自动升级">刷新</button></nav>
   <nav class="books"><a data-book="mine">我的账本</a><a data-book="shared">共享账本</a><span id="sharedTools"><span id="devName" title="点一下改名"></span><button id="tView" aria-pressed="false">只看：关</button><button id="tAudit">记录/回收站</button><button id="tDevices">设备</button><button id="logout" hidden>退出登录</button></span><button id="tBackup">下载备份</button></nav>
   <div class="tip" id="backupTip"><b id="backupTipText"></b><button id="backupNow">下载备份</button><button id="backupLater">7天后提醒</button></div>
   <div class="tip" id="updateTip"><b>有新版本，点击更新（数据不会丢）</b><button id="updateNow">更新</button></div>
@@ -2366,11 +2367,14 @@ $('logout').onclick = guard(async () => { if (await confirmShared('退出共享�
 $('devName').onclick = guard(async () => { const r = await ask('设备名', [{ label: '这台设备的名字', value: SYNC.dev.name }]); const v = r?.values[0]?.trim(); if (!v) return; SYNC.dev.name = v.slice(0, 20); localStorage.setItem(DEV_KEY, JSON.stringify(SYNC.dev)); $('devName').textContent = SYNC.dev.name; if (SYNC.uid) SYNC.fb.registerDevice(SYNC.uid, SYNC.dev.id, SYNC.dev.name); });
 // 发布新版后：提示“有新版本，点击更新”，数据在本机不会丢
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  $('refreshBtn').onclick = () => location.reload();
   navigator.serviceWorker.getRegistration().then((reg) => { if (!reg) return;
     const show = () => { if (reg.waiting && navigator.serviceWorker.controller) $('updateTip').classList.add('on'); };
     show(); reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed') show(); }); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); addEventListener('focus', () => reg.update().catch(() => {}));
     setInterval(() => reg.update().catch(() => {}), 5 * 60000);   // 236：每5分钟、窗口获得焦点时都检查新版本
+    $('refreshBtn').onclick = async () => { toast('正在刷新……'); try { await reg.update(); } catch {} for (let i = 0; i < 20 && reg.installing; i++) await new Promise((r) => setTimeout(r, 300));   // 240：刷新＝有新版就升级，没有就重新打开页面
+      if (reg.waiting) { updating = true; reg.waiting.postMessage('skipWaiting'); setTimeout(() => location.reload(), 3000); } else location.reload(); };
     $('verTag').onclick = async () => { toast('正在检查更新……'); try { await reg.update(); } catch {} await new Promise((r) => setTimeout(r, 1500));   // 236：点版本号手动检查更新
       if (reg.waiting) { show(); $('updateNow').click(); } else if (reg.installing) toast('正在下载新版本，稍等几秒再点一次'); else toast('已经是最新版 ' + $('verTag').textContent); };
   });
