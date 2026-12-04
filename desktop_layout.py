@@ -276,11 +276,14 @@ def build(app,root,directory):
     from grey_manual_notes_112 import GreyManualNotes
     from upgrade_ui_181 import add_quick_results, CurrentCodeHole
     app.dashboard_action_row=app.analysis_cells[1,0]
+    flip_cell=app.analysis_cells[0,2]
+    flip_font=tkfont.Font(root,family='Microsoft YaHei',size=7,weight='bold')
+    flip_cell.configure(height=2*flip_font.metrics('linespace')+2)
     app.strength_panel.flip_mark=ttk.Label(
-        app.analysis_cells[0,2],text='翻牌率：等待',anchor='center',
-        font=('Microsoft YaHei',7,'bold'),padding=0)
-    app.strength_panel.flip_mark.pack(fill='x',expand=True)
-    app.analysis_cells[0,2].bind('<Configure>',lambda event:app.strength_panel.flip_mark.configure(wraplength=max(event.width-8,20)))
+        flip_cell,text='翻牌率：等待',anchor='center',justify='center',
+        font=flip_font,padding=0)
+    app.strength_panel.flip_mark.place(relwidth=1,relheight=1)
+    flip_cell.bind('<Configure>',lambda event:app.strength_panel.flip_mark.configure(wraplength=max(event.width-8,20)))
     app.grey_manual_notes=GreyManualNotes(
         app.dashboard_action_row,directory,
         on_error=lambda message:app.notice.set(message),clear_parent=app.analysis_cells[1,1])
@@ -893,6 +896,9 @@ def build(app,root,directory):
         generation=app.dashboard_font_generation
         app.dashboard_font_fitting=True
         app.dashboard_layout='nine-cells'
+        for cell in app.summary_cells.values():
+            cell.grid_propagate(True)
+            cell.configure(height=0)
         for col, group in enumerate(summary_columns):
             summary_panels.columnconfigure(col, weight=1, uniform='summary')
             group.grid_configure(row=0, column=col, columnspan=1)
@@ -997,7 +1003,11 @@ def build(app,root,directory):
             app.dashboard_value_size=int(dashboard_value.cget('size'))
             for row in range(3):
                 needed=max(app.summary_cells[row,col].winfo_reqheight() for col in range(3))
-                for group in summary_columns:group.rowconfigure(row,minsize=needed)
+                for col,group in enumerate(summary_columns):
+                    group.rowconfigure(row,minsize=needed)
+                    cell=app.summary_cells[row,col]
+                    cell.configure(height=needed)
+                    cell.grid_propagate(False)
             root.update_idletasks()
             app.dashboard_target_height=min(round(height*ratio),max(round(height*.31),top.winfo_reqheight()+2))
             panes.sashpos(0,app.dashboard_target_height)
@@ -1016,14 +1026,9 @@ def build(app,root,directory):
         if event.widget is panes and event.height>=200 and last_size[0]!=size:
             last_size[0]=size;root.after_idle(fit_top)
     panes.bind('<Configure>',resized,add='+')
-    # Refit after asynchronous data/font/banner geometry settles, including
-    # the optional reserve row. Pane size alone need not change.
+    # Explicit window and font changes may refit. The configure callback
+    # also picks up deliberate expansion of the rules panel.
     top.bind('<Configure>',lambda event:root.after_idle(fit_top),add='+')
-    def refit_dashboard_values(*_):
-        app.layout46_size=None
-        root.after_idle(fit_top)
-    for variable in (app.real_average_loss_text,app.real_round_net_hands_text):
-        variable.trace_add('write',refit_dashboard_values)
     root.after(150,fit_top)
     from modification_ui import ModificationUI
     app.modification_ui=ModificationUI(app,top,assets,body)

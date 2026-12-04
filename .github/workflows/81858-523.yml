@@ -1,0 +1,176 @@
+name: 只打庄81858-523
+on:
+  push:
+    branches: [81858-523]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: 81858-523
+  cancel-in-progress: true
+jobs:
+  windows-installer:
+    runs-on: windows-2022
+    timeout-minutes: 55
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Verify repository and correct version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REPOSITORY -ne 'gaoxingbin/zhidazhuang-win10') { throw 'Wrong repository' }
+          if ($env:GITHUB_REF_NAME -ne '81858-523') { throw 'Wrong branch' }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Verify side, version and unchanged account profile
+        shell: pwsh
+        run: |
+          python -c "from edition import DIRECTION,NAME,PROFILE; assert DIRECTION=='B' and NAME=='只打庄81858-523' and PROFILE=='ZhiDaZhuang81858-B-77'; print(NAME,PROFILE)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify 206 buy-point rules and 205 compatibility
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_entry_rules_206.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_entry_catalogue_153.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r build/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify source UI startup
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          $report = 'delivery_reports/81858-523-source-smoke.json'
+          python desktop_app.py --ui-smoke-test $report
+          if ($LASTEXITCODE -ne 0) {
+            if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Raw -Encoding utf8 }
+            exit $LASTEXITCODE
+          }
+      - name: Build Windows executable independently of all prior versions
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZhiDaZhuang81858-523 --paths core --distpath dist523 --workpath build-work523 --specpath build-spec523 desktop_app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist523/ZhiDaZhuang81858-523/ZhiDaZhuang81858-523.exe')) { throw 'Missing 523 executable' }
+      - name: Compile isolated installer
+        shell: pwsh
+        run: |
+          $compiler=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) { throw 'Inno Setup unavailable' }
+          & $compiler "/DBuildRoot=$((Get-Location).Path)" "build/installer-523.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $f=Get-ChildItem installer523 -Filter '*Setup.exe'
+          if ($f.Count -ne 1) { throw 'Exactly one 523 installer required' }
+          Get-FileHash -Algorithm SHA256 -Path $f[0].FullName
+      - name: Scan the packaged application and installer with Microsoft Defender
+        shell: powershell
+        timeout-minutes: 10
+        run: |
+          $service = Get-Service WinDefend -ErrorAction Stop
+          if ($service.Status -ne 'Running') {
+            Set-Service WinDefend -StartupType Automatic -ErrorAction Stop
+            Start-Service WinDefend -ErrorAction Stop
+          }
+          Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop
+          $status = Get-MpComputerStatus
+          $status | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AMRunningMode | Format-List
+          if (!$status.AMServiceEnabled -or !$status.AntivirusEnabled) {
+            throw 'Microsoft Defender on-demand scanning is unavailable. The installer will not be uploaded.'
+          }
+          Update-MpSignature -ErrorAction Stop
+          Get-MpComputerStatus | Select-Object AMProductVersion, AntivirusSignatureVersion, AntivirusSignatureLastUpdated
+          $scanner = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
+          $platform = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform" -Directory -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if ($platform -and (Test-Path (Join-Path $platform.FullName 'MpCmdRun.exe'))) {
+            $scanner = Join-Path $platform.FullName 'MpCmdRun.exe'
+          }
+          foreach ($target in @('dist523/ZhiDaZhuang81858-523','installer523/ZhiDaZhuang81858-523-Setup.exe')) {
+            $path = (Resolve-Path -LiteralPath $target).Path
+            $files = @(Get-ChildItem -LiteralPath $path -Recurse -File)
+            if (!$files.Count) { throw "No files available to scan: $path" }
+            $hashes = @($files | Get-FileHash)
+            & $scanner -Scan -ScanType 3 -File $path
+            if ($LASTEXITCODE -ne 0) { throw "Microsoft Defender did not clear the target: $path (exit $LASTEXITCODE)" }
+            foreach ($file in $hashes) {
+              if (!(Test-Path -LiteralPath $file.Path) -or (Get-FileHash -LiteralPath $file.Path).Hash -ne $file.Hash) {
+                throw "Microsoft Defender changed or removed a build file: $($file.Path)"
+              }
+            }
+            $detections = @(Get-MpThreatDetection | Where-Object {
+              ($_.Resources -join [Environment]::NewLine).IndexOf($path,[StringComparison]::OrdinalIgnoreCase) -ge 0
+            })
+            if ($detections.Count) { throw "Microsoft Defender reported a threat associated with $path" }
+          }
+      - name: Test packaged native executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path delivery_reports | Out-Null
+          $program = (Resolve-Path 'dist523/ZhiDaZhuang81858-523/ZhiDaZhuang81858-523.exe').Path
+          $launch = Start-Process -FilePath $program -ArgumentList '--ui-smoke-test','delivery_reports/81858-523-ui-smoke.json' -PassThru
+          if (!$launch.WaitForExit(120000) -or $launch.ExitCode -ne 0) { throw 'Packaged application did not exit successfully' }
+          $status=Get-Content 'delivery_reports/81858-523-ui-smoke.json' -Raw -Encoding utf8 | ConvertFrom-Json
+          if ($status.status -ne 'passed') { throw "UI smoke test failed: $($status.reason)" }
+      - name: Install and launch the Windows setup
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $installed = Join-Path $env:RUNNER_TEMP '81858-523-installed'
+          $log = Join-Path $env:RUNNER_TEMP '81858-523-setup.log'
+          Write-Host 'Installing 523 silently'
+          $setup = Start-Process -FilePath (Resolve-Path 'installer523/ZhiDaZhuang81858-523-Setup.exe').Path -ArgumentList '/SP-','/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$installed`"","/LOG=`"$log`"" -PassThru
+          if (!$setup.WaitForExit(90000) -or $setup.ExitCode -ne 0) {
+            if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 35 }
+            throw 'Silent setup timed out or failed'
+          }
+          $program = Join-Path $installed 'ZhiDaZhuang81858-523.exe'
+          if (!(Test-Path -LiteralPath $program)) { throw 'Missing installed executable' }
+          Write-Host 'Launching the installed 523 executable'
+          $report = Join-Path $env:RUNNER_TEMP '81858-523-installed-smoke.json'
+          $launch = Start-Process -FilePath $program -ArgumentList '--ui-smoke-test',"`"$report`"" -PassThru
+          if (!$launch.WaitForExit(120000) -or $launch.ExitCode -ne 0) { throw 'Installed application did not exit successfully' }
+          if (!(Test-Path -LiteralPath $report)) { throw 'Installed application produced no report' }
+          $result = Get-Content -LiteralPath $report -Raw -Encoding utf8 | ConvertFrom-Json
+          if ($result.status -ne 'passed') { throw "Installed application failed: $($result.reason)" }
+      - name: Verify account and small-round regressions
+        shell: pwsh
+        run: |
+          foreach ($suite in @('test_startup_189.py','test_small_round_144.py','test_unified_asset_stats_148.py','test_small_round_168.py','test_average_code_hole_206.py','test_money_refresh_215.py','test_entry_sound_switch_216.py','test_discipline_217.py')) {
+            python -m unittest discover -s tests -p $suite -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Upload verified Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZhiDaZhuang81858-523-Setup
+          path: installer523/ZhiDaZhuang81858-523-Setup.exe
+          if-no-files-found: error
+      - name: Release only if this commit is still latest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $head=gh api repos/gaoxingbin/zhidazhuang-win10/git/ref/heads/81858-523 --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $head.Trim() -ne $env:GITHUB_SHA) { throw 'Build superseded' }
+          $tag='81858-523'
+          gh release view $tag --repo gaoxingbin/zhidazhuang-win10 --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) { throw 'Release exists; do not overwrite' }
+          $f=Get-ChildItem installer523 -Filter '*Setup.exe'
+          $release = gh release create $tag "$($f[0].FullName)" --repo gaoxingbin/zhidazhuang-win10 --target $env:GITHUB_SHA --prerelease --title '只打庄81858-523' --notes '固定灰色功能区布局，录入和刷新时不重新摆放控件。' 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            if (($release | Out-String) -notmatch 'HTTP 403') { throw ($release | Out-String) }
+            Write-Warning 'GitHub denied Release creation. The verified installer is available as a workflow artifact.'
+            exit 0
+          } else {
+            $release
+          }

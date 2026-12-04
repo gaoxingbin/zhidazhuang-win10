@@ -891,7 +891,16 @@ def main():
             finished[0]=True
             output.write_text(json.dumps({'status':status,'reason':reason,'application_name':APP_NAME,'window_title':root.title(),'platform':sys.platform,'tk_version':str(root.tk.call('info','patchlevel')),'isolated_data_directory':data,'automatic_steps':['启动升级','点击B/P录入','注码独立修改','手动下一口重开','预览不记账','资金存取','完整备份','错口修改','恢复备份','曲线实际绘制','表格行数核对','正常关闭前验证备份'],'windows_verified':sys.platform=='win32' and status=='passed','scope':'原生Tk功能烟雾测试；不代替完整Windows10交付验收'},ensure_ascii=False,indent=2),encoding='utf-8')
             exitcode[0]=0 if status=='passed' else 1;app.ui_closed=True;app.executor.shutdown(wait=False);original_destroy()
+        def dashboard_geometry():
+            root.update_idletasks()
+            widgets=(*app.summary_cells.values(),*app.analysis_cells.values(),
+                     app.bet_controls,app.records_divider,app.tree)
+            bounds=tuple((widget.winfo_x(),widget.winfo_y(),widget.winfo_width(),widget.winfo_height())
+                         for widget in widgets)
+            return (bounds,app.panes.sashpos(0),app.dashboard_font_generation,
+                    app.dashboard_value_size,app.top_scroll.yview())
         quick_baseline=[]
+        fixed_layout=[]
         def drive():
             if errors:finish('failed','; '.join(errors));return
             if time.monotonic()>deadline:finish('failed','UI smoke deadline exceeded');return
@@ -900,14 +909,14 @@ def main():
                 if stage[0]==0:
                     # Edition-specific name is shown in the Windows title bar.
                     assert root.title().startswith(__import__('edition').NAME.rsplit('-',1)[0])
-                    if __import__('edition').NAME.endswith(('-520','-521','-522')):
+                    if __import__('edition').NAME.endswith(('-520','-521','-522','-523')):
                         root.update_idletasks()
                         height=app.panes.winfo_height()
                         sash=app.panes.sashpos(0)
                         assert .30<=sash/height<=.35+1/height, ('dashboard height',sash,height)
                         assert app.summary_panels.grid_info()['row']<app.analysis_bar.grid_info()['row']
-                        if __import__('edition').NAME.endswith(('-521','-522')):
-                            if __import__('edition').NAME.endswith('-522'):
+                        if __import__('edition').NAME.endswith(('-521','-522','-523')):
+                            if __import__('edition').NAME.endswith(('-522','-523')):
                                 assert current_round_average_display(
                                     {'banker':1107,'player':1221},Decimal('-10760.21'))[:2]==('-94','-114')
                                 assert current_round_average_display(
@@ -1055,12 +1064,38 @@ def main():
                     app.strength_panel.render(app.view['strength'])
                     panel.show_manual(panel.manual_counts((4, 2)))
                     assert panel.manual_text.get()=='赢4口 输2口' and panel.manual_counts()==(4, 2)
+                    if __import__('edition').NAME.endswith('-523'):
+                        for expanded in (False,True):
+                            if expanded!=app.dashboard_expanded:
+                                app.toggle_dashboard_size()
+                            before=dashboard_geometry()
+                            for amount,average,count,flip in (
+                                ('1','-1','-1','翻牌率：等待'),
+                                ('1000000','-123456','+9999','翻牌率：100%｜极端集中'),
+                                ('100','—','0','翻牌率：55%｜混合'),
+                            ):
+                                app.bet.set(amount)
+                                app.real_average_loss_text.set(average)
+                                app.real_round_net_hands_text.set(count)
+                                app.strength_panel.flip_mark.configure(text=flip)
+                                root.update()
+                                assert dashboard_geometry()==before, ('dashboard moved',expanded,amount)
+                        app.toggle_dashboard_size()
+                        app.render(app.view)
+                        fixed_layout[:]=[dashboard_geometry()]
                     app.bet.set('100')
                     app.record_buttons[0].invoke()
                 elif stage[0]==1:
                     assert app.view['state']['S']==1
+                    if fixed_layout:
+                        assert dashboard_geometry()==fixed_layout[0], 'dashboard moved after recording B'
+                        app.toggle_dashboard_size()
+                        fixed_layout[0]=dashboard_geometry()
                     app.record_buttons[1].invoke()
                 elif stage[0]==2:
+                    if fixed_layout:
+                        assert dashboard_geometry()==fixed_layout[0], 'dashboard moved after recording P'
+                        app.toggle_dashboard_size()
                     assert app.view['state']['S']==2 and app.view['funds']==('1995.00' if __import__('edition').DIRECTION=='B' else '2000.00')
                     regional=app.view['strength']['short_banker_region']
                     assert (regional['banker'],regional['player'])==(1,1)
