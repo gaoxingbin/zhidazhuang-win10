@@ -188,9 +188,16 @@ def build(app,root,directory):
     chop_cell=app.analysis_cells[0,1]
     ttk.Label(chop_cell,text='CHOP',font=('Microsoft YaHei',7,'bold')).grid(row=0,column=0,sticky='w')
     left_cell=app.analysis_cells[0,0]
-    app.strength_panel = StrengthPanel(analysis_bar, chop_parent=chop_cell, lsi_parent=left_cell)
+    app.strength_panel = StrengthPanel(left_cell, chop_parent=chop_cell, lsi_parent=left_cell)
     app.chop_cell=chop_cell
-    app.strength_panel.grid(in_=left_cell,row=0,column=0,columnspan=3,sticky='ew')
+    app.strength_panel.grid(row=0,column=0,columnspan=3,sticky='ew')
+    style.configure('Strength522.TButton',font=('Microsoft YaHei',7,'bold'),padding=0)
+    app.strength_panel.open_button.configure(style='Strength522.TButton',width=0)
+    app.strength_panel.options_button.configure(style='Strength522.TButton')
+    app.strength_panel.signal_box.configure(width=0,font=('Microsoft YaHei',7,'bold'),padding=0)
+    app.strength_panel.open_button.grid_configure(padx=0)
+    app.strength_panel.signal_box.grid_configure(padx=0)
+    app.strength_panel.options_button.grid_configure(padx=0)
     left_cell.columnconfigure(1,weight=1)
     chop_cell.columnconfigure(1,weight=1)
     for widget in (app.strength_panel.chop_mark,app.strength_panel.lsi_mark):
