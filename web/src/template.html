@@ -952,7 +952,7 @@ function fillBlank() {
   const capacity = Math.max(1, Math.floor((bot.clientHeight - head) / rowH));
   const have = body.querySelectorAll('tr').length;
   // 下面补一屏空格子：最后一口可以一直往上推到表格第一行的位置，下面露出空白（像记录纸）。
-  const need = PHONE ? Math.max(capacity - have, 1) : Math.max(capacity - have, capacity - 1);   // 268：手机上最新一口下面只留一格空白，滑到底就停，不会滑成一片空白
+  const need = Math.max(capacity - have, capacity - 1);   // 270：手机和电脑一样，最新一口可以一直往上推到表格第一行，下面露出空白
   body.insertAdjacentHTML('beforeend', ('<tr class="blank">' + '<td></td>'.repeat(DESK ? 7 : 6) + '</tr>').repeat(need));
   showLatest(rowH);
 }
