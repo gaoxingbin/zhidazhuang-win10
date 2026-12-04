@@ -460,6 +460,7 @@ body.desk #dkStrMenu.warn{background:#fde7c8;color:#b45309;font-weight:700}
 #kl .kc{flex:1;position:relative;touch-action:none;min-width:0}
 #kl #kScroll{width:100%;margin:0;accent-color:#64748b}
 body.desk.pop{margin:0;background:#fff;overflow:auto}body.desk.pop .sheet{position:static;display:block;background:none}body.desk.pop .sheet .panel{position:static;width:auto;max-height:none;min-height:100vh;box-sizing:border-box;border-radius:0}
+#bvBar{position:sticky;top:0;z-index:3;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff3c4;border-bottom:1px solid #c9a24a;padding:4px 8px;font-weight:700;font-size:14px}#bvBar[hidden]{display:none}#bvBar span{margin-right:auto}#bvBar button{font:inherit;font-weight:400;font-size:13px;padding:2px 8px}
 </style>
 </head>
 <body>
@@ -554,7 +555,7 @@ body.desk.pop{margin:0;background:#fff;overflow:auto}body.desk.pop .sheet{positi
   </details>
 </div>
 <div id="lightBox"><i class="light" id="light"></i><span id="lightText"></span></div>
-<div id="bottom">
+<div id="bottom"><div id="bvBar" hidden><span id="bvText"></span><button id="bvPrev">上一批</button><button id="bvNext">下一批</button><button id="bvBack">回到最新</button></div>
   <div class="thead">
     <div class="h">B/P 记录 <button id="rangeStats">区间统计</button><span id="tcount">共 0 口 · 最新在下</span></div>
   </div>
@@ -855,7 +856,8 @@ function render() {
     $('g-lose').innerHTML = esc(W(v.strategy.I - stake)) + '<small>均' + esc(Qt(p.B6)) + '</small>';
   }
   if (!$('chips').hidden) renderChips();
-  const rows = v.rows.slice(-300);
+  if (BV.n && BV.key !== book.store.length + ':' + book.store.lastId()) BV.n = null;   // 有新记录或改动就回到最新
+  $('bvBar').hidden = !BV.n; const rows = BV.n ? BV.rows : v.rows.slice(-300);
   $('tcount').textContent = '共 ' + s.S + ' 口 · 最新在下';
   const bot = $('bottom'), atBottom = latestVisible();
   const org = DESK ? dkOrganizer(v.rows) : null;
@@ -867,6 +869,17 @@ function render() {
   if ($('sheetCur').classList.contains('on')) fillCur(); if ($('sheetHis').classList.contains('on')) fillHis(); popRefresh();
 }
 // 记录表下面画出空格子（像记录纸一样，新的一口填进下一格）
+// 235：电脑版 批次查询（每2500口一批，看早期的逐口记录；主表平时只列最近300口）
+const BV = { n: null, rows: null, key: '' };
+function bvShow(n) {
+  const max = Math.max(1, Math.ceil(view.state.S / 2500)); if (!(n >= 1 && n <= max)) throw Error('批次不存在（共' + max + '批）');
+  const first = (n - 1) * 2500 + 1, last = n * 2500, out = [], names = book.devNames || [];
+  eachState(book, (s, valid, ev, i) => { if (valid && s.S >= first && s.S <= last) out.push({ id: ev.id, count: s.S, result: s.E, side: ev.side, dev: book.store.dev[i] ? names[book.store.dev[i] - 1] || '' : '', bet: ev.b, profit: s.D, round: s.R, diff: s.F, roundProfit: s.I, funds: funds(s, view.initial), end: s.Y, t: ev.t }); });
+  BV.n = n; BV.rows = out; BV.key = book.store.length + ':' + book.store.lastId(); BV.max = max;
+  $('bvText').textContent = `批次 ${n}/${max}：第${first}—${Math.min(last, view.state.S)}口（${out.length}口）`; $('bvPrev').disabled = n <= 1; $('bvNext').disabled = n >= max;
+  $('sheetHis').classList.remove('on'); render(); $('bottom').scrollTop = 0;
+}
+$('bvPrev').onclick = () => bvShow(BV.n - 1); $('bvNext').onclick = () => bvShow(BV.n + 1); $('bvBack').onclick = () => { BV.n = null; render(); };
 function fillBlank() {
   const body = $('rows'), bot = $('bottom'); body.querySelectorAll('tr.blank').forEach((r) => r.remove());
   const first = body.querySelector('tr'); const rowH = first ? first.getBoundingClientRect().height : 38;
@@ -961,7 +974,7 @@ function fillHis() {
   <h3>历史统计</h3>${(() => { const d = assetDisplay(ses.engine.assetStats().history, DIRECTION); return [['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均输', 'average']].map(([l, k]) => kv(l, d[k])).join(''); })()}
   <h3>已结束资金回合</h3>${closed.length ? closed.map((r) => kv('第' + r.number + '回合 · ' + r.hands + '口 · ' + (r.type === 'manual' ? '手动' : '自动'), '盈亏 ' + W(r.real_profit) + ' / 目标 ' + W(r.virtual_goal) + ' / 最大平均负 ' + (r.max_average ?? '—'))).join('') : '<p class="sync" style="text-align:left">还没有结束的资金回合</p>'}
   <h3>最大动用资产（各资金回合）</h3>${v.asset_rounds.slice().reverse().map((r) => kv('第' + r.number + '回合', W(r.max_assets))).join('')}${kv('当前回合', W(v.max_assets))}
-  <h3>逐口记录与区间查询</h3><div class="ops"><button data-op="selmode">选中区间统计</button><button data-op="selrange">按起末口统计</button><button data-op="interval">区间真实盈亏</button></div>
+  <h3>逐口记录与区间查询</h3><div class="ops"><button data-op="selmode">选中区间统计</button><button data-op="selrange">按起末口统计</button><button data-op="interval">区间真实盈亏</button><button data-op="batch">批次查询</button></div>
   <h3>资金回合与庄闲回合</h3><div class="ops"><button data-op="mtable">资金回合明细表</button><button data-op="rounds">普通庄闲回合</button><button data-op="recovery">庄闲回归50%／100%</button></div>
   <h3>更正与撤销</h3><div class="ops"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button><button data-op="undon">撤销最近N口</button></div>
   <h3>流水、时薪与曲线图</h3><div class="ops"><button data-op="wagedet">计时与时薪明细</button><button data-op="wage">时薪统计口速</button><button data-op="graph">走势图</button><button data-op="closelog">收盘日志 · 资金曲线</button><button data-op="stats">历史回合 · 流水 · 统计</button></div>
@@ -1783,6 +1796,7 @@ const OPS = {
     ask('真实盈亏区间', [], [['关闭', '']], `<p>第${d.start}—${d.end}口｜实际${d.count}口</p><p>真实净盈亏：${esc(whole(d.profit))}</p><p>每口平均：${d.average === null ? '—' : esc(String(d.average.roundTo(0)))}</p>`); }),
   mtable: () => { closeSheets(); saOpen('money'); }, rounds: () => { closeSheets(); saOpen('rounds'); }, recovery: () => { closeSheets(); saOpen('recovery'); },
   rebadd: guard(async () => { const r = await ask('返水资金转出', [{ label: '请输入转出金额（美元）', value: '' }]); if (!r) return; await apply(act('addRebate', r.values[0]), '返水转出已记录'); fillCur(); }),
+  batch: guard(async () => { const max = Math.max(1, Math.ceil(view.state.S / 2500)), r = await ask('批次查询', [{ label: `批次编号（1—${max}，每批2500口）`, value: String(BV.n || max) }]); if (!r) return; bvShow(Number(r.values[0])); }),
   check: guard(async () => { toast('正在逐口核对全部历史……'); await new Promise((r) => setTimeout(r, 30)); const r = selfCheck(book, ses.engine);
     ask(r.status === 'passed' ? '自检通过' : '自检发现问题', [], [['关闭', '']], `<p>有效口数 ${r.valid_count}｜当前账户资产 ${esc(money(r.funds))}｜用时 ${r.seconds.toFixed(1)} 秒</p>` + r.checks.map((c) => `<div class="kv"><span>${esc(c.test)}</span><b style="color:${c.passed ? '#2f8a4e' : '#c92336'}">${c.passed ? '✓ 通过' : '✗ 未通过'}</b></div>`).join('') + '<p class="sync" style="text-align:left">自检只读，不修改、不补造任何记录。</p>'); }),
   rcurve: () => { $('sheetCur').classList.remove('on'); $('tRound').click(); },
