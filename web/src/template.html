@@ -1027,7 +1027,7 @@ function fillHis() {
   $('panelHis').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">历史回合指标与功能集锦</h3>
   ${kv('历史有效口数', String(s.S))}${kv('历史庄 / 闲', s.J + ' / ' + (s.S - s.J))}${kv('历史' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.K : s.K))}
   ${kv('历史平均负', his.average === null ? '—' : String(his.average))}${kv('历史注码区间', v.interval.history.text)}
-  ${kv('历史真实盈亏', W(s.L))}${kv('累计存取款', W(s.V))}${kv('历史回归零轴次数', String(s.M))}${kv('历史虚拟追加', W(his.target))}
+  ${kv('历史真实盈亏', W(s.L))}${kv('累计存取款', W(s.V))}${kv('历史回归零轴次数', String(s.M))}${kv('历史虚拟追加', esc(W(his.target + BigInt(book.histVirtOffset || 0))) + ' <button class="srtri" data-op="histvirt" title="修改历史虚拟追加">▸</button>', true)}
   <h3>历史统计</h3>${(() => { const d = assetDisplay(ses.engine.assetStats().history, DIRECTION); return [['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均输', 'average']].map(([l, k]) => kv(l, d[k])).join(''); })()}
   <h3>已结束资金回合</h3>${closed.length ? closed.map((r) => kv('第' + r.number + '回合 · ' + r.hands + '口 · ' + (r.type === 'manual' ? '手动' : '自动'), '盈亏 ' + W(r.real_profit) + ' / 目标 ' + W(r.virtual_goal) + ' / 最大平均负 ' + (r.max_average ?? '—'))).join('') : '<p class="sync" style="text-align:left">还没有结束的资金回合</p>'}
   <h3>最大动用资产（各资金回合）</h3>${v.asset_rounds.slice().reverse().map((r) => kv('第' + r.number + '回合', W(r.max_assets))).join('')}${kv('当前回合', W(v.max_assets))}
@@ -1139,7 +1139,7 @@ async function apply(result, msg = '') {
 // 每次改动账本（记一口、修改、删除、设置……）都变成一条“操作”，按服务器时间排好，各台设备按同样顺序执行，结果一致。
 // 操作攒到约1500条时打包进历史分段（每段2500口），只写有变化的分段，保证在 Firebase 免费额度内。
 const TEST_COMPACT = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('compact')) || 0 : 0;   // 只在本机测试时用
-const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', addRebate: '返水转出', updateRebate: '返水转出', deleteRebate: '返水转出', setRecoveryRate: '回归统计每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAssetPeak: '最大动用资产', setVirtualAssets: '做盘虚拟资产', setFunds: '本回合账户资产', setSmallRoundInitial: '小回合启动真实账户资产', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额', restoreEdits: '恢复改过的数据' };
+const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', addRebate: '返水转出', updateRebate: '返水转出', deleteRebate: '返水转出', setRecoveryRate: '回归统计每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAssetPeak: '最大动用资产', setVirtualAssets: '做盘虚拟资产', setFunds: '本回合账户资产', setSmallRoundInitial: '小回合启动真实账户资产', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额', restoreEdits: '恢复改过的数据', setHistVirtual: '历史虚拟追加' };
 const NOTE_LABEL = { discipline: '定盘令条文', borrowed: '已借', holeBase: '码洞基础注码' };
 const fnv = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const opKey = (o) => String(o.atMs).padStart(15, '0') + '|' + o.id;
@@ -1163,7 +1163,7 @@ let OUTDATED = false;
 function markOutdated() { if (OUTDATED) return; OUTDATED = true; toast('⚠ 共享账本里有新版本的操作，这台设备版本太旧：请点“刷新”更新，否则别人改过的数据在这台设备上会丢'); }
 let opDirty = false;   // 244：重放操作时，前一条要求重算（改初始资金等）就先重算，再执行下一条，否则“改账户资产/虚拟资产/最大动用资产”会按旧数算错，升级或同步后变回原样
 function applyOp(op) { if ((op.v || 0) > MY_VER || typeof ses[op.m] !== 'function') markOutdated(); if (opDirty) { ses.rebuild(); opDirty = false; } else if (ses.engine.pos < book.store.length) ses.engine.catchUp(); setOpContext(Math.floor(op.ct / 1000), op.name || op.dev); try { const r = ses[op.m](...dec(op.a)); if (r && r.rebuild) opDirty = true; return r; } finally { setOpContext(null, ''); } }   // 250：重放第一条操作前先把历史算完，否则“改做盘虚拟资产”等会按空账算错
-const KEEP_KEY = CACHE + '/keepEdits', KEEP_F = ['peakFix', 'virtAssetOffset'];
+const KEEP_KEY = CACHE + '/keepEdits', KEEP_F = ['peakFix', 'virtAssetOffset', 'histVirtOffset'];
 function keepEdits() { if (!SYNC || !book) return; let k = {}; try { k = JSON.parse(localStorage.getItem(KEEP_KEY) || '{}'); } catch {} let ch = false; for (const f of KEEP_F) if (book[f] !== undefined && JSON.stringify(book[f]) !== JSON.stringify(k[f])) { k[f] = book[f]; ch = true; } if (ch) try { localStorage.setItem(KEEP_KEY, JSON.stringify(k)); } catch {} }
 function healEdits() {   // 250：旧版本设备打包历史时会把“改过的数据”（最大动用资产、做盘虚拟资产）丢掉；这台设备记得最后改成多少，自动补回，几台设备一起恢复
   if (!SYNC || !SYNC.ready || VIEW_ONLY) return; let k = {}; try { k = JSON.parse(localStorage.getItem(KEEP_KEY) || '{}'); } catch {}
@@ -1841,6 +1841,7 @@ const OPS = {
   cash: guard(async () => { const r = await ask('资金存取', [{ label: '存入填正数，取出填负数', value: '' }]); if (r && r.values[0]) apply(act('cash', r.values[0]), '已记录存取款'); }),
   setfunds: guard(async () => { const r = await ask('修改本回合账户资产', [{ label: '本回合账户资产改成（差额记成一笔资金存取，例如补抽水；之后照常计算）', value: money(view.funds) }], [['取消', ''], ['保存', 'ok', 'primary']]); if (r) await apply(act('setFunds', r.values[0]), '本回合账户资产已修改'); }),
   vassets: guard(async () => { const r = await ask('修改做盘虚拟资产', [{ label: '做盘虚拟资产改成（之后照常随盈亏、虚拟追加变化）', value: whole(view.virtual.combined_assets) }], [['取消', ''], ['保存', 'ok', 'primary']]); if (r) await apply(act('setVirtualAssets', r.values[0]), '做盘虚拟资产已修改'); }),
+  histvirt: guard(async () => { const cur = view.history.target + BigInt(book.histVirtOffset || 0); const r = await ask('修改历史虚拟追加', [{ label: '历史虚拟追加改成（以后的追加接着这个数往上加）', value: whole(cur) }], [['取消', ''], ['保存', 'ok', 'primary']]); if (r) await apply(act('setHistVirtual', r.values[0]), '历史虚拟追加已修改'); }),
   peakfix: guard(async () => { const r = await ask('校正本回合最大动用资产', [{ label: '填电脑版显示的本回合最大动用资产（以后回撤更大时会自动往上涨）', value: whole(view.max_assets) }], [['取消', ''], ['保存', 'ok']], '<p class="sync" style="text-align:left">网页版按“本金 − 当前账户资产”的最大值记录（与电脑版同一算法）。电脑版是打牌时实时记下的数，历史导入后可能对不上，可在这里改成电脑版的数字。</p>'); if (r) await apply(act('setAssetPeak', r.values[0]), '本回合最大动用资产已校正'); }),
   initial: guard(async () => { const r = await ask('初始账户资产', [{ label: '金额（不改变历史下注盈亏）', value: money(book.initial) }]); if (r) await apply(act('setInitial', r.values[0]), '初始资金已修改'); }),
   combo: () => { closeSheets(); openCombo(); },
