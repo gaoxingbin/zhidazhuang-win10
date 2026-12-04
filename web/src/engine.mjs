@@ -721,8 +721,8 @@ export function klineSymbols(book) {   // 0.2 只分摊平均数，不产生K线
 export function kline(symbols) {
   const n = symbols.length, NaNv = NaN;
   const k = { count: n, symbols, closes: new Int32Array(n), highs: new Int32Array(n), lows: new Int32Array(n), ma: {},
-    bbMid: new Float64Array(n), bbUp: new Float64Array(n), bbLow: new Float64Array(n), dif: new Float64Array(n), dea: new Float64Array(n), hist: new Float64Array(n),
-    K: new Float64Array(n), D: new Float64Array(n), J: new Float64Array(n), rsi: new Float64Array(n), pb: new Float64Array(n), bdir: { 3: new Int8Array(n), 4: new Int8Array(n), 5: new Int8Array(n) } };
+    bbMid: new Float32Array(n), bbUp: new Float32Array(n), bbLow: new Float32Array(n), dif: new Float64Array(n), dea: new Float64Array(n), hist: new Float64Array(n),
+    K: new Float64Array(n), D: new Float64Array(n), J: new Float64Array(n), rsi: new Float64Array(n), pb: new Float32Array(n), bdir: { 3: new Int8Array(n), 4: new Int8Array(n), 5: new Int8Array(n) } };
   const win = {}, sums = {}; for (const p of MA_PERIODS) { k.ma[p] = new Float64Array(n); win[p] = []; sums[p] = 0; }
   const boll = []; let bs = 0, bq = 0, e12 = null, e26 = null, dea = 0, kk = 50, dd = 50, g = 0, l = 0, ag = null, al = null, prev = 0;
   for (let i = 0; i < n; i++) {
@@ -749,6 +749,7 @@ export function kline(symbols) {
     k.rsi[i] = ag === null ? NaNv : al === 0 ? (ag ? 100 : 50) : 100 - 100 / (1 + ag / al);
     prev = close;
   }
+  klineExtras(k);
   return k;
 }
 export function klineRange(k, a, b) {
@@ -1644,3 +1645,109 @@ export function fusionWatch(sv) {   // 只看85融合：庄强、闲强各自连
   for (const [side, name] of [[1, '庄强'], [-1, '闲强']]) { const m = sv.fusion_cycles[side].consecutive_wrong; if (m < 5) continue; out.push(`${name}连错${m}次${nw === side ? '｜新信号已出现，下一有效口待验证' : '｜等待下次新信号'}`); }
   return out;
 }
+
+// ---------- 235：电脑版 stock_kline_engine 其余只读指标（只画图，不进任何计算）----------
+// boll_double60_90 买卖信号箭头、auto_wave_fib_96 小浪/大浪、rebound_channel_97 支撑压力、CHOP/LSI 副图、双六庄闲强弱、拍拍连
+export class ZigZag {
+  constructor(reversal) { this.reversal = reversal; this.pivots = []; this.times = []; this.direction = 0; this.hp = 0; this.lp = 0; this.hi = -1; this.li = -1; }
+  _rec(index, price, at, kind) { const l = this.pivots[this.pivots.length - 1]; if (l && l.index === index) return; this.pivots.push({ index, price, confirmed_at: at, kind }); this.times.push(at); }
+  append(price, index) {
+    const d = this.reversal;
+    if (this.direction === 0) {
+      if (price >= this.lp + d) { this._rec(this.li, this.lp, index, 'low'); this.direction = 1; this.hp = price; this.hi = index; }
+      else if (price <= this.hp - d) { this._rec(this.hi, this.hp, index, 'high'); this.direction = -1; this.lp = price; this.li = index; }
+      else { if (price > this.hp) { this.hp = price; this.hi = index; } if (price < this.lp) { this.lp = price; this.li = index; } }
+    } else if (this.direction === 1) {
+      if (price > this.hp) { this.hp = price; this.hi = index; } else if (this.hp - price >= d) { this._rec(this.hi, this.hp, index, 'high'); this.direction = -1; this.lp = price; this.li = index; }
+    } else if (price < this.lp) { this.lp = price; this.li = index; } else if (price - this.lp >= d) { this._rec(this.li, this.lp, index, 'low'); this.direction = 1; this.hp = price; this.hi = index; }
+  }
+  segmentAt(i) { let lo = 0, hi = this.times.length; while (lo < hi) { const m = (lo + hi) >> 1; if (this.times[m] <= i) lo = m + 1; else hi = m; } return lo >= 2 ? [this.pivots[lo - 2], this.pivots[lo - 1]] : null; }
+}
+class ReboundChannel {
+  constructor() { this.closes = []; this.events = { support: [], resistance: [] }; this.last = { support: null, resistance: null }; }
+  append(close) {
+    const i = this.closes.length, o = 3; this.closes.push(close); const pi = i - o; if (pi < o) return;
+    let mn = Infinity, mx = -Infinity; for (let j = pi - o; j <= pi + o; j++) { const v = this.closes[j]; if (v < mn) mn = v; if (v > mx) mx = v; } const c = this.closes[pi];
+    for (const [kind, cond] of [['support', c === mn], ['resistance', c === mx]]) { if (!cond) continue; const pv = this.last[kind]; this.last[kind] = [pi, c]; if (pv && pv[0] === pi - 1 && pv[1] === c) continue; this.events[kind].push([i, c]); }
+  }
+  levelsAt(ci) {
+    if (!(ci >= 0 && ci < this.closes.length)) return { support: [], resistance: [] }; const cur = this.closes[ci];
+    const counts = (kind) => { const m = new Map(); for (const [t, v] of this.events[kind]) { if (t > ci) break; m.set(v, (m.get(v) || 0) + 1); } return m; };
+    const cluster = (m) => { const out = []; let g = []; const flush = () => { const t = g.reduce((a, x) => a + x[1], 0); out.push([g.reduce((a, x) => a + x[0] * x[1], 0) / t, t]); };
+      for (const [pr, q] of [...m.entries()].sort((a, b) => a[0] - b[0])) { if (!q) continue; if (g.length && pr - g[0][0] > 1) { flush(); g = []; } g.push([pr, q]); } if (g.length) flush(); return out; };
+    const low = cluster(counts('support')).filter((x) => x[0] < cur), high = cluster(counts('resistance')).filter((x) => x[0] > cur);
+    low.sort((a, b) => (cur - a[0]) - (cur - b[0]) || b[1] - a[1]); high.sort((a, b) => (a[0] - cur) - (b[0] - cur) || b[1] - a[1]);
+    return { support: low.slice(0, 2), resistance: high.slice(0, 2) };
+  }
+}
+function klineExtras(k) {
+  const n = k.count, st = new StrengthTracker(), pm = new PatternModels();
+  Object.assign(k, { chop: new Float64Array(n), lsi: new Float64Array(n), lsiS: new Int8Array(n), lsi60: new Float64Array(n), lsi60S: new Int8Array(n), pat: new Int8Array(n), conf: new Int8Array(n), dmark: null,
+    major: new ZigZag(5), minor: new ZigZag(3), rebound: new ReboundChannel() });
+  const near = (j, up) => { if (j < 19) return false; const mid = k.bbMid[j], edge = up ? k.bbUp[j] : k.bbLow[j]; if (!(Number.isFinite(mid) && Number.isFinite(edge))) return false; const dist = Math.abs(edge - mid); if (dist < 1e-9) return false; return up ? k.highs[j] >= edge - 0.25 * dist : k.lows[j] <= edge + 0.25 * dist; };
+  const walking = (i, up) => { if (i < 23) return false; if (k.symbols[i] !== (up ? 'B' : 'P')) return false; const mid = k.bbMid[i]; if (up && k.closes[i] < mid) return false; if (!up && k.closes[i] > mid) return false; let c = 0; for (let j = i - 4; j <= i; j++) c += near(j, up) ? 1 : 0; return c >= 3; };
+  const zig = (i) => { if (i < 23) return false; const signs = []; let nr = 0; for (let j = i - 4; j <= i; j++) { const mid = k.bbMid[j], u = k.bbUp[j], l = k.bbLow[j]; if (![mid, u, l].every(Number.isFinite)) return false; const span = Math.max((u - l) / 2, 1e-9), dp = k.closes[j] - mid; if (Math.abs(dp) <= span / 3) nr++; signs.push(dp > 0 ? 1 : dp < 0 ? -1 : 0); }
+    let cr = 0; for (let j = 0; j < 4; j++) if (signs[j] !== signs[j + 1] && signs[j] && signs[j + 1]) cr++; return nr >= 4 && cr >= 2; };
+  let lu = -1, ll = -1, active = 0;
+  for (let i = 0; i < n; i++) {
+    const sym = k.symbols[i]; pm.consume(sym); k.pat[i] = pm.pat() ? 1 : 0; st.consume(sym);
+    k.chop[i] = chop20(st.tail); k.lsi[i] = st.lsi120; k.lsiS[i] = st.long_state; k.lsi60[i] = st.lsi60; k.lsi60S[i] = st.medium_state;
+    k.major.append(k.closes[i], i); k.minor.append(k.closes[i], i); k.rebound.append(k.closes[i]);
+    let marker = 0;
+    if (i >= 23) {
+      const uw = walking(i, true), dw = walking(i, false); if (uw) lu = i; if (dw) ll = i;
+      const side = st.double_signal; let cand = 0;
+      if (side && !zig(i)) {
+        const td = k.symbols[i] === 'P' && k.symbols[i - 1] === 'P', tu = k.symbols[i] === 'B' && k.symbols[i - 1] === 'B';
+        const bu = lu >= 0 && i - lu > 0 && i - lu <= 20 && td && k.closes[i] < k.bbUp[i] && k.closes[i - 1] < k.bbUp[i - 1];
+        const bl = ll >= 0 && i - ll > 0 && i - ll <= 20 && tu && k.closes[i] > k.bbLow[i] && k.closes[i - 1] > k.bbLow[i - 1];
+        if (side === -1 && bu) cand = -1; else if (side === 1 && bl) cand = 1; else if (side === 1 && uw) cand = 1; else if (side === -1 && dw) cand = -1;
+      }
+      marker = cand !== active ? cand : 0; active = cand;
+    } else active = 0;
+    k.conf[i] = marker;
+  }
+  k.dmark = st.double_markers.view ? Int8Array.from(st.double_markers.view()) : new Int8Array(n);
+}
+// 斐波那契比例（fibonacci_extensions_98）
+export const FIB_BASE = [0, .236, .382, .5, .618, .786, .833, 1, 1.272, 1.382, 1.618, 1.786, 1.833];
+export function fibRatioLevels(pos) { if (!Number.isFinite(pos) || pos <= 1.618) return FIB_BASE; const last = Math.max(2, Math.ceil(pos) + 1), out = [...FIB_BASE]; for (let m = 2; m <= last; m++) { out.push(m); for (const f of [.236, .272, .382, .5, .618, .786, .833]) out.push(Math.round((m + f) * 1000) / 1000); } return out; }
+const pyRound9 = (x) => Math.round(x * 1e9) / 1e9;
+const bisectL = (a, x) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; } return lo; };
+const bisectR = (a, x) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= x) lo = m + 1; else hi = m; } return lo; };
+export function fibNearestTwo(pos, forward = false, negative = false) {
+  if (!Number.isFinite(pos)) return []; let lv = fibRatioLevels(pos); if (pos >= lv[lv.length - 1]) lv = fibRatioLevels(pos + 2);
+  const idx = negative && !forward ? bisectR(lv, pyRound9(pos)) : bisectL(lv, pyRound9(pos)); const left = forward ? Math.min(Math.max(idx, 0), lv.length - 2) : Math.min(Math.max(idx - 1, 0), lv.length - 2); return lv.slice(left, left + 2);
+}
+export function fibNearestThree(pos) { if (!Number.isFinite(pos)) return []; let lv = fibRatioLevels(pos); if (pos >= lv[lv.length - 1]) lv = fibRatioLevels(pos + 2); const m = Math.min(Math.max(bisectL(lv, pyRound9(pos)), 1), lv.length - 2); return lv.slice(m - 1, m + 2); }
+export function waveNearby(seg, cur, all = false) { const [a, b] = seg, span = a.price - b.price; if (!span) return []; const pos = (cur - b.price) / span; return (all ? fibRatioLevels(pos) : fibNearestTwo(pos, false, span < 0)).map((r) => [r, b.price + span * r]); }
+// Python 的 f"{x:.Nf}"：恰好一半时取偶数（JS toFixed 取大的）
+export function pyFixed(x, d) { if (!Number.isFinite(x)) return String(x); const t = Math.abs(x).toFixed(100), dot = t.indexOf('.'), rest = t.slice(dot + 1 + d); if (/^50*$/.test(rest)) { const last = Number(t[dot + d] === '.' ? t[dot - 1] : t[dot + d]); if (last % 2 === 0) { const keep = t.slice(0, dot + 1 + d).replace(/\.$/, ''); return (x < 0 ? '-' : '') + keep; } } return x.toFixed(d); }   // toFixed(100) 是精确值：只有恰好一半时按偶数舍
+export function waveDetail(k, th, end) {
+  const title = th === 3 ? '3格小浪' : '5格大浪'; if (!(end >= 0 && end < k.count)) return `${title}：尚无已完成庄闲记录。`;
+  const seg = (th === 3 ? k.minor : k.major).segmentAt(end); if (!seg) return `${title}：还没有两处已确认的高低点，暂不能计算完整波段。`;
+  const [a, b] = seg, cur = k.closes[end], dist = b.price - a.price, dir = dist > 0 ? '上涨' : '下跌', scen = dist > 0 ? '上升后的下调，观察下方支撑参考位' : '下降后的反弹，观察上方阻力参考位';
+  const lv = waveNearby(seg, cur, true), below = lv.filter(([, p]) => p <= cur).map(([r, p]) => [p, r]).sort((x, y) => y[0] - x[0]), above = lv.filter(([, p]) => p >= cur).map(([r, p]) => [p, r]).sort((x, y) => x[0] - y[0]);
+  const g = (r) => String(Number(r.toPrecision(6))), fl = (ps) => (ps.length ? ps.slice(0, 2).map(([p, r]) => `${pyFixed(p, 2)}（${g(r)}）`).join('、') : '暂无对应参考位'), sg = (v) => (v >= 0 ? '+' : '') + v, nm = (p) => (p.kind === 'high' ? '高点' : '低点');
+  const ref = dist ? (cur - b.price) / (a.price - b.price) : 0;
+  return `${title}｜${dir}${Math.abs(dist)}格，经历${b.index - a.index}口\n起点：${a.index >= 0 ? `第${a.index + 1}口` : '第0口起始点'}，${nm(a)} ${sg(a.price)}格；终点：第${b.index + 1}口，${nm(b)} ${sg(b.price)}格\n转折在第${b.confirmed_at + 1}口才确认（反向至少${th}格）；当前观察到第${end + 1}口，收盘 ${sg(cur)}格，回撤/延伸比例 ${pyFixed(ref, 3)}\n方向说明：${scen}\n下方支撑参考：${fl(below)}；上方阻力参考：${fl(above)}`;
+}
+export function bollPositionHint(cur, prev = NaN) {
+  if (!Number.isFinite(cur)) return '数据不足'; const w = cur > 0.75 ? '已向上越过横盘上限' : cur < 0.25 ? '已向下越过横盘下限' : cur >= 0.5 ? '横盘框内偏上' : '横盘框内偏下'; if (!Number.isFinite(prev)) return w;
+  const c = cur - prev; return w + '｜' + (c > 0.0005 ? '本口向上移动' : c < -0.0005 ? '本口向下移动' : '本口基本持平');
+}
+// 画线用的黄金分割（fibonacci_wave_92 / boll_double60_90）
+export function retracementMeasure(pts) {
+  if (pts.length !== 3) throw Error('波段对比必须选择前波起点、前波终点、后波终点三个点'); const [a, b, c] = pts.map((p) => Number(p[1]));
+  if (a === b) throw Error('前一波的高低点不能相同');
+  return { previous_points: Math.abs(a - b), following_points: Math.abs(c - b), ratio: (c - b) / (a - b), previous_direction: b < a ? '下跌' : '上涨', following_direction: (c - b) * (b - a) < 0 ? '反弹' : '延续' };
+}
+export function levelsForWave(pts, all = false) { const m = retracementMeasure(pts), a = pts[0][1], b = pts[1][1]; return (all ? fibRatioLevels(m.ratio) : fibNearestTwo(m.ratio, true)).map((r) => [r, b + (a - b) * r]); }
+export function nearestFibLevels(first, second, cur) { const span = first - second; if (Math.abs(span) < 1e-12) return []; return fibNearestTwo((cur - second) / span, true); }
+export function visibleWaveReference(pts, highs, lows, [first, last], selected = null) {
+  const fp = pts[0][1], sp = pts[1][1]; if (fp === sp) return sp; const count = Math.min(highs.length, lows.length), start = Math.max(0, Math.trunc(pts[1][0]) + 1); let end = Math.min(count, last);
+  if (selected !== null && first <= selected && selected < last && selected >= start) end = Math.min(end, selected + 1); if (start >= end) return sp;
+  let v = fp > sp ? -Infinity : Infinity; for (let i = start; i < end; i++) v = fp > sp ? Math.max(v, highs[i]) : Math.min(v, lows[i]); return fp > sp ? Math.max(sp, v) : Math.min(sp, v);
+}
+// 电脑版 Python 的 f"{x:g}"
+export function pyG(x) { if (!Number.isFinite(x)) return String(x); if (x === 0) return '0'; const e = Math.floor(Math.log10(Math.abs(x))); if (e < -4 || e >= 6) { return x.toExponential(5).replace(/\.?0+e/, 'e').replace(/e([+-])(\d)$/, 'e$10$2'); } return String(Number(x.toPrecision(6))); }

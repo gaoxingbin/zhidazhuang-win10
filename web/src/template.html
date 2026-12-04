@@ -443,8 +443,22 @@ body.desk .orgdv b,body.desk .orgh b{display:inline-block;width:15px;height:15px
 body.desk .orgdv b.W,body.desk .orgh b.W{color:#c92336}body.desk .orgdv b.L,body.desk .orgh b.L{color:#1558bb}
 body.desk .orgh{display:inline-flex;gap:1px;margin-right:4px;vertical-align:middle}
 #thDk .orgh{display:none}body.desk #thDk .orgh{display:inline-flex}
-#alWin{position:fixed;top:24px;right:12px;z-index:60;background:#fff;border:1px solid #9ca3af;box-shadow:0 4px 14px #0003;padding:6px 0 8px;font-size:14px;min-width:270px}#alWin .alt{font-weight:700;padding:2px 12px 4px;border-bottom:1px solid #e5e7eb}#alWin .alr{display:flex;padding:3px 12px}#alWin .alr span:first-child{width:7.5em}#alWin .alr span:last-child{color:#64748b}#alWin button{display:block;margin:8px auto 0;padding:3px 16px}
+#alWin{position:fixed;bottom:12px;right:12px;z-index:60;background:#fff;border:1px solid #9ca3af;box-shadow:0 4px 14px #0003;padding:6px 0 8px;font-size:14px;min-width:270px}#alWin .alt{font-weight:700;padding:2px 12px 4px;border-bottom:1px solid #e5e7eb}#alWin .alr{display:flex;padding:3px 12px}#alWin .alr span:first-child{width:7.5em}#alWin .alr span:last-child{color:#64748b}#alWin button{display:block;margin:8px auto 0;padding:3px 16px}
 body.desk #dkStrMenu.warn{background:#fde7c8;color:#b45309;font-weight:700}
+.kl#kl .kh b{margin-right:auto}
+#kl .kms{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;padding:4px 6px;background:#f4f5f7;color:#111;font-weight:700;font-size:14px}
+#kl .kms .g{display:flex;align-items:center;gap:4px}#kl .kms input{width:9.5em;font:inherit;text-align:center;border:1px solid #555;padding:2px 4px;background:#fff}#kl .kms input.s{width:5.5em}
+#kl .kms .kb{color:#c92336}#kl .kms .kp2{color:#1558bb}#kl .kms b{font-size:15px}#kl .kms button{font:inherit;font-weight:400;font-size:13px;padding:1px 6px}
+#kl .kst{font-size:13px;padding:3px 8px;background:#0b1220;color:#dde5f0;line-height:1.5}#kl .kst .b{font-weight:700;font-size:14px}
+#kl .kwv{font-size:12.5px;padding:4px 10px;background:#0f172a;color:#dde5f0;white-space:pre-wrap;max-height:30vh;overflow:auto}
+#kl .kbody{flex:1;display:flex;min-height:0}
+#kl .kpn{width:200px;flex:none;overflow:auto;background:#f4f5f7;color:#111;padding:5px;font-size:13px}
+#kl .kpn button,#kl .kpn select{display:block;width:100%;margin:2px 0;font:inherit;padding:3px 4px;text-align:center}
+#kl .kpn label{display:block;margin:2px 0}#kl .kpn .krow{display:flex;align-items:center;gap:4px;margin:3px 0}#kl .kpn .krow select{width:auto;display:inline-block}
+#kl .kpn .kt{font-weight:700;margin-top:4px}#kl .kpn .kma{display:grid;grid-template-columns:1fr 1fr}#kl .kpn .khelp{font-size:12px;color:#333;padding:3px 5px}
+#kl .kpn .khint{color:#626a75;font-size:12px;margin:8px 0 0}#kl .kpn hr{border:0;border-top:1px solid #ccc;margin:8px 0}
+#kl .kc{flex:1;position:relative;touch-action:none;min-width:0}
+#kl #kScroll{width:100%;margin:0;accent-color:#64748b}
 </style>
 </head>
 <body>
@@ -550,11 +564,28 @@ body.desk #dkStrMenu.warn{background:#fde7c8;color:#b45309;font-weight:700}
 
 <div class="sheet" id="sheetCur"><div class="panel" id="panelCur"></div></div>
 <div class="sheet" id="sheetHis"><div class="panel" id="panelHis"></div></div>
-<div class="kl" id="kl"><div class="kh"><b>百家乐K线 · 只打%%SIDE%%</b>
-  <button data-n="60">60口</button><button data-n="120" class="on">120口</button><button data-n="240">240口</button><button data-n="0">全部</button>
-  <button id="kSub">副图：MACD</button><button id="kMA" class="on">均线</button><button id="kBB" class="on">布林</button><button id="kRange">区间</button><button id="kClose">关闭</button></div>
-  <div class="kinfo" id="kinfo"></div><div class="kc" id="kc"><canvas id="kcv"></canvas></div>
-  <div class="kf">%%SIDE%%赢 +1（红）、%%OTHER%% −1（蓝）作收盘价；0.2 记账口不出K线。左右拖动看历史，点一下看那一根。均线：1/3/5小时（每小时110口），口数够了才出现。</div></div>
+<div class="kl" id="kl"><div class="kh"><b>百家乐K线图 · 只打%%SIDE%%</b><button id="kTools">工具 ▸</button><button id="kStats">统计 ▸</button><button id="kClose">关闭</button></div>
+  <div class="kms" id="kms"><span class="g"><b class="kb">庄</b>计划<input id="kmBP" class="kb" autocomplete="off">本注<input id="kmBC" class="kb s" autocomplete="off"><button data-kmc="B">清除</button></span><span class="g"><b class="kp2">闲</b>计划<input id="kmPP" class="kp2" autocomplete="off">本注<input id="kmPC" class="kp2 s" autocomplete="off"><button data-kmc="P">清除</button></span></div>
+  <div class="kst" id="kst" hidden><div id="kStatus"></div><div id="kDir" class="b" hidden></div><div id="kDetail">庄红涨1点，闲蓝跌1点；所有指标按股票公式，绝不参与资金计算。</div><div id="kRangeT" class="b">区间统计：点击左侧按钮，再用鼠标依次点击两根K线（含两端）。</div><div id="kDrawT"></div></div>
+  <div class="kwv" id="kwv" hidden></div>
+  <div class="kbody"><div class="kpn" id="kpn" hidden>
+    <button class="ksec" id="kDrawSec">▸ 画线工具</button>
+    <div id="kDrawBox" hidden><select id="kMode"></select><button data-kt="波浪1-5">波浪线（1–5浪）</button><button data-kt="黄金分割">黄金分割（百分比）</button><button id="kAllFib">显示附近三根黄金分割线</button><button data-kt="波段对比">波段对比（三点）</button>
+      <label><input type="checkbox" id="kShowDraw">显示已画线</label><button id="kUndo">撤销上一条画线</button><button id="kClear">清除全部画线</button></div>
+    <button class="ksec" id="kIndSec">▸ 指标</button>
+    <label><input type="checkbox" id="kTrade">买卖信号</label>
+    <button id="kMinor">隐藏蓝色小浪（3格）</button><button id="kMajor">显示黄色大浪（5格）</button><button id="kWaveT">显示波浪说明</button>
+    <div id="kIndBox" hidden><div class="kt">小时均线</div><div class="kma" id="kMaBox"></div><div id="kChecks"></div>
+      <label><input type="checkbox" data-ko="frame">中轨参考框（青虚线.25/.75，灰实线.50）</label>
+      <div class="krow">方向启动：横盘口数 <select id="kSide"><option>3</option><option>4</option><option selected>5</option></select></div>
+      <div class="krow">LSI 周期 ▾ <select id="kLsiP"><option>120</option><option>60</option></select></div>
+      <button id="kBollHelp">▸ 布林线使用说明</button><div class="khelp" id="kBollBox" hidden>深红色↑：双六成庄强＋K线沿上轨，或下轨反弹两口并转为庄强。<br>深绿色↓：双六成闲强＋K线沿下轨，或上轨回落两口并转为闲强。<br>沿轨：最近5口至少3口接近对应轨道；反转追溯最多20口。<br>中轨反复震荡、指标方向相反时不出箭头。<br>只有当根K线结束才确认，只作观察，不自动下注；百家乐历史走势不保证下一口结果。<br>方向启动：先连续3/4/5口 %B 在0.25～0.75，本口 &gt;0.75 红色◆向上启动，&lt;0.25 蓝色◆向下启动。<br>方向信号只画红/蓝菱形，不画上下文字；原庄闲箭头保留。<br>B138青色虚线框：上限%B=0.75、灰色实线中线0.50、下限0.25；灰线随布林带移动，显示横盘K线在框内的位置。<br>只有越界且满足横盘口数才画菱形；不再叠加重复箭头。<br>布林线上下轨与中轨已加粗，信号仅供观察。这是横盘脱离标记，不是后续趋势保证。</div>
+      <button id="kHideAll">关闭全部指标</button></div>
+    <hr><button data-kz="0.7">放大 +</button><button data-kz="1.4">缩小 -</button><button id="kLatest">回到最新</button><button id="kCursor">隐藏十字光标</button><button id="kRangeB">区间统计：选两根K线</button><button id="kRangeC">清除区间统计</button><button id="kRefresh">刷新庄闲历史</button>
+    <p class="khint">滚轮缩放｜右键拖动平移（手机：手指左右拖动）<br>选“查看/移动”可拖动线条<br>右键取消当前画线<br>每110有效口 = 1小时<br>和牌不产生K线<br>↑放大 ↓缩小｜←左移 →右移<br>Ctrl+←/→逐口选择｜Home/End跳首尾<br>轻点白线隐藏，双击K线恢复｜双击放大/还原副图</p>
+  </div><div class="kc" id="kc"><canvas id="kcv"></canvas></div></div>
+  <input type="range" id="kScroll" min="0" max="1000" value="1000" aria-label="左右滚动K线">
+</div>
 <div class="kl" id="stv"><div class="kh"><b id="stTitle">庄闲强弱</b>
   <button id="stMode">86版主强弱</button><button id="stCyc">周期统计</button><button id="stLatest">最新</button><button id="stClose">关闭</button></div>
   <div class="kinfo" id="stInfo"></div><div class="kc" id="stc"><canvas id="stcv"></canvas></div>
@@ -1003,7 +1034,6 @@ async function openBook(b, label = '正在计算') {   // 换一本账：从头�
   if (up) save();
   $('borrowed').value = book.notes?.borrowed || ''; render();
 }
-function klRefresh() { if ($('kl').classList.contains('on')) { KL.data = kline(klineSymbols(book)); klDraw(); } }
 async function apply(result, msg = '') {
   if (result && result.rebuild) { if (book.store.length > 60000) { busy = true; try { await ses.rebuildAsync((i, n) => { $('sync').textContent = '正在重算 ' + Math.floor(i * 100 / n) + '%'; }); } finally { busy = false; } } else ses.rebuild(); }
   render(); save(result ? result.from : null); if (msg) toast(msg); klRefresh();
@@ -1220,67 +1250,300 @@ $('rulesClose').onclick = () => $('rules').classList.remove('on');
 $('rulesEditBtn').onclick = () => { $('rulesText').value = rulesText(); $('rulesEdit').hidden = false; $('rulesSave').hidden = false; $('rulesEditBtn').hidden = true; $('rulesList').hidden = true; $('rulesText').focus(); };
 $('rulesSave').onclick = () => { act('setNotes', { discipline: $('rulesText').value.trim() || DEFAULT_RULES.join('\n') }); save(); showRules(); $('rulesEdit').hidden = true; $('rulesSave').hidden = true; $('rulesEditBtn').hidden = false; $('rulesList').hidden = false; toast('定盘令条文已保存（不影响任何计算）'); };
 $('tKline').onclick = klOpen;
-// ---------- 百家乐K线 ----------
-const KL = { n: 120, sub: 'MACD', ma: true, bb: true, end: null, pick: null, range: false, a: null, data: null };
-const KC = { up: '#c92336', down: '#1558bb', grid: '#334155', text: '#dde5f0', ma: ['#ffd166', '#4ecdc4', '#ff9f1c'], bb: '#8ac9ff', mid: '#cbd5e1' };
-function klOpen() { KL.data = kline(klineSymbols(book)); KL.end = null; KL.pick = null; KL.a = null; $('kl').classList.add('on'); klDraw(); }
-function klView() { const k = KL.data, total = k.count; const n = KL.n || total || 1; const end = KL.end === null ? total - 1 : Math.max(0, Math.min(total - 1, KL.end)); const start = Math.max(0, end - n + 1); return { k, start, end, n: Math.max(n, end - start + 1) }; }
+// ---------- 百家乐K线（235：照电脑版241 stock_kline_ui：三格窗、小浪大浪、支撑压力、买卖信号、CHOP/LSI、画线、手动注码板）----------
+const KMA_HOURS = [1, 3, 5, 20, 30, 60, 144, 200], KMA_COLORS = ['#ffd166', '#4ecdc4', '#ff9f1c', '#b99af7', '#f77fbe', '#80ed99', '#87cefa', '#e9c46a'];
+const KTOOLS = ['查看/移动', '趋势线', '水平支撑/压力', '垂直时间线', '射线', '箱体矩形', '平行通道', '水平通道', '三角整理', '黄金分割', '波段对比', '波浪1-5', '箭头', '测距', '文字标注', '删除标注'];
+const KPOINTS = { 趋势线: 2, '水平支撑/压力': 1, 垂直时间线: 1, 射线: 2, 箱体矩形: 2, 平行通道: 3, 水平通道: 2, 三角整理: 3, 黄金分割: 2, 波段对比: 3, '波浪1-5': 6, 箭头: 2, 测距: 2, 文字标注: 1 };
+const KDRAW_KEY = 'zdz81858-kline-draw-' + MODE, KPANE_KEY = 'zdz81858-kline-panes', KNOTE_KEY = 'zdz81858-kline-stakes-' + MODE;
+const KL = { data: null, bars: 180, start: null, sel: null, cursor: true, level: null, rf: null, rl: null, choosing: false, mode: '查看/移动', pending: [], ann: [], showDraw: false, allFib: false,
+  o: { ma: {}, boll: true, trade: false, frame: false, side: 5, major: false, minor: true, rebound: true, chop: false, lsi: true, macd: false, kdj: false, rsi: false, lsiP: 120, strength: false },
+  waveT: false, panes: [0.7, 0.15, 0.15], max: null, axis: null, spans: [], dividers: [], drag: null, raf: 0 };
+try { const a = JSON.parse(localStorage.getItem(KDRAW_KEY) || '[]'); if (Array.isArray(a)) KL.ann = a.filter((x) => x && KPOINTS[x.tool] && Array.isArray(x.points)); } catch {}
+try { const r = JSON.parse(localStorage.getItem(KPANE_KEY) || 'null')?.ratios; if (Array.isArray(r) && r.length === 3 && r.every((v) => Number.isFinite(v) && v >= 0.08) && Math.abs(r[0] + r[1] + r[2] - 1) < 0.001) KL.panes = r; } catch {}
+const kSaveDraw = () => { try { localStorage.setItem(KDRAW_KEY, JSON.stringify(KL.ann)); return true; } catch (e) { $('kDrawT').textContent = '画线保存失败：' + e.message; return false; } };
+const kDrawStatus = (t) => { $('kDrawT').textContent = M(t); };
 function fmt(x, d = 2) { return Number.isFinite(x) ? x.toFixed(d) : '—'; }
-function klInfo(i) {
-  const k = KL.data; if (!k.count) { $('kinfo').textContent = '还没有K线。记录几口后再看。'; return; }
-  if (i == null) { const last = k.count - 1, own = k.symbols.filter((x) => x === 'B').length;
-    $('kinfo').innerHTML = `共 ${k.count} 根　%%SIDE%% ${own}　%%OTHER%% ${k.count - own}　差 ${k.closes[last]}　最新收盘 ${k.closes[last]}<br>MACD ${fmt(k.dif[last])}/${fmt(k.dea[last])}　KDJ ${fmt(k.K[last], 0)}/${fmt(k.D[last], 0)}/${fmt(k.J[last], 0)}　RSI ${fmt(k.rsi[last], 0)}`; return; }
-  const up = k.symbols[i] === 'B';
-  $('kinfo').innerHTML = `第 ${i + 1} 根 <span class="${up ? 'u' : 'd'}">${up ? '%%SIDE%% ↑' : '%%OTHER%% ↓'}</span>　收盘 ${k.closes[i]}　布林 ${fmt(k.bbUp[i], 1)}/${fmt(k.bbMid[i], 1)}/${fmt(k.bbLow[i], 1)}<br>MA110 ${fmt(k.ma[110][i], 1)}　MACD ${fmt(k.dif[i])}/${fmt(k.dea[i])}　KDJ ${fmt(k.K[i], 0)}/${fmt(k.D[i], 0)}/${fmt(k.J[i], 0)}　RSI ${fmt(k.rsi[i], 0)}`;
+function klOpen() { KL.data = kline(klineSymbols(book)); KL.start = null; if (KL.cursor && KL.data.count) KL.sel = KL.data.count - 1; $('kl').classList.add('on'); if (DESK && $('kpn').hidden) $('kTools').click(); klDraw(); }
+function klRefresh() { if (!$('kl').classList.contains('on')) return; KL.data = kline(klineSymbols(book)); if (KL.sel !== null && KL.sel >= KL.data.count) KL.sel = KL.data.count ? KL.data.count - 1 : null; klDraw(); }
+function klVisible() { const n = KL.data?.count || 0; if (!n) return [0, 0]; const span = Math.min(KL.bars, n); if (KL.start === null) return [n - span, n]; const s = Math.min(Math.max(0, KL.start), n - span); return [s, s + span]; }
+function klDraw() { if (!KL.raf) KL.raf = requestAnimationFrame(() => { KL.raf = 0; klPaint(); }); }
+const kLR = () => { const W = $('kc').clientWidth; return W < 560 ? [8, W - 46] : [64, W - 72]; };
+function kLayout(H) {
+  const top = 24, bottom = H - 25, size = Math.max(1, bottom - top), o = KL.o, showChop = o.chop, showLower = o.lsi || o.macd || o.kdj || o.rsi;
+  const vis = [0, ...(showChop ? [1] : []), ...(showLower ? [2] : [])]; if (!vis.includes(KL.max)) KL.max = null;
+  if (KL.max !== null) { KL.dividers = []; KL.spans = [null, null, null]; KL.spans[KL.max] = [top, bottom]; return; }
+  if (vis.length === 1) { KL.dividers = []; KL.spans = [[top, bottom], null, null]; return; }
+  if (vis.length === 2) { const sub = vis[1], split = top + size * (1 - KL.panes[sub]); KL.spans = [[top, split - 3], null, null]; KL.spans[sub] = [split + 3, bottom]; KL.dividers = [split]; return; }
+  const a = top + size * KL.panes[0], b = top + size * (KL.panes[0] + KL.panes[1]); KL.dividers = [a, b]; KL.spans = [[top, a - 3], [a + 3, b - 3], [b + 3, bottom]];
 }
-function klDraw() {
-  const cv = $('kcv'), box = $('kc'), dpr = window.devicePixelRatio || 1; const W = box.clientWidth, H = box.clientHeight;
-  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-  const { k, start, end, n } = klView(); klInfo(KL.pick);
-  if (!k.count) return;
-  const L = 6, R = W - 40, mainB = Math.round(H * 0.68), subT = mainB + 14, subB = H - 6;
-  const xs = (i) => L + (i - start + 0.5) * (R - L) / n, bw = Math.max(1, (R - L) / n * 0.7);
-  let hi = -Infinity, lo = Infinity;
-  for (let i = start; i <= end; i++) { hi = Math.max(hi, k.highs[i]); lo = Math.min(lo, k.lows[i]); if (KL.bb && Number.isFinite(k.bbUp[i])) { hi = Math.max(hi, k.bbUp[i]); lo = Math.min(lo, k.bbLow[i]); } if (KL.ma) for (const p of [110, 330, 550]) if (Number.isFinite(k.ma[p][i])) { hi = Math.max(hi, k.ma[p][i]); lo = Math.min(lo, k.ma[p][i]); } }
-  if (hi === lo) { hi += 1; lo -= 1; } const pad = (hi - lo) * 0.06; hi += pad; lo -= pad;
-  const ys = (v) => 6 + (hi - v) * (mainB - 12) / (hi - lo);
-  c.strokeStyle = KC.grid; c.lineWidth = 1; c.strokeRect(L, 4, R - L, mainB - 4); c.strokeRect(L, subT, R - L, subB - subT);
-  c.fillStyle = '#94a3b8'; c.font = '11px sans-serif'; c.textAlign = 'left';
-  for (let t = 0; t <= 4; t++) { const v = lo + (hi - lo) * t / 4, y = ys(v); c.globalAlpha = .35; c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; c.fillText(v.toFixed(0), R + 3, y + 4); }
-  const line = (arr, color, ysf, w = 1.2) => { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); let on = false; for (let i = start; i <= end; i++) { const v = arr[i]; if (!Number.isFinite(v)) { on = false; continue; } const x = xs(i), y = ysf(v); if (on) c.lineTo(x, y); else { c.moveTo(x, y); on = true; } } c.stroke(); };
-  if (KL.bb) { c.setLineDash([4, 3]); line(k.bbUp, KC.bb, ys); line(k.bbLow, KC.bb, ys); c.setLineDash([]); line(k.bbMid, KC.mid, ys, 1); }
-  if (KL.ma) [110, 330, 550].forEach((p, j) => line(k.ma[p], KC.ma[j], ys, 1.4));
-  for (let i = start; i <= end; i++) {
-    const up = k.symbols[i] === 'B', o = k.closes[i] - (up ? 1 : -1), cl = k.closes[i]; const x = xs(i);
-    c.fillStyle = up ? KC.up : KC.down; const y1 = ys(Math.max(o, cl)), y2 = ys(Math.min(o, cl)); c.fillRect(x - bw / 2, y1, bw, Math.max(1, y2 - y1));
-    for (const s3 of [5]) { const sig = k.bdir[s3][i]; if (sig) { c.fillStyle = sig > 0 ? '#ffd166' : '#16b96b'; c.beginPath(); const ty = sig > 0 ? y2 + 9 : y1 - 9; c.moveTo(x, ty + (sig > 0 ? -5 : 5)); c.lineTo(x - 4, ty + (sig > 0 ? 3 : -3)); c.lineTo(x + 4, ty + (sig > 0 ? 3 : -3)); c.fill(); } }
+const kx = (i) => { const a = KL.axis; return a.left + (i - a.first + 0.5) * a.width / Math.max(1, a.last - a.first); };
+const ky = (v) => { const a = KL.axis; return a.bottom - (v - a.low) / (a.high - a.low) * (a.bottom - a.top); };
+const kSideCol = (s) => (s === 1 ? IND.red : s === -1 ? IND.blue : IND.yellow), kChopCol = (v) => (Number.isNaN(v) ? '#94a3b8' : v < 30 ? IND.red : v <= 45 ? IND.yellow : IND.blue), kChopLab = (v) => (Number.isNaN(v) ? '待满20口' : v < 30 ? '集中' : v <= 45 ? '一般' : '曲折');
+function kIndTexts(i) {
+  const k = KL.data, ch = k.chop[i], p = KL.o.lsiP, lsi = p === 60 ? k.lsi60[i] : k.lsi[i], st = p === 60 ? k.lsi60S[i] : k.lsiS[i];
+  const ct = Number.isFinite(ch) ? `CHOP(20) ${Math.floor(ch + 0.5)} · ${kChopLab(ch)}` : 'CHOP(20) 尚未满20口';
+  const lt = Number.isFinite(lsi) ? `LSI(${p}) ${lsi >= 0 ? '+' : '-'}${pyFixed(Math.abs(lsi), 1)} · ${st === 1 ? '庄偏强' : st === -1 ? '闲偏强' : '中性'}` : `LSI(${p}) 尚未满${p}口`;
+  return [M(ct), kChopCol(ch), M(lt), Number.isFinite(lsi) ? kSideCol(st) : '#dde5f0'];
+}
+function kFibValues(e) {
+  const p = e.points, k = KL.data;
+  if (e.tool === '波段对比') { if (KL.allFib) { const all = levelsForWave(p, true), span = p[0][1] - p[1][1], pos = span ? (p[2][1] - p[1][1]) / span : 0, ok = new Set(fibNearestThree(pos)); return all.filter(([r]) => ok.has(r)); } return levelsForWave(p, false); }
+  const cur = visibleWaveReference(p, k.highs, k.lows, klVisible(), KL.sel), span = p[0][1] - p[1][1], ratio = span ? (cur - p[1][1]) / span : 0;
+  return (KL.allFib ? fibNearestThree(ratio) : nearestFibLevels(p[0][1], p[1][1], cur)).map((r) => [r, p[1][1] + (p[0][1] - p[1][1]) * r]);
+}
+function kWaveLevels(seg, last) {
+  if (!seg || last <= 0) return []; const cur = KL.data.closes[last - 1];
+  if (KL.allFib) { const [a, b] = seg, span = a.price - b.price; if (!span) return []; return fibNearestThree((cur - b.price) / span).map((r) => [r, b.price + span * r]); }
+  return waveNearby(seg, cur, false);
+}
+function kLevelSide(cur, p) { return p < cur ? '支撑参考' : p > cur ? '阻力参考' : '当前位'; }
+function klPaint() {
+  const cv = $('kcv'), box = $('kc'), dpr = window.devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#111827'; c.fillRect(0, 0, W, H);
+  const k = KL.data, o = KL.o, n = k.count; kLayout(H);
+  const banker = (n + (n ? k.closes[n - 1] : 0)) / 2, sg = (v) => (v >= 0 ? '+' : '') + v;
+  $('kStatus').textContent = M(`庄闲有效口 ${n.toLocaleString()}｜庄 ${banker.toLocaleString()} 闲 ${(n - banker).toLocaleString()}｜庄减闲 ${sg(n ? k.closes[n - 1] : 0)} 点｜110口/小时｜只读看盘`);
+  const mk = n ? k.bdir[o.side][n - 1] : 0, cpb = n ? k.pb[n - 1] : NaN, ppb = n > 1 ? k.pb[n - 2] : NaN;
+  $('kDir').hidden = !o.trade; $('kDir').textContent = `BOLL方向启动（${o.side}口横盘）｜%B=${Number.isFinite(cpb) ? pyFixed(cpb, 3) : '—'}｜${bollPositionHint(cpb, ppb)}｜${mk === 1 ? '红◆向上启动' : mk === -1 ? '蓝◆向下启动' : '无新方向启动信号'}｜仅观察，不自动下注`;
+  $('kMinor').textContent = (o.minor ? '隐藏' : '显示') + '蓝色小浪（3格）'; $('kMajor').textContent = (o.major ? '隐藏' : '显示') + '黄色大浪（5格）';
+  const txt = (t, x, y, col, align = 'left', base = 'middle', font = '12px') => { c.fillStyle = col; c.textAlign = align; c.textBaseline = base; c.font = `${font} "Microsoft YaHei",sans-serif`; c.fillText(t, x, y); };
+  const lineP = (pts, col, w = 1, dash = []) => { if (pts.length < 2) return; c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash); c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); c.setLineDash([]); };
+  if (!n) { txt('暂无有效庄闲记录', W / 2, H / 2, '#dde5f0', 'center', 'middle', '18px'); KL.axis = null; return; }
+  const [first, last] = klVisible(), [left, right] = kLR(); kRangeStats(); kWaveText(last - 1);
+  const segMajor = o.major ? k.major.segmentAt(last - 1) : null, segMinor = o.minor ? k.minor.segmentAt(last - 1) : null, lvMajor = kWaveLevels(segMajor, last), lvMinor = kWaveLevels(segMinor, last);
+  const reb = o.rebound ? k.rebound.levelsAt(last - 1) : null, sx = (i) => left + (i - first + 0.5) * (right - left) / Math.max(1, last - first);
+  const plot = (arr, col, w, i0 = first, i1 = last) => { let pts = []; for (let i = i0; i < i1; i++) { const v = arr[i]; if (Number.isFinite(v)) pts.push([kx(i), ky(v)]); else { lineP(pts, col, w); pts = []; } } lineP(pts, col, w); };
+  const ms = KL.spans[0];
+  if (ms) {
+    const [top, bottom] = ms; const vals = []; for (let i = first; i < last; i++) vals.push(k.highs[i], k.lows[i]);
+    if (KL.showDraw) for (const e of KL.ann) if ((e.tool === '黄金分割' || e.tool === '波段对比') && e.points.length >= KPOINTS[e.tool] && e.points.some((p) => first <= p[0] && p[0] < last)) { try { vals.push(...e.points.map((p) => p[1]), ...kFibValues(e).map((x) => x[1])); } catch {} }
+    for (const [sgm, lv] of [[segMajor, lvMajor], [segMinor, lvMinor]]) if (sgm) vals.push(sgm[0].price, sgm[1].price, ...lv.map((x) => x[1]));
+    if (o.boll) for (const s of [k.bbUp, k.bbLow]) for (let i = first; i < last; i++) if (Number.isFinite(s[i])) vals.push(s[i]);
+    let mn = Infinity, mx = -Infinity; for (const v of vals) { if (v < mn) mn = v; if (v > mx) mx = v; } const pad = Math.max(2, (mx - mn) * 0.1);
+    KL.axis = { first, last, left, right, top, bottom, low: mn - pad, high: mx + pad, width: right - left }; const A = KL.axis;
+    for (let j = 0; j < 6; j++) { const y = top + j * (bottom - top) / 5, pr = A.high - j * (A.high - A.low) / 5; lineP([[left, y], [right, y]], '#334155'); txt(pyFixed(pr, 1), right + 5, y, '#dde5f0'); }
+    if (A.low <= 0 && 0 <= A.high) lineP([[left, ky(0)], [right, ky(0)]], '#a2aeb9', 1, [4, 4]);
+    const step = (right - left) / Math.max(1, last - first), body = Math.max(1, Math.min(9, step * 0.7));
+    for (let i = first; i < last; i++) { const cl = k.closes[i], op = cl - (k.symbols[i] === 'B' ? 1 : -1), x = kx(i), col = cl > op ? '#c92336' : '#1558bb';
+      lineP([[x, ky(k.highs[i])], [x, ky(k.lows[i])]], col); if (step >= 1.5) { c.fillStyle = col; const y1 = ky(Math.max(op, cl)), y2 = ky(Math.min(op, cl)); c.fillRect(x - body / 2, y1, body, Math.max(1, y2 - y1)); } }
+    const cur = k.closes[last - 1];
+    const drawWave = (seg, lv, major) => {
+      const [s, e] = seg, x1 = kx(s.index), x2 = kx(e.index);
+      if (x1 < x2 && x2 >= left && x1 <= right) { const xa = Math.max(left, x1), xb = Math.min(right, x2); if (xa < xb) { const a = (xa - x1) / (x2 - x1), b = (xb - x1) / (x2 - x1); lineP([[xa, ky(s.price + (e.price - s.price) * a)], [xb, ky(s.price + (e.price - s.price) * b)]], major ? '#f0c66e' : '#5aaff4', major ? 2.4 : 1.9, major ? [8, 4] : [4, 3]); } }
+      for (const p of seg) if (first <= p.index && p.index < last) { const r = major ? 4 : 3; c.fillStyle = major ? '#f0c66e' : '#5aaff4'; c.strokeStyle = '#111827'; c.lineWidth = 1; c.beginPath(); c.arc(kx(p.index), ky(p.price), r, 0, 7); c.fill(); c.stroke(); }
+      let fx = Math.max(left, Math.min(right - 1, kx(e.index))); if (e.index < first) fx = left;
+      for (const [r, pr] of lv) { const y = ky(pr); if (!(top <= y && y <= bottom)) continue;
+        const col = major ? (pr > cur ? '#e57777' : pr < cur ? '#55c99b' : '#f0c66e') : (pr > cur ? '#7acaff' : '#458de1');
+        lineP([[fx, y], [right, y]], col, major ? 1.6 : 1.2, major ? [5, 4] : [3, 3]);
+        if (major) txt(`${pyG(r)}  ${pyFixed(pr, 1)} ${kLevelSide(cur, pr)}`, right - 4, y - 4, col, 'right', 'bottom', 'bold 12px'); else txt(`小${pyG(r)} ${pyFixed(pr, 1)} ${kLevelSide(cur, pr)}`, right - 4, y + 11, col, 'right', 'bottom', '11px'); }
+    };
+    if (segMajor) drawWave(segMajor, lvMajor, true); if (segMinor) drawWave(segMinor, lvMinor, false);
+    if (segMajor || segMinor) txt((segMinor ? '蓝虚线：3格小浪  ' : '') + (segMajor ? '黄虚线：5格大浪' : ''), right - 7, top + 12, '#e5e7eb', 'right', 'top', 'bold 12px');
+    if (reb) for (const [name, col, lab] of [['support', '#65d7a2', '撑'], ['resistance', '#f39892', '压']]) reb[name].forEach(([v, t], ix) => { const y = ky(v); if (!(top <= y && y <= bottom)) return; lineP([[left, y], [right, y]], col, ix === 0 ? 2.2 : 1.5, ix === 1 ? [6, 4] : []); txt(`${lab}${ix + 1} ${pyFixed(v, 1)} (${t})`, right - 4, y - 4, col, 'right', 'bottom', 'bold 11px'); });
+    const ma = KMA_HOURS.map((h, j) => [h, h * 110, KMA_COLORS[j]]).filter(([, p]) => o.ma[p]); for (const [, p, col] of ma) plot(k.ma[p], col, 1.25);
+    if (o.boll) {
+      plot(k.bbUp, '#8ac9ff', 2.8); plot(k.bbMid, '#c3b3ff', 3.2); plot(k.bbLow, '#8ac9ff', 2.8);
+      if (o.frame) { const tr = { upper: [], middle: [], lower: [] }, latest = {}; const flush = (key) => { if (tr[key].length >= 2) lineP(tr[key], key === 'middle' ? '#cbd5e1' : '#00B7C7', key === 'middle' ? 1.9 : 2.6, key === 'middle' ? [] : [5, 4]); tr[key] = []; };
+        for (let i = first; i < last; i++) { const lo = k.bbLow[i], up = k.bbUp[i], ok = Number.isFinite(lo) && Number.isFinite(up) && up > lo, w = up - lo, v = { lower: lo + 0.25 * w, middle: lo + 0.5 * w, upper: lo + 0.75 * w };
+          for (const key of ['upper', 'middle', 'lower']) if (ok) { tr[key].push([kx(i), ky(v[key])]); latest[key] = v[key]; } else flush(key); }
+        for (const key of ['upper', 'middle', 'lower']) flush(key);
+        for (const [key, lab] of [['upper', '上限 .75'], ['middle', '中线 .50'], ['lower', '下限 .25']]) if (key in latest) { const y = ky(latest[key]); if (top + 7 <= y && y <= bottom - 7) txt(lab, right - 6, y - 9, '#cbd5e1', 'right', 'middle', 'bold 11px'); } }
+      if (o.trade) {
+        for (let i = first; i < last; i++) { const s = k.conf[i]; if (!s || (MODE === 'B' && s === -1)) continue; const x = kx(i); let a, b, col;
+          if (s === 1) { const lo = ky(k.lows[i]); b = Math.min(bottom - 5, lo + 8); a = Math.min(bottom - 1, b + 13); col = '#b3233c'; } else { const hi = ky(k.highs[i]); b = Math.max(top + 5, hi - 8); a = Math.max(top + 1, b - 13); col = '#16b96b'; }
+          lineP([[x, a], [x, b + (s === 1 ? 6 : -6)]], col, 3); c.fillStyle = col; c.beginPath(); c.moveTo(x, b); c.lineTo(x - 5, b + (s === 1 ? 11 : -11)); c.lineTo(x + 5, b + (s === 1 ? 11 : -11)); c.fill(); }
+        const sig = k.bdir[o.side]; for (let i = first; i < last; i++) { const s = sig[i]; if (!s) continue; const x = kx(i), y = s === 1 ? Math.max(top + 12, ky(k.highs[i]) - 22) : Math.min(bottom - 12, ky(k.lows[i]) + 22), z = 10;
+          c.fillStyle = s === 1 ? '#c92336' : '#1558bb'; c.strokeStyle = '#101827'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y - z); c.lineTo(x + z, y); c.lineTo(x, y + z); c.lineTo(x - z, y); c.closePath(); c.fill(); c.stroke(); }
+      }
+    }
+    if (ma.length) txt('MA: ' + ma.map(([h]) => h + 'h').join('  '), left + 5, top + 10, '#f2ece1', 'left', 'middle', '11px');
+    if (KL.showDraw) { for (const e of KL.ann) kAnnot(c, e, txt, lineP); for (const [px, py] of KL.pending) { c.fillStyle = '#ffffa8'; c.beginPath(); c.arc(kx(px), ky(py), 3, 0, 7); c.fill(); } }
+    if (o.strength) for (let i = first; i < last; i++) { const m = k.dmark[i]; if (m === 1) txt(M('庄强'), kx(i), Math.max(top + 7, ky(k.highs[i]) - 10), IND.red, 'center', 'middle', 'bold 12px'); else if (m === -1) txt(M('闲强'), kx(i), Math.min(bottom - 7, ky(k.lows[i]) + 10), IND.blue, 'center', 'middle', 'bold 12px'); }
+    if (o.trade) { const E = settings221({ ...defaultEntrySettings(), ...(book.entry || {}) }); if (E.enabled['拍拍连'] !== false) for (let i = first; i < last; i++) { if (!k.pat[i]) continue; const x = kx(i), y = Math.max(top + 18, ky(k.highs[i]) - 12); let lab = '拍拍连'; if (i === n - 1 && advice?.selected?.pat_priority) lab += ' ' + advice.selected.amount;
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); txt(lab, x, y - 6, '#fff', 'center', 'bottom', 'bold 12px'); } }
+  } else KL.axis = null;
+  const focus = KL.sel !== null && first <= KL.sel && KL.sel < last ? KL.sel : last - 1, [ct, cc, lt, lc] = kIndTexts(focus);
+  if (KL.spans[1]) { const [top, bottom] = KL.spans[1], y = (v) => bottom - Math.max(0, Math.min(100, v)) * (bottom - top) / 100;
+    for (const [lo, hi, f] of [[0, 30, '#381e2a'], [30, 37.5, '#38252b'], [37.5, 45, '#383020'], [45, 100, '#192b49']]) { c.fillStyle = f; c.fillRect(left, y(hi), right - left, y(lo) - y(hi)); }
+    c.strokeStyle = '#334155'; c.lineWidth = 1; c.strokeRect(left, top, right - left, bottom - top);
+    for (const [lv, col] of [[30, IND.red], [45, IND.yellow]]) { lineP([[left, y(lv)], [right, y(lv)]], col, 1.5, [5, 4]); txt(String(lv), right + 6, y(lv), col, 'left', 'middle', 'bold 12px'); }
+    txt(ct, left + 7, top + 11, cc, 'left', 'middle', 'bold 12px'); let prev = null;
+    for (let i = first; i < last; i++) { const v = k.chop[i]; if (!Number.isFinite(v)) { prev = null; continue; } const pt = [sx(i), v];
+      if (prev) { const [x0, v0] = prev, [x1, v1] = pt, cuts = [0, 1]; if (v1 !== v0) for (const t0 of [30, 45]) { const t = (t0 - v0) / (v1 - v0); if (t > 0 && t < 1) cuts.push(t); } cuts.sort((a, b) => a - b);
+        for (let j = 0; j + 1 < cuts.length; j++) { const a = cuts[j], b = cuts[j + 1], va = v0 + (v1 - v0) * a, vb = v0 + (v1 - v0) * b; lineP([[x0 + (x1 - x0) * a, y(va)], [x0 + (x1 - x0) * b, y(vb)]], kChopCol((va + vb) / 2), 2); } }
+      prev = pt; } }
+  if (KL.spans[2]) { const [top, bottom] = KL.spans[2], areas = [];
+    if (o.macd) areas.push(['MACD 12/26/9', [[k.dif, '#ffc857'], [k.dea, '#65c3fc']], null, k.hist]); if (o.kdj) areas.push(['KDJ 9/3/3', [[k.K, '#ffd166'], [k.D, '#4ecdc4'], [k.J, '#e7a0ff']], [20, 80], null]); if (o.rsi) areas.push(['RSI 14', [[k.rsi, '#ffcf67']], [30, 70], null]);
+    if (!areas.length) { if (o.lsi) { const p = o.lsiP, vals = p === 60 ? k.lsi60 : k.lsi, sts = p === 60 ? k.lsi60S : k.lsiS; let mx = 0; for (let i = first; i < last; i++) if (Number.isFinite(vals[i])) mx = Math.max(mx, Math.abs(vals[i]));
+      const scale = Math.max(8, mx * 1.25), y = (v) => (top + bottom) / 2 - v * (bottom - top) / (2 * scale); c.strokeStyle = '#334155'; c.lineWidth = 1; c.strokeRect(left, top, right - left, bottom - top);
+      lineP([[left, y(0)], [right, y(0)]], '#a2aeb9', 1, [4, 4]); txt('0', right + 6, y(0), '#dde5f0'); txt(lt, left + 7, top + 11, lc, 'left', 'middle', 'bold 12px'); let prev = null;
+      for (let i = first; i < last; i++) { const v = vals[i]; if (!Number.isFinite(v)) { prev = null; continue; } const pt = [sx(i), y(v)]; if (prev) lineP([prev, pt], kSideCol(sts[i]), 2); prev = pt; } } }
+    else { const sec = (bottom - top) / areas.length; areas.forEach(([name, traces, limits, hist], j) => { const lo0 = top + j * sec, hi0 = top + (j + 1) * sec - 2; if (hi0 - lo0 < 15) return;
+      const valid = []; for (const [a] of traces) for (let i = first; i < last; i++) if (Number.isFinite(a[i])) valid.push(a[i]); if (hist) for (let i = first; i < last; i++) if (Number.isFinite(hist[i])) valid.push(hist[i]); if (limits) valid.push(...limits);
+      let lo = valid.length ? Math.min(...valid) : 0, hi = valid.length ? Math.max(...valid) : 1; const span = Math.max(1e-5, hi - lo); lo -= span * 0.08; hi += span * 0.12; const y = (v) => hi0 - (v - lo) / (hi - lo) * (hi0 - lo0);
+      c.strokeStyle = '#334155'; c.lineWidth = 1; c.strokeRect(left, lo0, right - left, hi0 - lo0); txt(name, left + 7, lo0 + 12, '#dde5f0', 'left', 'middle', 'bold 12px'); if (lo <= 0 && 0 <= hi) lineP([[left, y(0)], [right, y(0)]], '#334155', 1, [3, 3]);
+      for (const lv of limits || []) if (lo <= lv && lv <= hi) { lineP([[left, y(lv)], [right, y(lv)]], '#334155', 1, [3, 5]); txt(String(lv), right + 5, y(lv), '#9ca3af'); }
+      const st = (right - left) / Math.max(1, last - first); if (hist) for (let i = first; i < last; i++) { const v = hist[i]; if (!Number.isFinite(v)) continue; const x = left + (i - first + 0.5) * st; lineP([[x, y(0)], [x, y(v)]], v >= 0 ? '#c92336' : '#1558bb', Math.max(1, Math.min(5, st * 0.5))); }
+      for (const [a, col] of traces) { let pts = []; for (let i = first; i < last; i++) { const v = a[i]; if (Number.isFinite(v)) pts.push([left + (i - first + 0.5) * st, y(v)]); else { lineP(pts, col, 1.2); pts = []; } } lineP(pts, col, 1.2); } }); } }
+  for (const d of KL.dividers) { lineP([[0, d], [W, d]], '#6e829b', 3); txt('⋯', W / 2, d, '#dbeafe', 'center', 'middle', 'bold 11px'); }
+  if (KL.axis && KL.rf !== null) { const A = KL.axis, xs = []; for (const [lab, i] of [['起', KL.rf], ['终', KL.rl]]) { if (i === null || !(first <= i && i < last)) continue; const x = kx(i); xs.push(x); lineP([[x, A.top + 2], [x, A.bottom - 2]], '#ffe08a', 2, [5, 4]); txt(lab, x + 4, A.top + 25, '#ffe08a', 'left', 'middle', 'bold 13px'); }
+    if (xs.length === 2) lineP([[xs[0], A.top + 12], [xs[1], A.top + 12]], '#ffe08a', 2, [3, 3]); }
+  if (KL.cursor && KL.sel !== null && first <= KL.sel && KL.sel < last) {
+    const px = KL.drag?.type === 'cursor' && KL.drag.px !== undefined ? Math.max(left, Math.min(right, KL.drag.px)) : sx(KL.sel); lineP([[px, 24], [px, H - 25]], '#ffffff', 1.5, [2, 4]);
+    const A = KL.axis; if (A) { const lv = KL.level ?? k.closes[KL.sel]; if (A.low <= lv && lv <= A.high) { const y = ky(lv); lineP([[A.left, y], [A.right, y]], '#ffffff', 1, [2, 4]); c.fillStyle = '#edf3fa'; c.fillRect(A.right + 1, y - 9, 64, 18); txt(pyFixed(lv, 1), A.right + 33, y, '#142739', 'center', 'middle', 'bold 12px'); } }
   }
-  // 副图
-  const sub = KL.sub; let shi = -Infinity, slo = Infinity; const series = sub === 'MACD' ? [k.dif, k.dea, k.hist] : sub === 'KDJ' ? [k.K, k.D, k.J] : [k.rsi];
-  if (sub === 'MACD') { for (const a of series) for (let i = start; i <= end; i++) if (Number.isFinite(a[i])) { shi = Math.max(shi, a[i]); slo = Math.min(slo, a[i]); } if (shi === slo) { shi += 1; slo -= 1; } } else { shi = sub === 'KDJ' ? Math.max(100, ...Array.from(k.J.slice(start, end + 1))) : 100; slo = sub === 'KDJ' ? Math.min(0, ...Array.from(k.J.slice(start, end + 1))) : 0; }
-  const sy = (v) => subT + 4 + (shi - v) * (subB - subT - 8) / (shi - slo);
-  if (sub === 'MACD') { for (let i = start; i <= end; i++) { const v = k.hist[i]; c.fillStyle = v >= 0 ? KC.up : KC.down; const y0 = sy(0), y1 = sy(v); c.fillRect(xs(i) - bw / 2, Math.min(y0, y1), bw, Math.max(1, Math.abs(y1 - y0))); } line(k.dif, '#ffd166', sy); line(k.dea, '#4ecdc4', sy); }
-  else if (sub === 'KDJ') { line(k.K, '#ffd166', sy); line(k.D, '#4ecdc4', sy); line(k.J, '#f77fbe', sy); }
-  else { c.setLineDash([3, 3]); for (const lv of [30, 70]) { c.strokeStyle = '#626a75'; c.beginPath(); c.moveTo(L, sy(lv)); c.lineTo(R, sy(lv)); c.stroke(); } c.setLineDash([]); line(k.rsi, '#b99af7', sy); }
-  c.fillStyle = '#94a3b8'; c.fillText(sub, L + 4, subT + 13);
-  // 十字线 / 区间
-  const mark = (i, color) => { if (i == null || i < start || i > end) return; c.strokeStyle = color; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(xs(i), 4); c.lineTo(xs(i), subB); c.stroke(); c.setLineDash([]); };
-  mark(KL.pick, '#f0c66e'); if (KL.range) mark(KL.a, '#e7adff');
-  c.fillStyle = '#94a3b8'; c.textAlign = 'center'; c.fillText('第' + (start + 1) + '根', L + 30, mainB - 4); c.fillText('第' + (end + 1) + '根', R - 30, mainB - 4);
+  if (KL.sel !== null && first <= KL.sel && KL.sel < last) kDetail(KL.sel);
+  txt(`第${(first + 1).toLocaleString()}口  /  第${last.toLocaleString()}口`, left, H - 5, '#becbd9', 'left', 'bottom'); txt(`约 ${(first / 110).toFixed(1)}–${(last / 110).toFixed(1)} 小时`, right, H - 5, '#becbd9', 'right', 'bottom');
+  const sc = $('kScroll'), span = last - first; sc.value = n > span ? Math.round(first / (n - span) * 1000) : 1000; sc.disabled = n <= span;
 }
-document.querySelectorAll('#kl [data-n]').forEach((b) => b.onclick = () => { document.querySelectorAll('#kl [data-n]').forEach((x) => x.classList.toggle('on', x === b)); KL.n = Number(b.dataset.n); klDraw(); });
-$('kSub').onclick = () => { KL.sub = KL.sub === 'MACD' ? 'KDJ' : KL.sub === 'KDJ' ? 'RSI' : 'MACD'; $('kSub').textContent = '副图：' + KL.sub; klDraw(); };
-$('kMA').onclick = () => { KL.ma = !KL.ma; $('kMA').classList.toggle('on', KL.ma); klDraw(); };
-$('kBB').onclick = () => { KL.bb = !KL.bb; $('kBB').classList.toggle('on', KL.bb); klDraw(); };
-$('kRange').onclick = () => { KL.range = !KL.range; KL.a = null; $('kRange').classList.toggle('on', KL.range); toast(KL.range ? '区间统计：先点起点那一根，再点终点那一根' : '已退出区间统计'); klDraw(); };
-$('kClose').onclick = () => $('kl').classList.remove('on');
-(() => { const box = $('kc'); let sx = null, se = null, moved = false;
-  const idxAt = (x) => { const { start, n } = klView(); const W = box.clientWidth; return Math.floor(start + (x - 6) / ((W - 40 - 6) / n)); };
-  box.addEventListener('pointerdown', (e) => { sx = e.clientX; se = klView().end; moved = false; box.setPointerCapture(e.pointerId); });
-  box.addEventListener('pointermove', (e) => { if (sx === null) return; const { n } = klView(); const per = (box.clientWidth - 46) / n; const d = Math.round((e.clientX - sx) / per); if (Math.abs(e.clientX - sx) > 8) moved = true; if (moved) { KL.end = Math.min(KL.data.count - 1, Math.max(n - 1, se - d)); if (KL.end >= KL.data.count - 1) KL.end = null; klDraw(); } });
-  box.addEventListener('pointerup', (e) => { if (!moved && KL.data.count) { const r = box.getBoundingClientRect(); const i = idxAt(e.clientX - r.left); const { start, end } = klView(); if (i >= start && i <= end) {
-      if (KL.range) { if (KL.a === null) { KL.a = i; KL.pick = i; toast('起点：第' + (i + 1) + '根，再点终点'); } else { const s = klineRange(KL.data, KL.a, i); KL.pick = i; ask('区间统计', [], [['关闭', '']], `<p>第${s.start}～${s.end}根，共 ${s.hands} 口<br>%%SIDE%% ${s.banker} 口，%%OTHER%% ${s.player} 口<br>%%SIDE%%%%OTHER%%差 ${s.difference}</p>`); KL.a = null; } }
-      else KL.pick = KL.pick === i ? null : i; klDraw(); } } sx = null; });
+function kAnnot(c, e, txt, lineP) {
+  const p = e.points, t = e.tool, A = KL.axis; if (!p.length) return; const xy = p.map((q) => [kx(q[0]), ky(q[1])]), col = '#d6eaff';
+  if (t === '水平支撑/压力') { const y = xy[0][1]; lineP([[A.left, y], [A.right, y]], '#ffdb70', 1.5, [5, 3]); txt(pyG(p[0][1]), A.right - 3, y - 3, '#ffdb70', 'right', 'bottom'); }
+  else if (t === '垂直时间线') { const x = xy[0][0]; lineP([[x, A.top], [x, A.bottom]], col, 1, [3, 3]); }
+  else if ((t === '黄金分割' || t === '波段对比') && p.length >= KPOINTS[t]) { let lv = []; try { lv = kFibValues(e); } catch {} for (const [r, v] of lv) { const y = ky(v); if (!(A.top <= y && y <= A.bottom)) continue; const xf = t === '波段对比' ? Math.max(A.left, kx(p[1][0])) : A.left; if (xf >= A.right) continue; lineP([[xf, y], [A.right, y]], '#c89b47', 2, [5, 3]); txt(`${pyG(r)}  ${pyFixed(v, 1)}`, A.right - 4, y - 4, '#f0cd79', 'right', 'bottom', 'bold 12px'); } }
+  else if ((t === '箱体矩形' || t === '水平通道') && xy.length >= 2) { const [[x1, y1], [x2, y2]] = xy; if (t === '水平通道') { lineP([[A.left, y1], [A.right, y1]], col, 1, [4, 3]); lineP([[A.left, y2], [A.right, y2]], col, 1, [4, 3]); } else { c.strokeStyle = '#e0bb72'; c.lineWidth = 1.4; c.setLineDash([5, 3]); c.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); c.setLineDash([]); } }
+  else if (t === '平行通道' && xy.length >= 3) { const [[x1, y1], [x2, y2], [x3, y3]] = xy, sh = y3 - (y1 + (y2 - y1) * (x3 - x1) / (x2 !== x1 ? x2 - x1 : 1)); lineP([[x1, y1], [x2, y2]], col, 1.5); lineP([[x1, y1 + sh], [x2, y2 + sh]], col, 1.5); }
+  else if (t === '射线' && xy.length >= 2) { const [[x1, y1], [x2, y2]] = xy; if (x2 !== x1) { const end = x2 > x1 ? A.right : A.left; lineP([[x1, y1], [end, y1 + (y2 - y1) * (end - x1) / (x2 - x1)]], col, 1.5); } }
+  else if (t === '文字标注') txt(e.label || '注释', xy[0][0], xy[0][1], '#ffe3a2', 'left', 'bottom', 'bold 13px');
+  else if (t === '波浪1-5') { if (xy.length >= 2) { lineP(xy, '#e7adff', 2); xy.slice(1).forEach(([x, y], i) => txt(String(i + 1), x + 8, y - 9, '#e7adff', 'center')); } }
+  else if (xy.length >= 2) { lineP(xy, '#aaddff', 1.6); if (t === '测距') { const d = p[p.length - 1][1] - p[0][1], h = p[p.length - 1][0] - p[0][0]; txt(`${d >= 0 ? '+' : '-'}${pyFixed(Math.abs(d), 1)}点 / ${h >= 0 ? '+' : ''}${h}口`, xy[xy.length - 1][0] + 3, xy[xy.length - 1][1] - 9, '#ffe3a2'); } }
+  for (const [x, y] of xy) { c.fillStyle = '#e8efff'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); }
+}
+function kDetail(i) {
+  const k = KL.data, cl = k.closes[i], op = cl - (k.symbols[i] === 'B' ? 1 : -1), [ct, , lt] = kIndTexts(i), pb = k.pb[i], pp = i ? k.pb[i - 1] : NaN;
+  $('kDetail').textContent = M(`第${i + 1}口｜${cl > op ? '庄' : '闲'}｜开${op} 高${k.highs[i]} 低${k.lows[i]} 收${cl}｜`) + ct + '｜' + lt + (Number.isFinite(pb) ? `｜%B=${pyFixed(pb, 3)}｜${bollPositionHint(pb, pp)}` : '');
+}
+function kRangeStats() {
+  if (KL.rf === null || KL.rl === null) return; const k = KL.data;
+  if (Math.max(KL.rf, KL.rl) >= k.count) { KL.rf = KL.rl = null; KL.choosing = false; $('kRangeB').textContent = '区间统计：选两根K线'; $('kRangeT').textContent = '庄闲历史已缩短，原区间已失效；请重新选择。'; return; }
+  const r = klineRange(k, KL.rf, KL.rl), d = r.difference, lead = d > 0 ? `庄比闲多${d.toLocaleString()}口` : d < 0 ? `闲比庄多${(-d).toLocaleString()}口` : '庄闲相同';
+  $('kRangeT').textContent = M(`区间第${r.start.toLocaleString()}—${r.end.toLocaleString()}口（含两端）｜共${r.hands.toLocaleString()}口｜庄${r.banker.toLocaleString()}｜闲${r.player.toLocaleString()}｜${lead}`);
+}
+function kWaveText(i) {
+  if (!KL.waveT) return; const k = KL.data; if (!(i >= 0 && i < k.count)) { $('kwv').textContent = '尚无有效庄闲K线，无法计算波浪。'; return; }
+  const out = [[3, KL.o.minor, '蓝色3格小浪'], [5, KL.o.major, '黄色5格大浪']].map(([th, on, title]) => (on ? waveDetail(k, th, i).replace(th === 3 ? '3格小浪' : '5格大浪', title) : `${title}：已隐藏（点击左侧按钮可重新显示）。`));
+  out.push('以上是历史波段及其黄金比例参考位置；不是实际支撑，也不预测下一口。'); $('kwv').textContent = M(out.join('\n\n'));
+}
+function kSelect(i) {
+  const k = KL.data; if (!k.count) return; i = Math.max(0, Math.min(k.count - 1, Math.trunc(i))); const [first, last] = klVisible(), span = Math.max(1, last - first), pad = Math.min(3, Math.max(0, Math.floor((span - 1) / 4)));
+  if (i < first) KL.start = Math.max(0, i - pad); else if (i >= last) KL.start = Math.min(Math.max(0, k.count - span), i - span + 1 + pad); KL.sel = i; kWaveText(i); klDraw();
+}
+function kZoom(f) {
+  const [first, last] = klVisible(), old = Math.max(1, last - first), focus = KL.sel !== null && first <= KL.sel && KL.sel < last ? KL.sel : Math.floor((first + last) / 2), anchor = (focus - first) / old, ob = KL.bars;
+  KL.bars = Math.max(8, Math.min(5000, Math.round(KL.bars * f))); if (KL.bars === ob) return; const span = Math.min(KL.bars, KL.data.count); KL.start = Math.max(0, Math.min(Math.max(0, KL.data.count - span), Math.trunc(focus - anchor * span))); klDraw();
+}
+function kPanTo(i) { const span = Math.min(KL.bars, KL.data.count), s = Math.max(0, Math.min(Math.max(0, KL.data.count - span), Math.trunc(i))); if (s !== klVisible()[0]) { KL.start = s; klDraw(); } }
+function kSetTool(t) { KL.mode = t; $('kMode').value = t; KL.pending = []; KL.drag = null; if (t !== KTOOLS[0]) { KL.showDraw = true; $('kShowDraw').checked = true; }
+  kDrawStatus({ '波浪1-5': '波浪线：依次点击起点和第1至第5浪终点，共6点。', 黄金分割: '普通黄金分割：点击同一波的高点和低点两次。', 波段对比: '前一波 A起点→B终点→后一波 C终点，依次点击三次；对比两波的黄金分割比例。' }[t] || ''); klDraw(); }
+function kSetCursor(v) { KL.cursor = v === undefined ? !KL.cursor : !!v; KL.drag = null; $('kCursor').textContent = KL.cursor ? '隐藏十字光标' : '显示十字光标'; if (KL.cursor && KL.sel === null && KL.data.count) KL.sel = klVisible()[1] - 1; klDraw(); }
+// 左侧面板
+(() => {
+  $('kMode').innerHTML = KTOOLS.map((t) => `<option>${t}</option>`).join(''); $('kMode').onchange = () => kSetTool($('kMode').value);
+  $('kMaBox').innerHTML = KMA_HOURS.map((h) => `<label><input type="checkbox" data-kma="${h * 110}">${h}h</label>`).join('');
+  $('kChecks').innerHTML = [['3格小浪黄金分割', 'minor'], ['5格大浪黄金分割', 'major'], ['支撑／压力四线', 'rebound'], ['BOLL(20,2)', 'boll'], ['MACD(12,26,9)', 'macd'], ['KDJ(9,3,3)', 'kdj'], ['RSI(14)', 'rsi'], [mirrorText('庄闲强弱', DIRECTION), 'strength'], ['CHOP 副图', 'chop'], ['LSI 副图', 'lsi']].map(([t, key]) => `<label><input type="checkbox" data-ko="${key}">${t}</label>`).join('');
+  const sync = () => { document.querySelectorAll('#kl [data-ko]').forEach((x) => { x.checked = !!KL.o[x.dataset.ko]; }); document.querySelectorAll('#kl [data-kma]').forEach((x) => { x.checked = !!KL.o.ma[x.dataset.kma]; }); $('kTrade').checked = KL.o.trade; };
+  KL.sync = sync; sync();
+  $('kl').addEventListener('change', (e) => { const t = e.target; if (t.dataset.ko) { KL.o[t.dataset.ko] = t.checked; klDraw(); } else if (t.dataset.kma) { KL.o.ma[t.dataset.kma] = t.checked; klDraw(); } });
+  $('kTrade').onchange = () => { KL.o.trade = $('kTrade').checked; klDraw(); };
+  $('kSide').onchange = () => { KL.o.side = Number($('kSide').value); klDraw(); }; $('kLsiP').onchange = () => { KL.o.lsiP = Number($('kLsiP').value); klDraw(); };
+  const sec = (btn, boxId, label) => { $(btn).onclick = () => { const b = $(boxId); b.hidden = !b.hidden; $(btn).textContent = (b.hidden ? '▸ ' : '▾ ') + label; }; };
+  sec('kDrawSec', 'kDrawBox', '画线工具'); sec('kIndSec', 'kIndBox', '指标'); sec('kBollHelp', 'kBollBox', '布林线使用说明');
+  $('kMinor').onclick = () => { KL.o.minor = !KL.o.minor; sync(); klDraw(); }; $('kMajor').onclick = () => { KL.o.major = !KL.o.major; sync(); klDraw(); };
+  $('kWaveT').onclick = () => { KL.waveT = !KL.waveT; $('kwv').hidden = !KL.waveT; $('kWaveT').textContent = KL.waveT ? '隐藏波浪说明' : '显示波浪说明'; kWaveText(KL.sel ?? klVisible()[1] - 1); klDraw(); };
+  $('kHideAll').onclick = () => { for (const p of Object.keys(KL.o.ma)) KL.o.ma[p] = false; for (const key of ['boll', 'frame', 'major', 'minor', 'rebound', 'macd', 'kdj', 'rsi', 'strength', 'trade', 'chop', 'lsi']) KL.o[key] = false; sync(); kDrawStatus('均线、布林线及其他技术指标已关闭。'); klDraw(); };
+  document.querySelectorAll('#kl [data-kt]').forEach((b) => { b.onclick = () => kSetTool(b.dataset.kt); });
+  $('kAllFib').onclick = () => { KL.allFib = !KL.allFib; $('kAllFib').textContent = KL.allFib ? '切回附近两根黄金分割线' : '显示附近三根黄金分割线'; KL.showDraw = true; $('kShowDraw').checked = true; kDrawStatus(KL.allFib ? '黄金分割：只显示下方、当前、上方相邻三根线。' : '黄金分割：恢复当前档与下一档两根线。'); klDraw(); };
+  $('kShowDraw').onchange = () => { KL.showDraw = $('kShowDraw').checked; KL.pending = []; KL.drag = null; if (!KL.showDraw) { KL.mode = KTOOLS[0]; $('kMode').value = KL.mode; } klDraw(); };
+  $('kUndo').onclick = () => { KL.drag = null; if (KL.pending.length) { KL.pending.pop(); kDrawStatus('已撤销本次画线的最后一个选点。'); } else if (KL.ann.length) { const prev = KL.ann.pop(); if (kSaveDraw()) kDrawStatus('已撤销上一条手动画线。'); else KL.ann.push(prev); } else kDrawStatus('没有可撤销的手动画线。均线和布林线在「指标」里关闭。'); klDraw(); };
+  $('kClear').onclick = async () => { if (!KL.ann.length) { if (KL.pending.length) { KL.pending = []; kDrawStatus('已取消本次未完成的画线。'); klDraw(); } else kDrawStatus('没有手动画线可清除。均线和布林线在「指标」里关闭。'); return; }
+    const r = await ask('清除全部画线', [], [['取消', ''], ['清除', 'ok', 'primary']], '<p>确定清除全部手动画线？技术指标和庄闲账本将保留。</p>'); if (r?.action !== 'ok') return; const prev = KL.ann; KL.ann = []; if (kSaveDraw()) { KL.pending = []; kDrawStatus('已清除全部手动画线。'); } else KL.ann = prev; klDraw(); };
+  document.querySelectorAll('#kl [data-kz]').forEach((b) => { b.onclick = () => kZoom(Number(b.dataset.kz)); });
+  $('kLatest').onclick = () => { KL.start = null; if (KL.data.count) { KL.sel = KL.data.count - 1; KL.level = null; } klDraw(); };
+  $('kCursor').onclick = () => kSetCursor();
+  $('kRangeB').onclick = () => { KL.rf = KL.rl = null; KL.choosing = true; KL.drag = null; KL.pending = []; $('kRangeB').textContent = '区间统计：等待第1根K线'; $('kRangeT').textContent = '区间统计：请点击起点K线，再点击终点K线。'; klDraw(); };
+  $('kRangeC').onclick = () => { KL.choosing = false; KL.rf = KL.rl = null; $('kRangeB').textContent = '区间统计：选两根K线'; $('kRangeT').textContent = '区间统计已清除；点击左侧按钮可重新选择。'; klDraw(); };
+  $('kRefresh').onclick = () => { KL.data = kline(klineSymbols(book)); klDraw(); };
+  $('kTools').onclick = () => { const p = $('kpn'); p.hidden = !p.hidden; $('kTools').textContent = p.hidden ? '工具 ▸' : '工具 ▾'; klDraw(); };
+  $('kStats').onclick = () => { const p = $('kst'); p.hidden = !p.hidden; $('kStats').textContent = p.hidden ? '统计 ▸' : '统计 ▾'; klDraw(); };
+  $('kClose').onclick = () => { kNoteSave(); $('kl').classList.remove('on'); };
+  $('kScroll').oninput = () => { const n = KL.data.count, span = Math.min(KL.bars, n); KL.start = Math.round(Number($('kScroll').value) / 1000 * (n - span)); klDraw(); };
+  // 手动注码板（电脑版 manual_stake_board：只记在本机，不碰账本）
+  const ids = { banker_plan: 'kmBP', banker_current: 'kmBC', player_plan: 'kmPP', player_current: 'kmPC' }; let tm = 0, saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KNOTE_KEY) || '{}') || {}; } catch {}
+  for (const [key, id] of Object.entries(ids)) { $(id).value = typeof saved[key] === 'string' ? saved[key] : ''; $(id).oninput = () => { clearTimeout(tm); tm = setTimeout(kNoteSave, 300); }; }
+  window.kNoteSave = () => { clearTimeout(tm); const o = {}; for (const [key, id] of Object.entries(ids)) o[key] = $(id).value; try { localStorage.setItem(KNOTE_KEY, JSON.stringify(o)); } catch {} };
+  document.querySelectorAll('#kl [data-kmc]').forEach((b) => { b.onclick = () => { $(b.dataset.kmc === 'B' ? 'kmBC' : 'kmPC').value = ''; kNoteSave(); }; });
+})();
+// 画布操作：左键选口并拖白线；右键/中键拖动平移；手机手指拖动平移；双击放大副图
+(() => {
+  const box = $('kc');
+  const pos = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const point = (x, y) => { const A = KL.axis; if (!A) return null; let i = A.first + Math.trunc((x - A.left) / A.width * (A.last - A.first)); i = Math.max(A.first, Math.min(A.last - 1, i)); let v = A.low + (A.bottom - y) / (A.bottom - A.top) * (A.high - A.low); v = Math.max(A.low, Math.min(A.high, v)); return [i, Math.round(v * 100) / 100]; };
+  const divNear = (y) => { if (KL.max !== null) return null; const i = KL.dividers.findIndex((d) => Math.abs(y - d) <= 7); return i < 0 ? null : i; };
+  const onCursor = (x, y) => { if (!KL.cursor || KL.sel === null) return false; const [first, last] = klVisible(); if (!(first <= KL.sel && KL.sel < last)) return false; const [l, r] = kLR(); const px = l + (KL.sel - first + 0.5) * (r - l) / Math.max(1, last - first); return Math.abs(x - px) <= 13 && y >= 24 && y <= box.clientHeight - 25; };
+  const idxAt = (x) => { const [first, last] = klVisible(), [l, r] = kLR(); return Math.min(last - 1, Math.max(first, first + Math.trunc((x - l) * (last - first) / Math.max(1, r - l)))); };
+  const setLevel = (y) => { const A = KL.axis; KL.level = null; if (A && y >= A.top && y <= A.bottom) KL.level = A.low + (A.bottom - y) / (A.bottom - A.top) * (A.high - A.low); };
+  const nearestAnn = (x, y) => { let best = null, d0 = 22; if (!KL.axis || !KL.showDraw) return null; KL.ann.forEach((a, i) => a.points.forEach((p) => { const d = Math.hypot(kx(p[0]) - x, ky(p[1]) - y); if (d < d0) { best = i; d0 = d; } })); return best; };
+  const nearestFib = (x, y) => { let best = null, d0 = 13; if (!KL.axis || !KL.showDraw) return null; KL.ann.forEach((a, i) => { if (a.tool !== '黄金分割' && a.tool !== '波段对比') return; a.points.slice(0, 3).forEach((p, j) => { if (!(KL.axis.first <= p[0] && p[0] < KL.axis.last)) return; const d = Math.hypot(kx(p[0]) - x, ky(p[1]) - y); if (d < d0) { best = [i, j]; d0 = d; } }); }); return best; };
+  const inMain = (y) => KL.axis && y >= KL.axis.top && y <= KL.axis.bottom;
+  let edge = 0, edgeT = null; const stopEdge = () => { edge = 0; clearTimeout(edgeT); edgeT = null; };
+  const edgeTick = () => { edgeT = null; if (KL.drag?.type !== 'cursor' || !edge) return; const prev = KL.sel; kSelect((prev ?? 0) + edge); if (KL.sel !== prev) edgeT = setTimeout(edgeTick, 70); };
+  const moveCursor = (x, y) => { setLevel(y); const [first, last] = klVisible(), [l, r] = kLR(); if (last <= first) return;
+    if (x < l) { KL.drag.px = l; edge = -1; kSelect((KL.sel ?? first) - 1); if (!edgeT) edgeT = setTimeout(edgeTick, 70); }
+    else if (x >= r) { KL.drag.px = r; edge = 1; kSelect((KL.sel ?? last - 1) + 1); if (!edgeT) edgeT = setTimeout(edgeTick, 70); }
+    else { stopEdge(); KL.drag.px = x; kSelect(first + Math.trunc((x - l) * (last - first) / Math.max(1, r - l))); } };
+  async function addPoint(x, y) {
+    const xy = point(x, y); if (!xy) return; const t = KL.mode, k = KL.data;
+    if (t === '黄金分割' || t === '波段对比') { const i = xy[0]; if (Math.abs(y - ky(k.highs[i])) <= 10) xy[1] = k.highs[i]; else if (Math.abs(y - ky(k.lows[i])) <= 10) xy[1] = k.lows[i]; }
+    if (t === '删除标注') { const i = nearestAnn(x, y); if (i !== null) { KL.ann.splice(i, 1); kSaveDraw(); klDraw(); } return; }
+    if (!KPOINTS[t]) return; KL.pending.push(xy);
+    if (t === '波段对比' && KL.pending.length > 1 && KL.pending[KL.pending.length - 1][0] <= KL.pending[KL.pending.length - 2][0]) { KL.pending.pop(); kDrawStatus('波段对比：按时间从左到右选择 A、B、C 三个点。'); klDraw(); return; }
+    kDrawStatus(`${t}：已选 ${KL.pending.length}/${KPOINTS[t]} 点`);
+    if (KL.pending.length >= KPOINTS[t]) { const item = { tool: t, points: KL.pending.slice() };
+      if (t === '文字标注') { const r = await ask('文字标注', [{ label: '输入图表上的文字：', value: '' }]); const lab = r?.values?.[0]; if (!lab) { KL.pending = []; klDraw(); return; } item.label = lab.slice(0, 80); }
+      if (t === '波段对比') { try { const m = retracementMeasure(item.points); kDrawStatus(`前波${m.previous_direction}${pyG(m.previous_points)}点｜后波${m.following_direction}${pyG(m.following_points)}点｜黄金分割比例 ${pyFixed(m.ratio * 100, 1)}%`); } catch (err) { KL.pending = []; kDrawStatus(err.message); klDraw(); return; } }
+      KL.ann.push(item); KL.pending = []; if (kSaveDraw()) { if (t !== '波段对比') kDrawStatus(`已画好：${t}。`); } else KL.ann.pop(); }
+    klDraw();
+  }
+  box.addEventListener('contextmenu', (e) => e.preventDefault());
+  box.addEventListener('pointerdown', (e) => {
+    if (!KL.data?.count) return; const [x, y] = pos(e); box.setPointerCapture(e.pointerId); stopEdge();
+    if (e.button === 2 || e.button === 1) { if (e.button === 2 && (KL.mode !== KTOOLS[0] || KL.pending.length)) { if (KL.pending.length) { KL.pending = []; kDrawStatus('已取消本次未完成的画线。'); klDraw(); } return; } KL.drag = { type: 'pan', x, s: klVisible()[0] }; return; }
+    const dv = divNear(y); if (dv !== null) { KL.drag = { type: 'div', i: dv }; return; }
+    if (KL.choosing) { if (inMain(y) && x >= KL.axis.left && x <= KL.axis.right) { const p = point(x, y); if (p) { const i = p[0]; if (KL.rf === null) { KL.rf = i; $('kRangeB').textContent = '区间统计：等待第2根K线'; $('kRangeT').textContent = `已选第${(i + 1).toLocaleString()}口为起点；请点击终点K线。`; } else { KL.rl = i; KL.choosing = false; $('kRangeB').textContent = '重新选择区间'; } kSelect(i); } } return; }
+    const grab = onCursor(x, y);
+    if (KL.mode !== KTOOLS[0]) { if (grab) { KL.drag = { type: 'cursor', grab: true, gx: x, gy: y, moved: false, px: x }; moveCursor(x, y); return; } if (inMain(y)) addPoint(x, y); return; }
+    const [l, r] = kLR(); if (x < l || x > r) return;
+    if (!grab && inMain(y)) { const f = nearestFib(x, y); if (f) { KL.drag = { type: 'fib', f }; return; } const m = nearestAnn(x, y); if (m !== null) { KL.drag = { type: 'move', i: m, o: point(x, y) }; return; } }
+    if (e.pointerType === 'touch' && !grab) { KL.drag = { type: 'tap', x, y, s: klVisible()[0], moved: false }; return; }   // 手机：手指拖动平移，轻点选口
+    KL.drag = { type: 'cursor', grab, gx: x, gy: y, moved: false, px: x }; setLevel(y); kSelect(idxAt(x));
+  });
+  box.addEventListener('pointermove', (e) => {
+    const [x, y] = pos(e), d = KL.drag; if (!d) { box.style.cursor = divNear(y) !== null ? 'ns-resize' : onCursor(x, y) ? 'ew-resize' : ''; return; }
+    if (d.type === 'pan' || d.type === 'tap') { if (d.type === 'tap' && Math.abs(x - d.x) < 8 && !d.moved) return; d.moved = true; const [first, last] = klVisible(), [l, r] = kLR(); kPanTo(d.s - Math.round((x - d.x) * (last - first) / Math.max(1, r - l))); return; }
+    if (d.type === 'div') { const H = box.clientHeight, top = 24, bottom = H - 25, t = Math.max(0, Math.min(1, (y - top) / Math.max(1, bottom - top))), [one, , three] = KL.panes;
+      if (KL.dividers.length === 1) { const sub = KL.spans[1] ? 1 : 2, other = sub === 1 ? 2 : 1, ratio = Math.max(0.08, Math.min(0.75, 1 - KL.panes[other] - 0.12, 1 - t)); KL.panes[sub] = ratio; KL.panes[0] = 1 - ratio - KL.panes[other]; }
+      else if (d.i === 0) { const a = Math.max(0.12, Math.min(1 - three - 0.08, t)); KL.panes = [a, 1 - three - a, three]; } else { const b = Math.max(0.08, Math.min(1 - one - 0.08, t - one)); KL.panes = [one, b, 1 - one - b]; } klDraw(); return; }
+    if (d.type === 'cursor') { if (d.grab && (Math.abs(x - d.gx) >= 4 || Math.abs(y - d.gy) >= 4)) d.moved = true; moveCursor(x, y); return; }
+    if (d.type === 'fib') { const p = point(x, y); if (p) { KL.ann[d.f[0]].points[d.f[1]] = p; klDraw(); } return; }
+    if (d.type === 'move') { const p = point(x, y); if (!p) return; const dx = p[0] - d.o[0], dy = p[1] - d.o[1]; for (const q of KL.ann[d.i].points) { q[0] = Math.max(0, q[0] + dx); q[1] = Math.round((q[1] + dy) * 100) / 100; } d.o = p; klDraw(); }
+  });
+  const end = (e) => { const d = KL.drag; KL.drag = null; stopEdge(); if (!d) return; const [x, y] = pos(e);
+    if (d.type === 'tap' && !d.moved) { if (onCursor(x, y)) { kSetCursor(false); return; } setLevel(y); kSelect(idxAt(x)); return; }
+    if (d.type === 'cursor' && d.grab && !d.moved) { kSetCursor(false); return; }
+    if (d.type === 'fib' || d.type === 'move') kSaveDraw();
+    if (d.type === 'div') try { localStorage.setItem(KPANE_KEY, JSON.stringify({ ratios: KL.panes })); } catch {}
+    klDraw(); };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  box.addEventListener('dblclick', (e) => { KL.pending = []; if (!KL.cursor) { kSetCursor(true); return; } KL.drag = null; const [, y] = pos(e); if (KL.max !== null) KL.max = null; else KL.spans.forEach((s, i) => { if (s && s[0] <= y && y <= s[1]) KL.max = i; }); klDraw(); });
+  box.addEventListener('wheel', (e) => { e.preventDefault(); if (!KL.data?.count) return; if (e.shiftKey) { const [first] = klVisible(); KL.start = Math.max(0, first + (e.deltaY < 0 ? -1 : 1) * Math.max(1, Math.floor(KL.bars / 6))); klDraw(); } else kZoom(e.deltaY < 0 ? 0.8 : 1.25); }, { passive: false });
+  document.addEventListener('keydown', (e) => {
+    if (!$('kl').classList.contains('on') || !KL.data?.count || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || $('dlg')?.open) return;
+    const step = (dir) => { KL.level = null; const s = e.shiftKey ? 10 : 1; let i = KL.sel; if (i === null) i = dir < 0 ? klVisible()[1] : klVisible()[0] - 1; kSelect(i + dir * s); };
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const dir = e.key === 'ArrowLeft' ? -1 : 1; if (e.ctrlKey) step(dir); else { const [first, last] = klVisible(); kPanTo(first + dir * Math.max(1, Math.floor((last - first) / 20))); } }
+    else if (e.key === 'ArrowUp') kZoom(0.8); else if (e.key === 'ArrowDown') kZoom(1.25);
+    else if (e.key === 'Home') { KL.level = null; kSelect(0); } else if (e.key === 'End') { KL.level = null; kSelect(KL.data.count - 1); } else return; e.preventDefault();
+  });
   window.addEventListener('resize', () => { if ($('kl').classList.contains('on')) klDraw(); });
 })();
 $('borrowed').onchange = () => { act('setNotes', { borrowed: $('borrowed').value }); save(); };
