@@ -490,7 +490,7 @@ body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align
 </head>
 <body>
 <div id="top" class="small">
-  <nav class="modes" aria-label="模式"><a href="zhuang.html" data-mode="B">只打庄</a><a href="xian.html" data-mode="P">只打闲</a><a href="tong.html" data-mode="U">庄闲通用</a><span>%%VERSION%%</span></nav>
+  <nav class="modes" aria-label="模式"><a href="zhuang.html" data-mode="B">只打庄</a><a href="xian.html" data-mode="P">只打闲</a><a href="tong.html" data-mode="U">庄闲通用</a><span id="verTag" title="点一下检查更新" style="cursor:pointer">%%VERSION%%</span></nav>
   <nav class="books"><a data-book="mine">我的账本</a><a data-book="shared">共享账本</a><span id="sharedTools"><span id="devName" title="点一下改名"></span><button id="tView" aria-pressed="false">只看：关</button><button id="tAudit">记录/回收站</button><button id="tDevices">设备</button><button id="logout" hidden>退出登录</button></span><button id="tBackup">下载备份</button></nav>
   <div class="tip" id="backupTip"><b id="backupTipText"></b><button id="backupNow">下载备份</button><button id="backupLater">7天后提醒</button></div>
   <div class="tip" id="updateTip"><b>有新版本，点击更新（数据不会丢）</b><button id="updateNow">更新</button></div>
@@ -2368,7 +2368,10 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.getRegistration().then((reg) => { if (!reg) return;
     const show = () => { if (reg.waiting && navigator.serviceWorker.controller) $('updateTip').classList.add('on'); };
     show(); reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed') show(); }); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); setInterval(() => reg.update().catch(() => {}), 30 * 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); addEventListener('focus', () => reg.update().catch(() => {}));
+    setInterval(() => reg.update().catch(() => {}), 5 * 60000);   // 236：每5分钟、窗口获得焦点时都检查新版本
+    $('verTag').onclick = async () => { toast('正在检查更新……'); try { await reg.update(); } catch {} await new Promise((r) => setTimeout(r, 1500));   // 236：点版本号手动检查更新
+      if (reg.waiting) { show(); $('updateNow').click(); } else if (reg.installing) toast('正在下载新版本，稍等几秒再点一次'); else toast('已经是最新版 ' + $('verTag').textContent); };
   });
   let updating = false, reloading = false;   // 只在点了“更新”后才重新打开页面（第一次打开时缓存接管页面不算）
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating && !reloading) { reloading = true; location.reload(); } });
