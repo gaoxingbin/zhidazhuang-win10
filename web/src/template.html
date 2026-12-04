@@ -968,7 +968,7 @@ function fillCur() {
   <details id="cur-assets"${CUR_ASSETS_OPEN || ZPOP.isOpen('cur') ? ' open' : ''}><summary class="assum">本回合资产（点开查看）</summary>
   ${kv('本回合账户资产', W(v.funds))}${kv('2小时留存', idleText())}${kv('初始账户资产', W(v.initial))}${kv('本回合最大动用资产', W(v.max_assets))}
   ${kv('账户回合实盈亏', W(s.I))}${kv('做盘虚拟资产', W(v.virtual.combined_assets))}
-  ${kv('资金回合', '第' + cur.money_number + '回合 · 已打' + cur.money_hands + '口')}${kv('资金回合目标 / 真实盈亏', W(cur.money_goal) + ' / ' + W(cur.money_profit))}${kv('尚未追回', W(cur.money_pending))}
+  ${kv('资金回合', '第' + cur.money_number + '回合 · 已打' + cur.money_hands + '口')}${kv('资金回合真实盈亏', W(cur.money_profit))}
   ${kv('可动用注码余额', (cur.reserve.capacity === null ? '—' : cur.reserve.capacity) + '注')}${kv('本回合最大可动用注码数', capacityText(cur.money_max_capacity, cur.money_max_capacity_details, cur.money_capacity_partial))}
   <div class="ops"><button data-op="source">计算来源</button><button data-op="usage">动用统计 ▸</button><button data-op="peakfix">校正最大动用资产</button><button data-op="reserve">可动用注码设置 ▸</button></div>
   <div class="ops"><button data-op="kline">百家乐K线</button><button data-op="close">结束资金回合</button><button data-op="cash">资金存取</button><button data-op="initial">初始资金</button><button data-op="tiers">四档注码</button></div>
