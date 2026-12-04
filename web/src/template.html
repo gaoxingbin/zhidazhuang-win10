@@ -443,6 +443,8 @@ body.desk .orgdv b,body.desk .orgh b{display:inline-block;width:15px;height:15px
 body.desk .orgdv b.W,body.desk .orgh b.W{color:#c92336}body.desk .orgdv b.L,body.desk .orgh b.L{color:#1558bb}
 body.desk .orgh{display:inline-flex;gap:1px;margin-right:4px;vertical-align:middle}
 #thDk .orgh{display:none}body.desk #thDk .orgh{display:inline-flex}
+#alWin{position:fixed;top:24px;right:12px;z-index:60;background:#fff;border:1px solid #9ca3af;box-shadow:0 4px 14px #0003;padding:6px 0 8px;font-size:14px;min-width:270px}#alWin .alt{font-weight:700;padding:2px 12px 4px;border-bottom:1px solid #e5e7eb}#alWin .alr{display:flex;padding:3px 12px}#alWin .alr span:first-child{width:7.5em}#alWin .alr span:last-child{color:#64748b}#alWin button{display:block;margin:8px auto 0;padding:3px 16px}
+body.desk #dkStrMenu.warn{background:#fde7c8;color:#b45309;font-weight:700}
 </style>
 </head>
 <body>
@@ -577,6 +579,7 @@ body.desk .orgh{display:inline-flex;gap:1px;margin-right:4px;vertical-align:midd
   <div class="sabody" id="saBody"></div></div>
 <dialog id="dlg"><form method="dialog"><h3 id="dlgtitle" style="margin:0 0 6px"></h3><div id="dlgbody"></div><div class="dlgbtn" id="dlgbtns"></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
+<div id="alWin" hidden role="status"><div class="alt">指标切换提醒</div><div id="alRows"></div><button id="alOk">知道了</button></div>
 <input type="file" id="importfile" accept=".json,.zip,.sqlite,.db,.csv,application/json,application/zip,text/csv" hidden>
 
 <script type="module">
@@ -673,11 +676,18 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   $('dkWind').onclick = () => openSheet('cur', 'cur-wind');
   $('dkStr').onclick = stOpen;
   $('dkStrMenu').onclick = async () => {
-    const r = await ask('庄闲强弱', [], [['86版主强弱' + (ST.mode === '86' ? ' ✓' : ''), '86'], ['85版融合' + (ST.mode === '85' ? ' ✓' : ''), '85'], ['庄闲强弱统计 ▸', 'cyc'], ['翻牌率使用说明', 'help'], ['关闭', '']]);
+    const ck = (on) => (on ? '☑ ' : '☐ ');
+    const r = await ask('庄闲强弱', [], [['86版主强弱' + (ST.mode === '86' ? ' ✓' : ''), '86'], ['85版融合' + (ST.mode === '85' ? ' ✓' : ''), '85'], ['庄闲强弱统计 ▸', 'cyc'], ['翻牌率使用说明', 'help'],
+      [ck($('snd').checked) + '买点到达提示音', 'snd'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
+      AL.warn.length ? '' : '<p style="color:#94a3b8">连错提醒（无）</p>');
     if (!r) return; if (r.action === '86' || r.action === '85') { ST.mode = r.action; render(); }
+    else if (r.action === 'snd') { $('snd').checked = !$('snd').checked; $('snd').onchange(); }
+    else if (['ind', 'lo', 'up'].includes(r.action)) { AL.on[r.action] = !AL.on[r.action]; localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); }
+    else if (r.action === 'warn') ask('庄闲强弱连错提醒', [], [['知道了', '']], AL.warn.map((m) => `<p>${esc(m)}</p>`).join(''));
     else if (r.action === 'cyc') { stOpen(); if (!ST.cyc) $('stCyc').click(); }
     else if (r.action === 'help') ask('翻牌率使用说明', [], [['知道了', '']], '<p>翻牌率用于描述近期牌路的长短结构，庄闲强弱用于描述近期庄闲方向。两者可以结合观察，但不能保证预测下一口结果。</p><p>翻牌率仅作为独立观察指标，不参与任何自动下注计算。</p>');
   };
+  $('alOk').onclick = () => { $('alWin').hidden = true; };
   $('dkDesc').onclick = () => { const on = $('dkDescs').hidden; $('dkDescs').hidden = !on; $('dkDesc').textContent = on ? '▾' : '▸'; $('dkDesc').setAttribute('aria-expanded', on); dkStrength(); fillBlank(); };
   const note = $('dkNote'); note.value = localStorage.getItem(DK_NOTE) || ''; note.oninput = () => localStorage.setItem(DK_NOTE, note.value);   // 电脑版 grey_manual_notes：只备注，不碰下注和账本
   $('dkNoteClr').onclick = () => { note.value = ''; localStorage.setItem(DK_NOTE, ''); };
@@ -714,6 +724,18 @@ function dkMini(id, vals, kind) {   // 电脑版 strength_panel 小图：最近3
     if (prev) { g.fillStyle = col(prev[1]); g.beginPath(); g.arc(prev[0], 15 - prev[1] * 14 / 100, 1, 0, 7); g.fill(); }
   }
 }
+// 235：电脑版 indicator_alerts_205 指标切换提醒（不挡操作的小窗，右上角）＋ 85融合连错提醒（强弱 ▾ 变成 !）
+const AL_KEY = 'zdz81858-alerts-' + MODE, AL = { t: new TransitionTracker(), on: { ind: true, lo: true, up: true, ...JSON.parse(localStorage.getItem(AL_KEY) || '{}') }, warn: [] };
+function alUpdate(sv, sig) {
+  const ch = sv.chop, fl = sv.flip, states = [sv.count >= 20 ? sig : 0, sv.count >= 60 ? sv.lsi60_state : 0, Number.isNaN(ch) ? 0 : ch < 30 ? 1 : ch > 45 ? -1 : 0, fl ? (fl.shape === '长路' ? 1 : fl.shape === '短路' ? -1 : 0) : 0];
+  const ev = AL.t.update({ count: sv.count, rh: sv.rh, tail: sv.tail }, ST.mode, states, [AL.on.lo, AL.on.up]);
+  if (AL.on.ind && ev.length) {
+    try { chime(); } catch {}
+    const w = $('alWin'); if (w.hidden) { $('alRows').innerHTML = ALERT_NAMES.map((n) => `<div class="alr"><span>${esc(M(n))}</span><span>—</span></div>`).join(''); w.hidden = false; }
+    for (const [i, msg, st] of ev) { const c = $('alRows').children[i].lastChild; c.textContent = M(msg); c.style.color = st === 1 ? '#b3233c' : '#1558bb'; }
+  }
+  AL.warn = fusionWatch(sv).map(M); const b = $('dkStrMenu'); b.textContent = AL.warn.length ? '!' : '▾'; b.classList.toggle('warn', !!AL.warn.length);
+}
 function dkStrength() {   // 强弱方框、LSI60、CHOP、翻牌率（与电脑版 strength_panel.render 相同的文字和颜色）
   if (!DESK) return; const sv = ses.engine.strengthView(), mode86 = ST.mode === '86', sig = mode86 ? sv.double_signal : sv.fusion_signal;
   const sb = $('dkSig'); sb.textContent = { 1: M('庄强'), '-1': M('闲强') }[sig] || ''; sb.style.color = sig === 1 ? IND.red : IND.blue;
@@ -727,6 +749,7 @@ function dkStrength() {   // 强弱方框、LSI60、CHOP、翻牌率（与电脑
     const lsi = (p, v, st) => (sv.count < p ? [`LSI${p}：${sv.count}/${p}`, '#374151'] : [`LSI${p}：${M({ 1: '偏庄', '-1': '偏闲', 0: '中性' }[st])}`, { 1: IND.red, '-1': IND.blue, 0: IND.yellow }[st]]);
     $('dkDescs').innerHTML = [[`CHOP：${desc}`, chCol], lsi(60, sv.lsi60, sv.lsi60_state), lsi(120, sv.lsi120, sv.lsi120_state)].map(([t, c]) => `<div style="color:${c}">${esc(t)}</div>`).join('');
   }
+  alUpdate(sv, sig);
   if (dkInit.capBtns) dkInit.capBtns(); const amt = $('dkAmt'); if (document.activeElement !== amt) amt.value = $('stake').value;
 }
 // 盈亏整理列（电脑版 pnl_organizer 默认显示：本口盈亏绝对值，0.1 及以下不列，整列靠最新一口往下排）
@@ -2006,7 +2029,11 @@ dkInit();
 // 229：电脑上像电脑版一样开在屏幕右边、占三分之一（浏览器只允许调整自己开出来的小窗口或装到桌面的网页版）
 if (DESK) {
   const STANDALONE = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
-  if (STANDALONE || window.name === 'zdz81858') { try { const g = dkGeom(); window.resizeTo(g.w, g.h); window.moveTo(g.x, g.y); } catch {} }
+  if (STANDALONE || window.name === 'zdz81858') {   // 235：最大化时浏览器不理会调整，所以打开后、读完后、第一次点击、离开最大化时都再试，直到靠右占三分之一为止（只在本次打开时做）
+    let done = false; const snap = () => { if (done) return; const g = dkGeom(); try { window.resizeTo(g.w, g.h); window.moveTo(g.x, g.y); } catch {} if (Math.abs(outerWidth - g.w) < 40 && Math.abs(screenX - g.x) < 40) { done = true; removeEventListener('resize', onRs); removeEventListener('pointerdown', snap, true); } };
+    const onRs = () => setTimeout(snap, 120);
+    snap(); setTimeout(snap, 400); setTimeout(snap, 1500); addEventListener('load', () => setTimeout(snap, 50)); addEventListener('resize', onRs); addEventListener('pointerdown', snap, true);
+  }
   else if (localStorage.getItem('zdz81858-dk-tip') !== 'no' && innerWidth > screen.availWidth * 0.45) $('dkTip').classList.add('on');
   $('dkTipNo').onclick = () => { localStorage.setItem('zdz81858-dk-tip', 'no'); $('dkTip').classList.remove('on'); fillBlank(); };
   $('dkTipOpen').onclick = () => { const g = dkGeom(), w = window.open(location.href, 'zdz81858', `popup=yes,width=${g.w},height=${g.h - 70},left=${g.x},top=${g.y}`);

@@ -1243,7 +1243,7 @@ export class StrengthTracker {
     this.count = 0; this.sbr = new ShortBankerRegion(); this.window = []; this.points = new Grow(Int8Array); this.openings = new Grow(Int8Array);
     this.markers = new Grow(Int8Array); this.double_markers = new Grow(Int8Array); this.results = new Grow(Uint8Array);
     this.statistics = new StrengthStatistics(); this.double_statistics = new StrengthStatistics();
-    this.double_signal = 0; this.signal = this.wave = this.peak = this.side = this.remaining = 0; this.tail = '';
+    this.double_signal = 0; this.signal = this.wave = this.peak = this.side = this.remaining = 0; this.tail = ''; this.rh = 0;
     this.m60 = []; this.m60b = 0; this.medium_state = 0; this.lsi60 = NaN;
     this.m120 = []; this.m120b = 0; this.long_state = 0; this.lsi120 = NaN; this.mini = [];   // 主界面小图：最近32口 CHOP / LSI60（电脑版 strength_panel）
   }
@@ -1253,7 +1253,7 @@ export class StrengthTracker {
     this.window.push(result === 'B' ? 1 : 0); if (this.window.length > 20) this.window.shift();
     const w = this.window, recent = w.slice(-10).reduce((a, b) => a + b, 0), net = recent * 2 - Math.min(10, this.count);
     this.openings.push(this.points.n ? this.points.last() : 0); this.points.push(net); this.results.push(result === 'B' ? 66 : 80); this.markers.push(0); this.double_markers.push(0);
-    this.tail = (this.tail + result).slice(-21);
+    this.tail = (this.tail + result).slice(-21); this.rh = (Math.imul(this.rh || 0, 31) + result.charCodeAt(0)) >>> 0;   // 235：整条路的滚动校验（提醒用来判断是不是只多了一口）
     // LSI60
     if (this.m60.length === 60 && this.m60[0] === 'B') this.m60b--; this.m60.push(result); if (this.m60.length > 60) this.m60.shift(); if (result === 'B') this.m60b++;
     if (this.m60.length === 60) { const b = this.m60b, p = 60 - b; this.lsi60 = 100 * (b - p) / 60;
@@ -1283,7 +1283,7 @@ export class StrengthTracker {
       points: this.points.view(), openings: this.openings.view(), markers: this.markers.view(), double_markers: this.double_markers.view(), results: this.results.view(),
       recent: sum(w.slice(-10)), previous: w.length === 20 ? sum(w.slice(0, 10)) : null, total: sum(w), short: sum(w.slice(-5)),
       signal: this.signal, side: this.side, remaining: this.remaining, wave: this.wave, peak: this.peak,
-      chop: chop20(this.tail), flip: flipRate(this.tail), lsi60: this.lsi60, lsi60_state: this.medium_state, lsi120: this.lsi120, lsi120_state: this.long_state, mini: this.mini.slice() };
+      chop: chop20(this.tail), flip: flipRate(this.tail), lsi60: this.lsi60, lsi60_state: this.medium_state, lsi120: this.lsi120, lsi120_state: this.long_state, mini: this.mini.slice(), tail: this.tail, rh: this.rh || 0 };
   }
 }
 
@@ -1614,4 +1614,33 @@ export function bookFromImport(data, mode) {
   if (data.avgRealSince != null) b.avgRealSince = data.avgRealSince;
   b._order = order; b.notes = { ...(b.notes || {}), imported: { at: Math.floor(Date.now() / 1000), from: data.kind || 'desktop', version: data.version || '' } };
   return b;
+}
+
+// 235：电脑版 indicator_alerts_205（指标切换提醒、布林线上下轨提醒）与 strength_panel.fusion_watch_messages（连错提醒）
+export function bollingerZone(tail) {   // 与K线图同样的20个收盘价、两倍总体标准差
+  if (tail.length < 20) return 0; let close = 0; const closes = [];
+  for (const r of tail.slice(-20)) { close += r === 'B' ? 1 : -1; closes.push(close); }
+  let sum = 0, sq = 0; for (const v of closes) { sum += v; sq += v * v; } const average = sum / 20, deviation = Math.sqrt(Math.max(0, sq / 20 - average * average));
+  if (close <= average - 2 * deviation) return -1; return close > average + 2 * deviation ? 1 : 0;
+}
+export const ALERT_NAMES = ['庄闲强弱', 'LSI60', 'CHOP', '翻牌率', '布林线下轨', '布林线上轨'];
+const ALERT_LABELS = [['庄强', '闲强'], ['偏庄', '偏闲'], ['长路', '短路'], ['长路', '短路']], BOLL_NOTICES = ['下轨超卖', '强势突破上轨'];
+export class TransitionTracker {   // road 用 (口数, 滚动校验, 最后21口) 代替整条字符串，判断规则相同
+  constructor() { this.road = null; this.mode = null; this.last = [0, 0, 0, 0]; this.zone = 0; }
+  update(road, mode, states, boll = [false, false]) {
+    const zone = boll[0] || boll[1] ? bollingerZone(road.tail) : 0, old = this.road; let events = [];
+    const same = old && road.count === old.count && road.rh === old.rh, next = old && road.count === old.count + 1 && road.rh === ((Math.imul(old.rh, 31) + road.tail.charCodeAt(road.tail.length - 1)) >>> 0);
+    if (old === null || this.mode !== mode || !(same || next)) this.last = [...states];
+    else if (same) return [];
+    else {
+      states.forEach((st, i) => { if (!st) return; const o = this.last[i]; if (o && o !== st) { const nm = ALERT_LABELS[i]; events.push([i, nm[o === 1 ? 0 : 1] + ' → ' + nm[st === 1 ? 0 : 1], st]); } this.last[i] = st; });
+      if (zone !== this.zone && zone) { const k = zone === -1 ? 0 : 1; if (boll[k] && road.tail.slice(-1) === (k === 0 ? 'P' : 'B')) events.push([4 + k, BOLL_NOTICES[k], zone]); }
+    }
+    this.zone = zone; this.road = { count: road.count, rh: road.rh, tail: road.tail }; this.mode = mode; return events;
+  }
+}
+export function fusionWatch(sv) {   // 只看85融合：庄强、闲强各自连错5次以上
+  const out = [], nw = sv.fusion_new_signal || 0;
+  for (const [side, name] of [[1, '庄强'], [-1, '闲强']]) { const m = sv.fusion_cycles[side].consecutive_wrong; if (m < 5) continue; out.push(`${name}连错${m}次${nw === side ? '｜新信号已出现，下一有效口待验证' : '｜等待下次新信号'}`); }
+  return out;
 }
