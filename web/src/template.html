@@ -499,7 +499,7 @@ body.desk .dkcells .dkflip{font-size:11px}
 body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}body.desk.pop .pcB{border-left:3px solid #9aa4b2;padding-left:12px;position:sticky;top:0}
 #refreshBtn{flex:none;font:inherit;font-size:12px;font-weight:700;padding:0 8px;margin-left:4px;border:1px solid #c9a24a;border-radius:4px;background:#f0c66e;color:#111;cursor:pointer}
 .srtri{border:1px solid #c9d1db;background:#f4f6f9;border-radius:4px;padding:0 6px;margin-left:4px;font-size:12px;cursor:pointer;color:#555}
-#gate{position:fixed;inset:0;z-index:9000;background:rgba(30,34,40,.86);display:flex;align-items:center;justify-content:center;padding:16px}#gate[hidden]{display:none}#gate .gbox{background:#fff;border-radius:10px;max-width:460px;padding:18px 20px;font-size:16px;line-height:1.6}#gate h3{margin:0 0 8px;color:#c92336}#gate .gbtn{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}#gate .gbtn button{padding:8px 14px;border-radius:6px;border:1px solid #bbb;background:#f4f4f4;font-size:15px}
+#gate{position:fixed;inset:0;z-index:9000;background:#2a2e35;display:flex;align-items:center;justify-content:center;padding:16px}#gate[hidden]{display:none}#gate .gbox{background:#fff;border-radius:10px;max-width:460px;padding:18px 20px;font-size:16px;line-height:1.6}#gate h3{margin:0 0 8px;color:#c92336}#gate .gbtn{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}#gate .gbtn button{padding:8px 14px;border-radius:6px;border:1px solid #bbb;background:#f4f4f4;font-size:15px}
 </style>
 </head>
 <body>
@@ -1272,17 +1272,18 @@ async function onHead(head) {
   await rebuildShared(SYNC.order.map((id) => SYNC.ops.get(id)).filter((o) => o && opKey(o) > marker), '正在读取共享账本');
   healEdits();
 }
+let FBM = null;   // 272：同步程序（共享账本和“我的账本”的设备权限都用）
 async function sharedLogin() {
   const r = await ask('登录共享账本', [{ label: '邮箱', type: 'email', value: localStorage.getItem('zdz81858-email') || '' }, { label: '密码', type: 'password', value: '' }], [['取消', ''], ['忘记密码', 'forgot'], ['第一次使用：创建账号', 'reg'], ['登录', 'ok', 'primary']],
     '<p class="sync" style="text-align:left">三个人用同一个邮箱和密码登录，记录自动同步（最多10台设备）。每台设备只需登录一次，之后一直保持登录。忘记密码：填上邮箱，点“忘记密码”，到邮箱里点链接设新密码。</p>');
-  if (!r) return; const [email, pw] = r.values; localStorage.setItem('zdz81858-email', email);
+  if (!r) { if (!SHARED) gateShow('login'); return; } const [email, pw] = r.values; localStorage.setItem('zdz81858-email', email);
   if (r.action === 'forgot') {   // 忘记密码：发重设密码邮件，账本数据不受影响
     if (!email) { toast('请先填上注册时用的邮箱，再点“忘记密码”'); return sharedLogin(); }
-    try { await SYNC.fb.resetPassword(email); await ask('重设密码的邮件已发出', [], [['知道了', 'ok', 'primary']], `<p>已发到 <b>${esc(email)}</b>。请打开邮件里的链接设新密码（几分钟内没收到，看一下垃圾邮件）。设好后回来用新密码登录，账本记录不会丢。</p>`); }
+    try { await FBM.resetPassword(email); await ask('重设密码的邮件已发出', [], [['知道了', 'ok', 'primary']], `<p>已发到 <b>${esc(email)}</b>。请打开邮件里的链接设新密码（几分钟内没收到，看一下垃圾邮件）。设好后回来用新密码登录，账本记录不会丢。</p>`); }
     catch (e) { toast(({ 'auth/invalid-email': '邮箱格式不对', 'auth/user-not-found': '这个邮箱还没注册过', 'auth/network-request-failed': '网络连不上', 'auth/too-many-requests': '发送太频繁，请稍后再试' })[e.code] || '发送失败：' + (e.code || e.message)); }
     return sharedLogin();
   }
-  try { if (r.action === 'reg') await SYNC.fb.register(email, pw); else await SYNC.fb.login(email, pw); }
+  try { if (r.action === 'reg') await FBM.register(email, pw); else await FBM.login(email, pw); }
   catch (e) { toast(({ 'auth/invalid-credential': '邮箱或密码不对', 'auth/wrong-password': '密码不对', 'auth/user-not-found': '没有这个账号', 'auth/email-already-in-use': '这个邮箱已经注册过，请直接登录', 'auth/weak-password': '密码至少6位', 'auth/invalid-email': '邮箱格式不对', 'auth/network-request-failed': '网络连不上' })[e.code] || '登录失败：' + (e.code || e.message)); sharedLogin(); }
 }
 async function startShared() {
@@ -1293,12 +1294,12 @@ async function startShared() {
   try { SYNC.fb = await import('./sync.js'); } catch (e) { setLight('red', '同步程序没加载（断网时第一次打开？）'); toast('同步程序加载失败，先用本机记录'); return; }
   const cfg = await fetch('firebase-config.json').then((r) => r.json()), emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
   if (emu) cfg.projectId = 'demo-zdz';   // 本机测试用的模拟器
-  await SYNC.fb.init(cfg, emu);
+  await SYNC.fb.init(cfg, emu); FBM = SYNC.fb;
   let stop = [];
   SYNC.fb.onUser(async (user) => {
     stop.forEach((f) => f()); stop = []; SYNC.ready = false; SYNC.uid = user ? user.uid : null; lightNow();
     $('logout').hidden = !user;
-    if (!user) { sharedLogin(); return; }
+    if (!user) { gateShow('login'); sharedLogin(); return; }
     const reg = await SYNC.fb.registerDevice(SYNC.uid, SYNC.dev.id, SYNC.dev.name).catch((e) => ({ ok: true, err: e }));
     if (!reg.ok) { toast('这个账号已有10台设备，请在其他设备上点“设备”删除不用的'); devicesDialog(); return; }
     // 271：设备权限——已批准才读共享账本；等待批准、被锁住、被删除时挡住，并清掉本机保存的共享账本
@@ -1337,19 +1338,42 @@ async function startShared() {
     }));
   });
 }
-const DEVST_KEY = 'zdz81858-devstatus-' + MODE;
+let START_BLOCKED = false;
+async function startGuard() {   // 272：“我的账本”也要登录、经过管理员批准才能用；锁住后打不开（本机记录不删，解锁后照旧）
+  const known0 = localStorage.getItem(DEVST_KEY);
+  try { FBM = await import('./sync.js'); } catch { if (known0 !== 'ok') gateShow('offline'); return; }
+  const cfg = await fetch('firebase-config.json').then((r) => r.json()), emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
+  if (emu) cfg.projectId = 'demo-zdz';
+  await FBM.init(cfg, emu);
+  let stop = null;
+  FBM.onUser(async (user) => {
+    if (stop) { stop(); stop = null; }
+    if (!user) { localStorage.removeItem(DEVST_KEY); gateShow('login'); sharedLogin(); return; }
+    const dev = device();
+    while (!dev.name) { const r = await ask('给这台设备取个名字', [{ label: '设备名（例如：小王手机、店里电脑）', type: 'text', value: '' }], [['确定', 'ok', 'primary']]); const v = r?.values[0]?.trim(); if (v) { dev.name = v.slice(0, 20); localStorage.setItem(DEV_KEY, JSON.stringify(dev)); } }
+    const reg = await FBM.registerDevice(user.uid, dev.id, dev.name).catch((e) => ({ ok: true, err: e }));
+    if (!reg.ok) { gateShow('pending'); toast('这个账号已有10台设备，请管理员在共享账本里点“设备”删除不用的'); return; }
+    const decide = (st) => { localStorage.setItem(DEVST_KEY, st); if (st !== 'ok') return gateShow(st); if (START_BLOCKED) return location.reload(); gateHide(); };
+    const known = reg.err ? localStorage.getItem(DEVST_KEY) || 'ok' : reg.me?.status || 'ok'; decide(known);
+    stop = FBM.watchDevice(user.uid, dev.id, (d, fromCache) => { if (!d && fromCache) return; const st = !d ? 'removed' : d.status || 'ok'; if (st !== localStorage.getItem(DEVST_KEY) || st !== 'ok') decide(st); });
+  });
+}
+const DEVST_KEY = 'zdz81858-devstatus';   // 272：设备权限不分账本、不分模式
 function gateShow(st) {
   let g = $('gate'); if (!g) { g = document.createElement('div'); g.id = 'gate'; document.body.appendChild(g); }
-  const name = esc((SYNC && SYNC.dev && SYNC.dev.name) || '');
-  const msg = st === 'pending' ? `这台设备（${name}）已经申请加入共享账本，请管理员在他的设备上点“设备·管理”→“批准”。批准后这里会自动打开，不用刷新。`
-    : st === 'locked' ? '管理员已经锁住这台设备：不能查看、不能记录共享账本，本机保存的共享账本已清掉。需要恢复请联系管理员解锁。'
-    : '这台设备已经从共享账本里删除，本机保存的共享账本已清掉。重新打开页面会再次申请加入，需要管理员批准。';
-  g.innerHTML = `<div class="gbox"><h3>${st === 'pending' ? '等待管理员批准' : st === 'locked' ? '这台设备已被锁住' : '这台设备已被删除'}</h3><p>${msg}</p><div class="gbtn"><button data-gate="mine">去我的账本</button><button data-gate="out">退出共享账本登录</button></div></div>`;
-  g.hidden = false;
-  g.querySelector('[data-gate="mine"]').onclick = () => document.querySelector('[data-book="mine"]').click();
-  g.querySelector('[data-gate="out"]').onclick = async () => { try { await SYNC.fb.logout(); } catch {} localStorage.removeItem(DEVST_KEY); location.reload(); };
+  const name = esc(device().name || '');
+  const T = { login: ['请先登录', '这个系统要登录并经过管理员批准才能使用（我的账本和共享账本都一样）。请点“登录”，用共享账本的邮箱和密码登录。'],
+    pending: ['等待管理员批准', `这台设备（${name}）已经申请使用，请管理员在他的设备上打开共享账本，点“设备·管理”→“批准”。批准后这里会自动打开，不用刷新。`],
+    locked: ['这台设备已被锁住', '管理员已经锁住这台设备：我的账本和共享账本都不能使用，本机保存的共享账本已清掉。需要恢复请联系管理员解锁。'],
+    removed: ['这台设备已被删除', '这台设备已经被管理员删除，我的账本和共享账本都不能使用。重新打开页面会再次申请，需要管理员批准。'],
+    offline: ['需要联网', '这台设备还没有经过批准，第一次使用要联网登录。请连上网络后点“刷新”。'] }[st] || ['不能使用', ''];
+  g.innerHTML = `<div class="gbox"><h3>${T[0]}</h3><p>${T[1]}</p><div class="gbtn">${st === 'login' ? '<button data-gate="in" class="primary">登录</button>' : st === 'offline' ? '<button data-gate="re">刷新</button>' : '<button data-gate="out">退出登录，换账号</button>'}</div></div>`;
+  g.hidden = false; document.body.classList.add('gated');
+  const b = g.querySelector('button');
+  b.onclick = b.dataset.gate === 'in' ? () => { if (FBM) sharedLogin(); else location.reload(); } : b.dataset.gate === 're' ? () => location.reload()
+    : async () => { try { await FBM.logout(); } catch {} localStorage.removeItem(DEVST_KEY); location.reload(); };
 }
-function gateHide() { const g = $('gate'); if (g) g.hidden = true; }
+function gateHide() { const g = $('gate'); if (g) g.hidden = true; document.body.classList.remove('gated'); }
 async function wipeShared() {   // 清掉本机保存的共享账本（被锁住、被删除、等待批准时）
   try { localStorage.removeItem(SH_KEY); } catch {}
   const n = chunkCount(book) + 3; await idbRun((st) => { st.delete(SH_KEY + '/base'); st.delete(CACHE + '/meta'); for (let i = 0; i < n; i++) st.delete(lkey(i)); }).catch(() => {});
@@ -2536,7 +2560,7 @@ if (DESK && !PHONE) {
 (async () => {
   render();
   try {
-    const blocked = SHARED && ['locked', 'pending', 'removed'].includes(localStorage.getItem(DEVST_KEY));   // 271：被锁住/等待批准的设备打开时不显示本机的共享账本
+    const blocked = ['locked', 'pending', 'removed'].includes(localStorage.getItem(DEVST_KEY)); START_BLOCKED = blocked; if (blocked) gateShow(localStorage.getItem(DEVST_KEY));   // 271/272：被锁住/等待批准的设备打开时两本账都不显示
     let local = blocked ? null : await localLoad().catch(() => null), migrated = false;
     if (!local) { const t = localStorage.getItem(CACHE); if (t) { local = deserialize(t); migrated = true; } }   // 第一版存在 localStorage
     if (local && local.direction === MODE) { await openBook(local, '正在读取本机记录'); if (migrated) { await localSaveFrom(0); try { localStorage.removeItem(CACHE); } catch {} } }
@@ -2548,6 +2572,7 @@ if (DESK && !PHONE) {
   if (pend) { await idbRun((st) => st.delete(pendKey)); const go = async () => { try { await applyImport(deserialize(pend)); } catch (e) { toast('导入失败：' + e.message); } };
     if (!SHARED) go(); else { const wait = setInterval(() => { if (SYNC && SYNC.ready) { clearInterval(wait); go(); } }, 500); } }
   if (SHARED) startShared().catch((e) => { setLight('red', '同步启动失败'); toast('共享账本启动失败：' + e.message); });
+  else startGuard().catch((e) => { console.warn(e); if (localStorage.getItem(DEVST_KEY) !== 'ok') gateShow('offline'); });
 })();
 </script>
 </body>
