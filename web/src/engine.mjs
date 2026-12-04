@@ -413,7 +413,7 @@ export class Engine {
     this.newWin = win; this.hw = win(0); this.aw = win(0);
     this.recovery = new Downwind(); this.clkP = 0; this.clkS = []; this.wageP = -1; this.wageAcc = [];   // 时薪及口数（电脑版 modification_one clock / wage.segments）
     const sr = b.notes?.smallRound; this.sr = sr ? { ...win(0), marker: sr, start: sr.anchorId ? null : 0, initial: sr.initial, found: !sr.anchorId, lost: false, quick: 0n, zero: 0, gained: 0n, lostAmt: 0n, stakeSum: 0n, stakeHands: 0 } : null;
-    this.curVirt = []; this.currentRound = null; this.assetRef = null; this.assetRounds = []; this.peak = 0n; this.moneyNo = 1; this.switchAt = null;
+    this.curVirt = []; this.currentRound = null; this.assetRef = null; this.assetRounds = []; this.peak = 0n; this.natPeak = 0n; this.natAtFix = null; this.moneyNo = 1; this.switchAt = null;
     this.anchored(0);
   }
   applyItem(kind, value, eid) {
@@ -477,11 +477,14 @@ export class Engine {
     if (cv.money_number !== this.moneyNo && this.switchAt === null) { this.switchAt = this.closeAt.has(eid) ? this.closeAt.get(eid) : eid; this.switchT = this.closeT.get(eid) || this.curT || 0; }
     if (this.switchAt !== null && eid >= this.switchAt) {   // 228：动用统计表另记已打口数、结束类型、结束时间
       const mr = cv.money_rounds.findLast((r) => r.number === this.moneyNo);
-      this.assetRounds.push({ number: this.moneyNo, max_assets: this.peak, ending_balance: balance, hands: mr ? mr.hands : null, reason: mr ? mr.type : null, t: this.switchT || 0 }); this.moneyNo = cv.money_number; this.peak = 0n; this.assetRef = balance; this.switchAt = null; }
+      this.assetRounds.push({ number: this.moneyNo, max_assets: this.peak, ending_balance: balance, hands: mr ? mr.hands : null, reason: mr ? mr.type : null, t: this.switchT || 0 }); this.moneyNo = cv.money_number; this.peak = 0n; this.natPeak = 0n; this.natAtFix = null; this.assetRef = balance; this.switchAt = null; }
     if (this.assetRef === null) this.assetRef = cv.count > cv.money_start ? this.initial : balance;
     const used = this.assetRef - balance > 0n ? this.assetRef - balance : 0n, cap = this.assetRef > 0n ? this.assetRef : 0n;
-    let u = used < cap ? used : cap; if (this.moneyNo === 1 && u > this.initial) u = this.initial; if (u > this.peak) this.peak = u;
-    const fix = this.book.peakFix; if (fix && fix.n === this.moneyNo && eid <= fix.anchor) this.peak = BigInt(fix.value);   // 237：手动校正的最大动用资产（照电脑版实时记下的数），之后只有回撤更大才往上涨
+    let u = used < cap ? used : cap; if (this.moneyNo === 1 && u > this.initial) u = this.initial; if (u > this.natPeak) this.natPeak = u;
+    // 245：手动校正的最大动用资产一直保留（升级、同步、重算都不变回去）；之后只有回撤比校正时更大，才按多出来的部分往上涨
+    const fix = this.book.peakFix;
+    if (fix && fix.n === this.moneyNo) { if (eid <= fix.anchor || this.natAtFix === null) { this.peak = BigInt(fix.value); this.natAtFix = this.natPeak; } else this.peak = BigInt(fix.value) + (this.natPeak > this.natAtFix ? this.natPeak - this.natAtFix : 0n); }
+    else this.peak = this.natPeak;   // 237：手动校正的最大动用资产（照电脑版实时记下的数），之后只有回撤更大才往上涨
     const start = this.state.S - (cv.count - cv.money_start); if (start !== this.aw.start) this.aw = this.newWin(start);   // 本资金回合统计窗口（电脑版 asset_stats_148）
   }
   assetStats() {
@@ -568,7 +571,7 @@ export class Session {
     const e = this.engine; if (!e.timeline.has(item.anchor)) e.timeline.set(item.anchor, []); e.timeline.get(item.anchor).push({ seq: item.order, kind, value });
     e.applyItem(kind, value, item.anchor); e.observeCapacity(); e.observeAssets(item.anchor); return { from: null };
   }
-  addVirtual(yuan) { const v = cents(yuan); if (v <= 0n) throw Error('追加须为正数'); const item = { id: 'v' + nextOrder(this.book), anchor: this.book.store.lastId(), amount: v, t: now() }; return this._anchorItem(this.book.virtual, item, 'addition', item); }
+  addVirtual(yuan) { const v = cents(yuan); if (v === 0n) throw Error('请填正数（追加）或负数（减少），不能为0'); if (v < 0n && this.engine.sum.current.manual_target + v < 0n) throw Error('手动虚拟追加最多只能减到0（现在手动部分是 ' + money(this.engine.sum.current.manual_target) + ' 元）'); const item = { id: 'v' + nextOrder(this.book), anchor: this.book.store.lastId(), amount: v, t: now() }; return this._anchorItem(this.book.virtual, item, 'addition', item); }   // 245：手动虚拟追加可填负数＝减少
   // ---------- 233：虚拟追加管理（电脑版 virtual_accounts._edit_rows / set_total）、预盈、B9 ----------
   _editVirtual(changes) {   // [[id, 新金额分 或 null=删除], ...]；只改虚拟目标，不动真实记录
     if (!changes.length) return { from: null }; if (new Set(changes.map((c) => c[0])).size !== changes.length) throw Error('同一笔虚拟追加不能重复修改');

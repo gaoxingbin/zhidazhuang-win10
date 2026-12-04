@@ -997,7 +997,7 @@ function fillCur() {
   ${kv('本回合注码区间', v.interval.current.text)}
   <h3 id="cur-virtual">虚拟追加</h3>${kv('本回合虚拟追加', W(v.virtual.combined_added))}${kv('自动 / 手动', W(v.virtual.auto_added) + ' / ' + W(v.virtual.manual_added))}${kv('虚拟利润自动追加（预盈分档／B9）', cur.auto_enabled ? '开启' : '关闭')}
   ${kv('本回合预盈 / 历史预盈', whole(book.goal) + ' / ' + whole(book.goalHis ?? book.goal))}${kv('B9比例追加', cur.b9.enabled ? '开（起始注 ' + money(cur.b9.stake) + '）' : '关')}
-  <div class="ops"><button data-op="add">＋手动虚拟追加</button><button data-op="b9">B9比例追加</button></div>
+  <div class="ops"><button data-op="add">＋/− 手动虚拟追加</button><button data-op="b9">B9比例追加</button></div>
   <h3 id="cur-rebate">返水资金转出</h3>${kv('总金额', rebateMoney((book.rebates || []).reduce((t, r) => t + r.cents, 0n)))}
   <div class="cltab"><table><thead><tr><th>记录时间</th><th>转出金额</th><th></th></tr></thead><tbody>${(book.rebates || []).slice().sort((a, b) => b.id - a.id).map((r) => `<tr><td>${esc(rebateTime(r.t))}</td><td>${esc(rebateMoney(r.cents))}</td><td><button data-rbe="${r.id}">修改</button> <button data-rbd="${r.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="3">还没有返水转出记录</td></tr>'}</tbody></table></div>
   <div class="ops"><button data-op="rebadd">新增转出</button></div>
@@ -1816,7 +1816,7 @@ const OPS = {
   seledit: guard(async () => { if (SEL.ids.size === 1) return editRow([...SEL.ids][0]); closeSheets(); selMode(true); toast('在B/P表里点选一口，再点“统计”→ 修改所选记录'); }),
   seldel: guard(async () => { if (SEL.ids.size) return deleteRows(selRows(), '删除'); closeSheets(); selMode(true); toast('在B/P表里选好要删除的口，再点下面的“删除”'); }),
   kline: () => { $('sheetCur').classList.remove('on'); klOpen(); },
-  add: guard(async () => { const r = await ask('手动虚拟追加', [{ label: '本次增加金额（元）', value: '100' }], undefined, '<p class="sync" style="text-align:left">只增加虚拟做盘目标，不改变真实账户。</p>'); if (r) apply(act('addVirtual', r.values[0]), '已追加'); }),
+  add: guard(async () => { const r = await ask('手动虚拟追加', [{ label: '金额（元）：正数＝追加，负数＝减少（例如 100 或 -100）', value: '100' }], undefined, '<p class="sync" style="text-align:left">只改虚拟做盘目标，不改变真实账户。填 -100 就是从手动追加里减掉 100，最多减到 0。</p>'); if (r) apply(act('addVirtual', r.values[0]), String(r.values[0]).trim().startsWith('-') ? '已减少' : '已追加'); }),
   auto: guard(async () => { const r = await ask('修改自动虚拟追加', [{ label: '本回合自动追加（填0清零）', value: money(view.virtual.auto_added) }]); if (r) apply(act('setAutoTarget', r.values[0]), '自动追加已修改'); }),
   reset: guard(async () => { const r = await ask('重新做盘？', [], [['取消', ''], ['重新做盘', 'ok', 'danger']], '<p>仅重开虚拟做盘，真实资金、庄闲差和历史保留。</p>'); if (r) apply(act('resetVirtual'), '已重新做盘'); }),
   start: guard(async () => { const r = await ask('起始注', [{ label: '起始注（自动追加按它换算，从当前口起生效）', value: money(book.b9[book.b9.length - 1].stake) }]); if (r) apply(act('setStartStake', r.values[0]), '起始注已修改'); }),
