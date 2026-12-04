@@ -483,7 +483,7 @@ export class Engine {
     let u = used < cap ? used : cap; if (this.moneyNo === 1 && u > this.initial) u = this.initial; if (u > this.natPeak) this.natPeak = u;
     // 245：手动校正的最大动用资产一直保留（升级、同步、重算都不变回去）；之后只有回撤比校正时更大，才按多出来的部分往上涨
     const fix = this.book.peakFix;
-    if (fix && fix.n === this.moneyNo) { if (eid <= fix.anchor || this.natAtFix === null) { this.peak = BigInt(fix.value); this.natAtFix = this.natPeak; } else this.peak = BigInt(fix.value) + (this.natPeak > this.natAtFix ? this.natPeak - this.natAtFix : 0n); }
+    if (fix && fix.n === this.moneyNo) { if (eid <= fix.anchor || this.natAtFix === null) { this.peak = BigInt(fix.value); this.natAtFix = this.natPeak; } else { let p = BigInt(fix.value) + (this.natPeak > this.natAtFix ? this.natPeak - this.natAtFix : 0n); const lim = this.moneyNo === 1 ? this.initial : cap; if (p > lim && lim >= BigInt(fix.value)) p = lim; this.peak = p; } }
     else this.peak = this.natPeak;   // 237：手动校正的最大动用资产（照电脑版实时记下的数），之后只有回撤更大才往上涨
     const start = this.state.S - (cv.count - cv.money_start); if (start !== this.aw.start) this.aw = this.newWin(start);   // 本资金回合统计窗口（电脑版 asset_stats_148）
   }
