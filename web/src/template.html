@@ -193,6 +193,7 @@ tr.blank td{height:38px}
 .panel .close{position:sticky;top:0;display:block;margin-left:auto;z-index:1;font-size:15px;border:1px solid var(--cellb);background:#fff;border-radius:8px;min-height:36px;padding:0 12px}
 .kv{display:flex;justify-content:space-between;border-bottom:1px dashed #dde1e6;padding:6px 0;font-size:15px}
 .kv b{white-space:nowrap}
+.kvw{flex-wrap:wrap}.kvw>span{flex:1 1 100%}.kvw b{white-space:normal;text-align:right;flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
 .tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:5px}
 .tiers div{background:#f1f3f6;border-radius:6px;text-align:center;padding:4px 2px;font-size:12px}
 .tiers div b{display:block;font-size:16px}
@@ -956,6 +957,7 @@ function renderChips() {
   $('chips').innerHTML = list.map((x) => `<button data-v="${esc(x)}">${esc(x)}</button>`).join('');
 }
 
+const kvw = (k, val) => `<div class="kv kvw"><span>${esc(k)}</span><b>${esc(val)}</b></div>`;   // 247：长内容换到下一行，不穿过蓝线
 const kv = (k, val, html = false) => `<div class="kv"><span>${esc(k)}</span><b>${html ? val : esc(val)}</b></div>`;
 // 235：时薪及口数（电脑版 modification_ui.clock_label / 更多功能“时薪阶段”“综合时薪”）
 const clockLabel = (row, rate) => { let t; try { t = clockDuration(row.count, rate === undefined ? row.rate : rate); } catch { return '请输入每小时有效口数（正数）'; } const time = t === null ? '请填写每小时口数' : t.hours + '小时' + String(t.minutes.roundTo(0)) + '分钟'; return '第' + row.number + '回合｜' + (row.ended ? '本回合已结束｜共' : '本回合进行中｜累计') + row.count + '口｜折算' + time; };
@@ -979,7 +981,7 @@ function fillCur() {
   ${kv('本回合账户资产', W(v.funds))}${kv('2小时留存', idleText())}${kv('初始账户资产', W(v.initial))}${kv('本回合最大动用资产', W(v.max_assets))}
   ${kv('账户回合实盈亏', W(s.I))}${kv('做盘虚拟资产', W(v.virtual.combined_assets))}
   ${kv('资金回合', '第' + cur.money_number + '回合 · 已打' + cur.money_hands + '口')}${kv('资金回合真实盈亏', W(cur.money_profit))}
-  ${kv('可动用注码余额', (cur.reserve.capacity === null ? '—' : cur.reserve.capacity) + '注')}${kv('本回合最大可动用注码数（历史最高）', capacityText(cur.money_max_capacity, cur.money_max_capacity_details, cur.money_capacity_partial).replace('（真实平均输', cur.money_max_capacity_details?.count ? '（第' + cur.money_max_capacity_details.count + '口达到，当时真实平均输' : '（当时真实平均输'))}
+  ${kv('可动用注码余额', (cur.reserve.capacity === null ? '—' : cur.reserve.capacity) + '注')}${kvw('本回合最大可动用注码数（历史最高）', capacityText(cur.money_max_capacity, cur.money_max_capacity_details, cur.money_capacity_partial).replace('（真实平均输', cur.money_max_capacity_details?.count ? '（第' + cur.money_max_capacity_details.count + '口达到，当时真实平均输' : '（当时真实平均输'))}
   <h3 id="cur-wind" style="margin-top:6px">庄闲差与上下风</h3>${kv('本回合' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.F : s.F))}${kv('本回合口数 / ' + OWN + '赢', s.G + ' / ' + (DIRECTION === 'P' ? s.G - s.H : s.H))}${kv('本回合' + OWN + OTHER + '差 / 胜率', $('g-diff').textContent)}
   ${kv('资金回合最大下风', dw ? OTHER + '多' + Math.abs(dw) + '口' : '0口')}${kv('资金回合最大上风', OWN + '多' + cur.money_max_upwind + '口')}
   <div class="ops"><button data-op="source">计算来源</button><button data-op="usage">动用统计 ▸</button><button data-op="peakfix">校正最大动用资产</button><button data-op="vassets">修改做盘虚拟资产</button><button data-op="setfunds">修改本回合账户资产</button><button data-op="reserve">可动用注码设置 ▸</button></div>
@@ -1149,15 +1151,18 @@ function act(method, ...args) {   // 所有改动账本的操作都走这里
   if (!SYNC) return ses[method](...args);
   if (VIEW_ONLY) throw Error('只看模式：这台设备不能记录或修改（顶部点“只看”可关闭）');
   if (!SYNC.ready) throw Error('共享账本还在连接，请稍等');
-  const op = { id: SYNC.dev.id + '-' + Date.now().toString(36) + '-' + (SYNC.seq++).toString(36), dev: SYNC.dev.id, name: SYNC.dev.name, ct: Date.now(), m: method, a: enc(args) };
+  const op = { id: SYNC.dev.id + '-' + Date.now().toString(36) + '-' + (SYNC.seq++).toString(36), dev: SYNC.dev.id, name: SYNC.dev.name, ct: Date.now(), m: method, a: enc(args), v: MY_VER };
   if (method === 'record') { const res = args[0]; for (const o of SYNC.ops.values()) if (o.dev !== SYNC.dev.id && o.m === 'record' && dec(o.a)[0] === res && Math.abs(o.ct - op.ct) < 8000) { toast('⚠ 可能重复记录：' + (o.name || '另一台设备') + ' 几秒内也记了 ' + sym(res)); break; } }
   const r = applyOp(op); op.atMs = Date.now() + 1e12; op.pending = true;   // 本机的新操作排在最后，确认后按服务器时间排
   SYNC.ops.set(op.id, op); SYNC.order.push(op.id); SYNC.mine.set(op.id, op); SYNC.pending++; lightNow(); saveSH();
-  SYNC.fb.writeOp(SYNC.uid, MODE, { id: op.id, dev: op.dev, name: op.name, ct: op.ct, m: op.m, a: op.a }).catch((e) => toast('上传失败，已存本机，联网后自动补传：' + (e.code || e.message)));
+  SYNC.fb.writeOp(SYNC.uid, MODE, { id: op.id, dev: op.dev, name: op.name, ct: op.ct, m: op.m, a: op.a, v: op.v }).catch((e) => toast('上传失败，已存本机，联网后自动补传：' + (e.code || e.message)));
   return r;
 }
+const MY_VER = Number('%%VERSION%%'.slice(1)) || 0;   // 247：每条操作带上版本号
+let OUTDATED = false;
+function markOutdated() { if (OUTDATED) return; OUTDATED = true; toast('⚠ 共享账本里有新版本的操作，这台设备版本太旧：请点“刷新”更新，否则别人改过的数据在这台设备上会丢'); }
 let opDirty = false;   // 244：重放操作时，前一条要求重算（改初始资金等）就先重算，再执行下一条，否则“改账户资产/虚拟资产/最大动用资产”会按旧数算错，升级或同步后变回原样
-function applyOp(op) { if (opDirty) { ses.rebuild(); opDirty = false; } setOpContext(Math.floor(op.ct / 1000), op.name || op.dev); try { const r = ses[op.m](...dec(op.a)); if (r && r.rebuild) opDirty = true; return r; } finally { setOpContext(null, ''); } }
+function applyOp(op) { if ((op.v || 0) > MY_VER || typeof ses[op.m] !== 'function') markOutdated(); if (opDirty) { ses.rebuild(); opDirty = false; } setOpContext(Math.floor(op.ct / 1000), op.name || op.dev); try { const r = ses[op.m](...dec(op.a)); if (r && r.rebuild) opDirty = true; return r; } finally { setOpContext(null, ''); } }
 function saveSH() { if (SYNC) try { localStorage.setItem(SH_KEY, JSON.stringify({ gen: SYNC.gen, order: SYNC.order.map((id) => SYNC.ops.get(id)).filter(Boolean) })); } catch {} }
 async function rebuildShared(list, label) {   // 顺序变了（几台设备同时记）：从打包的历史重新按顺序执行
   const b = deserialize(SYNC.base); book = b; ses = new Session(book); opDirty = false;
@@ -1192,6 +1197,7 @@ async function onOps(list) {
 }
 async function maybeCompact(list) {
   const confirmed = list.filter((o) => !o.pending);
+  if (OUTDATED || confirmed.some((o) => (o.v || 0) > MY_VER || typeof ses[o.m] !== 'function')) { markOutdated(); return; }   // 247：旧版本设备不打包，免得把新版本改过的数据（最大动用资产、做盘虚拟资产等）冲掉
   if (SYNC.compacting || confirmed.length < (TEST_COMPACT || 1500) || SYNC.pending || !navigator.onLine) return;
   SYNC.compacting = true;
   try {
