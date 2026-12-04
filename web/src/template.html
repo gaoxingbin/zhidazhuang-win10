@@ -678,20 +678,18 @@ function ask(title, fields, buttons = [['取消', ''], ['确定', 'ok', 'primary
 let follow = new BetFollower(), advice = null, skipEntry = false;
 function entryFill(a) {
   advice = a;
-  // 244：下一注暂停跟买点、K线、注码组合联动。每出新的一口：赢了又输（重新开始）→ 填小回合基础码；
-  // 否则出现买点就填平均负（258），没有买点仍填小回合基础码；同一口里你自己改的金额不动。
+  // 259：每出新的一口：出现买点 → 平均负；没有买点、刚记的是庄 → 小回合平均码洞；其他不填。同一口里你自己改的金额不动。
   if (a.count !== follow.hand) { follow.hand = a.count; const v = stake244(a); if ($('stake').value !== v) $('stake').value = v; }
   $('dir').value = a.direction === 'P' ? OTHER : OWN;
   if (MODE === 'U' && pick) $('dir').value = pick === 'B' ? '庄' : '闲';   // 随机打：预览方向跟随机结果
   $('entryTier').textContent = a.stake && a.quotes.length ? '胜进' + (a.tier + 1) + '档' : '';
   entryCaption();
 }
-function stake244(a) {
-  const base = srBase(), rows = view ? view.rows : [], res = [];
-  for (let i = rows.length - 1; i >= 0 && res.length < 2; i--) { const d = rows[i].profit; if (d > 0n) res.push('W'); else if (d < 0n) res.push('L'); }
-  if (res[0] === 'L' && res[1] === 'W') return base;   // 赢了以后又输：重新开始
-  const avg = view && view.current.average != null ? String(view.current.average) : '';   // 258：出现买点，下一注只填平均负；买点设置里的金额不再联动
-  return a.quotes.length || a.breakthrough || a.selected ? avg : base;
+function stake244(a) {   // 259：下一注只按两条自动填，其他一律不填
+  const rows = view ? view.rows : [], last = rows.length ? rows[rows.length - 1] : null;
+  if (a.quotes.length || a.breakthrough || a.selected) return view && view.current.average != null ? String(view.current.average) : '';   // ① 出现买点 → 平均负（四舍五入）
+  if (last && last.result === 'B') { const t = codeHoleAverage(ses.engine.smallRound(), srBase(), DIRECTION)[0]; return /^-?\d+$/.test(t) && Number(t) !== 0 ? String(Math.abs(Number(t))) : ''; }   // ② 没有买点、刚记的是庄 → 小回合平均码洞
+  return '';
 }
 function entryCaption() {
   if (!advice) return; const c = entryCaptions(advice, $('stake').value), b = mirrorText(c.bank, DIRECTION), p = MODE === 'U' ? c.player.replaceAll('突破打单跳 买闲', '突破打闲').replaceAll('突破打单跳', '突破打闲') : mirrorText(c.player, DIRECTION), cap = $('entryCap');
