@@ -667,8 +667,9 @@ function ask(title, fields, buttons = [['取消', ''], ['确定', 'ok', 'primary
       ? `<select id="f${i}">${f.options.map((o) => `<option value="${esc(o[0])}"${o[0] === f.value ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`
       : `<input id="f${i}" inputmode="decimal" value="${esc(f.value ?? '')}">`}</label>`).join('');
     $('dlgbtns').innerHTML = buttons.map(([t, v, cls]) => `<button value="${v}" class="${cls || ''}">${esc(t)}</button>`).join('');
-    d.onclose = () => resolve(d.returnValue.startsWith('side:') ? { side: d.returnValue.slice(5) } : d.returnValue ? { action: d.returnValue, values: fields.map((_, i) => $('f' + i).value.trim()) } : null);
-    d.returnValue = ''; if (pick) $('dlgbody').querySelectorAll('[data-side]').forEach((b) => { b.onclick = (e) => { e.preventDefault(); d.close('side:' + b.dataset.side); }; }); d.showModal(); const first = $('f0'); if (first) { first.focus(); first.select?.(); }
+    d.onclose = () => { setTimeout(() => { if (!d.open && ZPOP.isOpen('dlg')) ZPOP.w.dlg.close(); }, 400); dlgDone(); };
+    const dlgDone = () => resolve(d.returnValue.startsWith('side:') ? { side: d.returnValue.slice(5) } : d.returnValue ? { action: d.returnValue, values: fields.map((_, i) => $('f' + i).value.trim()) } : null);
+    d.returnValue = ''; dlgPop(); if (pick) $('dlgbody').querySelectorAll('[data-side]').forEach((b) => { b.onclick = (e) => { e.preventDefault(); d.close('side:' + b.dataset.side); }; }); d.showModal(); const first = $('f0'); if (first) { first.focus(); first.select?.(); }
   });
 }
 
@@ -678,7 +679,7 @@ let follow = new BetFollower(), advice = null, skipEntry = false;
 function entryFill(a) {
   advice = a;
   // 244：下一注暂停跟买点、K线、注码组合联动。每出新的一口：赢了又输（重新开始）→ 填小回合基础码；
-  // 否则出现买点就留空白由你自己填，没有买点仍填小回合基础码；同一口里你自己改的金额不动。
+  // 否则出现买点就填平均负（258），没有买点仍填小回合基础码；同一口里你自己改的金额不动。
   if (a.count !== follow.hand) { follow.hand = a.count; const v = stake244(a); if ($('stake').value !== v) $('stake').value = v; }
   $('dir').value = a.direction === 'P' ? OTHER : OWN;
   if (MODE === 'U' && pick) $('dir').value = pick === 'B' ? '庄' : '闲';   // 随机打：预览方向跟随机结果
@@ -689,7 +690,8 @@ function stake244(a) {
   const base = srBase(), rows = view ? view.rows : [], res = [];
   for (let i = rows.length - 1; i >= 0 && res.length < 2; i--) { const d = rows[i].profit; if (d > 0n) res.push('W'); else if (d < 0n) res.push('L'); }
   if (res[0] === 'L' && res[1] === 'W') return base;   // 赢了以后又输：重新开始
-  return a.quotes.length || a.breakthrough || a.selected ? '' : base;
+  const avg = view && view.current.average != null ? String(view.current.average) : '';   // 258：出现买点，下一注只填平均负；买点设置里的金额不再联动
+  return a.quotes.length || a.breakthrough || a.selected ? avg : base;
 }
 function entryCaption() {
   if (!advice) return; const c = entryCaptions(advice, $('stake').value), b = mirrorText(c.bank, DIRECTION), p = MODE === 'U' ? c.player.replaceAll('突破打单跳 买闲', '突破打闲').replaceAll('突破打单跳', '突破打闲') : mirrorText(c.player, DIRECTION), cap = $('entryCap');
@@ -1068,6 +1070,25 @@ function popOpen(kind) {
   }
   w.focus(); return true;
 }
+// 258：电脑上所有点开的框（对话框、历史集锦、各种图表窗口）都开到主界面左边的独立窗口，右边主界面完整露出来、照常记录
+function leftPop(el, key, o = {}) {
+  if (!DESK) return false; if (ZPOP.isOpen(key)) { ZPOP.w[key].focus(); return true; }
+  const L = screen.availLeft || 0, T = screen.availTop || 0, room = window.screenX - L; if (room < 360) return false;   // 左边放不下就照旧在本窗口打开
+  const width = Math.min(room, o.width || room), h = o.height ? Math.min(o.height, screen.availHeight) : screen.availHeight, x = window.screenX - width, y = o.height ? Math.max(T, (window.screenY || T) + 30) : T;
+  const w = window.open('', 'zdz81858-' + MODE + '-' + key, `popup=yes,width=${width},height=${h},left=${x},top=${y}`); if (!w) return false;
+  const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${esc(o.title || '')} · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop lp"></body></html>`); d.close();
+  ZPOP.w[key] = w; d.body.appendChild(d.adoptNode(el)); try { w.moveTo(x, y); w.resizeTo(width, h); } catch {}
+  d.addEventListener('keydown', (e) => { if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || el.tagName === 'DIALOG') return; const ev = new KeyboardEvent('keydown', { key: e.key, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, metaKey: e.metaKey, cancelable: true }); document.dispatchEvent(ev); if (ev.defaultPrevented) e.preventDefault(); });
+  if (o.redraw) w.addEventListener('resize', () => { try { o.redraw(); } catch {} });
+  w.addEventListener('pagehide', () => { try { o.onHide && o.onHide(); } catch {} if (el.ownerDocument !== document) document.body.appendChild(document.adoptNode(el)); el.classList.remove('on'); delete ZPOP.w[key]; });
+  w.focus(); return true;
+}
+function dlgPop() { const d = $('dlg'); if (d.ownerDocument !== document) { ZPOP.w.dlg?.focus(); return; } leftPop(d, 'dlg', { width: 620, height: 820, title: $('dlgtitle').textContent || '设置', onHide: () => { if (d.open) d.close(''); } }); }
+{ const LP = { sheetHis: ['历史回合指标与功能集锦', () => fillHis()], stv: ['统计图', () => stDraw()], rdv: ['路单', () => rdDraw()], rcv: ['本回合曲线', () => rcDraw()], grv: ['资金曲线', () => grDraw()], clv: ['收盘日志', () => clDraw()], sav: ['统计分析', () => saDraw()] };
+  for (const [id, [title, redraw]] of Object.entries(LP)) { const el = $(id); if (!el) continue;
+    new MutationObserver(() => { const on = el.classList.contains('on');
+      if (on && el.ownerDocument === document && DESK) { if (leftPop(el, id, { title, redraw })) setTimeout(() => { try { redraw(); } catch {} }, 30); }
+      else if (!on && el.ownerDocument !== document && ZPOP.isOpen(id)) ZPOP.w[id].close(); }).observe(el, { attributes: true, attributeFilter: ['class'] }); } }
 function popRefresh() { if (ZPOP.isOpen('sr')) { const p = ZPOP.find('panelSr'); if (p) p.innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">小回合</h3>${srSection()}`; } }
 addEventListener('pagehide', () => { for (const w of Object.values(ZPOP.w)) try { w.close(); } catch {} });
 for (const id of ['sheetCur', 'sheetHis']) $(id).addEventListener('click', (e) => {
@@ -1878,7 +1899,7 @@ const OPS = {
     $('dlgbody').insertAdjacentHTML('beforeend', `<p id="b9plan" style="color:#164cc3"></p><p class="sync" style="text-align:left">首次下风20锁定实际平均负；30—100每10个下风口分八档补差。<br>100后每10个下风口继续补足130×起始注÷15；达标不补，同一节点不重复。<br>启用时前四档追加也按起始注÷15等比缩放，B9起始注优先于预盈输入。<br>资金动态按平均负×1.3至×2.5计算，不设金额封顶；虚拟追加不改变真实资金。设置从当前口以后生效。</p>
       <div class="cltab" style="max-height:30vh"><table><thead><tr><th>口号</th><th>下风节点</th><th>真实分母</th><th>追加前平均负</th><th>目标</th><th>本次虚拟追加</th></tr></thead><tbody>${rows}</tbody></table></div>`);
     const f = $('f0'), show = () => { $('b9plan').innerHTML = plan(f.value.trim()); }; f.oninput = show; show();
-    const r = await pr; if (!r) return; const on = document.getElementById('b9on').checked;
+    const r = await pr; if (!r) return; const on = $('b9on').checked;
     await apply(act('setB9', on, r.values[0]), 'B9比例规则已保存（从当前口以后生效）'); }),
   autosw: guard(async () => { const on = view.current.auto_enabled, r = await ask('虚拟利润自动追加', [], [['取消', ''], [on ? '关闭' : '开启', 'ok']], `<p>虚拟利润自动追加（预盈分档／B9）现在是「${on ? '开启' : '关闭'}」。<br>要从下一口起${on ? '关闭' : '开启'}吗？<br>已发生的追加不变，手动虚拟追加不受影响。</p>`); if (r) apply(act('setAutoEnabled', !on), '虚拟利润自动追加已' + (on ? '关闭' : '开启')); }),
   crate: guard(async () => { const r = await ask('设置每小时口数', [{ label: '一小时＝多少口（空＝不填）', value: book.clockRate || '' }]); if (!r) return; await apply(act('setClockRate', r.values[0]), '每小时口数已保存'); if ($('sheetCur').classList.contains('on')) fillCur(); }),
@@ -1964,7 +1985,7 @@ const openCombo = guard(async () => {
     $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { c[x.dataset.ck] = x.checked; }); const t = comboTotal(it, c); $('cbTotal').textContent = t === '—' ? '—' : roundTen(t); };
   $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { x.onchange = live; }); inc.oninput = live; $('cbClear').onclick = () => { inc.value = ''; live(); }; live();
   const r = await pr; if (!r) return; const checks = {}, increment = inc.value.trim();
-  document.querySelectorAll('#dlgbody [data-ck]').forEach((x) => { checks[x.dataset.ck] = x.checked; });
+  $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { checks[x.dataset.ck] = x.checked; });
   follow.sig = null; await apply(act('setCombo', { checks, increment }), '注码组合已保存');
 });
 $('stakeCap').onclick = openCombo;
@@ -2170,7 +2191,7 @@ setInterval(() => { try { if (!busy) { clAuto(); clDraw(); } } catch {} }, 60000
 const SA = { tab: 'rounds', page: 0, from: '', to: '', period: '' };
 function saDraw() {
   if (!$('sav').classList.contains('on')) return;
-  document.querySelectorAll('#sav [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === SA.tab));
+  $('sav').querySelectorAll('[data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === SA.tab));
   let h = '';
   if (SA.tab === 'rounds') {
     const rows = roundRows(book), per = 100, pages = Math.max(1, Math.ceil(rows.length / per)); SA.page = Math.min(SA.page, pages - 1);
@@ -2244,7 +2265,7 @@ $('sav').addEventListener('click', (e) => {
     const total = c.reduce((t, v) => t + v.amount, 0n), ok = await ask('删除虚拟追加确认', [], [['取消', ''], ['删除', 'ok', 'danger']], `<p>将撤销所选 ${c.length} 笔虚拟追加（${esc(c.slice(0, 5).map((v) => whole(v.amount) + '元').join('、'))}），共 ${esc(money(total))} 元。实际账户与真实下注不变，做盘参考自动重算。</p>`); if (!ok) return;
     await apply(act('removeVirtual', c.map((v) => v.id)), '已删除所选虚拟追加'); SA.vsel.clear(); saDraw(); })();
 });
-function saOpen(tab) { document.querySelector('#sav [data-t=region]').textContent = M('1-2庄区域'); if (tab) SA.tab = tab; $('sav').classList.add('on'); saDraw(); }
+function saOpen(tab) { $('sav').querySelector('[data-t=region]').textContent = M('1-2庄区域'); if (tab) SA.tab = tab; $('sav').classList.add('on'); saDraw(); }
 
 // ---------- 庄闲强弱（电脑版 86主强弱 / 85融合）----------
 const M = (t) => mirrorText(t, DIRECTION);
