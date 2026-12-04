@@ -675,6 +675,7 @@ export class Session {
   }
   clearSmallRoundProfit() { const m = this.book.notes.smallRound; if (m) { m.cumulative = 0n; } return { from: null }; }
   setVirtualAssets(yuan) { const v = cents(yuan), cur = this.engine.view().virtual.combined_assets, off = BigInt(this.book.virtAssetOffset || 0); this.book.virtAssetOffset = String(off + v - cur); return { from: null }; }
+  setFunds(yuan) { const d = cents(yuan) - this.engine.view().funds; if (d === 0n) return { from: null }; return this.cash(String(Number(d) / 100)); }   // 242：修改本回合账户资产＝记一笔差额存取款（例如补抽水），之后照常计算
   setInitial(yuan) { this.book.initial = cents(yuan); return { rebuild: true, from: null }; }
   setAssetPeak(yuan) { const v = cents(yuan); if (v < 0n) throw Error('金额不能为负数'); this.book.peakFix = { n: this.engine.sum.current.money_number, value: String(v), anchor: this.book.store.lastId() }; return { rebuild: true, from: null }; }   // 237：校正本回合最大动用资产
   rebuild() { this.engine = new Engine(this.book); this.engine.catchUp(); }
