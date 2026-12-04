@@ -214,7 +214,7 @@ tr.blank td{height:38px}
 .kl .kh button.on{background:#f0c66e;color:#111827;border-color:#f0c66e;font-weight:700}
 .kl .kinfo{font-size:12.5px;padding:4px 8px;min-height:36px;color:#cbd5e1;font-variant-numeric:tabular-nums;line-height:1.4}
 .kl .kinfo .u{color:#ff6b7a}.kl .kinfo .d{color:#6aa8ff}
-.kl .kc{position:relative;flex:1;touch-action:none}
+.kl .kc{position:relative;flex:1;touch-action:pinch-zoom}
 .kl canvas{position:absolute;inset:0;width:100%;height:100%}
 .kl .kf{font-size:12px;color:#94a3b8;padding:4px 8px 8px}
 dialog{border:0;border-radius:14px;padding:16px;width:min(400px,92vw)}
@@ -466,7 +466,7 @@ body.desk #dkStrMenu.warn{background:#fde7c8;color:#b45309;font-weight:700}
 #kl .kpn label{display:block;margin:2px 0}#kl .kpn .krow{display:flex;align-items:center;gap:4px;margin:3px 0}#kl .kpn .krow select{width:auto;display:inline-block}
 #kl .kpn .kt{font-weight:700;margin-top:4px}#kl .kpn .kma{display:grid;grid-template-columns:1fr 1fr}#kl .kpn .khelp{font-size:12px;color:#333;padding:3px 5px}
 #kl .kpn .khint{color:#626a75;font-size:12px;margin:8px 0 0}#kl .kpn hr{border:0;border-top:1px solid #ccc;margin:8px 0}
-#kl .kc{flex:1;position:relative;touch-action:none;min-width:0}
+#kl .kc{flex:1;position:relative;touch-action:pinch-zoom;min-width:0}
 #kl #kScroll{width:100%;margin:0;accent-color:#64748b}
 body.desk.pop{margin:0;background:#fff;overflow:auto}body.desk.pop .sheet{position:static;display:block;background:none}body.desk.pop .sheet .panel{position:static;width:auto;max-height:none;min-height:100vh;box-sizing:border-box;border-radius:0}
 #bvBar{position:sticky;top:0;z-index:3;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff3c4;border-bottom:1px solid #c9a24a;padding:4px 8px;font-weight:700;font-size:14px}#bvBar[hidden]{display:none}#bvBar span{margin-right:auto}#bvBar button{font:inherit;font-weight:400;font-size:13px;padding:2px 8px}
@@ -725,16 +725,20 @@ const PAIRNAME = (n) => String(n).replaceAll('庄图形2', '庄庄闲闲买点')
 const PHONE = !(matchMedia('(hover:hover) and (pointer:fine)').matches && screen.width >= 1000);
 const DESK = new URLSearchParams(location.search).get('layout') !== 'mobile';
 const PHONE_W = 600;
-let VP_LOCK = false;
+let VP_LOCK = false;   // 274
 function phoneViewport() { if (!PHONE || !DESK) return; const m = document.querySelector('meta[name="viewport"]'), land = matchMedia('(orientation: landscape)').matches, dw = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
   // 268：锁定缩放（iPhone 点输入框会自动放大，整页就能拖动，功能区被推出屏幕）
   const sc = dw < PHONE_W ? +(dw / PHONE_W).toFixed(4) : 1, mx = VP_LOCK ? sc : +(sc * 4).toFixed(4), want = (dw < PHONE_W ? `width=${PHONE_W},initial-scale=${sc},minimum-scale=${sc},maximum-scale=${mx}` : `width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=${mx}`) + (VP_LOCK ? ',user-scalable=no' : ',user-scalable=yes') + ',viewport-fit=cover';   // 273：手机可以两指放大缩小；点输入框时临时锁住，免得 iPhone 自动放大   // 269：viewport-fit=cover 配合下面的安全区留白，最上面一行不再被状态栏盖住变模糊
   if (m && m.content !== want) m.content = want; document.documentElement.classList.add('phone'); }
 phoneViewport();
-if (PHONE && DESK) {   // 273：手指碰到输入框前先锁住缩放（iPhone 不会自动放大），离开输入框后恢复两指缩放
-  const isIn = (t) => t && t.closest && t.closest('input,select,textarea');
-  addEventListener('touchstart', (e) => { if (isIn(e.target) && !VP_LOCK) { VP_LOCK = true; phoneViewport(); } }, { capture: true, passive: true });
-  addEventListener('focusout', () => setTimeout(() => { if (VP_LOCK && !isIn(document.activeElement)) { VP_LOCK = false; phoneViewport(); } }, 400), true);
+if (PHONE && DESK) {   // 274：只在“一根手指点一下输入框”松手时才锁缩放（273 是一碰到输入框就锁，两指放在格子上拉不开）；没点进输入框马上恢复
+  const isIn = (t) => t && t.closest && t.closest('input:not([type=checkbox]):not([type=radio]):not([type=button]),select,textarea');
+  const unlock = () => { if (VP_LOCK && !isIn(document.activeElement)) { VP_LOCK = false; phoneViewport(); } };
+  let maxT = 0, x0 = 0, y0 = 0, moved = false;
+  addEventListener('touchstart', (e) => { if (e.touches.length === 1) { maxT = 1; moved = false; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } else { maxT = Math.max(maxT, e.touches.length); if (VP_LOCK) unlock(); } }, { capture: true, passive: true });
+  addEventListener('touchmove', (e) => { if (e.touches.length > 1 || Math.abs(e.touches[0].clientX - x0) + Math.abs(e.touches[0].clientY - y0) > 12) moved = true; }, { capture: true, passive: true });
+  addEventListener('touchend', (e) => { if (e.touches.length || maxT !== 1 || moved || !isIn(e.target) || VP_LOCK) return; VP_LOCK = true; phoneViewport(); setTimeout(unlock, 700); }, { capture: true, passive: true });
+  addEventListener('focusout', () => setTimeout(unlock, 400), true);
 }
 addEventListener('orientationchange', () => setTimeout(phoneViewport, 200)); matchMedia('(orientation: landscape)').addEventListener?.('change', () => setTimeout(phoneViewport, 200));
 const IND = { red: '#b3233c', blue: '#1558bb', yellow: '#F5B800' };   // 电脑版 baccarat_long_indicators 指标颜色
