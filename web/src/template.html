@@ -710,7 +710,7 @@ if (DESK) {
   $('stakeCap').textContent = '下一注▸'; $('stake').after($('dir'));
   const amt = document.createElement('input'); amt.id = 'dkAmt'; amt.inputMode = 'decimal'; amt.autocomplete = 'off'; amt.setAttribute('aria-label', '买点注码（就是下一注）');
   for (const id of ['entryBtn', 'roadBtn']) $(id).classList.add('dkb');
-  $('dkBuy').append($('entryBtn'), $('entryTier')); $('roadBtn').hidden = true; $('dkAmtC').append(amt);   // 234：照电脑版522 十二格分析栏   // 236：买点旁边的“三珠路”（三珠路图按钮）去掉，买点只看右边买点明细
+  $('dkBuy').append($('entryBtn'), $('roadBtn'), $('entryTier')); $('dkAmtC').append(amt);   // 234：照电脑版522 十二格分析栏
   const strip = $('dkStrip'), mk = (id, t, label) => { const b = document.createElement('button'); b.className = 'dkb'; b.id = id; b.textContent = t; b.setAttribute('aria-label', label); return b; };
   strip.firstElementChild.append(mk('dkCapL', '‹', '买点明细往左'), mk('dkCapR', '›', '买点明细往右'), mk('dkCapD', '▾', '买点明细逐条')); strip.append($('entryCap'));
   const sndLabel = $('snd').closest('label'); sndLabel.lastChild.textContent = '买点提示音'; $('dkSnd').append(sndLabel);
