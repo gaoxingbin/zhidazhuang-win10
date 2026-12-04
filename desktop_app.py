@@ -89,9 +89,10 @@ def current_round_average_display(current_assets, real_profit):
         return '—','—','本回合平均负：—'
     net_hands=current_assets['banker']-current_assets['player']
     count=f'{net_hands:+d}' if net_hands else '0'
-    average=number(real_profit/abs(net_hands)) if net_hands else '—'
-    detail=f'本回合真实净盈亏 {number(real_profit)} ÷ 盈亏口数绝对值 {abs(net_hands)} = {average}'
-    return average,count,detail
+    average=real_profit/abs(net_hands) if net_hands else None
+    detail_value=number(average) if average is not None else '—'
+    detail=f'本回合真实净盈亏 {number(real_profit)} ÷ 盈亏口数绝对值 {abs(net_hands)} = {detail_value}'
+    return whole(average),count,detail
 
 
 class Desktop:
@@ -908,7 +909,7 @@ def main():
                         if __import__('edition').NAME.endswith(('-521','-522')):
                             if __import__('edition').NAME.endswith('-522'):
                                 assert current_round_average_display(
-                                    {'banker':1107,'player':1221},Decimal('-10760.21'))[:2]==('-94.39','-114')
+                                    {'banker':1107,'player':1221},Decimal('-10760.21'))[:2]==('-94','-114')
                                 assert current_round_average_display(
                                     {'banker':10,'player':0},Decimal('100'))[:2]==('10','+10')
                                 assert current_round_average_display(
