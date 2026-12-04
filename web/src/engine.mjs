@@ -1426,8 +1426,8 @@ class Totals { constructor() { this.count = 0; this.amount = 0n; } add(c) { if (
 export function commissionStats(book, nowSec = Date.now() / 1000) {
   const total = new Totals(), undated = new Totals(), days = new Map(); let session = new Totals(), lastAt = null;
   eachState(book, (s, valid, ev) => {
-    if (!valid || ev.a !== 'B' || book.direction === 'P') { if (valid && !ev.t) undated.add(0n); return; }
-    const stake = ev.b || 0n, profit = s.D || 0n, value = stake > 0n && profit > 0n && stake > profit ? stake - profit : 0n;
+    if (!valid) return;   // 电脑版 commission_stats_164：每个有效口都登记日期和时段，闲口／只打闲金额为0
+    const stake = ev.b || 0n, profit = s.D || 0n, value = ev.a === 'B' && book.direction !== 'P' && stake > 0n && profit > 0n && stake > profit ? stake - profit : 0n;
     total.add(value); if (!ev.t) { undated.add(value); return; }
     const day = dayOfSec(ev.t); if (!days.has(day)) days.set(day, new Totals()); days.get(day).add(value);
     if (lastAt === null || ev.t - lastAt >= 7200 || ev.t < lastAt) session = new Totals(); session.add(value); lastAt = ev.t;
