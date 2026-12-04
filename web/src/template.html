@@ -995,8 +995,7 @@ function fillCur() {
   <div class="ops"><button data-op="avghis">均负历史</button><button data-op="combo">下一注▸注码组合</button>${DESK ? '<button data-op="rcurve">本回合曲线 ▸</button>' : ''}</div>
   <h3>按口数回收（下风满20口后）</h3><div class="tiers">${cur.count_dynamic.map((r) => `<div>回收${r.rate}%<b>${r.stake === null ? '—' : esc(whole(cents(r.stake)))}</b></div>`).join('')}</div>
   <h3>下注核心参考（${esc(side)}，注额 ${esc($('stake').value || '0')}）</h3>
-  ${p ? kv('假如赢 / 平均', W(v.strategy.I + p.B9) + ' / ' + Qt(p.B5)) + kv('假如输 / 平均', W(v.strategy.I - stake) + ' / ' + Qt(p.B6)) + kv('历史盈亏（赢 / 输）', W(p.I7) + ' / ' + W(p.K7)) + kv('历史平均（赢 / 输）', Qt(p.I9) + ' / ' + Qt(p.K9)) : kv('假如赢 / 假如输', '请输入注额')}
-  ${kv('本回合注码区间', v.interval.current.text)}
+  ${p ? kv('假如赢 / 平均', W(v.strategy.I + p.B9) + ' / ' + Qt(p.B5)) + kv('假如输 / 平均', W(v.strategy.I - stake) + ' / ' + Qt(p.B6)) : kv('假如赢 / 假如输', '请在下一注里填注额')}
   <h3 id="cur-virtual">虚拟追加</h3>${kv('本回合虚拟追加', W(v.virtual.combined_added))}${kv('自动 / 手动', W(v.virtual.auto_added) + ' / ' + W(v.virtual.manual_added))}${kv('虚拟利润自动追加（预盈分档／B9）', cur.auto_enabled ? '开启' : '关闭')}
   ${kv('本回合预盈 / 历史预盈', whole(book.goal) + ' / ' + whole(book.goalHis ?? book.goal))}${kv('B9比例追加', cur.b9.enabled ? '开（起始注 ' + money(cur.b9.stake) + '）' : '关')}
   <div class="ops"><button data-op="add">＋/− 手动虚拟追加</button><button data-op="b9">B9比例追加</button></div>
