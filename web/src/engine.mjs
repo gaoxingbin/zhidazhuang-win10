@@ -589,6 +589,11 @@ export class Session {
     return this._editVirtual(changes);
   }
   // 时薪及口数（电脑版 modification_one：clock.rate / finish_clock / wage.rate）
+  // 返水资金转出（电脑版 rebate_log：独立记账，不进下注和资金计算）
+  _rebateCents(text) { const m = /^([0-9]{1,12})(?:\.([0-9]{1,2}))?$/.exec(String(text ?? '').trim()); if (!m) throw Error('请输入有效的正数金额，最多两位小数。'); const c = BigInt(m[1]) * 100n + BigInt((m[2] || '').padEnd(2, '0')); if (c === 0n) throw Error('金额必须大于零。'); return c; }
+  addRebate(text) { const c = this._rebateCents(text), b = this.book, list = b.rebates || (b.rebates = []); const id = list.reduce((m, r) => Math.max(m, r.id), 0) + 1; list.push({ id, cents: c, t: now() }); return { from: null }; }
+  updateRebate(id, text) { const c = this._rebateCents(text), r = (this.book.rebates || []).find((x) => x.id === id); if (!r) throw Error('这笔记录已不存在。'); r.cents = c; return { from: null }; }
+  deleteRebate(id) { const list = this.book.rebates || [], i = list.findIndex((x) => x.id === id); if (i < 0) throw Error('这笔记录已不存在。'); list.splice(i, 1); return { from: null }; }
   setRecoveryRate(text) { this.book.recoveryRate = rateValue(text); return { from: null }; }
   setClockRate(text) { const v = String(text ?? '').trim(); if (v !== '') qParse(v); this.book.clockRate = v === '' ? '' : pyDec(v); return { from: null }; }
   finishClock(text) {
@@ -1444,6 +1449,47 @@ export function turnoverByPeriod(book, period = null, fromDay = '', toDay = '') 
   const begin = fromDay || first, finish = toDay || last, days = begin && finish && begin <= finish ? Math.round((Date.parse(finish) - Date.parse(begin)) / 86400000) + 1 : 0;
   return { total, selected, unknown, count, periods: periods.map((p) => ({ ...p, total: totals.get(p.id) })), active: periods.find((p) => p.end === null)?.id,
     daily: [...daily.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)), start: begin || '未知', end: finish || '未知', days };
+}
+// 自检（电脑版 health_check.check_database 的同类检查，只读、不修复）：逐口重算后核对
+export function selfCheck(book, engine) {
+  const t0 = Date.now(), st = book.store, out = [], dir = book.direction === 'P' ? 'P' : 'B';
+  let ids = true; for (let i = 1; i < st.length; i++) if (!(st.id[i] > st.id[i - 1])) { ids = false; break; }
+  out.push({ test: '账本记录完整、编号连续递增', passed: ids && st.length >= 0 });
+  let valid = 0, banker = 0, total = 0n, cash = 0n, perHand = true, seq = true, cum = true;
+  const fin = eachState(book, (s, ok, ev) => {
+    if (ev.u != null) cash += big(ev.u);
+    if (ok) { const a = String(ev.a).toUpperCase(), bet = ev.b > 0n ? ev.b : 0n, banked = dir === 'B' && ev.side !== 'P';
+      const expect = a === dir ? (banked ? (bet * 95n + 50n) / 100n : bet) : -bet; perHand = perHand && s.D === expect && s.E === a; total += s.D; valid++; banker += a === 'B' ? 1 : 0; }
+    seq = seq && s.S === valid; cum = cum && s.J === banker && s.K === 2 * banker - valid && s.L === total && s.V === cash;
+  });
+  out.push({ test: '当前容量与最终状态', passed: fin.S === valid && valid <= RECORD_LIMIT });
+  out.push({ test: '有效记录数、庄闲数与逐口全局序号', passed: seq && fin.J === banker && fin.K === 2 * banker - valid });
+  out.push({ test: '逐口累计资金与历史统计', passed: cum });
+  out.push({ test: '逐口95%收益、100%亏损与累计盈亏', passed: perHand && total === fin.L });
+  out.push({ test: '资金存取累计', passed: cash === fin.V });
+  const last = st.length ? st.lastId() : 0, okAnchor = (a) => Number.isInteger(a) && a >= 0 && a <= last;
+  out.push({ test: '虚拟追加金额与挂靠位置', passed: (book.virtual || []).every((v) => v.amount > 0n && okAnchor(v.anchor)) && (book.resets || []).every((r) => okAnchor(r.anchor)) && (book.closes || []).every((c) => okAnchor(c.anchor)) });
+  if (engine) { const fresh = new Engine(book).catchUp().view(), cur = engine.view(), key = (v) => JSON.stringify([v.state, v.funds, v.current.average, v.current.money_rounds.length, v.virtual.combined_profit, v.max_assets], (k, x) => (typeof x === 'bigint' ? String(x) : x));
+    out.push({ test: '逐口增量计算与整本重算一致', passed: key(fresh) === key(cur) }); }
+  return { status: out.every((x) => x.passed) ? 'passed' : 'failed', checks: out, valid_count: fin.S, funds: funds(fin, book.initial), seconds: (Date.now() - t0) / 1000 };
+}
+// 流水导出（电脑版 turnover_report.report / turnover_periods.dated_report 的 CSV 列）
+const csvCell = (v) => { const t = String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+export function turnoverDetailCsv(book) {
+  const lines = [['全局口数', '庄闲结果', '回合号', '本口流水', '本回合累计流水', '历史累计流水'].join(',')]; let total = 0n, rt = 0n, round = null;
+  eachState(book, (s, valid, ev) => { if (!valid) return; if (s.R !== round) { round = s.R; rt = 0n; } const v = ev.b > 0n ? ev.b : 0n; total += v; rt += v; lines.push([s.S, String(ev.a).toUpperCase(), s.R, money(v), money(rt), money(total)].map(csvCell).join(',')); });
+  return '\ufeff' + lines.join('\r\n') + '\r\n';
+}
+export function turnoverDatedCsv(book, period = null, fromDay = '', toDay = '') {
+  const periods = turnoverPeriods(book), names = new Map(periods.map((p) => [p.id, p.name])); let selected = 0n;
+  const pidOf = (t) => { if (!t) return null; for (const p of periods) if (t >= p.start && (p.end === null || t < p.end)) return p.id; return periods[0].id; };
+  const lines = [['日期', '录入时间（UTC）', '流水期', '全局口数', '庄闲', '注额流水', '所选范围累计流水'].join(',')];
+  eachState(book, (s, valid, ev) => {
+    if (!valid) return; const v = ev.b > 0n ? ev.b : 0n, pid = pidOf(ev.t), day = ev.t ? dayOfSec(ev.t) : null;
+    if (period !== null && pid !== period) return; if ((fromDay || toDay) && !day) return; if (day && ((fromDay && day < fromDay) || (toDay && day > toDay))) return;
+    selected += v; lines.push([day || '日期未知', ev.t ? new Date(ev.t * 1000).toISOString() : '未知', pid ? names.get(pid) : '日期未知', s.S, String(ev.a).toUpperCase(), money(v), money(selected)].map(csvCell).join(','));
+  });
+  return '\ufeff' + lines.join('\r\n') + '\r\n';
 }
 // 227：B/P 表选中区间统计（电脑版 interval_selection.summarize / report，只读，不改账本）
 // 金额显示照 Python f'{Decimal:,.2f}'：先按 28 位有效数字算，再四舍六入五成双到分，千位加逗号

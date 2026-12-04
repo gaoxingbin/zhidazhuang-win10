@@ -824,6 +824,8 @@ function wageHtml() {
   return `${rows}${kv('综合时薪', `共${t.count}口｜真实净输赢${money(t.profit)}｜折算${qd(t.hours)}小时` + (t.hourly ? '｜综合时薪' + qd(t.hourly) : ''))}
   <h3>计时回合</h3>${cv.clock.map((r) => `<div class="kv"><span>${esc(clockLabel(r))}</span></div>`).join('')}`;
 }
+const rebateMoney = (c) => { const [i, f] = money(c).split('.'); return '$' + i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + f; };   // 电脑版 f"${x:,.2f}"
+const rebateTime = (t) => { const d = new Date(t * 1000), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
 let CUR_ASSETS_OPEN = false;   // 235：本回合资产默认收起，放在小回合资产下面，点开再看
 function fillCur() {
   const v = view, s = v.state, cur = v.current;
@@ -852,6 +854,9 @@ function fillCur() {
   <h3 id="cur-virtual">虚拟追加</h3>${kv('本回合虚拟追加', W(v.virtual.combined_added))}${kv('自动 / 手动', W(v.virtual.auto_added) + ' / ' + W(v.virtual.manual_added))}${kv('虚拟利润自动追加（预盈分档／B9）', cur.auto_enabled ? '开启' : '关闭')}
   ${kv('本回合预盈 / 历史预盈', whole(book.goal) + ' / ' + whole(book.goalHis ?? book.goal))}${kv('B9比例追加', cur.b9.enabled ? '开（起始注 ' + money(cur.b9.stake) + '）' : '关')}
   <div class="ops"><button data-op="add">＋手动虚拟追加</button><button data-op="vtotal">修改手动追加（0为清零）</button><button data-op="vhist">逐笔追加记录</button><button data-op="goal">预盈设置</button><button data-op="dist">虚拟预增分布</button><button data-op="b9">B9比例追加</button><button data-op="autosw">虚拟利润自动追加：${cur.auto_enabled ? '关' : '开'}</button><button data-op="auto">修改自动追加</button><button data-op="reset">重新做盘（仅虚拟）</button><button data-op="start">修改起始注</button></div>
+  <h3 id="cur-rebate">返水资金转出</h3>${kv('总金额', rebateMoney((book.rebates || []).reduce((t, r) => t + r.cents, 0n)))}
+  <div class="cltab"><table><thead><tr><th>记录时间</th><th>转出金额</th><th></th></tr></thead><tbody>${(book.rebates || []).slice().sort((a, b) => b.id - a.id).map((r) => `<tr><td>${esc(rebateTime(r.t))}</td><td>${esc(rebateMoney(r.cents))}</td><td><button data-rbe="${r.id}">修改</button> <button data-rbd="${r.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="3">还没有返水转出记录</td></tr>'}</tbody></table></div>
+  <div class="ops"><button data-op="rebadd">新增转出</button></div>
   <h3 id="cur-clock">庄闲录入与计时</h3>${kv('每小时口数（计时）', book.clockRate || '未填')}${kv('计时', clockLabel(ses.engine.clockView().clock[0]))}
   <div class="ops"><button data-op="tie">和局 T（不计口）</button><button data-op="undon">撤销最近N口</button><button data-op="crate">设置每小时口数</button><button data-op="cend">结束计时回合</button><button data-op="wage">时薪统计口速</button></div>
   <h3 id="cur-wind">庄闲差与上下风</h3>${kv('本回合' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.F : s.F))}${kv('本回合口数 / ' + OWN + '赢', s.G + ' / ' + (DIRECTION === 'P' ? s.G - s.H : s.H))}${kv('本回合' + OWN + OTHER + '差 / 胜率', $('g-diff').textContent)}
@@ -872,7 +877,7 @@ function fillHis() {
   <h3>资金回合与庄闲回合</h3><div class="ops"><button data-op="mtable">资金回合明细表</button><button data-op="rounds">普通庄闲回合</button><button data-op="recovery">庄闲回归50%／100%</button></div>
   <h3>更正与撤销</h3><div class="ops"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button><button data-op="undon">撤销最近N口</button></div>
   <h3>流水、时薪与曲线图</h3><div class="ops"><button data-op="wagedet">计时与时薪明细</button><button data-op="wage">时薪统计口速</button><button data-op="graph">走势图</button><button data-op="closelog">收盘日志 · 资金曲线</button><button data-op="stats">历史回合 · 流水 · 统计</button></div>
-  <h3>备份与恢复</h3><div class="ops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button></div>
+  <h3>备份与恢复</h3><div class="ops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button><button data-op="check">自检</button></div>
   <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-241 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
 }
 function openSheet(which, anchor) {
@@ -948,7 +953,7 @@ async function apply(result, msg = '') {
 // 每次改动账本（记一口、修改、删除、设置……）都变成一条“操作”，按服务器时间排好，各台设备按同样顺序执行，结果一致。
 // 操作攒到约1500条时打包进历史分段（每段2500口），只写有变化的分段，保证在 Firebase 免费额度内。
 const TEST_COMPACT = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('compact')) || 0 : 0;   // 只在本机测试时用
-const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', setRecoveryRate: '回归统计每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额' };
+const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', addRebate: '返水转出', updateRebate: '返水转出', deleteRebate: '返水转出', setRecoveryRate: '回归统计每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额' };
 const NOTE_LABEL = { discipline: '定盘令条文', borrowed: '已借', holeBase: '码洞基础注码' };
 const fnv = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const opKey = (o) => String(o.atMs).padStart(15, '0') + '|' + o.id;
@@ -1220,6 +1225,11 @@ $('kClose').onclick = () => $('kl').classList.remove('on');
   window.addEventListener('resize', () => { if ($('kl').classList.contains('on')) klDraw(); });
 })();
 $('borrowed').onchange = () => { act('setNotes', { borrowed: $('borrowed').value }); save(); };
+$('panelCur').addEventListener('click', (e) => {
+  const ed = e.target.dataset?.rbe, dl = e.target.dataset?.rbd;
+  if (ed) guard(async () => { const id = Number(ed), x = (book.rebates || []).find((y) => y.id === id); if (!x) return; const r = await ask('修改返水转出', [{ label: '转出金额（美元）', value: money(x.cents) }]); if (!r) return; await apply(act('updateRebate', id, r.values[0]), '返水转出已修改'); fillCur(); })();
+  if (dl) guard(async () => { const r = await ask('删除返水转出', [], [['取消', ''], ['删除', 'ok', 'primary']], '<p>删除选中的这笔转出记录？</p>'); if (!r) return; await apply(act('deleteRebate', Number(dl)), '返水转出已删除'); fillCur(); })();
+});
 $('panelCur').addEventListener('toggle', (e) => { if (e.target.id === 'cur-assets') CUR_ASSETS_OPEN = e.target.open; }, true);
 $('panelCur').addEventListener('change', (e) => { if (e.target.classList.contains('dkborrow')) { $('borrowed').value = e.target.value; $('borrowed').onchange(); } });   // 234：已借搬进本回合面板
 $('qWin').onclick = guard(() => { apply(act('quick', true, $('qamt').value || '0', $('dir').value === '闲' ? 'P' : 'B'), '快速赢已记入'); $('qamt').value = ''; });
@@ -1400,6 +1410,9 @@ const OPS = {
     const a = Number(r.values[0]), b = Number(r.values[1]); const d = intervalByCount(book, a, b);
     ask('真实盈亏区间', [], [['关闭', '']], `<p>第${d.start}—${d.end}口｜实际${d.count}口</p><p>真实净盈亏：${esc(whole(d.profit))}</p><p>每口平均：${d.average === null ? '—' : esc(String(d.average.roundTo(0)))}</p>`); }),
   mtable: () => { closeSheets(); saOpen('money'); }, rounds: () => { closeSheets(); saOpen('rounds'); }, recovery: () => { closeSheets(); saOpen('recovery'); },
+  rebadd: guard(async () => { const r = await ask('返水资金转出', [{ label: '请输入转出金额（美元）', value: '' }]); if (!r) return; await apply(act('addRebate', r.values[0]), '返水转出已记录'); fillCur(); }),
+  check: guard(async () => { toast('正在逐口核对全部历史……'); await new Promise((r) => setTimeout(r, 30)); const r = selfCheck(book, ses.engine);
+    ask(r.status === 'passed' ? '自检通过' : '自检发现问题', [], [['关闭', '']], `<p>有效口数 ${r.valid_count}｜当前账户资产 ${esc(money(r.funds))}｜用时 ${r.seconds.toFixed(1)} 秒</p>` + r.checks.map((c) => `<div class="kv"><span>${esc(c.test)}</span><b style="color:${c.passed ? '#2f8a4e' : '#c92336'}">${c.passed ? '✓ 通过' : '✗ 未通过'}</b></div>`).join('') + '<p class="sync" style="text-align:left">自检只读，不修改、不补造任何记录。</p>'); }),
   rcurve: () => { $('sheetCur').classList.remove('on'); $('tRound').click(); },
   avghis: guard(async () => {   // 241：平均负 ▸ = 注码档位（四档）＋ 本回合最大平均负与历史记录
     const pr = ask('平均负｜注码档位与最大平均负历史', book.tiers.current.map((x, i) => ({ label: '第' + (i + 1) + '档', value: x })), [['关闭', ''], ['保存注码档位', 'ok', 'primary']], `<p style="margin:2px 0;font-weight:700">注码档位（四档）</p>`);
@@ -1416,7 +1429,7 @@ const OPS = {
   srRestart: guard(async () => { const r = await ask('重启小回合？', [], [['取消', ''], ['重启', 'ok', 'danger']], '<p>从当前口起重新统计小回合；当前回合及资金账本不变。上一小回合的实际盈亏加进累计盈利。</p>'); if (r) { await apply(act('restartSmallRound'), '小回合已重启；当前回合及资金账本不变。'); fillCur(); } }),
   srClear: guard(async () => { const r = await ask('清空累计盈利？', [], [['取消', ''], ['清空', 'ok', 'danger']]); if (r) { await apply(act('clearSmallRoundProfit'), '累计盈利已清空'); fillCur(); } }),
   srBase: guard(async () => { const r = await ask('小回合码洞基础码', [{ label: '基础码（空=不填）', value: srBase() }]); if (!r) return; const raw = r.values[0]; if (raw !== '' && !(/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) && Number(raw) > 0)) throw Error('请输入有效的基础码'); act('setNotes', { smallRoundHoleBase: raw }); save(); fillCur(); }),
-  csv: guard(async () => { saveFile(`${BOOK_NAME}历史-${new Date().toISOString().slice(0, 10)}.csv`, '\ufeff' + exportHistoryCsv(book), 'text/csv'); }),
+  csv: guard(async () => { saveFile(`${BOOK_NAME}历史-${new Date().toISOString().slice(0, 10)}.csv`, exportHistoryCsv(book), 'text/csv'); }),
   copy: guard(async () => { try { await navigator.clipboard.writeText(serialize(book)); toast('已复制，可粘贴到备忘录保存'); } catch { toast('复制失败'); } }),
   import: guard(async () => { const r = await ask('导入记录', [], [['取消', ''], ['选择文件', 'ok', 'primary']], '<p>可以导入：<br>· 网页版下载的备份（.json）<br>· 电脑版81858的备份（.zip）或数据库（.sqlite）<br>· 电脑版导出的历史表格（.csv）</p><p>选好文件后会先核对口数和资金，再选导进“我的账本”还是“共享账本”。导入会替换那本账，替换前自动下载一份原来的备份。</p>'); if (r) $('importfile').click(); }),
 };
@@ -1706,7 +1719,7 @@ function saDraw() {
     const t = turnover(book), r = turnoverByPeriod(book, SA.period || null, SA.from, SA.to);
     h = `<p><b>历史累计流水 ${money(t.total)}｜第${t.round}回合流水 ${money(t.roundTotal)}｜有效口 ${t.count}（有注额 ${t.positive}）｜本回合 ${t.roundCount} 口</b></p>
     <p>流水只累计注额，不参与任何下注或资金计算；0.1 按 0.1 计入。日期范围含首尾两天（格式 2026-10-23）。每一口按录入时间归入当时进行中的流水期。</p>
-    <div class="ops"><select id="saPeriod"><option value="">全部流水期</option>${r.periods.map((p) => `<option value="${p.id}"${SA.period === p.id ? ' selected' : ''}>${esc(p.name)}${p.end === null ? '（进行中）' : ''}</option>`).join('')}</select><button id="saNewPeriod">开始新一期</button></div>
+    <div class="ops"><select id="saPeriod"><option value="">全部流水期</option>${r.periods.map((p) => `<option value="${p.id}"${SA.period === p.id ? ' selected' : ''}>${esc(p.name)}${p.end === null ? '（进行中）' : ''}</option>`).join('')}</select><button id="saNewPeriod">开始新一期</button><button id="saExpSel">导出所选明细</button><button id="saExpAll">导出全部流水明细</button></div>
     <div class="ops"><input id="saFrom" placeholder="开始日期" value="${esc(SA.from)}" style="width:120px"><input id="saTo" placeholder="结束日期" value="${esc(SA.to)}" style="width:120px"><button id="saGo">查询</button></div>
     <p>所选流水：<b>${money(r.selected)}</b>｜${r.count} 口｜${r.start} 至 ${r.end}（${r.days} 天）${r.unknown ? '｜日期未知 ' + money(r.unknown) : ''}</p>
     <div class="cltab" style="max-height:none"><table><thead><tr><th>流水期</th><th>开始</th><th>结束</th><th>流水</th></tr></thead><tbody>${r.periods.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.start ? new Date(p.start * 1000).toLocaleString() : '最早'}</td><td>${p.end ? new Date(p.end * 1000).toLocaleString() : '进行中'}</td><td>${money(p.total)}</td></tr>`).join('')}</tbody></table></div>
@@ -1731,6 +1744,8 @@ $('sav').addEventListener('click', (e) => {
       `部分时段缺少总资产：${r.capacity_partial ? '是' : '否'}`, `真实净盈亏：${W(r.real_profit)}`, `虚拟目标：${W(r.virtual_goal)}`, `结束时未追回：${W(r.unrecovered_goal)}`];
     ask('资金回合完整指标', [], [['关闭', '']], lines.map((l) => `<div>${esc(l)}</div>`).join('')); return; }
   if (e.target.id === 'saGo') { const f = $('saFrom').value.trim(), t = $('saTo').value.trim(); for (const d of [f, t]) if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast('日期请填写年-月-日，例如2026-10-23'); if (f && t && f > t) return toast('开始日期不能晚于结束日期'); SA.from = f; SA.to = t; SA.period = $('saPeriod').value; saDraw(); }
+  if (e.target.id === 'saExpAll') { saveFile(`${BOOK_NAME}流水明细-${new Date().toISOString().slice(0, 10)}.csv`, turnoverDetailCsv(book), 'text/csv'); return; }
+  if (e.target.id === 'saExpSel') { const f = $('saFrom').value.trim(), t = $('saTo').value.trim(); for (const d of [f, t]) if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast('日期请填写年-月-日，例如2026-10-23'); saveFile(`${BOOK_NAME}日期流水-${new Date().toISOString().slice(0, 10)}.csv`, turnoverDatedCsv(book, SA.period || null, f, t), 'text/csv'); return; }
   if (e.target.id === 'saNewPeriod') guard(async () => { const ps = turnoverPeriods(book), now = Math.floor(Date.now() / 1000);
     const r = await ask('开始新一期流水？', [], [['取消', ''], ['开始', 'ok', 'primary']], `<p>${esc(ps[ps.length - 1].name)}到现在结束，之后录入的口计入第${ps.length + 1}期。只影响流水分期统计。</p>`); if (!r) return;
     act('setNotes', { periods: [...ps.slice(0, -1), { ...ps[ps.length - 1], end: now }, { id: 'p' + (ps.length + 1) + '-' + now, name: '第' + (ps.length + 1) + '期', start: now, end: null }] }); save(); saDraw(); toast('已开始第' + (ps.length + 1) + '期'); })();
