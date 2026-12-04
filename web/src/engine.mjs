@@ -1130,7 +1130,8 @@ export function entryAdvice221(raw, road, S0, basis, strengthView = null, streng
     if (S.casinoEnabled) CASINO_PATTERNS.B.forEach((q, i) => { if (bank.casino_rolling_matches.some((m) => m[1] === q)) names.push('庄图形' + (i + 1)); });
     if (boll && boll.direction === 'B') names.push('布林线买点'); names = [...new Set(names)]; if (single) names.push(SINGLE_NAME); }
   return { selected, quotes, players, breakthrough, manualChoice, details, sig, count: raw.count, names, playerOn, noSignal, votes: strengthView && strengthView.count === raw.count ? conflictVotes(strengthView, strengthMode) : null,
-    source: selected && EIGHT_NAMES.includes(selected.name) ? selected.name : '', direction: breakthrough ? 'P' : 'B', tier: raw.tier_index, stake: raw.stake };
+    source: selected && EIGHT_NAMES.includes(selected.name) ? selected.name : '', direction: breakthrough ? 'P' : 'B', tier: raw.tier_index, stake: raw.stake,
+    avgFill: ((x) => (x && x !== '0' ? x : ''))(ratioAmount(average, 100)) };   // 236：下一注联动金额（注码组合合计，默认就是平均负）四舍五入到整十
 }
 // 买点明细两行文字（买庄 / 买闲），bet = 当前注额框
 export function entryCaptions(a, bet) {
@@ -1156,7 +1157,9 @@ export class BetFollower {
   apply(a, bet) {
     const newHand = a.count !== this.hand; this.hand = a.count;
     if (this.sig !== a.sig) { this.sig = a.sig;
-      if (a.manualChoice) { if (newHand || bet === this.lastAuto) bet = ''; this.lastAuto = null; }
+      if (a.manualChoice) {   // 236：同时出现几个买点时不再清空——有自动胜进就填胜进金额，否则填平均负四舍五入到整十（94→90，96→100）
+        const prog = a.quotes.find((q) => q && q.automatic_progression), fill = prog ? inputAmount(prog) : a.avgFill || '';
+        if (fill) { bet = fill; this.lastAuto = bet; } else { if (newHand || bet === this.lastAuto) bet = ''; this.lastAuto = null; } }
       else if (a.breakthrough) { bet = inputAmount(a.breakthrough); this.lastAuto = bet; }
       else { bet = inputAmount(a.selected); if (!a.selected && !a.quotes.length && a.noSignal && a.noSignal.startsWith(NO_SIGNAL + ' ')) bet = a.noSignal.slice(NO_SIGNAL.length + 1); this.lastAuto = bet; } }
     return { bet, direction: a.direction };
