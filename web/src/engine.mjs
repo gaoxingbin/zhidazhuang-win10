@@ -673,6 +673,7 @@ export class Session {
     e.sr = { ...e.newWin(0), marker, start: s.S, initial: marker.initial, found: true, lost: false, quick: 0n, zero: 0, gained: 0n, lostAmt: 0n, stakeSum: 0n, stakeHands: 0 };
     return { from: null };
   }
+  setSmallRoundInitial(yuan) { const m = this.book.notes.smallRound, r = this.engine.smallRound(); if (!m || !r.active) throw Error('小回合未启动，请先重启小回合'); m.initial = BigInt(m.initial) + cents(yuan) - r.initial; return { rebuild: true, from: null }; }   // 244：小回合启动真实账户资产可修改
   clearSmallRoundProfit() { const m = this.book.notes.smallRound; if (m) { m.cumulative = 0n; } return { from: null }; }
   setVirtualAssets(yuan) { const v = cents(yuan), cur = this.engine.view().virtual.combined_assets, off = BigInt(this.book.virtAssetOffset || 0); this.book.virtAssetOffset = String(off + v - cur); return { from: null }; }
   setFunds(yuan) { const d = cents(yuan) - this.engine.view().funds; if (d === 0n) return { from: null }; return this.cash(String(Number(d) / 100)); }   // 242：修改本回合账户资产＝记一笔差额存取款（例如补抽水），之后照常计算

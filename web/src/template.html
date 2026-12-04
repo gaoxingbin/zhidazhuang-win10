@@ -487,6 +487,7 @@ body.desk.dkbig .dc{--dg:max(14px,min(18px,var(--dt),8.6cqi))}
 body.desk .dkcells .dkflip{font-size:11px}
 body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}body.desk.pop .pcB{border-left:3px solid #9aa4b2;padding-left:12px;position:sticky;top:0}
 #refreshBtn{flex:none;font:inherit;font-size:12px;font-weight:700;padding:0 8px;margin-left:4px;border:1px solid #c9a24a;border-radius:4px;background:#f0c66e;color:#111;cursor:pointer}
+.srtri{border:1px solid #c9d1db;background:#f4f6f9;border-radius:4px;padding:0 6px;margin-left:4px;font-size:12px;cursor:pointer;color:#555}
 </style>
 </head>
 <body>
@@ -537,7 +538,7 @@ body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align
     <div class="dkcol dkcol0">
       <div class="dc tap" data-open="cur-dyn"><b class="t">平均负</b><span class="v" id="d-avg">—</span></div>
       <div class="dc tap" data-open="cur-dyn"><b class="t">盈亏口数</b><span class="v" id="d-net">—</span></div>
-      <div class="dc"><b class="t">虚拟追加 <button class="dkplus" id="dkPlus" aria-label="手动虚拟追加">＋</button><button class="dkplus" id="dkVMenu" aria-label="修改手动/自动追加">▸</button></b><span class="v tap" id="d-virt">0</span></div>
+      <div class="dc"><b class="t">虚拟追加 <button class="dkplus" id="dkPlus" aria-label="手动虚拟追加">＋</button><button class="dkplus" id="dkVMenu" hidden aria-label="修改手动/自动追加">▸</button></b><span class="v tap" id="d-virt">0</span></div>
     </div>
     <div class="dkcol">
       <div class="dc"><b class="t">累计盈利</b><span class="v" id="d-cum">0</span></div>
@@ -674,11 +675,19 @@ function ask(title, fields, buttons = [['取消', ''], ['确定', 'ok', 'primary
 let follow = new BetFollower(), advice = null, skipEntry = false;
 function entryFill(a) {
   advice = a;
-  const r = follow.apply(a, $('stake').value); if ($('stake').value !== r.bet) $('stake').value = r.bet;
-  $('dir').value = r.direction === 'P' ? OTHER : OWN;
+  // 244：下一注暂停跟买点、K线、注码组合联动。每出新的一口：赢了又输（重新开始）→ 填小回合基础码；
+  // 否则出现买点就留空白由你自己填，没有买点仍填小回合基础码；同一口里你自己改的金额不动。
+  if (a.count !== follow.hand) { follow.hand = a.count; const v = stake244(a); if ($('stake').value !== v) $('stake').value = v; }
+  $('dir').value = a.direction === 'P' ? OTHER : OWN;
   if (MODE === 'U' && pick) $('dir').value = pick === 'B' ? '庄' : '闲';   // 随机打：预览方向跟随机结果
   $('entryTier').textContent = a.stake && a.quotes.length ? '胜进' + (a.tier + 1) + '档' : '';
   entryCaption();
+}
+function stake244(a) {
+  const base = srBase(), rows = view ? view.rows : [], res = [];
+  for (let i = rows.length - 1; i >= 0 && res.length < 2; i--) { const d = rows[i].profit; if (d > 0n) res.push('W'); else if (d < 0n) res.push('L'); }
+  if (res[0] === 'L' && res[1] === 'W') return base;   // 赢了以后又输：重新开始
+  return a.quotes.length || a.breakthrough || a.selected ? '' : base;
 }
 function entryCaption() {
   if (!advice) return; const c = entryCaptions(advice, $('stake').value), b = mirrorText(c.bank, DIRECTION), p = MODE === 'U' ? c.player.replaceAll('突破打单跳 买闲', '突破打闲').replaceAll('突破打单跳', '突破打闲') : mirrorText(c.player, DIRECTION), cap = $('entryCap');
@@ -737,7 +746,7 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   $('dkGoal').value = whole(book.goal); $('dkGoal').onkeydown = (e) => { if (e.key === 'Enter') $('dkGoal').blur(); }; $('dkGoal').onblur = goalSave;   // 233：预盈框，回车或离开时保存（电脑版 current.goal）
   $('dkPlus').onclick = (e) => { e.stopPropagation(); OPS.add(); };
   const vmenu = async () => { const r = await ask('虚拟追加', [], [['修改手动追加', 'm'], ['修改自动追加', 'a'], ['关闭', '']]); if (r?.action === 'm') OPS.vtotal(); else if (r?.action === 'a') OPS.auto(); };   // 电脑版522：虚拟追加 ＋ ▸
-  $('dkVMenu').onclick = (e) => { e.stopPropagation(); vmenu(); }; $('d-virt').onclick = vmenu;
+  $('dkVMenu').onclick = (e) => { e.stopPropagation(); vmenu(); }; $('d-virt').onclick = () => OPS.add();
   $('dkWind').onclick = () => openSheet('cur', 'cur-wind');
   $('dkStr').onclick = stOpen;
   $('dkStrMenu').onclick = async () => {
@@ -988,7 +997,7 @@ function fillCur() {
   ${kv('本回合注码区间', v.interval.current.text)}
   <h3 id="cur-virtual">虚拟追加</h3>${kv('本回合虚拟追加', W(v.virtual.combined_added))}${kv('自动 / 手动', W(v.virtual.auto_added) + ' / ' + W(v.virtual.manual_added))}${kv('虚拟利润自动追加（预盈分档／B9）', cur.auto_enabled ? '开启' : '关闭')}
   ${kv('本回合预盈 / 历史预盈', whole(book.goal) + ' / ' + whole(book.goalHis ?? book.goal))}${kv('B9比例追加', cur.b9.enabled ? '开（起始注 ' + money(cur.b9.stake) + '）' : '关')}
-  <div class="ops"><button data-op="add">＋手动虚拟追加</button><button data-op="vtotal">修改手动追加（0为清零）</button><button data-op="vhist">逐笔追加记录</button><button data-op="goal">预盈设置</button><button data-op="dist">虚拟预增分布</button><button data-op="b9">B9比例追加</button><button data-op="autosw">虚拟利润自动追加：${cur.auto_enabled ? '关' : '开'}</button><button data-op="auto">修改自动追加</button><button data-op="reset">重新做盘（仅虚拟）</button><button data-op="start">修改起始注</button></div>
+  <div class="ops"><button data-op="add">＋手动虚拟追加</button><button data-op="b9">B9比例追加</button></div>
   <h3 id="cur-rebate">返水资金转出</h3>${kv('总金额', rebateMoney((book.rebates || []).reduce((t, r) => t + r.cents, 0n)))}
   <div class="cltab"><table><thead><tr><th>记录时间</th><th>转出金额</th><th></th></tr></thead><tbody>${(book.rebates || []).slice().sort((a, b) => b.id - a.id).map((r) => `<tr><td>${esc(rebateTime(r.t))}</td><td>${esc(rebateMoney(r.cents))}</td><td><button data-rbe="${r.id}">修改</button> <button data-rbd="${r.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="3">还没有返水转出记录</td></tr>'}</tbody></table></div>
   <div class="ops"><button data-op="rebadd">新增转出</button></div>
@@ -1114,21 +1123,21 @@ async function loadCloud(m) {
   savedChunks = n; return { book: bookFrom(m, chunks), legacy: false };
 }
 async function openBook(b, label = '正在计算') {   // 换一本账：从头算一遍（50万口约1~3秒）
-  book = b; ses = new Session(book); busy = true;
+  book = b; ses = new Session(book); opDirty = false; busy = true;
   const up = !SHARED && upgrade240(book);   // 240：自动追加从现有最后一口以后默认关闭，平均负以后只算真实输赢（与电脑版240第一次打开时相同）
   try { await ses.engine.catchUpAsync((i, n) => { $('sync').textContent = label + ' ' + Math.floor(i * 100 / n) + '%'; }); } finally { busy = false; }
   if (up) save();
   $('borrowed').value = book.notes?.borrowed || ''; render();
 }
 async function apply(result, msg = '') {
-  if (result && result.rebuild) { if (book.store.length > 60000) { busy = true; try { await ses.rebuildAsync((i, n) => { $('sync').textContent = '正在重算 ' + Math.floor(i * 100 / n) + '%'; }); } finally { busy = false; } } else ses.rebuild(); }
+  if (result && result.rebuild) { opDirty = false; if (book.store.length > 60000) { busy = true; try { await ses.rebuildAsync((i, n) => { $('sync').textContent = '正在重算 ' + Math.floor(i * 100 / n) + '%'; }); } finally { busy = false; } } else ses.rebuild(); }
   render(); save(result ? result.from : null); if (msg) toast(msg); klRefresh();
 }
 // ================= 共享账本（224）：三人同账号自动同步；我的账本只存本机 =================
 // 每次改动账本（记一口、修改、删除、设置……）都变成一条“操作”，按服务器时间排好，各台设备按同样顺序执行，结果一致。
 // 操作攒到约1500条时打包进历史分段（每段2500口），只写有变化的分段，保证在 Firebase 免费额度内。
 const TEST_COMPACT = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('compact')) || 0 : 0;   // 只在本机测试时用
-const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', addRebate: '返水转出', updateRebate: '返水转出', deleteRebate: '返水转出', setRecoveryRate: '回归统计每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAssetPeak: '最大动用资产', setVirtualAssets: '做盘虚拟资产', setFunds: '本回合账户资产', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额' };
+const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', addRebate: '返水转出', updateRebate: '返水转出', deleteRebate: '返水转出', setRecoveryRate: '回归统计每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAssetPeak: '最大动用资产', setVirtualAssets: '做盘虚拟资产', setFunds: '本回合账户资产', setSmallRoundInitial: '小回合启动真实账户资产', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额' };
 const NOTE_LABEL = { discipline: '定盘令条文', borrowed: '已借', holeBase: '码洞基础注码' };
 const fnv = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const opKey = (o) => String(o.atMs).padStart(15, '0') + '|' + o.id;
@@ -1147,10 +1156,11 @@ function act(method, ...args) {   // 所有改动账本的操作都走这里
   SYNC.fb.writeOp(SYNC.uid, MODE, { id: op.id, dev: op.dev, name: op.name, ct: op.ct, m: op.m, a: op.a }).catch((e) => toast('上传失败，已存本机，联网后自动补传：' + (e.code || e.message)));
   return r;
 }
-function applyOp(op) { setOpContext(Math.floor(op.ct / 1000), op.name || op.dev); try { return ses[op.m](...dec(op.a)); } finally { setOpContext(null, ''); } }
+let opDirty = false;   // 244：重放操作时，前一条要求重算（改初始资金等）就先重算，再执行下一条，否则“改账户资产/虚拟资产/最大动用资产”会按旧数算错，升级或同步后变回原样
+function applyOp(op) { if (opDirty) { ses.rebuild(); opDirty = false; } setOpContext(Math.floor(op.ct / 1000), op.name || op.dev); try { const r = ses[op.m](...dec(op.a)); if (r && r.rebuild) opDirty = true; return r; } finally { setOpContext(null, ''); } }
 function saveSH() { if (SYNC) try { localStorage.setItem(SH_KEY, JSON.stringify({ gen: SYNC.gen, order: SYNC.order.map((id) => SYNC.ops.get(id)).filter(Boolean) })); } catch {} }
 async function rebuildShared(list, label) {   // 顺序变了（几台设备同时记）：从打包的历史重新按顺序执行
-  const b = deserialize(SYNC.base); book = b; ses = new Session(book);
+  const b = deserialize(SYNC.base); book = b; ses = new Session(book); opDirty = false;
   SYNC.order = []; for (const op of list) { try { applyOp(op); } catch (e) { console.warn('跳过无法执行的操作', op, e); } SYNC.order.push(op.id); }
   await openBook(book, label || '正在按同步顺序重算'); await localSaveFrom(0); saveSH();
 }
@@ -1861,6 +1871,7 @@ const OPS = {
   _oldDownload: guard(async () => { const dl = await claude.use('downloads'); if (!dl) return toast('这里不能下载，请用“复制备份文字”'); try { await dl.save({ filename: `只打${OWN}81858手机版备份-${new Date().toISOString().slice(0, 10)}.json`, data: serialize(book) }); } catch { toast('下载被取消'); } }),
   stats: () => { $('sheetHis').classList.remove('on'); saOpen(); },
   graph: () => { $('sheetHis').classList.remove('on'); grOpen(); }, closelog: () => { $('sheetHis').classList.remove('on'); clOpen(); },
+  srInit: guard(async () => { const r0 = ses.engine.smallRound(); const r = await ask('修改小回合启动真实账户资产', [{ label: '启动真实账户资产（元）', value: money(r0.initial) }], undefined, '<p class="sync" style="text-align:left">只改小回合的起点，之后的实际盈亏照常计算；不改变账户和历史记录。</p>'); if (r) await apply(act('setSmallRoundInitial', r.values[0]), '小回合启动资产已修改'); }),
   srRestart: guard(async () => { const r = await ask('重启小回合？', [], [['取消', ''], ['重启', 'ok', 'danger']], '<p>从当前口起重新统计小回合；当前回合及资金账本不变。上一小回合的实际盈亏加进累计盈利。</p>'); if (r) { await apply(act('restartSmallRound'), '小回合已重启；当前回合及资金账本不变。'); const sr = ses.engine.smallRound(); if (DESK && sr.active) orgMarkRound(sr.start_count); fillCur(); } }),
   srClear: guard(async () => { const r = await ask('清空累计盈利？', [], [['取消', ''], ['清空', 'ok', 'danger']]); if (r) { await apply(act('clearSmallRoundProfit'), '累计盈利已清空'); fillCur(); } }),
   srBase: guard(async () => { const r = await ask('小回合码洞基础码', [{ label: '基础码（空=不填）', value: srBase() }]); if (!r) return; const raw = r.values[0]; if (raw !== '' && !(/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) && Number(raw) > 0)) throw Error('请输入有效的基础码'); act('setNotes', { smallRoundHoleBase: raw }); save(); fillCur(); }),
@@ -2326,13 +2337,14 @@ $('holeBase').onchange = () => { const raw = $('holeBase').value.trim(); if (!/^
 const srBase = () => book.notes?.smallRoundHoleBase ?? '';
 function srSection() {
   const r = ses.engine.smallRound(), d = assetDisplay(r, DIRECTION, true), col = (t) => (t === WIN_OVERFLOW ? '#b71932' : t === OVERFLOW || t.startsWith('-') ? '#1767aa' : /^\d/.test(t) && Number(t) > 0 ? '#b71932' : '#222');
-  const [ht, hc] = codeHolePresent(r, srBase(), DIRECTION), [ha, hac] = codeHoleAverage(r, srBase(), DIRECTION), [pw, pl] = codeHolePreviews(r.active ? r : null, srBase(), $('stake').value.trim(), DIRECTION);
+  const [ht, hc] = codeHolePresent(r, srBase(), DIRECTION), [ha, hac] = codeHoleAverage(r, srBase(), DIRECTION), [pw, pl] = codeHolePreviews(r.active ? r : null, srBase() || holeBase(), $('stake').value.trim(), DIRECTION);   // 244：没设小回合基础码时用码洞基础码，假如赢/输始终跟下一注联动
+  const sk = stakeCents(), sp = sk && sk > 0n && r.active ? preview(view.strategy, sk, $('dir').value) : null, srIf = sp ? `<span style="color:#bd1935">${esc(money(r.net + sp.B9))}</span> / <span style="color:#1558bb">${esc(money(r.net - sk))}</span>` : '请输入注额';
   const p = codeHoleProjection(r, srBase(), DIRECTION);
   const detail = !p ? '小回合未启动或数据不可用' : p.net_losses <= 0 ? `盈亏口数：${-p.net_losses}｜实际盈亏：${money(p.net)}　码洞：${ht}` : p.theoretical === null ? '请输入基础码' : `净输口数：${p.net_losses}｜实际盈亏：${money(p.net)}｜理论亏损：${money(p.theoretical)}｜码洞：${ht}`;
   const cm = commissionStats(book).session;
   return `<h3 id="cur-small">小回合资产</h3>${kv(r.status, '累计盈利 ' + money(r.cumulative_profit || 0n))}${kv('抽水（本时段）', `${cm.count}口｜$${cm.amount}｜口均$${cm.average}`)}
-  ${[['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均盈亏', 'average']].map(([l, k]) => kv(l, `<span style="color:${['net_hands', 'net', 'average'].includes(k) ? col(d[k]) : '#222'}">${esc(d[k])}</span>`, true)).join('')}
-  ${kv('码洞 / 平均码洞', `<span style="color:${hc}">${esc(ht)}</span> / <span style="color:${hac}">${esc(ha)}</span>`, true)}${kv('假如赢 / 假如输（按注额）', `<span style="color:#bd1935">${esc(pw[0])}</span> / <span style="color:#1558bb">${esc(pl[0])}</span>`, true)}
+  ${[['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均盈亏', 'average']].map(([l, k]) => kv(l, `<span style="color:${['net_hands', 'net', 'average'].includes(k) ? col(d[k]) : '#222'}">${esc(d[k])}</span>` + (k === 'initial' && r.active ? ' <button class="srtri" data-op="srInit" title="修改启动真实账户资产">▸</button>' : k === 'account_assets' ? ' <button class="srtri" data-op="setfunds" title="修改当前真实账户资产">▸</button>' : ''), true)).join('')}
+  ${kv('码洞 / 平均码洞', `<span style="color:${hc}">${esc(ht)}</span> / <span style="color:${hac}">${esc(ha)}</span>`, true)}${kv('假如赢 / 假如输（小回合实际盈亏，按下一注）', srIf, true)}${kv('假如赢 / 假如输（码洞，按下一注' + (srBase() ? '' : '，基础码' + esc(holeBase())) + '）', `<span style="color:#bd1935">${esc(pw[0])}</span> / <span style="color:#1558bb">${esc(pl[0])}</span>`, true)}
   <p class="sync" style="text-align:left">${esc(detail)}</p>
   <div class="ops"><button data-op="srRestart">重启小回合</button><button data-op="srClear">清空累计盈利</button><button data-op="srBase">小回合基础码 ${esc(srBase() || '未设')}</button></div>`;
 }
