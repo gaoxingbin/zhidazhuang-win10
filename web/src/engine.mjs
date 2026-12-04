@@ -531,7 +531,7 @@ export class Engine {
     const combined = cur.auto_target + cur.manual_target;
     return { state, rows: this.rows, ended: this.ended, funds: funds(state, initial), initial, lastValidId: this.lastValidId, current: cur, history: hist, strategy,
       virtual: { auto_added: cur.auto_target, manual_added: cur.manual_target, combined_added: combined,
-        combined_profit: cur.real_for_average - combined, combined_assets: initial + cur.real_for_average - combined },
+        combined_profit: cur.real_for_average - combined, combined_assets: initial + cur.real_for_average - combined + BigInt(this.book.virtAssetOffset || 0) },   // 241：做盘虚拟资产可手动修改（只改显示的起点，之后照常随盈亏变化）
       max_assets: peak, asset_rounds: assetRounds, entry: this.entryView(cur),
       interval: { current: interval(strategy, this.book.tiers.current, true), history: interval(strategy, this.book.tiers.history, false) } };
   }
@@ -674,6 +674,7 @@ export class Session {
     return { from: null };
   }
   clearSmallRoundProfit() { const m = this.book.notes.smallRound; if (m) { m.cumulative = 0n; } return { from: null }; }
+  setVirtualAssets(yuan) { const v = cents(yuan), cur = this.engine.view().virtual.combined_assets, off = BigInt(this.book.virtAssetOffset || 0); this.book.virtAssetOffset = String(off + v - cur); return { from: null }; }
   setInitial(yuan) { this.book.initial = cents(yuan); return { rebuild: true, from: null }; }
   setAssetPeak(yuan) { const v = cents(yuan); if (v < 0n) throw Error('金额不能为负数'); this.book.peakFix = { n: this.engine.sum.current.money_number, value: String(v), anchor: this.book.store.lastId() }; return { rebuild: true, from: null }; }   // 237：校正本回合最大动用资产
   rebuild() { this.engine = new Engine(this.book); this.engine.catchUp(); }
