@@ -956,7 +956,7 @@ def main():
                     assert app.three_bead_button.cget('text')=='买点 ▾'
                     assert app.small_round_ui.window is app.current_assets_window
                     assert app.small_round_ui.stats.frame.winfo_toplevel() is app.current_assets_window
-                    assert str(app.asset_separator.cget('orient')) == 'vertical'
+                    assert str(app.asset_separator.cget('orient')) == 'horizontal'
                     assert len(app.asset_rows)==8
                     assert not hasattr(app,'current_asset_stats')
                     assert {int(w.grid_info()['row']) for w in app.current_asset_panel.grid_slaves()}=={0,1,2,3,4,5}
@@ -983,10 +983,29 @@ def main():
                     app.small_round_ui.toggle()
                     root.update()
                     assert app.current_assets_window.state()!='withdrawn'
-                    assert app.current_asset_panel.winfo_rootx()<app.asset_separator.winfo_rootx()<app.small_asset_panel.winfo_rootx()
                     assert app.small_asset_panel.winfo_ismapped()
+                    assert not app.current_asset_panel.winfo_ismapped()
+                    assert not app.asset_separator.winfo_ismapped()
+                    assert app.current_asset_toggle.winfo_rooty() < app.small_asset_panel.winfo_rooty()
+                    collapsed_height = app.current_assets_window.winfo_height()
+                    app.current_asset_toggle.invoke()
+                    root.update()
+                    assert app.current_asset_panel.winfo_ismapped()
+                    assert app.asset_separator.winfo_ismapped()
+                    assert app.current_asset_panel.winfo_rooty() < app.asset_separator.winfo_rooty() < app.small_asset_panel.winfo_rooty()
+                    assert app.current_assets_window.winfo_height() > collapsed_height
+                    app.current_asset_toggle.invoke()
+                    root.update()
+                    assert not app.current_asset_panel.winfo_ismapped()
+                    assert app.current_assets_window.winfo_height() == collapsed_height
+                    assert app.current_code_hole.base.get() == '150'
+                    app.current_asset_toggle.invoke()
                     app.small_round_ui.toggle()
                     assert app.current_assets_window.state()=='withdrawn'
+                    app.small_round_ui.toggle()
+                    root.update()
+                    assert not app.current_asset_panel.winfo_ismapped()
+                    app.small_round_ui.toggle()
                     assert app.strength_panel.grid_info()['column']==0
                     assert app.strength_panel.chop_mark.master is app.analysis_cells[0,1]
                     assert app.kline_button.master is app.analysis_cells[0,3]

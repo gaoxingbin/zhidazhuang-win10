@@ -368,18 +368,38 @@ def build(app,root,directory):
     asset_window=tk.Toplevel(root)
     asset_window.withdraw();asset_window.title('本回合资产｜小回合')
     asset_window.transient(root)
-    asset_window.geometry(f'{min(900,sw-30)}x{min(530,sh-70)}')
-    shared_assets=ttk.Frame(asset_window,padding=10)
-    shared_assets.pack(fill='both',expand=True)
-    shared_assets.columnconfigure(0,weight=3,minsize=min(490,max(320,sw-350)))
-    shared_assets.columnconfigure(2,weight=2)
-    shared_assets.rowconfigure(0,weight=1)
-    asset_wrapper=ttk.Frame(shared_assets,padding=(0,0,10,0))
-    asset_wrapper.grid(row=0,column=0,sticky='nsew')
-    app.asset_separator=ttk.Separator(shared_assets,orient='vertical')
-    app.asset_separator.grid(row=0,column=1,sticky='ns')
-    app.small_asset_panel=ttk.Frame(shared_assets,padding=(12,0,0,0))
-    app.small_asset_panel.grid(row=0,column=2,sticky='nsew')
+    asset_window.columnconfigure(0, weight=1)
+    asset_window.rowconfigure(0, weight=1)
+    asset_canvas = tk.Canvas(asset_window, highlightthickness=0,
+                             bg=style.lookup('TFrame', 'background') or '#d9d9d9')
+    asset_scroll = ttk.Scrollbar(asset_window, orient='vertical', command=asset_canvas.yview)
+    asset_canvas.configure(yscrollcommand=asset_scroll.set)
+    asset_canvas.grid(row=0, column=0, sticky='nsew')
+    shared_assets = ttk.Frame(asset_canvas, padding=10)
+    asset_content = asset_canvas.create_window(0, 0, window=shared_assets, anchor='nw')
+    shared_assets.columnconfigure(0, weight=1)
+
+    def sync_asset_view(event=None):
+        width = asset_canvas.winfo_width()
+        height = shared_assets.winfo_reqheight()
+        asset_canvas.itemconfigure(asset_content, width=width)
+        asset_canvas.configure(scrollregion=(0, 0, width, height))
+        if height > asset_canvas.winfo_height():
+            asset_scroll.grid(row=0, column=1, sticky='ns')
+        else:
+            asset_scroll.grid_remove()
+            asset_canvas.yview_moveto(0)
+
+    shared_assets.bind('<Configure>', sync_asset_view)
+    asset_canvas.bind('<Configure>', sync_asset_view)
+    asset_wrapper = ttk.Frame(shared_assets)
+    asset_wrapper.grid(row=1, column=0, sticky='ew')
+    asset_wrapper.grid_remove()
+    app.asset_separator = ttk.Separator(shared_assets, orient='horizontal')
+    app.asset_separator.grid(row=2, column=0, sticky='ew', pady=6)
+    app.asset_separator.grid_remove()
+    app.small_asset_panel = ttk.Frame(shared_assets)
+    app.small_asset_panel.grid(row=3, column=0, sticky='ew')
     app.current_asset_panel=asset_wrapper
     legacy=ttk.Frame(asset_wrapper)
     legacy.grid(row=5,column=0,columnspan=4,sticky='ew',pady=(4,0))
@@ -489,12 +509,39 @@ def build(app,root,directory):
                command=lambda:app.modification_ui.toggle_average_history()).pack(side='left',padx=5)
     asset_grid=ttk.Frame(asset_wrapper)
     asset_grid.grid(row=1,column=0,columnspan=4,sticky='ew')
+    def fit_asset_window():
+        asset_window.update_idletasks()
+        width = min(sw - 30, max(440, shared_assets.winfo_reqwidth() + 22))
+        height = min(sh - 90, shared_assets.winfo_reqheight() + 4)
+        asset_window.geometry(f'{width}x{height}')
+        asset_canvas.yview_moveto(0)
+
+    def show_current_asset_section(expanded):
+        if expanded:
+            asset_wrapper.grid()
+            app.asset_separator.grid()
+        else:
+            asset_wrapper.grid_remove()
+            app.asset_separator.grid_remove()
+        app.current_asset_toggle.configure(text='本回合资产 ▾' if expanded else '本回合资产 ▸')
+
+    def toggle_current_asset_section():
+        show_current_asset_section(not asset_wrapper.winfo_manager())
+        fit_asset_window()
+
+    app.current_asset_toggle = ttk.Button(shared_assets, text='本回合资产 ▸',
+                                          command=toggle_current_asset_section)
+    app.current_asset_toggle.grid(row=0, column=0, sticky='w', pady=(0, 6))
+
     def hide_current_assets():
         asset_window.withdraw()
+        show_current_asset_section(False)
         app.current_assets_button.configure(text='当前回合 ▸')
         if hasattr(app,'small_round_ui'):app.small_round_ui.button.configure(text='小回合 ▸')
+
     def toggle_current_assets():
         if asset_window.state()=='withdrawn':
+            fit_asset_window()
             asset_window.deiconify();asset_window.lift()
             app.current_assets_button.configure(text='当前回合 ▾')
             if hasattr(app,'small_round_ui'):app.small_round_ui.button.configure(text='小回合 ▾')
