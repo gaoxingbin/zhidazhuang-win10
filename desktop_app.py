@@ -898,9 +898,23 @@ def main():
                         assert app.summary_panels.grid_info()['row']<app.analysis_bar.grid_info()['row']
                         if __import__('edition').NAME.endswith('-521'):
                             assert len(app.summary_panels.grid_slaves())==3
+                            original_geometry=root.geometry()
+                            root.geometry('480x680')
+                            root.update()
+                            assert app.summary_panels.winfo_ismapped()
+                            columns=sorted(app.summary_panels.grid_slaves(),key=lambda item:item.grid_info()['column'])
+                            widths=[column.winfo_width() for column in columns]
+                            assert max(widths)-min(widths)<=1, ('dashboard column widths',widths)
                             for cell in app.summary_cells.values():
                                 title,value=cell.grid_slaves(column=0)[0],cell.grid_slaves(column=1)[0]
                                 assert title.grid_info()['row']==value.grid_info()['row']==0
+                            row=app.dashboard_action_row
+                            viewport=app.top_scroll
+                            assert row.winfo_rooty()+row.winfo_height()<=viewport.winfo_rooty()+viewport.winfo_height(), (
+                                'startup action row clipped',row.winfo_rooty(),row.winfo_height(),
+                                viewport.winfo_rooty(),viewport.winfo_height())
+                            root.geometry(original_geometry)
+                            root.update()
                     panel=app.region_stats_panel
                     # UI-105: four columns share exactly ONE mapped analysis row.
                     assert not panel.winfo_ismapped() and not hasattr(panel, 'signal')
