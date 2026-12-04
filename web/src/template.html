@@ -461,6 +461,30 @@ body.desk #dkStrMenu.warn{background:#fde7c8;color:#b45309;font-weight:700}
 #kl #kScroll{width:100%;margin:0;accent-color:#64748b}
 body.desk.pop{margin:0;background:#fff;overflow:auto}body.desk.pop .sheet{position:static;display:block;background:none}body.desk.pop .sheet .panel{position:static;width:auto;max-height:none;min-height:100vh;box-sizing:border-box;border-radius:0}
 #bvBar{position:sticky;top:0;z-index:3;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff3c4;border-bottom:1px solid #c9a24a;padding:4px 8px;font-weight:700;font-size:14px}#bvBar[hidden]{display:none}#bvBar span{margin-right:auto}#bvBar button{font:inherit;font-weight:400;font-size:13px;padding:2px 8px}
+/* ===== 235：定盘令一行三栏（左右两栏各两排按钮），目标在放大字号下面；灰区不再强占 31% 窗口高，B/P 表多几排 ===== */
+body.desk #top{min-height:0}
+body.desk #top .plaque{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:0 4px;padding:2px 2px 1px;border-bottom:1px solid #cfcfcf}
+body.desk #top .plaque .pls{display:flex;flex-direction:column;gap:2px;min-width:0}
+body.desk #top .plaque .plr2{display:flex;gap:3px;align-items:center;min-width:0}
+body.desk #top .plaque .plr .plr2{justify-content:flex-end}
+body.desk #top .plaque .pls button,body.desk #top .plaque .pls .box{position:static;transform:none;height:21px;line-height:19px;font-size:12px;padding:0 6px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:clip;white-space:nowrap;display:block;bottom:auto;top:auto}
+body.desk #top .plaque .pls .dkfb{background:var(--dk-btn);border:1px solid var(--dk-line);border-radius:2px;font-weight:700;color:#111;cursor:pointer}
+body.desk #top .plaque #ended{display:block}
+body.desk #top .plaque .dkt{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;white-space:nowrap}
+body.desk #top .plaque #dkTarget{width:62px;height:20px;font-size:13px}
+body.desk #top .plaque .plc{display:flex;flex-direction:column;align-items:center;min-width:0}
+body.desk #top .plaque .plc .name{font-size:10px;line-height:1.05}
+body.desk #top .plaque .art{height:28px;gap:2px}
+body.desk #top .plaque .art .ling{width:auto;height:100%}
+body.desk #top .plaque .art .dragon,body.desk #top .plaque .art .tiger{width:auto;height:80%!important}
+body.desk.dksm #top .plaque .pls button,body.desk.dksm #top .plaque .pls .box{font-size:11px;padding:0 4px;height:20px;line-height:18px}
+body.desk.dksm #top .plaque .art{height:24px}
+body.desk.dksm #top .plaque .dkt{font-size:12px}body.desk.dksm #top .plaque #dkTarget{width:50px;height:19px;font-size:12px}
+/* 平均负 3×3：比下面十二格大一号，格子也高一点 */
+body.desk .dc{--dg:max(13px,min(15px,var(--dt),8.4cqi));height:calc(var(--dg)*1.55);margin:1px 2px}
+body.desk .dc .t,body.desk .dc .v{font-size:var(--dg)}
+body.desk.dkbig .dc{--dg:max(14px,min(18px,var(--dt),8.6cqi))}
+body.desk .dkcells .dkflip{font-size:11px}
 </style>
 </head>
 <body>
@@ -692,13 +716,19 @@ if (DESK) {
   if (DIRECTION === 'P') $('d-diffT').textContent = '赢输差 / 胜率';
   $('thSide').textContent = MODE === 'U' ? '赢/输' : DIRECTION === 'P' ? '记号' : '庄闲';
   $('shrink').textContent = '放大字号';
+  {   // 235：定盘令两侧放功能按钮（左：本回合功能、小回合 / 结束、重启；右：历史回合功能、放大字号 / 目标），省掉一整行，B/P 表多几排
+    const pl = top.querySelector('.plaque'), mkc = (c) => { const d = document.createElement('div'); d.className = c; return d; }, L = mkc('pls pll'), R = mkc('pls plr'), C = mkc('plc');
+    const r = () => mkc('plr2'), l1 = r(), l2 = r(), r1 = r(), r2 = r(); L.append(l1, l2); R.append(r1, r2);
+    l1.append($('dkCurF'), $('dkSmall')); l2.append($('ended'), $('dkRestart')); r1.append($('dkHisF'), $('shrink')); r2.append($('dkTarget').closest('.dkt'));
+    C.append(pl.querySelector('.name'), $('plaqueArt')); pl.prepend(L, C, R); $('dkSR').remove();
+  }
   if (MODE === 'B') { $('btnWin').textContent = '记录庄 B'; $('btnLose').textContent = '记录闲 P'; }   // 电脑版只打庄：记录庄B / 记录闲P
   dkFit(); addEventListener('resize', dkFit);
 }
 const DK_NOTE = 'zdz81858-grey-note-' + MODE, DK_TARGET = CACHE + '/sr-target';
 function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调用）
   if (!DESK) return;
-  $('shrink').onclick = () => { DKBIG = !DKBIG; $('shrink').textContent = DKBIG ? '常规字号' : '放大字号'; dkFit(); fillBlank(); };
+  $('shrink').onclick = () => { DKBIG = !DKBIG; $('shrink').textContent = DKBIG ? '常规字号' : '放大字号'; document.body.classList.toggle('dkbig', DKBIG); dkFit(); fillBlank(); };
   $('dkSmall').onclick = () => { if (!popOpen('sr')) openSheet('cur', 'cur-small'); }; $('dkRestart').onclick = () => OPS.srRestart(); $('dkCurF').onclick = () => { if (!popOpen('cur')) openSheet('cur'); }; $('dkHisF').onclick = () => openSheet('his');
   const tg = $('dkTarget'); tg.value = localStorage.getItem(DK_TARGET) || ''; tg.oninput = () => { tg.value = tg.value.replace(/[^0-9.]/g, ''); localStorage.setItem(DK_TARGET, tg.value); };   // 电脑版：目标只作提醒，不进账本
   const goalSave = () => { const v = $('dkGoal').value.trim(); if (!v || v === whole(book.goal)) { $('dkGoal').value = whole(book.goal); return; } guard(async () => { try { await apply(act('setGoal', 'current', v), '本回合预盈已改为 ' + v); } finally { $('dkGoal').value = whole(book.goal); } })(); };
@@ -775,7 +805,7 @@ function dkStrength() {   // 强弱方框、LSI60、CHOP、翻牌率（与电脑
   const lb = $('dkLsi'); if (sv.count < 60) { lb.textContent = sv.count + '/60'; lb.style.color = '#374151'; } else { lb.textContent = (sv.lsi60 >= 0 ? '+' : '') + sv.lsi60.toFixed(1); lb.style.color = { 1: IND.red, '-1': IND.blue, 0: IND.yellow }[sv.lsi60_state]; }
   const ch = sv.chop, cb = $('dkChop'), chCol = Number.isNaN(ch) ? '#94a3b8' : ch < 30 ? IND.red : ch <= 45 ? IND.yellow : IND.blue;
   if (Number.isNaN(ch)) cb.textContent = Math.min(sv.count, 20) + '/20'; else cb.textContent = String(Math.floor(ch + 0.5)); cb.style.color = chCol;
-  const fl = sv.flip, fb = $('dkFlip'); fb.textContent = fl ? `翻牌率：${fl.percent}%｜${fl.shape}` : '翻牌率：等待'; fb.style.color = fl ? (fl.shape === '短路' ? IND.blue : fl.shape === '混合' ? IND.yellow : IND.red) : '#64748b';
+  const fl = sv.flip, fb = $('dkFlip'); fb.textContent = fl ? `翻牌率：${fl.percent}%｜${fl.shape}` : '翻牌率：等待'; fb.style.color = fl ? (fl.shape === '短路' ? IND.blue : fl.shape === '混合' ? '#8a6100' : IND.red) : '#64748b';   // 235：翻牌率黄字加深，看得清
   dkMini('dkLsiG', sv.mini, 'lsi'); dkMini('dkChopG', sv.mini, 'chop');
   if (!$('dkDescs').hidden) {   // 电脑版 IndicatorDescriptions
     const lab = Number.isNaN(ch) ? '待满20口' : ch < 30 ? '集中' : ch <= 45 ? '一般' : '曲折', desc = { 集中: '集中，偏长路', 一般: '拉锯，不长不短', 曲折: '不集中，偏短路' }[lab] || lab;
