@@ -184,7 +184,10 @@ class Desktop:
             from core.asset_stats_148 import number
             staked_hands=current_assets.get('staked_hands',0)
             real_profit=Decimal(view['modification']['current']['money_profit'])
-            self.real_average_loss_text.set(number(real_profit/staked_hands) if staked_hands else '—')
+            average=number(real_profit/staked_hands) if staked_hands else '—'
+            self.real_average_loss_text.set(average)
+            self.real_average_loss_detail.set(
+                f'本回合真实净盈亏 {number(real_profit)} ÷ 实际下分 {staked_hands} 口 = {average}')
             self.real_round_bp_text.set(f"{current_assets['banker']} / {current_assets['player']}" if current_assets else '—')
         if hasattr(self,'history_asset_stats'):self.history_asset_stats.render(stats.get('history'))
         from edition import DIRECTION
@@ -887,12 +890,17 @@ def main():
                 if stage[0]==0:
                     # Edition-specific name is shown in the Windows title bar.
                     assert root.title().startswith(__import__('edition').NAME.rsplit('-',1)[0])
-                    if __import__('edition').NAME.endswith('-520'):
+                    if __import__('edition').NAME.endswith(('-520','-521')):
                         root.update_idletasks()
                         height=app.panes.winfo_height()
                         sash=app.panes.sashpos(0)
                         assert .30<=sash/height<=.35+1/height, ('dashboard height',sash,height)
                         assert app.summary_panels.grid_info()['row']<app.analysis_bar.grid_info()['row']
+                        if __import__('edition').NAME.endswith('-521'):
+                            assert len(app.summary_panels.grid_slaves())==3
+                            for cell in app.summary_cells.values():
+                                title,value=cell.grid_slaves(column=0)[0],cell.grid_slaves(column=1)[0]
+                                assert title.grid_info()['row']==value.grid_info()['row']==0
                     panel=app.region_stats_panel
                     # UI-105: four columns share exactly ONE mapped analysis row.
                     assert not panel.winfo_ismapped() and not hasattr(panel, 'signal')

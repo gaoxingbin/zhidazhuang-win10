@@ -47,7 +47,7 @@ class SmallRoundUI:
         self.cumulative_profit = tk.StringVar(cumulative,value='0')
         ttk.Label(cumulative,text='累计盈利',font=self.stats_font).pack(side='left')
         ttk.Label(cumulative,textvariable=self.cumulative_profit,font=self.stats_font).pack(side='left',padx=6)
-        clear = ttk.Button(cumulative,text='清空',command=self.clear_cumulative_profit)
+        clear = ttk.Button(cumulative,text='清空累计盈利',command=self.clear_cumulative_profit)
         clear.pack(side='left')
         app.action_widgets.append(clear)
         self.stats=AssetStatsPanel(app,panel,outcome_counts=True)
@@ -91,7 +91,7 @@ class SmallRoundUI:
         self.code_hole_detail=ttk.Frame(panel,padding=0)
         self.code_hole_detail.grid(row=4,column=0,columnspan=2,sticky='ew',pady=(2,0))
         self.code_hole_detail.columnconfigure(2,weight=1)
-        self.code_hole_base_label=tk.Label(self.code_hole_detail,text='基础码',
+        self.code_hole_base_label=tk.Label(self.code_hole_detail,text='小回合基础码',
             font=self.stats_font,anchor='w',bg=bg,bd=0,highlightthickness=0,padx=0,pady=0)
         self.code_hole_base_label.grid(row=0,column=0,sticky='w')
         label_width=max(self.code_hole_button.winfo_reqwidth(),

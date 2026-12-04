@@ -161,11 +161,7 @@ def build(app,root,directory):
                     font=app.ui_fonts['dashboard_title'],anchor='center')
     style.configure('Summary518.Value.TLabel',background='#e5e5e5',foreground='#202124',
                     font=dashboard_value,anchor='center')
-    style.configure('Summary518.TButton',font=app.ui_fonts['dashboard_title'],padding=(4,0),
-                    background='#e5e5e5',foreground='#202124')
-    style.map('Summary518.TButton',background=[('active','#d2d2d2')],
-              foreground=[('disabled','#686868')])
-    summary_panels=ttk.Frame(core,style='Summary518.TFrame',padding=3)
+    summary_panels=ttk.Frame(core,style='Summary518.TFrame',padding=(0,2))
     summary_panels.grid(row=2,column=0,sticky='ew')
     app.six_model_ui.frame.grid_remove()
     # B122: preserve two existing grey rows; keep both entry tools adjacent.
@@ -273,7 +269,7 @@ def build(app,root,directory):
     from grey_manual_notes_112 import GreyManualNotes
     from upgrade_ui_181 import add_quick_results, CurrentCodeHole
     action_row = ttk.Frame(analysis_bar)
-    action_row.grid(row=1, column=0, columnspan=7, sticky='ew', pady=(1, 1))
+    action_row.grid(row=1, column=0, columnspan=7, sticky='ew', padx=2, pady=(2, 2))
     action_row.columnconfigure(1, weight=1)
     app.dashboard_action_row = action_row
     app.strength_panel.flip_mark = ttk.Label(
@@ -284,7 +280,7 @@ def build(app,root,directory):
     app.grey_manual_notes = GreyManualNotes(
         action_row, directory, on_error=lambda message: app.notice.set(message))
     app.grey_manual_notes.entry.configure(width=2)
-    app.grey_manual_notes.grid(row=0, column=1, sticky='ew')
+    app.grey_manual_notes.grid(row=0, column=1, sticky='nsew', padx=(0,4))
     add_quick_results(app, action_row)
     app.kline_button = ttk.Button(analysis_bar, text='百家乐K线图',
         command=app.open_kline, style='AnalysisCompact.TButton')
@@ -301,8 +297,9 @@ def build(app,root,directory):
         group.columnconfigure(0,weight=1)
         summary_columns.append(group)
         for row in range(3):
-            cell=ttk.Frame(group,padding=(2,0),style='Summary518.Card.TFrame',relief='solid',borderwidth=1)
-            cell.grid(row=row,column=0,sticky='nsew',padx=(3,1) if col==1 else (1,4) if col==0 else 1,pady=1)
+            cell=ttk.Frame(group,padding=(4,2),style='Summary518.Card.TFrame',relief='solid',borderwidth=1)
+            cell.grid(row=row,column=0,sticky='nsew',padx=2,pady=1)
+            cell.columnconfigure(1,weight=1)
             app.summary_cells[row,col]=cell
     current,preview_panel,assets=summary_columns
     divider=tk.Frame(current,bg='#777777',width=3)
@@ -338,14 +335,20 @@ def build(app,root,directory):
     app.virtual_added_text=tk.StringVar(value='—')
     def heading(cell,text=None,variable=None,*,card=True):
         line=ttk.Frame(cell,style='Summary518.Card.TFrame' if card else 'TFrame')
-        line.pack(side='top' if card else 'left')
+        if card:
+            line.grid(row=0,column=0,sticky='w')
+        else:
+            line.pack(side='left')
         label_style='Summary518.Title.TLabel' if card else 'DashboardTitle.TLabel'
         ttk.Label(line,text=text or '',textvariable=variable or '',style=label_style).pack(side='left')
         return line
     def add_summary_value(cell,variable,*,card=True):
         label_style='Summary518.Value.TLabel' if card else 'DashboardValue.TLabel'
         label=ttk.Label(cell,textvariable=variable,style=label_style)
-        label.pack(side='top' if card else 'left',padx=2)
+        if card:
+            label.grid(row=0,column=1,sticky='e',padx=(3,0))
+        else:
+            label.pack(side='left',padx=2)
         return label
     asset_window=tk.Toplevel(root)
     asset_window.withdraw();asset_window.title('本回合资产｜小回合')
@@ -363,8 +366,6 @@ def build(app,root,directory):
     app.small_asset_panel=ttk.Frame(shared_assets,padding=(12,0,0,0))
     app.small_asset_panel.grid(row=0,column=2,sticky='nsew')
     app.current_asset_panel=asset_wrapper
-    footer=ttk.Frame(summary_panels,style='Summary518.TFrame')
-    footer.grid(row=3,column=0,columnspan=3,sticky='ew',pady=(2,0))
     legacy=ttk.Frame(asset_wrapper)
     legacy.grid(row=5,column=0,columnspan=4,sticky='ew',pady=(4,0))
     legacy.columnconfigure(0,weight=1)
@@ -378,6 +379,9 @@ def build(app,root,directory):
     app.core_current=ttk.Frame(compact)
     heading(app.summary_cells[0,0],'平均负')
     app.real_average_loss_text=tk.StringVar(value='—')
+    app.real_average_loss_detail=tk.StringVar(value='本回合平均负：—')
+    ttk.Label(legacy,textvariable=app.real_average_loss_detail).grid(
+        row=2,column=0,columnspan=2,sticky='w',padx=2,pady=(3,0))
     add_summary_value(app.summary_cells[0,0],app.real_average_loss_text)
     heading(app.summary_cells[1,0],'庄闲比' if not p_view else '赢 / 输')
     app.real_round_bp_text=tk.StringVar(value='—')
@@ -966,35 +970,17 @@ def build(app,root,directory):
                 app.dashboard_font_diagnostics=(extra,baseline,top.winfo_reqheight(),round(panes.winfo_height()*ratio),app.ui_fonts['core_value'].cget('size'))
                 if fits:break
             app.dashboard_font_increase=extra
-            # Enlarge only the black dashboard headings, keeping red-number
-            # fonts at the same fitted sizes used by the previous version.
-            for boost in (2,1):
-                app.ui_fonts['dashboard_title'].configure(size=baseline['preview_label']+extra+boost)
+            # Give every column the same width. Fit the single-line
+            # captions and values together before measuring the pane.
+            preferred_title=baseline['preview_label']+extra+2
+            preferred_value=baseline['core_value']+extra+1
+            for reduction in range(6):
+                app.ui_fonts['dashboard_title'].configure(size=max(6,preferred_title-reduction))
+                dashboard_value.configure(size=max(6,preferred_value-reduction))
                 root.update_idletasks()
-                if all(children_fit(cell,cell) for cell in app.summary_cells.values()):break
-            app.dashboard_heading_increase=boost
-            # 212: red numbers a little larger (about 4/5 of the black
-            # title, never as large as it); shrink back only if a cell overflows.
-            fitted=round((baseline['core_value']+extra+2)*2/3)
-            title_size=int(app.ui_fonts['dashboard_title'].cget('size'))
-            target=max(fitted+1,min(title_size-1,round(title_size*0.8)))
-            for size in range(target,fitted-1,-1):
-                dashboard_value.configure(size=size)
-                root.update_idletasks()
-                if all(children_fit(cell,cell) for cell in app.summary_cells.values()):break
+                if max(group.winfo_reqwidth() for group in summary_columns)*3<=canvas.winfo_width():
+                    break
             app.dashboard_value_size=int(dashboard_value.cget('size'))
-            required = [group.winfo_reqwidth() for group in summary_columns]
-            if sum(required) > width - 4:
-                # The narrow dock still shows each title beside its number.
-                # Stack the groups only when their combined widths cannot fit.
-                for col, group in enumerate(summary_columns):
-                    summary_panels.columnconfigure(col, weight=0, uniform='')
-                    group.grid_configure(row=col, column=0, columnspan=3)
-                summary_panels.columnconfigure(0, weight=1)
-            else:
-                for col, group in enumerate(summary_columns):
-                    summary_panels.columnconfigure(col, weight=max(required[col], 1), uniform='')
-                    group.grid_configure(row=0, column=col, columnspan=1)
             for row in range(3):
                 needed=max(app.summary_cells[row,col].winfo_reqheight() for col in range(3))
                 for group in summary_columns:group.rowconfigure(row,minsize=needed)
@@ -1019,6 +1005,11 @@ def build(app,root,directory):
     # Refit after asynchronous data/font/banner geometry settles, including
     # the optional reserve row. Pane size alone need not change.
     top.bind('<Configure>',lambda event:root.after_idle(fit_top),add='+')
+    def refit_dashboard_values(*_):
+        app.layout46_size=None
+        root.after_idle(fit_top)
+    for variable in (app.real_average_loss_text,app.real_round_bp_text):
+        variable.trace_add('write',refit_dashboard_values)
     root.after(150,fit_top)
     from modification_ui import ModificationUI
     app.modification_ui=ModificationUI(app,top,assets,body)
@@ -1058,22 +1049,6 @@ def build(app,root,directory):
     for key in ('net_hands','rate'):
         fields[key].trace_add('write',refresh_small_difference)
     add_summary_value(app.summary_cells[1,1],small_difference)
-    for col,text,command in (
-        (0,'清空累计盈利',small_round.clear_cumulative_profit),
-        (2,'资产明细 ▾',small_round.toggle),
-    ):
-        button=ttk.Button(footer,text=text,command=command,style='Summary518.TButton')
-        button.grid(row=0,column=col,sticky='ew',padx=1)
-        app.action_widgets.append(button)
-    base=ttk.Frame(footer,style='Summary518.Card.TFrame',padding=2)
-    base.grid(row=0,column=1,sticky='nsew',padx=1)
-    ttk.Label(base,text='小回合基础码',style='Summary518.Title.TLabel').pack(side='left',padx=(0,3))
-    base_entry=ttk.Entry(base,textvariable=small_round.code_hole_base,width=6,justify='center',
-                         validate='key',validatecommand=small_round.code_hole_entry.cget('validatecommand'))
-    base_entry.pack(side='left')
-    app.edit_widgets.append((base_entry,'normal'))
-    for col in range(3):
-        footer.columnconfigure(col,weight=1)
     app.dashboard_expanded=False
     def toggle_dashboard_size():
         app.dashboard_expanded=not app.dashboard_expanded
