@@ -167,6 +167,9 @@ td small.sd{font-size:11px;font-weight:700;margin-left:1px}
 /* 268：手机上整页不动（不回弹、不左右拖），功能区固定在上面，只有记录表上下滑，滑到头就停 */
 html.phone,html.phone body{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
 html.phone #bottom{overscroll-behavior:contain;overflow-x:hidden}
+html.phone body{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+#voOff{display:none;background:#c92336;color:#fff;border:0;border-radius:4px;font-weight:700;padding:2px 8px;margin-left:4px;white-space:nowrap}
+body.viewonly #voOff{display:inline-block}
 .thead{position:sticky;top:0;z-index:2;background:#dfe9f5}
 .thead .h{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;font-weight:900;color:#2c3e57}
 .thead .h span{font-weight:400;font-size:13px;color:var(--mute)}
@@ -723,7 +726,7 @@ const DESK = new URLSearchParams(location.search).get('layout') !== 'mobile';
 const PHONE_W = 600;
 function phoneViewport() { if (!PHONE || !DESK) return; const m = document.querySelector('meta[name="viewport"]'), land = matchMedia('(orientation: landscape)').matches, dw = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
   // 268：锁定缩放（iPhone 点输入框会自动放大，整页就能拖动，功能区被推出屏幕）
-  const sc = dw < PHONE_W ? +(dw / PHONE_W).toFixed(4) : 1, want = dw < PHONE_W ? `width=${PHONE_W},initial-scale=${sc},minimum-scale=${sc},maximum-scale=${sc},user-scalable=no` : 'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no';
+  const sc = dw < PHONE_W ? +(dw / PHONE_W).toFixed(4) : 1, want = (dw < PHONE_W ? `width=${PHONE_W},initial-scale=${sc},minimum-scale=${sc},maximum-scale=${sc},user-scalable=no` : 'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no') + ',viewport-fit=cover';   // 269：viewport-fit=cover 配合下面的安全区留白，最上面一行不再被状态栏盖住变模糊
   if (m && m.content !== want) m.content = want; document.documentElement.classList.add('phone'); }
 phoneViewport(); addEventListener('orientationchange', () => setTimeout(phoneViewport, 200)); matchMedia('(orientation: landscape)').addEventListener?.('change', () => setTimeout(phoneViewport, 200));
 const IND = { red: '#b3233c', blue: '#1558bb', yellow: '#F5B800' };   // 电脑版 baccarat_long_indicators 指标颜色
@@ -2433,7 +2436,8 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
 // 共享账本“只看模式”：每台设备自己设，默认关闭；打开后记录、撤销、修改都变灰不能点
 const VIEW_KEY = 'zdz81858-web-viewonly';
 var VIEW_ONLY = SHARED && localStorage.getItem(VIEW_KEY) === '1';
-function showViewOnly() { document.body.classList.toggle('viewonly', VIEW_ONLY); $('tView').classList.toggle('on', VIEW_ONLY); $('tView').textContent = VIEW_ONLY ? '只看：开' : '只看：关'; $('tView').setAttribute('aria-pressed', VIEW_ONLY);
+function showViewOnly() { if (!$('voOff')) { const b = document.createElement('button'); b.id = 'voOff'; b.textContent = '只看中，点这里才能记录'; b.onclick = () => $('tView').click(); $('btnLose').after(b); }   // 269：只看模式打开时记录按钮旁边显示红色提示
+  document.body.classList.toggle('viewonly', VIEW_ONLY); $('tView').classList.toggle('on', VIEW_ONLY); $('tView').textContent = VIEW_ONLY ? '只看：开' : '只看：关'; $('tView').setAttribute('aria-pressed', VIEW_ONLY);
   for (const id of ['btnWin', 'btnLose', 'btnRandom', 'tUndo', 'qWin', 'qLose']) { const el = $(id); if (el) el.disabled = VIEW_ONLY; } document.querySelectorAll('#randomKeys [data-res]').forEach((b) => { b.disabled = VIEW_ONLY; }); $('stake').readOnly = VIEW_ONLY; }
 $('tView').onclick = () => { VIEW_ONLY = !VIEW_ONLY; localStorage.setItem(VIEW_KEY, VIEW_ONLY ? '1' : '0'); showViewOnly(); toast(VIEW_ONLY ? '只看模式已打开：这台设备只能看，不能记录或修改' : '只看模式已关闭：可以正常记录'); };
 showViewOnly();
