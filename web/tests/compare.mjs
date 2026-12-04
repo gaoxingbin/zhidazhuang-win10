@@ -36,6 +36,8 @@ for (let i = 0; i < data.ops.length; i++) {
   if (p.ast) { const A = ses.engine.assetStats(); mine.ast = Object.fromEntries(Object.entries(A).map(([k, w]) => [k, Object.fromEntries(Object.entries(w).map(([f, x]) => [f, qn(x)]))]));
     const S = ses.engine.smallRound(); mine.sr = Object.fromEntries(Object.entries(S).map(([f, x]) => [f, typeof x === 'boolean' ? (x ? 'True' : 'False') : qn(x)])); }
   const norm = (o) => JSON.parse(JSON.stringify(o, (k, x) => (typeof x === 'string' || typeof x === 'number') && k !== 'icur' && k !== 'ihis' ? num(x) : x));
+  // 255 起平均负按“回合开始账户资产 − 现在账户资产”÷ 下风口数（照用户要求，与电脑版241有意不同）：IGN255=1 时不比平均负及由它算出的动态注码、注码区间
+  if (process.env.IGN255) for (const o of [mine, p]) { for (const w of [o.cur, o.his]) { delete w.average; delete w.dynamic; } delete o.icur; delete o.ihis; }
   const a = JSON.stringify(norm(mine)), b = JSON.stringify(norm({ ...p, cur: { ...p.cur, cd: p.cur.cd.map((x) => x === null ? null : num(x)) } }));
   if (a !== b) {
     bad++;

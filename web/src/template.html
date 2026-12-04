@@ -668,7 +668,10 @@ function ask(title, fields, buttons = [['取消', ''], ['确定', 'ok', 'primary
     const d = $('dlg'); $('dlgtitle').textContent = title;
     $('dlgbody').innerHTML = html + fields.map((f, i) => `<label>${esc(f.label)}${f.type === 'select'
       ? `<select id="f${i}">${f.options.map((o) => `<option value="${esc(o[0])}"${o[0] === f.value ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`
-      : `<input id="f${i}" inputmode="decimal" value="${esc(f.value ?? '')}">`}</label>`).join('');
+      : f.type === 'email' ? `<input id="f${i}" type="email" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(f.value ?? '')}">`
+      : f.type === 'password' ? `<input id="f${i}" type="password" autocomplete="current-password" autocapitalize="off" value="${esc(f.value ?? '')}">`
+      : f.type === 'text' ? `<input id="f${i}" type="text" inputmode="text" value="${esc(f.value ?? '')}">`
+      : `<input id="f${i}" inputmode="decimal" value="${esc(f.value ?? '')}">`}</label>`).join('');   // 267：邮箱、密码、名字、文字用字母键盘，金额仍用数字键盘
     $('dlgbtns').innerHTML = buttons.map(([t, v, cls]) => `<button value="${v}" class="${cls || ''}">${esc(t)}</button>`).join('');
     d.onclose = () => { setTimeout(() => { if (!d.open && ZPOP.isOpen('dlg')) ZPOP.w.dlg.close(); }, 400); dlgDone(); };
     const dlgDone = () => resolve(d.returnValue.startsWith('side:') ? { side: d.returnValue.slice(5) } : d.returnValue ? { action: d.returnValue, values: fields.map((_, i) => $('f' + i).value.trim()) } : null);
@@ -711,7 +714,13 @@ const PAIRNAME = (n) => String(n).replaceAll('庄图形2', '庄庄闲闲买点')
 
 // ---------- 229：电脑上打开时照电脑版 221 主界面排 ----------
 // 电脑（鼠标、屏幕宽≥1000）自动用电脑版排法；网址加 ?layout=mobile 强制手机排法，?layout=desk 强制电脑排法。
-const DESK = (() => { const q = new URLSearchParams(location.search).get('layout'); if (q === 'mobile') return false; if (q === 'desk') return true; return matchMedia('(hover:hover) and (pointer:fine)').matches && screen.width >= 1000; })();
+// 267：手机也用电脑版界面（灰色功能区、按钮、格子完全一样）；手机按 600 宽排版、整页等比缩小到屏幕宽，横屏照屏幕宽。只有加 ?layout=mobile 才用旧的手机精简版
+const PHONE = !(matchMedia('(hover:hover) and (pointer:fine)').matches && screen.width >= 1000);
+const DESK = new URLSearchParams(location.search).get('layout') !== 'mobile';
+const PHONE_W = 600;
+function phoneViewport() { if (!PHONE || !DESK) return; const m = document.querySelector('meta[name="viewport"]'), land = matchMedia('(orientation: landscape)').matches, dw = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  const want = dw < PHONE_W ? `width=${PHONE_W}` : 'width=device-width,initial-scale=1'; if (m && m.content !== want) m.content = want; }
+phoneViewport(); addEventListener('orientationchange', () => setTimeout(phoneViewport, 200)); matchMedia('(orientation: landscape)').addEventListener?.('change', () => setTimeout(phoneViewport, 200));
 const IND = { red: '#b3233c', blue: '#1558bb', yellow: '#F5B800' };   // 电脑版 baccarat_long_indicators 指标颜色
 let DKBIG = false;
 function dkFit() {   // 电脑版 fit_top：窗口够高够宽时标题14号、数字11号，否则 10/9 号与 8 号；放大40%再乘1.4
@@ -1057,7 +1066,7 @@ function popGeom(kind) {
   const x = Math.max(L, window.screenX - w * (kind === 'sr' ? 1 : 2)); return { w, h, x, y: Math.max(T, window.screenY || T) };
 }
 function popOpen(kind) {
-  if (!DESK) return false; if (ZPOP.isOpen(kind)) { ZPOP.w[kind].focus(); if (kind === 'cur') fillCur(); else popRefresh(); return true; }
+  if (!DESK || PHONE) return false; if (ZPOP.isOpen(kind)) { ZPOP.w[kind].focus(); if (kind === 'cur') fillCur(); else popRefresh(); return true; }
   const g = popGeom(kind), gw = kind === 'cur' && !ZPOP.isOpen('sr') ? g.w * 2 : g.w, w = window.open('', 'zdz81858-' + MODE + '-' + kind, `popup=yes,width=${gw},height=${g.h},left=${g.x},top=${g.y}`); if (!w) return false;
   const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${kind === 'sr' ? '小回合' : '本回合功能'} · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"></body></html>`); d.close();
   ZPOP.w[kind] = w;
@@ -1074,7 +1083,7 @@ function popOpen(kind) {
 }
 // 258：电脑上所有点开的框（对话框、历史集锦、各种图表窗口）都开到主界面左边的独立窗口，右边主界面完整露出来、照常记录
 function leftPop(el, key, o = {}) {
-  if (!DESK) return false; if (ZPOP.isOpen(key)) { ZPOP.w[key].focus(); return true; }
+  if (!DESK || PHONE) return false; if (ZPOP.isOpen(key)) { ZPOP.w[key].focus(); return true; }
   const L = screen.availLeft || 0, T = screen.availTop || 0, room = window.screenX - L; if (room < 360) return false;   // 左边放不下就照旧在本窗口打开
   const width = Math.min(room, o.width || room), h = o.height ? Math.min(o.height, screen.availHeight) : screen.availHeight, x = window.screenX - width, y = o.height ? Math.max(T, (window.screenY || T) + 30) : T;
   const w = window.open('', 'zdz81858-' + MODE + '-' + key, `popup=yes,width=${width},height=${h},left=${x},top=${y}`); if (!w) return false;
@@ -1255,7 +1264,7 @@ async function onHead(head) {
   healEdits();
 }
 async function sharedLogin() {
-  const r = await ask('登录共享账本', [{ label: '邮箱', value: localStorage.getItem('zdz81858-email') || '' }, { label: '密码', value: '' }], [['取消', ''], ['忘记密码', 'forgot'], ['第一次使用：创建账号', 'reg'], ['登录', 'ok', 'primary']],
+  const r = await ask('登录共享账本', [{ label: '邮箱', type: 'email', value: localStorage.getItem('zdz81858-email') || '' }, { label: '密码', type: 'password', value: '' }], [['取消', ''], ['忘记密码', 'forgot'], ['第一次使用：创建账号', 'reg'], ['登录', 'ok', 'primary']],
     '<p class="sync" style="text-align:left">三个人用同一个邮箱和密码登录，记录自动同步（最多10台设备）。每台设备只需登录一次，之后一直保持登录。忘记密码：填上邮箱，点“忘记密码”，到邮箱里点链接设新密码。</p>');
   if (!r) return; const [email, pw] = r.values; localStorage.setItem('zdz81858-email', email);
   if (r.action === 'forgot') {   // 忘记密码：发重设密码邮件，账本数据不受影响
@@ -1270,7 +1279,7 @@ async function sharedLogin() {
 async function startShared() {
   SYNC.dev = device(); lightNow();
   window.addEventListener('online', lightNow); window.addEventListener('offline', lightNow);
-  while (!SYNC.dev.name) { const r = await ask('给这台设备取个名字', [{ label: '设备名（例如：小王手机、店里电脑）', value: '' }], [['确定', 'ok', 'primary']]); const v = r?.values[0]?.trim(); if (v) { SYNC.dev.name = v.slice(0, 20); localStorage.setItem(DEV_KEY, JSON.stringify(SYNC.dev)); } }
+  while (!SYNC.dev.name) { const r = await ask('给这台设备取个名字', [{ label: '设备名（例如：小王手机、店里电脑）', type: 'text', value: '' }], [['确定', 'ok', 'primary']]); const v = r?.values[0]?.trim(); if (v) { SYNC.dev.name = v.slice(0, 20); localStorage.setItem(DEV_KEY, JSON.stringify(SYNC.dev)); } }
   $('devName').textContent = SYNC.dev.name;
   try { SYNC.fb = await import('./sync.js'); } catch (e) { setLight('red', '同步程序没加载（断网时第一次打开？）'); toast('同步程序加载失败，先用本机记录'); return; }
   const cfg = await fetch('firebase-config.json').then((r) => r.json()), emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
@@ -1394,7 +1403,7 @@ function fmt(x, d = 2) { return Number.isFinite(x) ? x.toFixed(d) : '—'; }
 function klOpen() { KL.data = kline(klineSymbols(book)); KL.start = null; if (KL.cursor && KL.data.count) KL.sel = KL.data.count - 1; klPop(); $('kl').classList.add('on'); klDraw(); }   // 253：工具平时收起，点 ▸ 才露出来
 // 252：电脑上百家乐K线图照电脑版，开成主界面左边的独立窗口（画线工具、指标等隐藏工具都在左边），右边的功能区和 B/P 表照常记录
 function klPop() {
-  if (!DESK) return false; const kl = $('kl');
+  if (!DESK || PHONE) return false; const kl = $('kl');
   if (ZPOP.isOpen('kl')) { const w = ZPOP.w.kl; try { w.moveTo(screen.availLeft || 0, screen.availTop || 0); w.resizeTo(Math.max(480, window.screenX - (screen.availLeft || 0)), screen.availHeight); } catch {} w.focus(); return true; }
   const L = screen.availLeft || 0, T = screen.availTop || 0, room = window.screenX - L; if (room < 480) return false;   // 左边放不下就照旧在本窗口里打开
   const h = screen.availHeight;   // 253：从屏幕最上面开到底，占满主界面左边整块（电脑左边三分之二）
@@ -1643,7 +1652,7 @@ function kSetCursor(v) { KL.cursor = v === undefined ? !KL.cursor : !!v; KL.drag
     if (t === '波段对比' && KL.pending.length > 1 && KL.pending[KL.pending.length - 1][0] <= KL.pending[KL.pending.length - 2][0]) { KL.pending.pop(); kDrawStatus('波段对比：按时间从左到右选择 A、B、C 三个点。'); klDraw(); return; }
     kDrawStatus(`${t}：已选 ${KL.pending.length}/${KPOINTS[t]} 点`);
     if (KL.pending.length >= KPOINTS[t]) { const item = { tool: t, points: KL.pending.slice() };
-      if (t === '文字标注') { const r = await ask('文字标注', [{ label: '输入图表上的文字：', value: '' }]); const lab = r?.values?.[0]; if (!lab) { KL.pending = []; klDraw(); return; } item.label = lab.slice(0, 80); }
+      if (t === '文字标注') { const r = await ask('文字标注', [{ label: '输入图表上的文字：', type: 'text', value: '' }]); const lab = r?.values?.[0]; if (!lab) { KL.pending = []; klDraw(); return; } item.label = lab.slice(0, 80); }
       if (t === '波段对比') { try { const m = retracementMeasure(item.points); kDrawStatus(`前波${m.previous_direction}${pyG(m.previous_points)}点｜后波${m.following_direction}${pyG(m.following_points)}点｜黄金分割比例 ${pyFixed(m.ratio * 100, 1)}%`); } catch (err) { KL.pending = []; kDrawStatus(err.message); klDraw(); return; } }
       KL.ann.push(item); KL.pending = []; if (kSaveDraw()) { if (t !== '波段对比') kDrawStatus(`已画好：${t}。`); } else KL.ann.pop(); }
     klDraw();
@@ -2431,7 +2440,7 @@ $('backupNow').onclick = guard(async () => downloadBackup());
 $('backupLater').onclick = () => { localStorage.setItem(BACKUP_KEY, String(Date.now())); $('backupTip').classList.remove('on'); };
 $('tAudit').onclick = () => auditDialog(); $('tDevices').onclick = () => devicesDialog();
 $('logout').onclick = guard(async () => { if (await confirmShared('退出共享账本的登录？（本机已保存的记录不删除）')) { await SYNC.fb.logout(); toast('已退出登录'); } });
-$('devName').onclick = guard(async () => { const r = await ask('设备名', [{ label: '这台设备的名字', value: SYNC.dev.name }]); const v = r?.values[0]?.trim(); if (!v) return; SYNC.dev.name = v.slice(0, 20); localStorage.setItem(DEV_KEY, JSON.stringify(SYNC.dev)); $('devName').textContent = SYNC.dev.name; if (SYNC.uid) SYNC.fb.registerDevice(SYNC.uid, SYNC.dev.id, SYNC.dev.name); });
+$('devName').onclick = guard(async () => { const r = await ask('设备名', [{ label: '这台设备的名字', type: 'text', value: SYNC.dev.name }]); const v = r?.values[0]?.trim(); if (!v) return; SYNC.dev.name = v.slice(0, 20); localStorage.setItem(DEV_KEY, JSON.stringify(SYNC.dev)); $('devName').textContent = SYNC.dev.name; if (SYNC.uid) SYNC.fb.registerDevice(SYNC.uid, SYNC.dev.id, SYNC.dev.name); });
 // 发布新版后：提示“有新版本，点击更新”，数据在本机不会丢
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   $('refreshBtn').onclick = () => location.reload();
@@ -2451,7 +2460,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 }
 dkInit();
 // 229：电脑上像电脑版一样开在屏幕右边、占三分之一（浏览器只允许调整自己开出来的小窗口或装到桌面的网页版）
-if (DESK) {
+if (DESK && !PHONE) {
   const STANDALONE = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
   if (STANDALONE || window.name === 'zdz81858') {   // 235：最大化时浏览器不理会调整，所以打开后、读完后、第一次点击、离开最大化时都再试，直到靠右占三分之一为止（只在本次打开时做）
     let done = false; const snap = () => { if (done) return; const g = dkGeom(); try { window.resizeTo(g.w, g.h); window.moveTo(g.x, g.y); } catch {} if (Math.abs(outerWidth - g.w) < 40 && Math.abs(screenX - g.x) < 40) { done = true; removeEventListener('resize', onRs); removeEventListener('pointerdown', snap, true); } };

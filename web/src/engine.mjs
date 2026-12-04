@@ -1502,7 +1502,7 @@ export function selfCheck(book, engine) {
   out.push({ test: '逐口95%收益、100%亏损与累计盈亏', passed: perHand && total === fin.L });
   out.push({ test: '资金存取累计', passed: cash === fin.V });
   const last = st.length ? st.lastId() : 0, okAnchor = (a) => Number.isInteger(a) && a >= 0 && a <= last;
-  out.push({ test: '虚拟追加金额与挂靠位置', passed: (book.virtual || []).every((v) => v.amount > 0n && okAnchor(v.anchor)) && (book.resets || []).every((r) => okAnchor(r.anchor)) && (book.closes || []).every((c) => okAnchor(c.anchor)) });
+  out.push({ test: '虚拟追加金额与挂靠位置', passed: (book.virtual || []).every((v) => v.amount !== 0n && okAnchor(v.anchor)) && (book.resets || []).every((r) => okAnchor(r.anchor)) && (book.closes || []).every((c) => okAnchor(c.anchor)) });
   if (engine) { const fresh = new Engine(book).catchUp().view(), cur = engine.view(), key = (v) => JSON.stringify([v.state, v.funds, v.current.average, v.current.money_rounds.length, v.virtual.combined_profit, v.max_assets], (k, x) => (typeof x === 'bigint' ? String(x) : x));
     out.push({ test: '逐口增量计算与整本重算一致', passed: key(fresh) === key(cur) }); }
   return { status: out.every((x) => x.passed) ? 'passed' : 'failed', checks: out, valid_count: fin.S, funds: funds(fin, book.initial), seconds: (Date.now() - t0) / 1000 };

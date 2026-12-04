@@ -28,6 +28,7 @@ for (let i = 0; i < data.ops.length; i++) {
     dist: c.distribution.map((r) => [String(r.deficit), num(q(r.addition))]), hdist: h.distribution.map((r) => [String(r.deficit), num(q(r.addition))]) };
   const norm = (o) => JSON.stringify(o, (k, x) => (k === 'avgx' || k === 'ma' || k === 'aa' ? dn(x) : (typeof x === 'string' && k !== 'average') ? num(x) : x));
   const pp = JSON.parse(JSON.stringify(p)); pp.cur.cd = pp.cur.cd.map((x) => (x === null ? null : num(x)));
+  if (process.env.IGN255) for (const o of [mine, pp]) for (const w of [o.cur, o.his]) if (w) { delete w.average; delete w.avgx; delete w.dynamic; }   // 255：平均负与电脑版241有意不同
   if (norm(mine) !== norm(pp)) { bad++; if (bad <= 3) { const A = JSON.parse(norm(mine)), B = JSON.parse(norm(pp)), d = []; const walk = (x, y, path) => { if (JSON.stringify(x) === JSON.stringify(y)) return; if (x && y && typeof x === 'object' && !Array.isArray(x)) { for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) walk(x[k], y[k], path + '.' + k); } else d.push(path + ' js=' + JSON.stringify(x).slice(0, 120) + ' py=' + JSON.stringify(y).slice(0, 120)); }; walk(A, B, ''); console.log('op', i, JSON.stringify(op), d.slice(0, 6).join(' | ')); } }
 }
 console.log(file, direction, 'ops', data.ops.length, 'mismatches', bad);
