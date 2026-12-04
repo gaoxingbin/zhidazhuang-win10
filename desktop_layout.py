@@ -203,9 +203,13 @@ def build(app,root,directory):
     for widget in (app.strength_panel.chop_mark,app.strength_panel.lsi_mark):
         widget.configure(width=4,padding=(0,0),font=('Microsoft YaHei',8,'bold'))
         widget.grid_configure(padx=(1,0))
-    app.strength_panel.chop_graph.grid_configure(row=1,column=0,columnspan=3,sticky='ew',padx=1)
+    app.strength_panel.chop_mark.configure(width=0)
+    app.strength_panel.chop_mark.grid_configure(columnspan=2)
+    app.strength_panel.chop_graph.grid_configure(row=1,column=0,columnspan=2,sticky='ew',padx=1)
     app.strength_panel.lsi_graph.grid_configure(padx=1)
-    app.strength_panel.indicator_descriptions.button.configure(width=1,style='AnalysisCompact.TButton')
+    indicator_button=app.strength_panel.indicator_descriptions.button
+    indicator_button.configure(width=1,style='Strength522.TButton')
+    indicator_button.grid_configure(row=1,column=2,rowspan=1,sticky='e')
     bead_cell=app.analysis_cells[2,0]
     bead_cell.rowconfigure(0, weight=1)
     app.three_bead_button = ttk.Button(bead_cell, text='买点 ▾',
