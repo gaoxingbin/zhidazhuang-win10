@@ -1473,6 +1473,54 @@ export function selfCheck(book, engine) {
     out.push({ test: '逐口增量计算与整本重算一致', passed: key(fresh) === key(cur) }); }
   return { status: out.every((x) => x.passed) ? 'passed' : 'failed', checks: out, valid_count: fin.S, funds: funds(fin, book.initial), seconds: (Date.now() - t0) / 1000 };
 }
+// ---------- 盈亏整理（电脑版 pnl_organizer：只整理显示，不碰账本）----------
+// rows：全部有效口 [{ id, count, profit（分） }]；st：{ hidden:[], order:[], overrides:{id:'金额'}, roundModes:{口号:模式} }
+export const ORG_MODES = ['normal', 'win_top', 'loss_top'];
+export function orgParse(raw) { const t = String(raw ?? '').trim().replace(/,/g, ''); const m = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(t); if (!m || (m[2] === '' && (m[3] ?? '') === '')) throw Error('请输入有效的数字，例如 +90 或 -50'); const f = m[3] || ''; const q = new Q(BigInt((m[1] === '-' ? '-' : '') + (m[2] || '0') + f), 10n ** BigInt(f.length)); return q; }
+export function orgOrdered(rows, hidden = [], order = [], overrides = {}) {
+  const hid = new Set(hidden.map(String)), seen = new Set(), eligible = [], tenth = new Q(1n, 10n);
+  for (const r of rows) { const rid = String(r.id), ov = Object.prototype.hasOwnProperty.call(overrides, rid); const amt = ov ? orgParse(overrides[rid]) : Q.cents(r.profit);
+    if ((amt.abs().le(tenth) && !ov) || hid.has(rid) || seen.has(rid)) continue; seen.add(rid); eligible.push([rid, amt]); }
+  const by = new Map(eligible), kept = [], used = new Set();
+  for (const x of order) { const rid = String(x); if (by.has(rid) && !used.has(rid)) { kept.push([rid, by.get(rid)]); used.add(rid); } }
+  return kept.concat(eligible.filter(([rid]) => !used.has(rid)));
+}
+export function orgSort(entries, mode = 'normal') {
+  if (!ORG_MODES.includes(mode)) throw Error('unknown organizer display mode: ' + mode); const cur = entries.slice(); if (mode === 'normal') return cur;
+  const wins = cur.filter((e) => e[1].sign() > 0), losses = cur.filter((e) => e[1].sign() < 0), zeros = cur.filter((e) => e[1].sign() === 0);
+  if (mode === 'win_top') return [...wins.slice().sort((a, b) => a[1].cmp(b[1])), ...losses.slice().sort((a, b) => b[1].abs().cmp(a[1].abs())), ...zeros];
+  return [...zeros, ...losses.slice().sort((a, b) => a[1].abs().cmp(b[1].abs())), ...wins.slice().sort((a, b) => b[1].cmp(a[1]))];
+}
+export function orgSortSelected(entries, selected, mode = 'win_top') {
+  const cur = entries.slice(), sel = new Set(selected.map(String)), slots = []; cur.forEach(([rid], i) => { if (sel.has(String(rid))) slots.push(i); });
+  if (slots.length < 2) return cur; const picked = orgSort(slots.map((i) => cur[i]), mode); slots.forEach((i, k) => { cur[i] = picked[k]; }); return cur;
+}
+export function orgMoved(entries, dragged, target) {
+  const e = entries.slice(), ids = e.map(([rid]) => rid); dragged = String(dragged); target = String(target);
+  if (!ids.includes(dragged) || !ids.includes(target) || dragged === target) return e;
+  const start = ids.indexOf(dragged), end = ids.indexOf(target), item = e.splice(start, 1)[0]; ids.splice(start, 1); e.splice(ids.indexOf(target) + (start < end ? 1 : 0), 0, item); return e;
+}
+// 电脑版 PnlOrganizer._recalculate：返回每一行（按行 id）显示哪一格、分隔线位置
+export function orgLayout(rows, st = {}, sortMode = 'normal', natural = false) {
+  const entries = orgOrdered(rows, st.hidden || [], natural ? [] : st.order || [], st.overrides || {});
+  const rm = st.roundModes || {}, bounds = Object.keys(rm).map(Number).sort((a, b) => a - b), groups = new Map(), pos = new Map(), dividers = new Map(), successors = new Map();
+  const bis = (c) => { let lo = 0, hi = bounds.length; while (lo < hi) { const m = (lo + hi) >> 1; if (bounds[m] < c) lo = m + 1; else hi = m; } return lo; };
+  let prior = null;
+  for (const r of rows) { const c = Number(r.count || 0), rid = String(r.id), g = bis(c); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(rid); pos.set(rid, g);
+    if (prior !== null && rm[prior] !== undefined) successors.set(prior, rid); if (rm[c] !== undefined) dividers.set(rid, [c, false]); prior = c; }
+  const cells = new Map(), ids = rows.map((r) => String(r.id)); let display = [];
+  if (sortMode !== 'normal') { display = orgSort(entries, sortMode); ids.slice(ids.length - display.length).forEach((id, k) => cells.set(id, display[k])); return { entries, display, cells, dividers, successors }; }
+  const byGroup = new Map(); for (const e of entries) { const g = pos.get(e[0]); if (!byGroup.has(g)) byGroup.set(g, []); byGroup.get(g).push(e); }
+  for (const [g, rids] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
+    const boundary = g ? bounds[g - 1] : null, mode = g && !natural ? rm[boundary] : 'normal'; let es = byGroup.get(g) || [];
+    if (mode === 'original') { const amt = new Map(es); es = rids.filter((x) => amt.has(x)).map((x) => [x, amt.get(x)]); } else es = orgSort(es, mode);
+    display.push(...es);
+  }
+  ids.slice(ids.length - display.length).forEach((id, k) => cells.set(id, display[k]));
+  const slots = [...cells.entries()];
+  bounds.forEach((b, index) => { const first = slots.find(([, [rid]]) => (pos.get(rid) || 0) > index); if (!first) return; for (const [k, m] of [...dividers]) if (m[0] === b) dividers.delete(k); dividers.set(first[0], [b, true]); });
+  return { entries, display, cells, dividers, successors };
+}
 // 流水导出（电脑版 turnover_report.report / turnover_periods.dated_report 的 CSV 列）
 const csvCell = (v) => { const t = String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 export function turnoverDetailCsv(book) {

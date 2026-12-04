@@ -430,6 +430,19 @@ body.desk #bottom{border-top:3px solid #a82032}
 body.desk.dksm .dksr .dkfb{padding:0 6px;font-size:12px}body.desk.dksm .dksr .dkrs{padding:0 10px}
 body.desk.dksm .dksr .dkb{font-size:10px;padding:0 3px}
 #cur-assets>summary.assum{font-weight:700;font-size:15px;color:#24507b;cursor:pointer;padding:8px 0;border-top:1px solid #d7dde6;margin-top:6px}
+body.desk #rows td.org{position:relative;padding-right:22px;cursor:grab;user-select:none}
+body.desk #rows td.org.Z{color:#555}
+body.desk #rows td.org .orgx{position:absolute;right:5px;top:0;font-style:normal;font-size:12px;color:#555;cursor:pointer}
+body.desk #rows td.org.osel{background:#dce8fa!important}
+body.desk #rows td.org.dvt{border-top:1px dashed #858585}body.desk #rows td.org.dvb{border-bottom:1px dashed #858585}
+body.desk #rows td.org.dvt,body.desk #rows td.org.dvb{z-index:3}
+body.desk #rows td.org .orgdv{position:absolute;left:3px;top:0;display:flex;gap:1px;z-index:2}
+body.desk #rows td.org.dvb .orgdv{top:auto;bottom:0}
+body.desk #rows td.org.dvt,body.desk #rows td.org.dvb{padding-left:52px}
+body.desk .orgdv b,body.desk .orgh b{display:inline-block;width:15px;height:15px;line-height:13px;text-align:center;font-size:11px;border:1px solid #858585;background:#f4f4f4;cursor:pointer;color:#333}
+body.desk .orgdv b.W,body.desk .orgh b.W{color:#c92336}body.desk .orgdv b.L,body.desk .orgh b.L{color:#1558bb}
+body.desk .orgh{display:inline-flex;gap:1px;margin-right:4px;vertical-align:middle}
+#thDk .orgh{display:none}body.desk #thDk .orgh{display:inline-flex}
 </style>
 </head>
 <body>
@@ -528,7 +541,7 @@ body.desk.dksm .dksr .dkb{font-size:10px;padding:0 3px}
   <div class="thead">
     <div class="h">B/P 记录 <button id="rangeStats">区间统计</button><span id="tcount">共 0 口 · 最新在下</span></div>
   </div>
-  <table id="tbl"><thead id="thMob"><tr><th>本口</th><th>开B/P</th><th>押注金额</th><th>本口输赢</th><th>庄闲差</th><th>修改</th></tr></thead><thead id="thDk"><tr><th>全局口数</th><th id="thSide">庄闲</th><th>注额</th><th>本口盈亏</th><th class="org">盈亏整理</th><th>回合号</th><th>结算类型</th></tr></thead><tbody id="rows"></tbody></table>
+  <table id="tbl"><thead id="thMob"><tr><th>本口</th><th>开B/P</th><th>押注金额</th><th>本口输赢</th><th>庄闲差</th><th>修改</th></tr></thead><thead id="thDk"><tr><th>全局口数</th><th id="thSide">庄闲</th><th>注额</th><th>本口盈亏</th><th class="org"><span class="orgh"><b data-os="win_top" class="W" title="红赢在上">↑</b><b data-os="loss_top" class="L" title="蓝输在上">↑</b><b data-os="normal" title="恢复">↕</b></span>盈亏整理</th><th>回合号</th><th>结算类型</th></tr></thead><tbody id="rows"></tbody></table>
   <div class="sync" id="sync">正在读取账本……</div>
   <div id="selBar"><b id="selText">点一口开始，再点一口选中一段</b><button id="selStat">统计</button><button id="selRange">起末口</button><button id="selDel" class="danger">删除</button><button id="selExit">退出</button></div>
 </div>
@@ -717,14 +730,34 @@ function dkStrength() {   // 强弱方框、LSI60、CHOP、翻牌率（与电脑
   if (dkInit.capBtns) dkInit.capBtns(); const amt = $('dkAmt'); if (document.activeElement !== amt) amt.value = $('stake').value;
 }
 // 盈亏整理列（电脑版 pnl_organizer 默认显示：本口盈亏绝对值，0.1 及以下不列，整列靠最新一口往下排）
-function dkOrganizer(rows) {
-  const ent = rows.filter((r) => r.profit > 10n || r.profit < -10n), out = new Map(), off = rows.length - ent.length;
-  ent.forEach((r, i) => out.set(rows[off + i].id, r.profit)); return out;
+const ORG = { sort: 'normal', natural: false, sel: [], key: '', lay: null, hist: null, histKey: '' };   // 235：盈亏整理（电脑版 pnl_organizer）；排序方式只在本次打开有效，删除/改金额/顺序/分段存进账本备注
+const orgState = () => { const o = book.notes?.organizer || {}; return { hidden: o.hidden || [], order: o.order || [], overrides: o.overrides || {}, roundModes: o.roundModes || {} }; };
+const orgCustom = (st) => ORG.sort !== 'normal' || st.hidden.length || st.order.length || Object.keys(st.overrides).length || Object.keys(st.roundModes).length;
+function orgHistory() {   // 全部有效口（电脑版 organizer_history）
+  const k = [book.store.length, book.store.lastId(), String(view.state.L), view.state.S, ses.engine.pos].join(':'); if (ORG.histKey === k) return ORG.hist;
+  const out = []; eachState(book, (s, valid, ev) => { if (valid) out.push({ id: ev.id, count: s.S, profit: s.D }); }); ORG.hist = out; ORG.histKey = k; return out;
 }
+function dkOrganizer(rows) {
+  const st = orgState(), src = orgCustom(st) ? orgHistory() : rows, key = JSON.stringify([st, ORG.sort, ORG.natural]) + (src === rows ? 'r' + rows.length + ':' + (rows[rows.length - 1]?.id ?? 0) : ORG.histKey);
+  if (ORG.key !== key || !ORG.lay) { ORG.lay = orgLayout(src, st, ORG.sort, ORG.natural); ORG.key = key; }
+  const out = new Map(); for (const [rid, [eid, amt]] of ORG.lay.cells) out.set(Number(rid), { eid, amt }); out.dividers = ORG.lay.dividers; return out;
+}
+function orgSave(patch, msg) { const o = { ...orgState(), ...patch }; act('setNotes', { organizer: o }); save(); ORG.key = ''; render(); if (msg) toast(msg); }
+function orgSetSort(mode) { ORG.sort = mode; ORG.natural = mode === 'normal'; ORG.key = ''; render(); }
+function orgRoundSort(count, mode) { const st = orgState(); let rm; if (ORG.sort === 'normal' && ORG.natural) rm = Object.fromEntries(Object.keys(st.roundModes).map((x) => [x, 'original'])); else rm = { ...st.roundModes }; rm[count] = mode === 'normal' ? 'original' : mode; ORG.sort = 'normal'; ORG.natural = false; orgSave({ roundModes: rm }); }
+function orgMarkRound(count) { const st = orgState(); if (count <= 0 || st.roundModes[count] !== undefined) return; orgSave({ roundModes: { ...st.roundModes, [count]: 'normal' } }); }
+function orgDismiss(eid) { const st = orgState(); orgSave({ hidden: [...new Set([...st.hidden, String(eid)])] }, '已从盈亏整理删除（B/P 原始记录不变）'); }
+function orgEdit(eid, raw) {
+  const st = orgState(), cur = ORG.lay.entries.find(([r]) => r === String(eid)); if (!cur) return; let v = orgParse(raw).abs(); let sign = cur[1].sign();
+  if (!sign) { const row = orgHistory().find((r) => String(r.id) === String(eid)); sign = row ? (row.profit < 0n ? -1 : row.profit > 0n ? 1 : 0) : 0; } if (sign < 0) v = v.neg();   // 只改大小，保留红赢蓝输
+  const row = orgHistory().find((r) => String(r.id) === String(eid)), ov = { ...st.overrides }; if (row && v.eq(Q.cents(row.profit))) delete ov[String(eid)]; else ov[String(eid)] = decimalText(v); orgSave({ overrides: ov });
+}
+function orgReorder(list) { if (JSON.stringify(list.map((x) => x[0])) === JSON.stringify(ORG.lay.display.map((x) => x[0])) && list.every((x, i) => x[1].eq(ORG.lay.display[i][1]))) return; ORG.sort = 'normal'; ORG.natural = false; orgSave({ order: list.map((x) => x[0]) }); }
+const orgAmt = (q) => { const a = q.abs(); return a.eq(new Q(1n, 10n)) ? '0.1' : String(a.roundTo(0)); };   // 电脑版 ledger_amount(abs)
 const dkAmount = (c) => (c === 10n || c === -10n ? (c < 0n ? '-0.1' : '0.1') : W(c));   // 电脑版 ledger_amount
 function dkRow(r, org) {
-  const symb = sym(r.result), red = MODE === 'U' ? r.result === WIN : symb === 'B', o = org.get(r.id);
-  return `<tr data-id="${r.id}" data-c="${r.count}" class="${red ? 'B' : 'P'}${SEL.ids.has(r.id) ? ' sel' : ''}"><td>${r.count}</td><td class="r">${symb}${MODE === 'U' && r.result === WIN ? `<small class="sd">${r.side === 'P' ? '闲' : '庄'}</small>` : ''}</td><td>${esc(dkAmount(r.bet))}</td><td>${esc(dkAmount(r.profit))}</td><td class="org ${o > 0n ? 'W' : o < 0n ? 'L' : ''}">${o === undefined ? '' : esc(dkAmount(o < 0n ? -o : o))}</td><td>${r.round}</td><td class="end">${r.end ? esc(M(r.end)) : ''}</td></tr>`;
+  const symb = sym(r.result), red = MODE === 'U' ? r.result === WIN : symb === 'B', o = org.get(r.id), dv = org.dividers?.get(String(r.id));
+  return `<tr data-id="${r.id}" data-c="${r.count}" class="${red ? 'B' : 'P'}${SEL.ids.has(r.id) ? ' sel' : ''}"><td>${r.count}</td><td class="r">${symb}${MODE === 'U' && r.result === WIN ? `<small class="sd">${r.side === 'P' ? '闲' : '庄'}</small>` : ''}</td><td>${esc(dkAmount(r.bet))}</td><td>${esc(dkAmount(r.profit))}</td><td class="org ${o ? (o.amt.sign() > 0 ? 'W' : o.amt.sign() < 0 ? 'L' : 'Z') : ''}${o && ORG.sel.includes(o.eid) ? ' osel' : ''}${dv ? (dv[1] ? ' dvt' : ' dvb') : ''}"${o ? ` data-eid="${o.eid}"` : ''}>${dv ? `<span class="orgdv" data-dvc="${dv[0]}"><b data-rs="win_top" class="W">↑</b><b data-rs="loss_top" class="L">↑</b><b data-rs="normal">↕</b></span>` : ''}${o ? esc(orgAmt(o.amt)) + '<i class="orgx" title="仅从盈亏整理删除">×</i>' : ''}</td><td>${r.round}</td><td class="end">${r.end ? esc(M(r.end)) : ''}</td></tr>`;
 }
 // 同一本账只在一个窗口里记：新开的窗口接手，旧窗口停用（防止两边各记各的互相覆盖）
 const BC = typeof BroadcastChannel === 'function' ? new BroadcastChannel('zdz81858-' + CACHE) : null;
@@ -894,7 +927,9 @@ document.querySelectorAll('[data-open]').forEach((el) => el.addEventListener('cl
 
 // ---------- 保存：本机 IndexedDB + 云端，每2500口一块（与电脑版一样分批）----------
 const IDB = new Promise((res) => { try { const r = indexedDB.open('zdz81858-mobile', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } });
-async function idbRun(fn) { const d = await IDB; if (!d) return null; return new Promise((res, rej) => { const tx = d.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); const out = fn(st); tx.oncomplete = () => res(out && out.result); tx.onerror = () => rej(tx.error); }); }
+let IDBH = null; IDB.then((d) => { IDBH = d; });
+const idbTx = (d, fn) => new Promise((res, rej) => { const tx = d.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); const out = fn(st); tx.oncomplete = () => res(out && out.result); tx.onerror = () => rej(tx.error); if (!out && tx.commit) tx.commit(); });
+function idbRun(fn) { return IDBH ? idbTx(IDBH, fn) : IDB.then((d) => (d ? idbTx(d, fn) : null)); }   // 库已打开时当场开事务（关页前也能存上）
 const lkey = (i) => CACHE + '/c' + String(i).padStart(5, '0');
 async function localSaveFrom(fromChunk) {
   const total = chunkCount(book), texts = []; for (let i = fromChunk; i < total; i++) texts.push([i, chunkText(book, i)]); const meta = metaOf(book);
@@ -913,6 +948,7 @@ function save(fromEvent = null) {
   dirtyFrom = dirtyFrom === null ? c : Math.min(dirtyFrom, c);
   if (!flushTimer) flushTimer = setTimeout(() => { flushTimer = null; flush(); }, 400);
 }
+addEventListener('pagehide', () => { if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; if (dirtyFrom !== null) localSaveFrom(dirtyFrom).catch(() => {}); flush(); } });   // 关页/刷新前立刻存，不等 0.4 秒
 function flush() {
   const from = dirtyFrom; dirtyFrom = null; if (from === null) return;
   saving = saving.then(async () => {
@@ -1256,6 +1292,29 @@ $('selRange').onclick = guard(async () => {
   const a = Number(r.values[0]), b = Number(r.values[1]); if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || b < 1 || a > view.state.S || b > view.state.S) throw Error('口号须在 1～' + view.state.S + ' 之间');
   if (!SEL.on) selMode(true); selBetween(a, b); SEL.anchor = null; selPaint(); selMenu();
 });
+// 盈亏整理列：点 × 删除；拖动选一段；Ctrl+拖动换位置；右键菜单（修改 / 单独整理 / 仅从盈亏整理删除）；表头和分隔线上的 ↑↑↕
+const orgCell = (ev) => ev.target.closest?.('#rows td.org[data-eid]');
+const orgIds = () => ORG.lay ? ORG.lay.display.map(([r]) => r) : [];
+function orgSelRange(a, b) { const ids = orgIds(), i = ids.indexOf(a), j = ids.indexOf(b); if (i < 0 || j < 0) return; ORG.sel = ids.slice(Math.min(i, j), Math.max(i, j) + 1); document.querySelectorAll('#rows td.org[data-eid]').forEach((td) => td.classList.toggle('osel', ORG.sel.includes(td.dataset.eid))); }
+$('tbl').addEventListener('click', (ev) => {
+  const os = ev.target.dataset?.os; if (os) { ev.stopPropagation(); orgSetSort(os); return; }
+  const rs = ev.target.dataset?.rs; if (rs) { ev.stopPropagation(); orgRoundSort(Number(ev.target.parentElement.dataset.dvc), rs); return; }
+  if (ev.target.classList?.contains('orgx')) { ev.stopPropagation(); orgDismiss(ev.target.closest('td').dataset.eid); }
+}, true);
+$('rows').addEventListener('pointerdown', (ev) => {
+  const td = orgCell(ev); if (!td || ev.button !== 0 || ev.target.classList.contains('orgx') || ev.target.closest('.orgdv')) return; ev.stopPropagation(); ev.preventDefault();
+  ORG.drag = { from: td.dataset.eid, move: ev.ctrlKey || ev.metaKey, over: td.dataset.eid }; orgSelRange(td.dataset.eid, td.dataset.eid);
+}, true);
+$('rows').addEventListener('pointerover', (ev) => { if (!ORG.drag) return; const td = orgCell(ev); if (!td) return; ORG.drag.over = td.dataset.eid; if (!ORG.drag.move) orgSelRange(ORG.drag.from, td.dataset.eid); else document.querySelectorAll('#rows td.org.ohov').forEach((x) => x.classList.remove('ohov')), td.classList.add('ohov'); }, true);
+window.addEventListener('pointerup', () => { const d = ORG.drag; ORG.drag = null; if (d && d.move && d.over && d.over !== d.from) orgReorder(orgMoved(ORG.lay.display, d.from, d.over)); });
+$('rows').addEventListener('contextmenu', (ev) => {
+  const td = orgCell(ev); if (!td) return; ev.preventDefault(); ev.stopImmediatePropagation(); const eid = td.dataset.eid, ent = ORG.lay.entries.find(([r]) => r === eid); if (!ent) return;
+  if (!ORG.sel.includes(eid)) orgSelRange(eid, eid); const sel = ORG.sel.filter((r) => ORG.lay.entries.some(([x]) => x === r));
+  guard(async () => { const r = await ask('盈亏整理', [], [['修改', 'edit'], ...(sel.length > 1 ? [['单独整理（红赢在上）', 'win_top'], ['单独整理（蓝输在上）', 'loss_top']] : [['仅从盈亏整理删除：' + orgAmt(ent[1]), 'del']]), ['关闭', '']], '<p class="sync" style="text-align:left">只整理显示，不改 B/P 原始记录、注额和资金。</p>');
+    if (!r || !r.action) return; if (r.action === 'del') orgDismiss(eid);
+    else if (r.action === 'edit') { const e2 = await ask('修改盈亏整理金额', [{ label: '金额（只改大小，红蓝不变）', value: decimalText(ent[1].abs()) }]); if (e2) orgEdit(eid, e2.values[0]); }
+    else orgReorder(orgSortSelected(ORG.lay.display, sel, r.action)); })();
+}, true);
 function rowOf(ev) { const tr = ev.target.closest('#rows tr[data-id]'); return tr ? { id: Number(tr.dataset.id), count: Number(tr.dataset.c) } : null; }
 $('rows').addEventListener('pointerdown', (ev) => { if ((!SEL.on && !DESK) || ev.pointerType !== 'mouse' || ev.button !== 0) return; const r = rowOf(ev); if (!r) return;
   if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; SEL.drag = { start: r.count, moved: false }; });
@@ -1426,7 +1485,7 @@ const OPS = {
   _oldDownload: guard(async () => { const dl = await claude.use('downloads'); if (!dl) return toast('这里不能下载，请用“复制备份文字”'); try { await dl.save({ filename: `只打${OWN}81858手机版备份-${new Date().toISOString().slice(0, 10)}.json`, data: serialize(book) }); } catch { toast('下载被取消'); } }),
   stats: () => { $('sheetHis').classList.remove('on'); saOpen(); },
   graph: () => { $('sheetHis').classList.remove('on'); grOpen(); }, closelog: () => { $('sheetHis').classList.remove('on'); clOpen(); },
-  srRestart: guard(async () => { const r = await ask('重启小回合？', [], [['取消', ''], ['重启', 'ok', 'danger']], '<p>从当前口起重新统计小回合；当前回合及资金账本不变。上一小回合的实际盈亏加进累计盈利。</p>'); if (r) { await apply(act('restartSmallRound'), '小回合已重启；当前回合及资金账本不变。'); fillCur(); } }),
+  srRestart: guard(async () => { const r = await ask('重启小回合？', [], [['取消', ''], ['重启', 'ok', 'danger']], '<p>从当前口起重新统计小回合；当前回合及资金账本不变。上一小回合的实际盈亏加进累计盈利。</p>'); if (r) { await apply(act('restartSmallRound'), '小回合已重启；当前回合及资金账本不变。'); const sr = ses.engine.smallRound(); if (DESK && sr.active) orgMarkRound(sr.start_count); fillCur(); } }),
   srClear: guard(async () => { const r = await ask('清空累计盈利？', [], [['取消', ''], ['清空', 'ok', 'danger']]); if (r) { await apply(act('clearSmallRoundProfit'), '累计盈利已清空'); fillCur(); } }),
   srBase: guard(async () => { const r = await ask('小回合码洞基础码', [{ label: '基础码（空=不填）', value: srBase() }]); if (!r) return; const raw = r.values[0]; if (raw !== '' && !(/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) && Number(raw) > 0)) throw Error('请输入有效的基础码'); act('setNotes', { smallRoundHoleBase: raw }); save(); fillCur(); }),
   csv: guard(async () => { saveFile(`${BOOK_NAME}历史-${new Date().toISOString().slice(0, 10)}.csv`, exportHistoryCsv(book), 'text/csv'); }),
