@@ -690,6 +690,7 @@ function entryFill(a) {
 }
 function stake244(a) {   // 259：下一注只按两条自动填，其他一律不填
   const rows = view ? view.rows : [], last = rows.length ? rows[rows.length - 1] : null;
+  if (MODE === 'U') return view && view.current.average != null ? String(view.current.average) : '';   // 262：庄闲通用（随机打）下一注只填平均负
   if (a.quotes.length || a.breakthrough || a.selected) return view && view.current.average != null ? String(view.current.average) : '';   // ① 出现买点 → 平均负（四舍五入）
   if (last && last.result === 'B') { const t = codeHoleAverage(ses.engine.smallRound(), srBase(), DIRECTION)[0]; return /^-?\d+$/.test(t) && Number(t) !== 0 ? String(Math.abs(Number(t))) : ''; }   // ② 没有买点、刚记的是庄 → 小回合平均码洞
   return '';
