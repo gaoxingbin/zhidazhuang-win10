@@ -521,7 +521,7 @@ export class Engine {
   }
   view() {
     const state = this.state, initial = this.initial;
-    let peak = this.peak, assetRounds = this.assetRounds;
+    let peak = this.peak, assetRounds = this.assetRounds;   // 235：本回合最大动用资产 = 本资金回合最大真实回撤（真实净亏损的最大值；存取款、虚拟追加不算），照电脑版 modification_one.money_peak
     if (this.switchAt !== null) { const mr = this.sum.current.money_rounds.findLast((r) => r.number === this.moneyNo); assetRounds = [...assetRounds, { number: this.moneyNo, max_assets: peak, ending_balance: funds(state, initial), hands: mr ? mr.hands : null, reason: mr ? mr.type : null, t: this.switchT || 0 }]; peak = 0n; }
     this.observePeaks();
     const cur = this.sum.current.view(), hist = this.sum.history.view();
@@ -531,7 +531,7 @@ export class Engine {
     return { state, rows: this.rows, ended: this.ended, funds: funds(state, initial), initial, lastValidId: this.lastValidId, current: cur, history: hist, strategy,
       virtual: { auto_added: cur.auto_target, manual_added: cur.manual_target, combined_added: combined,
         combined_profit: cur.real_for_average - combined, combined_assets: initial + cur.real_for_average - combined },
-      max_assets: peak, asset_rounds: assetRounds, entry: this.entryView(cur),
+      max_assets: cur.money_peak, asset_rounds: assetRounds.map((r) => { const mr = this.sum.current.money_rounds.find((m) => m.number === r.number); return mr ? { ...r, max_assets: mr.max_assets } : r; }), entry: this.entryView(cur),
       interval: { current: interval(strategy, this.book.tiers.current, true), history: interval(strategy, this.book.tiers.history, false) } };
   }
 }

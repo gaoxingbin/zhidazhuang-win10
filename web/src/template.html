@@ -485,6 +485,7 @@ body.desk .dc{--dg:max(13px,min(15px,var(--dt),8.4cqi));height:calc(var(--dg)*1.
 body.desk .dc .t,body.desk .dc .v{font-size:var(--dg)}
 body.desk.dkbig .dc{--dg:max(14px,min(18px,var(--dt),8.6cqi))}
 body.desk .dkcells .dkflip{font-size:11px}
+body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}body.desk.pop .pcB{border-left:3px solid #9aa4b2;padding-left:12px;position:sticky;top:0}
 </style>
 </head>
 <body>
@@ -963,7 +964,7 @@ function fillCur() {
   const stake = stakeCents(), side = $('dir').value; const p = stake && stake > 0n ? preview(v.strategy, stake, side) : null;
   const dw = cur.money_max_downwind;
   $('panelCur').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">当前回合指标与功能集锦</h3>
-  ${ZPOP.isOpen('sr') ? '' : srSection()}
+  ${ZPOP.isOpen('sr') ? '' : '<i id="srMark" hidden></i>' + srSection()}
   <details id="cur-assets"${CUR_ASSETS_OPEN || ZPOP.isOpen('cur') ? ' open' : ''}><summary class="assum">本回合资产（点开查看）</summary>
   ${kv('本回合账户资产', W(v.funds))}${kv('2小时留存', idleText())}${kv('初始账户资产', W(v.initial))}${kv('本回合最大动用资产', W(v.max_assets))}
   ${kv('账户回合实盈亏', W(s.I))}${kv('做盘虚拟资产', W(v.virtual.combined_assets))}
@@ -993,6 +994,20 @@ function fillCur() {
   <h3 id="cur-wind">庄闲差与上下风</h3>${kv('本回合' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.F : s.F))}${kv('本回合口数 / ' + OWN + '赢', s.G + ' / ' + (DIRECTION === 'P' ? s.G - s.H : s.H))}${kv('本回合' + OWN + OTHER + '差 / 胜率', $('g-diff').textContent)}
   ${kv('资金回合最大下风', dw ? OTHER + '多' + Math.abs(dw) + '口' : '0口')}${kv('资金回合最大上风', OWN + '多' + cur.money_max_upwind + '口')}
 `;
+  curCols();
+}
+// 235：本回合功能开成小窗口时，本回合（左）和小回合（右，挨着主界面）左右并排，不再在一个窗口里往下拉。
+// 浏览器一次点击只准开一个小窗口，所以小回合窗口没开时，就在本回合窗口里分成左右两栏、窗口加宽一倍。
+function curCols() {
+  const pc = $('panelCur'), mark = pc.querySelector('#srMark'), popped = ZPOP.isOpen('cur'), two = popped && !!mark;
+  if (two) {
+    const A = pc.ownerDocument.createElement('div'), B = pc.ownerDocument.createElement('div'), wrap = pc.ownerDocument.createElement('div');
+    wrap.className = 'pcols'; A.className = 'pcA'; B.className = 'pcB'; B.innerHTML = '<h3 style="margin-top:4px">小回合</h3>';
+    let n = mark.nextSibling; const srNodes = []; while (n && !(n.id === 'cur-assets')) { srNodes.push(n); n = n.nextSibling; }
+    B.append(...srNodes); const rest = []; while (n) { rest.push(n); n = n.nextSibling; } A.append(...rest); mark.remove(); wrap.append(A, B); pc.append(wrap);
+  }
+  if (popped) { const g = popGeom('cur'), w = ZPOP.w.cur, want = two ? g.w * 2 : g.w, x = Math.max(screen.availLeft || 0, window.screenX - g.w * 2);
+    try { if (Math.abs(w.outerWidth - want) > 8) { w.resizeTo(want, Math.max(g.h, w.outerHeight)); w.moveTo(x, g.y); } } catch {} }
 }
 function fillHis() {
   const v = view, s = v.state, his = v.history;
@@ -1026,7 +1041,7 @@ function popGeom(kind) {
 }
 function popOpen(kind) {
   if (!DESK) return false; if (ZPOP.isOpen(kind)) { ZPOP.w[kind].focus(); if (kind === 'cur') fillCur(); else popRefresh(); return true; }
-  const g = popGeom(kind), w = window.open('', 'zdz81858-' + MODE + '-' + kind, `popup=yes,width=${g.w},height=${g.h},left=${g.x},top=${g.y}`); if (!w) return false;
+  const g = popGeom(kind), gw = kind === 'cur' && !ZPOP.isOpen('sr') ? g.w * 2 : g.w, w = window.open('', 'zdz81858-' + MODE + '-' + kind, `popup=yes,width=${gw},height=${g.h},left=${g.x},top=${g.y}`); if (!w) return false;
   const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${kind === 'sr' ? '小回合' : '本回合功能'} · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"></body></html>`); d.close();
   ZPOP.w[kind] = w;
   if (kind === 'cur') {
