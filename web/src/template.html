@@ -909,6 +909,7 @@ function render() {
   }).join('') : '';
   if (atBottom || !render.done) fillBlank(); else { const keep = bot.scrollTop; fillBlank(); bot.scrollTop = keep; } render.done = true;
   if ($('sheetCur').classList.contains('on')) fillCur(); if ($('sheetHis').classList.contains('on')) fillHis(); popRefresh();
+  try { keepEdits(); } catch {}
 }
 // 记录表下面画出空格子（像记录纸一样，新的一口填进下一格）
 // 235：电脑版 批次查询（每2500口一批，看早期的逐口记录；主表平时只列最近300口）
@@ -1138,7 +1139,7 @@ async function apply(result, msg = '') {
 // 每次改动账本（记一口、修改、删除、设置……）都变成一条“操作”，按服务器时间排好，各台设备按同样顺序执行，结果一致。
 // 操作攒到约1500条时打包进历史分段（每段2500口），只写有变化的分段，保证在 Firebase 免费额度内。
 const TEST_COMPACT = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('compact')) || 0 : 0;   // 只在本机测试时用
-const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', addRebate: '返水转出', updateRebate: '返水转出', deleteRebate: '返水转出', setRecoveryRate: '回归统计每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAssetPeak: '最大动用资产', setVirtualAssets: '做盘虚拟资产', setFunds: '本回合账户资产', setSmallRoundInitial: '小回合启动真实账户资产', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额' };
+const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', addRebate: '返水转出', updateRebate: '返水转出', deleteRebate: '返水转出', setRecoveryRate: '回归统计每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAssetPeak: '最大动用资产', setVirtualAssets: '做盘虚拟资产', setFunds: '本回合账户资产', setSmallRoundInitial: '小回合启动真实账户资产', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额', restoreEdits: '恢复改过的数据' };
 const NOTE_LABEL = { discipline: '定盘令条文', borrowed: '已借', holeBase: '码洞基础注码' };
 const fnv = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const opKey = (o) => String(o.atMs).padStart(15, '0') + '|' + o.id;
@@ -1161,7 +1162,15 @@ const MY_VER = Number('%%VERSION%%'.slice(1)) || 0;   // 247：每条操作带�
 let OUTDATED = false;
 function markOutdated() { if (OUTDATED) return; OUTDATED = true; toast('⚠ 共享账本里有新版本的操作，这台设备版本太旧：请点“刷新”更新，否则别人改过的数据在这台设备上会丢'); }
 let opDirty = false;   // 244：重放操作时，前一条要求重算（改初始资金等）就先重算，再执行下一条，否则“改账户资产/虚拟资产/最大动用资产”会按旧数算错，升级或同步后变回原样
-function applyOp(op) { if ((op.v || 0) > MY_VER || typeof ses[op.m] !== 'function') markOutdated(); if (opDirty) { ses.rebuild(); opDirty = false; } setOpContext(Math.floor(op.ct / 1000), op.name || op.dev); try { const r = ses[op.m](...dec(op.a)); if (r && r.rebuild) opDirty = true; return r; } finally { setOpContext(null, ''); } }
+function applyOp(op) { if ((op.v || 0) > MY_VER || typeof ses[op.m] !== 'function') markOutdated(); if (opDirty) { ses.rebuild(); opDirty = false; } else if (ses.engine.pos < book.store.length) ses.engine.catchUp(); setOpContext(Math.floor(op.ct / 1000), op.name || op.dev); try { const r = ses[op.m](...dec(op.a)); if (r && r.rebuild) opDirty = true; return r; } finally { setOpContext(null, ''); } }   // 250：重放第一条操作前先把历史算完，否则“改做盘虚拟资产”等会按空账算错
+const KEEP_KEY = CACHE + '/keepEdits', KEEP_F = ['peakFix', 'virtAssetOffset'];
+function keepEdits() { if (!SYNC || !book) return; let k = {}; try { k = JSON.parse(localStorage.getItem(KEEP_KEY) || '{}'); } catch {} let ch = false; for (const f of KEEP_F) if (book[f] !== undefined && JSON.stringify(book[f]) !== JSON.stringify(k[f])) { k[f] = book[f]; ch = true; } if (ch) try { localStorage.setItem(KEEP_KEY, JSON.stringify(k)); } catch {} }
+function healEdits() {   // 250：旧版本设备打包历史时会把“改过的数据”（最大动用资产、做盘虚拟资产）丢掉；这台设备记得最后改成多少，自动补回，几台设备一起恢复
+  if (!SYNC || !SYNC.ready || VIEW_ONLY) return; let k = {}; try { k = JSON.parse(localStorage.getItem(KEEP_KEY) || '{}'); } catch {}
+  const fix = {}; for (const f of KEEP_F) if (book[f] === undefined && k[f] !== undefined) fix[f] = k[f];
+  if (!Object.keys(fix).length) return;
+  try { apply(act('restoreEdits', fix), '旧版本设备把改过的数据冲掉了，已自动恢复；请把所有设备都点“刷新”升级'); } catch (e) { console.warn(e); }
+}
 function saveSH() { if (SYNC) try { localStorage.setItem(SH_KEY, JSON.stringify({ gen: SYNC.gen, order: SYNC.order.map((id) => SYNC.ops.get(id)).filter(Boolean) })); } catch {} }
 async function rebuildShared(list, label) {   // 顺序变了（几台设备同时记）：从打包的历史重新按顺序执行
   const b = deserialize(SYNC.base); book = b; ses = new Session(book); opDirty = false;
@@ -1175,7 +1184,8 @@ function remoteNotice(op) {
   else if (op.m === 'setNotes') { const k = Object.keys(dec(op.a)[0] || {}).find((x) => NOTE_LABEL[x]); if (k) toast(who + ' 修改了' + NOTE_LABEL[k]); }
   else if (op.m === 'deleteIds' || op.m === 'editEvent' || op.m === 'restore') toast(who + ' ' + ({ deleteIds: '删除/撤销了记录', editEvent: '修改了记录', restore: '从回收站恢复了记录' })[op.m]);
 }
-async function onOps(list) {
+async function onOps(list) { await onOpsInner(list); healEdits(); }
+async function onOpsInner(list) {
   const marker = SYNC.head ? String(SYNC.head.upToMs).padStart(15, '0') + '|' + SYNC.head.upToId : '';
   list = list.filter((o) => opKey(o) > marker);
   for (const o of list) { const known = SYNC.ops.get(o.id); if (known) { known.atMs = o.atMs; known.pending = o.pending; } }
@@ -1203,7 +1213,7 @@ async function maybeCompact(list) {
     const n = chunkCount(book), chunks = [], hashes = [], changed = [];
     for (let i = 0; i < n; i++) { const t = chunkText(book, i); chunks.push(t); hashes.push(fnv(t)); if (!SYNC.head || SYNC.head.hashes?.[i] !== hashes[i]) changed.push(i); }
     const last = confirmed[confirmed.length - 1];
-    const ok = await SYNC.fb.compact(SYNC.uid, MODE, SYNC.gen, { meta: JSON.stringify(metaOf(book)), chunks, hashes, changed, upToAt: last.at, upToId: last.id });
+    const ok = await SYNC.fb.compact(SYNC.uid, MODE, SYNC.gen, { meta: JSON.stringify(metaOf(book)), chunks, hashes, changed, upToAt: last.at, upToId: last.id, ver: MY_VER });
     if (!ok) return;
     SYNC.base = serialize(book); SYNC.gen++; SYNC.order = []; await idbRun((st) => st.put(SYNC.base, SH_KEY + '/base')); saveSH();
     await SYNC.fb.deleteOps(SYNC.uid, MODE, confirmed.map((o) => o.id));
@@ -1213,10 +1223,12 @@ async function onHead(head) {
   const old = SYNC.head; SYNC.head = head;
   if (!head || (old && old.gen === head.gen) || head.gen === SYNC.gen) return;
   // 别的设备打包了历史：从服务器读打包后的历史，再接上未打包的操作
+  if (head.upToId === '~') try { localStorage.removeItem(KEEP_KEY); } catch {}   // 有人导入了新账本：不补回旧的
   const snap = await SYNC.fb.loadSnapshot(SYNC.uid, MODE, head, fnv); if (!snap) return;
   SYNC.base = serialize(bookFrom(JSON.parse(snap.meta), snap.chunks)); SYNC.gen = head.gen; await idbRun((st) => st.put(SYNC.base, SH_KEY + '/base'));
   const marker = String(head.upToMs).padStart(15, '0') + '|' + head.upToId;
   await rebuildShared(SYNC.order.map((id) => SYNC.ops.get(id)).filter((o) => o && opKey(o) > marker), '正在读取共享账本');
+  healEdits();
 }
 async function sharedLogin() {
   const r = await ask('登录共享账本', [{ label: '邮箱', value: localStorage.getItem('zdz81858-email') || '' }, { label: '密码', value: '' }], [['取消', ''], ['忘记密码', 'forgot'], ['第一次使用：创建账号', 'reg'], ['登录', 'ok', 'primary']],
@@ -1252,7 +1264,7 @@ async function startShared() {
     const head = await SYNC.fb.getHead(SYNC.uid, MODE).catch(() => null); SYNC.head = head;
     if (head && (!SYNC.base || !local || local.gen !== head.gen)) {   // 新设备或落后：读打包的历史
       $('sync').textContent = '正在下载共享账本……';
-      const snap = await SYNC.fb.loadSnapshot(SYNC.uid, MODE, head, fnv); SYNC.base = serialize(bookFrom(JSON.parse(snap.meta), snap.chunks)); SYNC.gen = head.gen;
+            const snap = await SYNC.fb.loadSnapshot(SYNC.uid, MODE, head, fnv); SYNC.base = serialize(bookFrom(JSON.parse(snap.meta), snap.chunks)); SYNC.gen = head.gen;
       await idbRun((st) => st.put(SYNC.base, SH_KEY + '/base')); local = null; await rebuildShared([], '正在读取共享账本');
     } else {
       if (!SYNC.base) { SYNC.base = serialize(newBook(MODE)); await idbRun((st) => st.put(SYNC.base, SH_KEY + '/base')); }
@@ -1260,7 +1272,7 @@ async function startShared() {
       if (local) { for (const o of local.order) SYNC.ops.set(o.id, o); SYNC.order = local.order.map((o) => o.id); for (const o of local.order) if (o.dev === SYNC.dev.id) SYNC.mine.set(o.id, o); }
       if (!local && book.store.length) await rebuildShared([], '正在读取共享账本');
     }
-    SYNC.ready = true; if (!book.autoSwitch) { try { apply(act('upgrade240')); } catch {} } render(); lightNow();   // 240：共享账本升级也走操作，几台设备结果一样
+    SYNC.ready = true; if (!book.autoSwitch) { try { apply(act('upgrade240')); } catch {} } healEdits(); render(); lightNow();   // 240：共享账本升级也走操作，几台设备结果一样
     stop.push(SYNC.fb.watchHead(SYNC.uid, MODE, (h) => onHead(h).catch((e) => console.warn(e)), () => lightNow()));
     stop.push(SYNC.fb.watchOps(SYNC.uid, MODE, (ops) => onOps(ops).catch((e) => { console.warn(e); toast('同步出错：' + e.message); }), (e) => { setLight('red', '同步连接出错：' + (e.code || e.message)); }));
   });
@@ -1980,13 +1992,14 @@ $('importfile').onchange = guard(async (ev) => {
   await applyImport(next);
 });
 async function applyImport(next) {   // 用导入的账本替换当前这本账
+  try { localStorage.removeItem(KEEP_KEY); } catch {}   // 250：导入新账本，不补回以前改过的数据
   if (book.store.length) downloadBackup();
   if (SYNC) {
     if (!SYNC.ready) throw Error('共享账本还没连接好，请登录后再导入');
     if (!(await confirmShared('用导入的记录替换共享账本？三个人都会看到新的账本（原来的 ' + view.state.S + ' 口已下载备份）'))) return;
     const n = chunkCount(next), chunks = [], hashes = []; for (let i = 0; i < n; i++) { const t = chunkText(next, i); chunks.push(t); hashes.push(fnv(t)); }
     $('sync').textContent = '正在上传导入的记录……';
-    await SYNC.fb.replaceAll(SYNC.uid, MODE, SYNC.gen, { meta: JSON.stringify(metaOf(next)), chunks, hashes });
+    await SYNC.fb.replaceAll(SYNC.uid, MODE, SYNC.gen, { meta: JSON.stringify(metaOf(next)), chunks, hashes, ver: MY_VER });
     SYNC.base = serialize(next); SYNC.gen++; SYNC.ops = new Map(); SYNC.order = []; SYNC.mine = new Map(); SYNC.head = { gen: SYNC.gen, hashes, chunks: n, upToMs: Date.now(), upToId: '~' };
     await idbRun((st) => st.put(SYNC.base, SH_KEY + '/base')); await rebuildShared([], '正在导入');
   } else { await openBook(next, '正在导入'); await localSaveFrom(0); }

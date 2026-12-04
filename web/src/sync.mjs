@@ -54,24 +54,24 @@ export async function loadSnapshot(uid, mode, head, hash) {
 }
 
 // 打包：把已确认的操作并进历史分段（只写有变化的分段），再删掉这些操作。几台设备同时打包时只有一台成功。
-export async function compact(uid, mode, expectedGen, { meta, chunks, hashes, changed, upToAt, upToId }) {
+export async function compact(uid, mode, expectedGen, { meta, chunks, hashes, changed, upToAt, upToId, ver = 0 }) {
   const ok = await runTransaction(db, async (tx) => {
     const cur = await tx.get(bookRef(uid, mode)); const gen = cur.exists() ? cur.data().gen : 0;
     if (gen !== expectedGen) return false;
     for (const i of changed) tx.set(chunkRef(uid, mode, i), { t: chunks[i], gen: gen + 1 });
     tx.set(chunkRef(uid, mode, 'meta'), { m: meta, gen: gen + 1 });
-    tx.set(bookRef(uid, mode), { gen: gen + 1, chunks: chunks.length, hashes, upToAt, upToId, at: serverTimestamp() });
+    tx.set(bookRef(uid, mode), { gen: gen + 1, chunks: chunks.length, hashes, upToAt, upToId, ver, at: serverTimestamp() });   // 250：账本头记下打包的版本号
     return true;
   });
   return ok;
 }
 // 导入：用新账本替换整本共享账本（先写分段，再一次性切换账本头，最后删掉旧操作）
-export async function replaceAll(uid, mode, expectedGen, { meta, chunks, hashes }) {
+export async function replaceAll(uid, mode, expectedGen, { meta, chunks, hashes, ver = 0 }) {
   for (let i = 0; i < chunks.length; i += 400) { const b = writeBatch(db); for (let k = i; k < Math.min(chunks.length, i + 400); k++) b.set(chunkRef(uid, mode, k), { t: chunks[k], gen: expectedGen + 1 }); await b.commit(); }
   const ok = await runTransaction(db, async (tx) => {
     const cur = await tx.get(bookRef(uid, mode)); const gen = cur.exists() ? cur.data().gen : 0; if (gen !== expectedGen) return false;
     tx.set(chunkRef(uid, mode, 'meta'), { m: meta, gen: gen + 1 });
-    tx.set(bookRef(uid, mode), { gen: gen + 1, chunks: chunks.length, hashes, upToAt: serverTimestamp(), upToId: '~', at: serverTimestamp() });
+    tx.set(bookRef(uid, mode), { gen: gen + 1, chunks: chunks.length, hashes, upToAt: serverTimestamp(), upToId: '~', ver, at: serverTimestamp() });
     return true;
   });
   if (!ok) throw Error('共享账本刚被别的设备改动，请再导入一次');
