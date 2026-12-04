@@ -373,6 +373,62 @@ body.desk .dkbuy{min-width:0;overflow:hidden}
 body.desk.dksm #dkBuy #entryBtn{min-width:0}
 body.desk.dksm #dkAmt{flex-basis:48px;min-width:34px}
 body.desk.dksm #dkBuy #roadBtn{font-size:10px;padding:0 2px}
+
+/* ===== 234：照电脑版 522 排：顶行（本回合功能┆小回合┆目标┆重启┆历史回合功能）→ 小横幅 → 下一注/记录/预盈 → 3×3 灰格（左列本回合，中右小回合）
+   → 3×4 十二个分析格 → 红线 → B/P 表。灰色功能区占窗口高 31%–40% ===== */
+body.desk{--dk-bg:#e5e5e5;--dk-btn:#ececec}
+body.desk #top{min-height:31vh;max-height:40vh;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:thin;flex:none}
+body.desk #top .bar,body.desk #top .grid{display:none!important}
+body.desk .dksr{justify-content:space-between;gap:4px;padding:2px 2px;font-size:14px}
+body.desk .dksr .dkb{height:22px;font-size:12px}
+body.desk .dksr .dkfb{background:var(--dk-btn);border:1px solid #d0d0d0;height:22px;padding:0 14px;font-size:14px}
+body.desk .dksr .dkrs{padding:0 26px}
+body.desk .dksr .dkt{font-size:14px}
+body.desk #dkTarget{width:58px;height:21px;font-size:13px}
+body.desk #top .plaque{background:var(--dk-bg);border:0;padding:0 0 1px}
+body.desk #top .plaque .name{font-size:10px;line-height:1.1;color:#b8860b}
+body.desk #top .plaque .art{height:26px}
+body.desk #ended{top:2px;bottom:auto;height:26px;font-size:11px;padding:0 5px}
+body.desk #shrink{top:0;font-size:11px;height:22px}
+body.desk #top .betrow{padding:1px 2px}
+body.desk .dkgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;padding:0 1px}
+body.desk .dkcol{display:flex;flex-direction:column;container-type:inline-size;min-width:0}
+body.desk .dkcol0{border-right:3px solid #777;margin-right:2px}
+body.desk .dc{display:flex;align-items:center;justify-content:space-between;gap:4px;border:1px solid #8e8b84;margin:1px 2px;padding:0 4px;height:calc(min(var(--dt),7.4cqi)*1.5);overflow:hidden;background:var(--dk-bg)}
+body.desk .dc .t{font-size:min(var(--dt),7.4cqi);min-width:0;overflow:hidden;font-weight:700;color:#202124;white-space:nowrap;display:flex;align-items:center;gap:1px}
+body.desk .dc .v{font-size:min(var(--dt),7.4cqi);flex:none;font-weight:700;color:#202124;white-space:nowrap;text-align:right;overflow:hidden;text-overflow:clip}
+body.desk .dc .dkplus{font-size:calc(var(--dt)*.7);padding:0 1px;border:1px solid #aaa;background:var(--dk-btn);border-radius:2px;line-height:1.1;margin-left:2px}
+body.desk .dc.tap,body.desk .dc .v.tap{cursor:pointer}
+body.desk .dkan{border-top:0;padding:1px 0 0}
+body.desk .dkcells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:0 1px}
+body.desk .dkcells .dkc{border:1px solid #8e8b84;padding:1px 2px;min-width:0;overflow:hidden;gap:1px;background:var(--dk-bg)}
+body.desk .dkcells .dkmid{align-items:stretch;justify-content:center}
+body.desk .dkcells .dkrow{flex-direction:row;align-items:center;gap:3px}
+body.desk .dkcells .dkl{height:19px;gap:2px;min-width:0}
+body.desk .dkcells .dkl i{width:auto;font-size:10px}
+body.desk .dkcells .dkbox{min-width:0;flex:1;height:17px;font-size:10px;padding:0 2px}
+body.desk .dkcells .dkg{width:auto;flex:1;min-width:0;height:15px}
+body.desk .dkcells .dkb{height:20px;font-size:11px;padding:0 4px}
+body.desk .dkcells .dkn{padding:0 2px;flex:none}
+body.desk #dkStr{width:auto;flex:1;min-width:0}
+body.desk .dkcells .dkfull{width:100%}
+body.desk .dkcells .dkflip{display:flex;align-items:center;justify-content:center;text-align:center;height:100%;min-height:36px;font-size:10px;font-weight:700;background:#dde4ee;border:1px solid #c7cfda;color:#374151;white-space:normal;line-height:1.2}
+body.desk .dkcells .dknote{font-size:14px;padding:0 2px}
+body.desk .dkcells #dkNote{flex:1;min-width:0;height:22px;font-size:13px}
+body.desk .dkcells .dkq{flex:1;min-width:0;height:22px}
+body.desk .dkcells #dkQOk{flex:1;height:22px}
+body.desk #dkBuy #entryBtn{flex:1;min-width:0;width:auto;height:22px}
+body.desk #dkBuy #roadBtn{flex:none;height:22px;font-size:10px;padding:0 3px}
+body.desk #dkBuy #entryTier{display:none}
+body.desk #dkAmt{flex:1;width:auto;min-width:0;height:22px}
+body.desk .dkstrip .dkl b{font-size:10px;flex:1;white-space:nowrap}
+body.desk .dkstrip .dkl .dkb{height:16px;font-size:10px;padding:0 3px;line-height:14px}
+body.desk .dkstrip #entryCap{height:17px;min-height:0;border:1px solid #333;font-size:10px;font-weight:700;padding:0 3px;overflow:hidden;white-space:nowrap;scrollbar-width:none;background:#fff;color:#b71932}
+body.desk #dkSnd label{display:flex;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;white-space:nowrap}
+body.desk #dkSnd label input{width:13px;height:13px;margin:0}
+body.desk #bottom{border-top:3px solid #a82032}
+body.desk.dksm .dksr .dkfb{padding:0 6px;font-size:12px}body.desk.dksm .dksr .dkrs{padding:0 10px}
+body.desk.dksm .dksr .dkb{font-size:10px;padding:0 3px}
 </style>
 </head>
 <body>
@@ -384,7 +440,7 @@ body.desk.dksm #dkBuy #roadBtn{font-size:10px;padding:0 2px}
   <div class="tip" id="dkTip"><b>电脑上可以像电脑版一样，开成靠右边、占屏幕三分之一的小窗口（没有标签栏）。</b><button id="dkTipOpen">右侧三分之一窗口打开</button><button id="dkTipNo">不再提示</button></div>
   <div class="tip" id="iosTip"><b>苹果手机和iPad请在Safari里“分享 → 添加到主屏幕”使用，避免浏览器自动清掉数据。</b><button id="iosTipClose">知道了</button></div>
   <div class="bar"><button id="openCur">当前回合指标与功能集锦 ▸</button><button id="openHis">历史回合指标与功能集锦 ▸</button></div>
-  <div class="dk dksr" id="dkSR"><button class="dkf" id="dkSmall">小回合 ▸</button><span class="dkt"><b>目标</b><input id="dkTarget" inputmode="decimal" autocomplete="off" aria-label="小回合目标（只提醒）"></span><button class="dkf" id="dkRestart">重启</button><button class="dkf" id="dkCurve">本回合曲线 ▸</button></div>
+  <div class="dk dksr" id="dkSR"><button class="dkb" id="dkCurF">本回合功能 ▸</button><button class="dkf dkfb" id="dkSmall">小回合 ▸</button><span class="dkt"><b>目标</b><input id="dkTarget" inputmode="decimal" autocomplete="off" aria-label="小回合目标（只提醒）"></span><button class="dkf dkfb dkrs" id="dkRestart">重启</button><button class="dkb" id="dkHisF">历史回合功能 ▸</button></div>
   <div class="plaque">
     <div class="name">%%NAME%%</div>
     <div class="art" id="plaqueArt" role="button" tabindex="0" aria-label="定盘令，点开看纪律">
@@ -419,19 +475,41 @@ body.desk.dksm #dkBuy #roadBtn{font-size:10px;padding:0 2px}
     <div class="c"><div class="t">假如输</div><div class="v" id="g-lose">—<small>均—</small></div></div>
     <div class="c tap" data-open="cur-wind"><div class="t">庄闲差 ▸</div><div class="v" id="g-diff">0</div></div>
   </div>
+  <div class="dk dkgrid" id="dkGrid">
+    <div class="dkcol dkcol0">
+      <div class="dc tap" data-open="cur-dyn"><b class="t">平均负</b><span class="v" id="d-avg">—</span></div>
+      <div class="dc tap" data-open="cur-dyn"><b class="t">盈亏口数</b><span class="v" id="d-net">—</span></div>
+      <div class="dc"><b class="t">虚拟追加 <button class="dkplus" id="dkPlus" aria-label="手动虚拟追加">＋</button><button class="dkplus" id="dkVMenu" aria-label="修改手动/自动追加">▸</button></b><span class="v tap" id="d-virt">0</span></div>
+    </div>
+    <div class="dkcol">
+      <div class="dc"><b class="t">累计盈利</b><span class="v" id="d-cum">0</span></div>
+      <div class="dc"><b class="t"><span id="d-diffT">庄闲差 / 胜率</span> <button class="dkplus" id="dkWind" aria-label="本回合庄闲差统计">▸</button></b><span class="v" id="d-diff">0 / —</span></div>
+      <div class="dc"><b class="t">平均盈亏</b><span class="v" id="d-savg">0</span></div>
+    </div>
+    <div class="dkcol">
+      <div class="dc"><b class="t">有效口数</b><span class="v" id="d-hands">0</span></div>
+      <div class="dc"><b class="t">实际盈亏</b><span class="v" id="d-snet">0</span></div>
+      <div class="dc"><b class="t">码洞 / 平均码洞</b><span class="v" id="d-hole">— / —</span></div>
+    </div>
+  </div>
   <div class="dk dkan" id="dkAn">
-    <div class="dka1">
-      <div class="dkc dkst"><div class="dkl"><button class="dkb" id="dkStr">强弱图</button><span class="dkbox" id="dkSig"></span><button class="dkb dkn" id="dkStrMenu">▾</button></div>
+    <div class="dkcells">
+      <div class="dkc"><div class="dkl"><button class="dkb" id="dkStr">强弱图</button><span class="dkbox" id="dkSig"></span><button class="dkb dkn" id="dkStrMenu">▾</button></div>
         <div class="dkl"><i>LSI60</i><span class="dkbox" id="dkLsi">—</span><canvas class="dkg" id="dkLsiG" width="42" height="16"></canvas></div></div>
-      <div class="dkc dkbuy" id="dkBuy"></div>
-      <div class="dkc dkchop"><div class="dkl"><i>CHOP</i><span class="dkbox" id="dkChop">—</span><canvas class="dkg" id="dkChopG" width="42" height="16"></canvas></div>
-        <div class="dkl"><span class="dkbox dkflip" id="dkFlip">翻牌率：等待</span></div></div>
-      <button class="dkb dkdesc" id="dkDesc" aria-expanded="false">▸</button>
+      <div class="dkc"><div class="dkl"><i>CHOP</i><span class="dkbox dkwide" id="dkChop">—</span></div>
+        <div class="dkl"><canvas class="dkg dkwide" id="dkChopG" width="42" height="16"></canvas><button class="dkb dkn" id="dkDesc" aria-expanded="false">▸</button></div></div>
+      <div class="dkc dkmid"><span class="dkflip" id="dkFlip">翻牌率：等待</span></div>
+      <div class="dkc dkmid"><button class="dkb dkfull" id="dkK">百家乐K线图</button></div>
+      <div class="dkc dkrow"><b class="dknote">注码</b><input id="dkNote" autocomplete="off" aria-label="注码手写备注（只备注，不入账）"></div>
+      <div class="dkc dkmid"><button class="dkb dkfull" id="dkNoteClr">清除</button></div>
+      <div class="dkc dkrow"><label class="dkq w">赢：<input id="dkQW" inputmode="decimal" autocomplete="off"></label></div>
+      <div class="dkc dkrow"><label class="dkq l">输：<input id="dkQL" inputmode="decimal" autocomplete="off"></label><button class="dkb" id="dkQOk">确定</button></div>
+      <div class="dkc dkrow" id="dkBuy"></div>
+      <div class="dkc dkrow" id="dkAmtC"></div>
+      <div class="dkc dkstrip" id="dkStrip"><div class="dkl"><b>买点明细</b></div></div>
+      <div class="dkc dkmid" id="dkSnd"></div>
     </div>
     <div class="dkdescs" id="dkDescs" hidden></div>
-    <div class="dka2"><b class="dknote">注码</b><input id="dkNote" autocomplete="off" aria-label="注码手写备注（只备注，不入账）"><button class="dkb" id="dkNoteClr">清除</button>
-      <label class="dkq w">赢：<input id="dkQW" inputmode="decimal" autocomplete="off"></label><label class="dkq l">输：<input id="dkQL" inputmode="decimal" autocomplete="off"></label><button class="dkb" id="dkQOk">确定</button><button class="dkb" id="dkK">百家乐K线图</button></div>
-    <div class="dka3" id="dkStrip"><b>买点明细</b></div>
   </div>
   <div class="tools">
     <button id="tKline">百家乐K线↗</button><button id="tStrength">庄闲强弱↗</button>
@@ -557,32 +635,28 @@ if (DESK) {
   $('stakeCap').textContent = '下一注▸'; $('stake').after($('dir'));
   const amt = document.createElement('input'); amt.id = 'dkAmt'; amt.inputMode = 'decimal'; amt.autocomplete = 'off'; amt.setAttribute('aria-label', '买点注码（就是下一注）');
   for (const id of ['entryBtn', 'roadBtn']) $(id).classList.add('dkb');
-  $('dkBuy').append($('entryBtn'), amt, $('roadBtn'), $('entryTier'));
+  $('dkBuy').append($('entryBtn'), $('roadBtn'), $('entryTier')); $('dkAmtC').append(amt);   // 234：照电脑版522 十二格分析栏
   const strip = $('dkStrip'), mk = (id, t, label) => { const b = document.createElement('button'); b.className = 'dkb'; b.id = id; b.textContent = t; b.setAttribute('aria-label', label); return b; };
-  strip.append($('entryCap'), mk('dkCapL', '‹', '买点明细往左'), mk('dkCapR', '›', '买点明细往右'), mk('dkCapD', '▾', '买点明细逐条'));
-  const sndLabel = $('snd').closest('label'); sndLabel.lastChild.textContent = '买点提示音'; strip.append(sndLabel);
-  const cell = (id) => $(id).closest('.c');
-  cell('g-avg').querySelector('.t').innerHTML = '平均负 <button class="dkplus" id="dkAvg" aria-label="注码档位与最大平均负历史">▸</button>';   // 电脑版241：平均负 ▸
-  $('g-tiers-c').dataset.open = 'cur-dyn'; $('g-tiers-t').textContent = '注码动态：▸';
-  cell('g-virt').querySelector('.t').innerHTML = '虚拟追加 <button class="dkplus" id="dkPlus" aria-label="手动虚拟追加">+</button> ▸';
-  const dt = cell('g-diff').querySelector('.t'); dt.textContent = dt.textContent.replace(' ▸', '') + ' / 胜率 ▸';
-  cell('g-count').querySelector('small').textContent = '已借：';
+  strip.firstElementChild.append(mk('dkCapL', '‹', '买点明细往左'), mk('dkCapR', '›', '买点明细往右'), mk('dkCapD', '▾', '买点明细逐条')); strip.append($('entryCap'));
+  const sndLabel = $('snd').closest('label'); sndLabel.lastChild.textContent = '买点提示音'; $('dkSnd').append(sndLabel);
+  if (DIRECTION === 'P') $('d-diffT').textContent = '赢输差 / 胜率';
   $('thSide').textContent = MODE === 'U' ? '赢/输' : DIRECTION === 'P' ? '记号' : '庄闲';
-  $('shrink').textContent = '放大40%';
+  $('shrink').textContent = '放大字号';
   if (MODE === 'B') { $('btnWin').textContent = '记录庄 B'; $('btnLose').textContent = '记录闲 P'; }   // 电脑版只打庄：记录庄B / 记录闲P
-  const wl = cell('g-wl').querySelector('.t'); wl.textContent = wl.textContent.replace(/ \/ /, '/');
   dkFit(); addEventListener('resize', dkFit);
 }
 const DK_NOTE = 'zdz81858-grey-note-' + MODE, DK_TARGET = CACHE + '/sr-target';
 function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调用）
   if (!DESK) return;
-  $('shrink').onclick = () => { DKBIG = !DKBIG; $('shrink').textContent = DKBIG ? '恢复25%' : '放大40%'; dkFit(); fillBlank(); };
-  $('dkSmall').onclick = () => openSheet('cur', 'cur-small'); $('dkRestart').onclick = () => OPS.srRestart(); $('dkCurve').onclick = () => $('tRound').click();
+  $('shrink').onclick = () => { DKBIG = !DKBIG; $('shrink').textContent = DKBIG ? '常规字号' : '放大字号'; dkFit(); fillBlank(); };
+  $('dkSmall').onclick = () => openSheet('cur', 'cur-small'); $('dkRestart').onclick = () => OPS.srRestart(); $('dkCurF').onclick = () => openSheet('cur'); $('dkHisF').onclick = () => openSheet('his');
   const tg = $('dkTarget'); tg.value = localStorage.getItem(DK_TARGET) || ''; tg.oninput = () => { tg.value = tg.value.replace(/[^0-9.]/g, ''); localStorage.setItem(DK_TARGET, tg.value); };   // 电脑版：目标只作提醒，不进账本
   const goalSave = () => { const v = $('dkGoal').value.trim(); if (!v || v === whole(book.goal)) { $('dkGoal').value = whole(book.goal); return; } guard(async () => { try { await apply(act('setGoal', 'current', v), '本回合预盈已改为 ' + v); } finally { $('dkGoal').value = whole(book.goal); } })(); };
   $('dkGoal').value = whole(book.goal); $('dkGoal').onkeydown = (e) => { if (e.key === 'Enter') $('dkGoal').blur(); }; $('dkGoal').onblur = goalSave;   // 233：预盈框，回车或离开时保存（电脑版 current.goal）
   $('dkPlus').onclick = (e) => { e.stopPropagation(); OPS.add(); };
-  $('dkAvg').onclick = (e) => { e.stopPropagation(); OPS.avghis(); };
+  const vmenu = async () => { const r = await ask('虚拟追加', [], [['修改手动追加', 'm'], ['修改自动追加', 'a'], ['关闭', '']]); if (r?.action === 'm') OPS.vtotal(); else if (r?.action === 'a') OPS.auto(); };   // 电脑版522：虚拟追加 ＋ ▸
+  $('dkVMenu').onclick = (e) => { e.stopPropagation(); vmenu(); }; $('d-virt').onclick = vmenu;
+  $('dkWind').onclick = () => openSheet('cur', 'cur-wind');
   $('dkStr').onclick = stOpen;
   $('dkStrMenu').onclick = async () => {
     const r = await ask('庄闲强弱', [], [['86版主强弱' + (ST.mode === '86' ? ' ✓' : ''), '86'], ['85版融合' + (ST.mode === '85' ? ' ✓' : ''), '85'], ['庄闲强弱统计 ▸', 'cyc'], ['翻牌率使用说明', 'help'], ['关闭', '']]);
@@ -655,6 +729,19 @@ function dkRow(r, org) {
 const BC = typeof BroadcastChannel === 'function' ? new BroadcastChannel('zdz81858-' + CACHE) : null;
 if (BC) { BC.onmessage = (e) => { if (e.data === 'open') { const d = document.createElement('div'); d.id = 'dormant'; d.innerHTML = '<div><b>这本账已在另一个窗口打开</b><p>为了不互相覆盖，这个窗口已停用。</p><button>在这个窗口继续用</button></div>'; d.querySelector('button').onclick = () => location.reload(); if (!$('dormant')) document.body.append(d); } }; BC.postMessage('open'); }
 function stakeCents() { try { return cents($('stake').value || '0'); } catch { return null; } }
+// 234：电脑版522 主界面 3×3 灰格。左列本回合：平均负 = 资金回合真实净盈亏 ÷ |本方口数−对方口数|（整数四舍五入）、盈亏口数、虚拟追加；
+// 中右两列小回合：累计盈利、有效口数、庄闲差/胜率、实际盈亏、平均盈亏、码洞/平均码洞（电脑版 desktop_layout 522 / current_round_average_display）
+const wholeText = (t) => (/^-?\d+(\.\d{1,2})?$/.test(String(t)) ? whole(cents(String(t))) : String(t));   // 电脑版 display_rounding.whole
+function dkGridFill(v) {
+  if (!DESK) return; const a = ses.engine.assetStats().current, mine = DIRECTION === 'P' ? a.player : a.banker, other = DIRECTION === 'P' ? a.banker : a.player, n = mine - other, prof = v.current.money_profit;
+  $('d-avg').textContent = n ? whole(new Q(prof, BigInt(Math.abs(n))).roundTo(0)) : '—';
+  $('d-net').textContent = n ? (n > 0 ? '+' : '') + n : '0';
+  $('d-virt').textContent = W(v.virtual.combined_added);
+  const r = ses.engine.smallRound(), d = assetDisplay(r, DIRECTION, true);
+  $('d-cum').textContent = whole(r.cumulative_profit || 0n); $('d-hands').textContent = d.hands;
+  $('d-diff').textContent = d.net_hands + ' / ' + d.rate; $('d-snet').textContent = wholeText(d.net); $('d-savg').textContent = wholeText(d.average);
+  $('d-hole').textContent = wholeText(codeHolePresent(r, srBase(), DIRECTION)[0]) + ' / ' + wholeText(codeHoleAverage(r, srBase(), DIRECTION)[0]);
+}
 function render() {
   view = ses.view(); idleObserve();
   const v = view, s = v.state, cur = v.current;
@@ -666,7 +753,7 @@ function render() {
   $('g-vp').textContent = W(v.virtual.combined_profit);
   $('g-count').textContent = s.S;
   $('g-tiers').textContent = cur.dynamic.length ? cur.dynamic.slice(0, 3).join('/') : '—';
-  $('g-virt').textContent = W(v.virtual.combined_added); if (document.activeElement !== $('dkGoal')) $('dkGoal').value = whole(book.goal);
+  dkGridFill(v); $('g-virt').textContent = W(v.virtual.combined_added); if (document.activeElement !== $('dkGoal')) $('dkGoal').value = whole(book.goal);
   const wins = DIRECTION === 'P' ? s.G - s.H : s.H, losses = s.G - wins;
   $('g-wl').textContent = wins + '/' + losses;
   const own = DIRECTION === 'P' ? -s.F : s.F;
@@ -734,7 +821,10 @@ function fillCur() {
   $('panelCur').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">当前回合指标与功能集锦</h3>
   <h3 id="cur-dyn">平均负与动态注码</h3>${kv('平均负（只算真实输赢）', cur.average === null ? '—' : String(cur.average))}${kv('每口手动虚拟 / 每口自动虚拟', (cur.manual_average === null ? '—' : cur.manual_average.roundTo(0).toString()) + ' / ' + (cur.auto_average === null ? '—' : cur.auto_average.roundTo(0).toString()))}
   <div class="tiers">${cur.dynamic.length ? cur.dynamic.map((t, i) => `<div>${(13 + i) / 10}倍<b>${t}</b></div>`).join('') : '<div style="grid-column:1/-1">处于下风、且有追加目标时显示</div>'}</div>
-  <div class="ops"><button data-op="avghis">均负历史</button><button data-op="combo">下一注▸注码组合</button></div>
+  ${DESK ? (() => { const a = ses.engine.assetStats().current, n = DIRECTION === 'P' ? a.player - a.banker : a.banker - a.player, t = (c) => { const x = money(c); return x.includes('.') ? x.replace(/\.?0+$/, '') : x; };
+    return kv('本回合平均负（主界面灰格）', `本回合真实净盈亏 ${t(cur.money_profit)} ÷ 盈亏口数绝对值 ${Math.abs(n)} = ${n ? t(new Q(cur.money_profit, BigInt(Math.abs(n))).roundTo(0)) : '—'}`) + kv('做盘盈亏', W(v.virtual.combined_profit)) + kv('已借', `<input class="dkborrow" aria-label="已借" value="${esc(book.notes?.borrowed || '')}">`, true)
+      + kv(OWN + ' / ' + OTHER, (DIRECTION === 'P' ? s.G - s.H : s.H) + '/' + (DIRECTION === 'P' ? s.H : s.G - s.H)); })() : ''}
+  <div class="ops"><button data-op="avghis">均负历史</button><button data-op="combo">下一注▸注码组合</button>${DESK ? '<button data-op="rcurve">本回合曲线 ▸</button>' : ''}</div>
   <h3>按口数回收（下风满20口后）</h3><div class="tiers">${cur.count_dynamic.map((r) => `<div>回收${r.rate}%<b>${r.stake === null ? '—' : esc(whole(cents(r.stake)))}</b></div>`).join('')}</div>
   <h3>下注核心参考（${esc(side)}，注额 ${esc($('stake').value || '0')}）</h3>
   ${p ? kv('假如赢 / 平均', W(v.strategy.I + p.B9) + ' / ' + Qt(p.B5)) + kv('假如输 / 平均', W(v.strategy.I - stake) + ' / ' + Qt(p.B6)) + kv('历史盈亏（赢 / 输）', W(p.I7) + ' / ' + W(p.K7)) + kv('历史平均（赢 / 输）', Qt(p.I9) + ' / ' + Qt(p.K9)) : kv('假如赢 / 假如输', '请输入注额')}
@@ -750,7 +840,7 @@ function fillCur() {
   ${kv('本回合预盈 / 历史预盈', whole(book.goal) + ' / ' + whole(book.goalHis ?? book.goal))}${kv('B9比例追加', cur.b9.enabled ? '开（起始注 ' + money(cur.b9.stake) + '）' : '关')}
   <div class="ops"><button data-op="add">＋手动虚拟追加</button><button data-op="vtotal">修改手动追加（0为清零）</button><button data-op="vhist">逐笔追加记录</button><button data-op="goal">预盈设置</button><button data-op="dist">虚拟预增分布</button><button data-op="b9">B9比例追加</button><button data-op="autosw">虚拟利润自动追加：${cur.auto_enabled ? '关' : '开'}</button><button data-op="auto">修改自动追加</button><button data-op="reset">重新做盘（仅虚拟）</button><button data-op="start">修改起始注</button></div>
   <h3>庄闲录入</h3><div class="ops"><button data-op="tie">和局 T（不计口）</button><button data-op="undon">撤销最近N口</button></div>
-  <h3 id="cur-wind">庄闲差与上下风</h3>${kv('本回合' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.F : s.F))}${kv('本回合口数 / ' + OWN + '赢', s.G + ' / ' + (DIRECTION === 'P' ? s.G - s.H : s.H))}
+  <h3 id="cur-wind">庄闲差与上下风</h3>${kv('本回合' + OWN + OTHER + '差', String(DIRECTION === 'P' ? -s.F : s.F))}${kv('本回合口数 / ' + OWN + '赢', s.G + ' / ' + (DIRECTION === 'P' ? s.G - s.H : s.H))}${kv('本回合' + OWN + OTHER + '差 / 胜率', $('g-diff').textContent)}
   ${kv('资金回合最大下风', dw ? OTHER + '多' + Math.abs(dw) + '口' : '0口')}${kv('资金回合最大上风', OWN + '多' + cur.money_max_upwind + '口')}
   ${srSection()}`;
 }
@@ -1114,6 +1204,7 @@ $('kClose').onclick = () => $('kl').classList.remove('on');
   window.addEventListener('resize', () => { if ($('kl').classList.contains('on')) klDraw(); });
 })();
 $('borrowed').onchange = () => { act('setNotes', { borrowed: $('borrowed').value }); save(); };
+$('panelCur').addEventListener('change', (e) => { if (e.target.classList.contains('dkborrow')) { $('borrowed').value = e.target.value; $('borrowed').onchange(); } });   // 234：已借搬进本回合面板
 $('qWin').onclick = guard(() => { apply(act('quick', true, $('qamt').value || '0', $('dir').value === '闲' ? 'P' : 'B'), '快速赢已记入'); $('qamt').value = ''; });
 $('qLose').onclick = guard(() => { apply(act('quick', false, $('qamt').value || '0'), '快速输已记入'); $('qamt').value = ''; });
 // ---------- 227：B/P 表选中区间（电脑版：拖选 → 右键：区间统计、复制区间统计、修改所选（单口）、删除所选）----------
@@ -1284,6 +1375,7 @@ const OPS = {
     const r = await pr; if (!r) return; const on = document.getElementById('b9on').checked;
     await apply(act('setB9', on, r.values[0]), 'B9比例规则已保存（从当前口以后生效）'); }),
   autosw: guard(async () => { const on = view.current.auto_enabled, r = await ask('虚拟利润自动追加', [], [['取消', ''], [on ? '关闭' : '开启', 'ok']], `<p>虚拟利润自动追加（预盈分档／B9）现在是「${on ? '开启' : '关闭'}」。<br>要从下一口起${on ? '关闭' : '开启'}吗？<br>已发生的追加不变，手动虚拟追加不受影响。</p>`); if (r) apply(act('setAutoEnabled', !on), '虚拟利润自动追加已' + (on ? '关闭' : '开启')); }),
+  rcurve: () => { $('sheetCur').classList.remove('on'); $('tRound').click(); },
   avghis: guard(async () => {   // 241：平均负 ▸ = 注码档位（四档）＋ 本回合最大平均负与历史记录
     const pr = ask('平均负｜注码档位与最大平均负历史', book.tiers.current.map((x, i) => ({ label: '第' + (i + 1) + '档', value: x })), [['关闭', ''], ['保存注码档位', 'ok', 'primary']], `<p style="margin:2px 0;font-weight:700">注码档位（四档）</p>`);
     $('dlgbody').insertAdjacentHTML('beforeend', `<p class="sync" style="text-align:left;margin-top:10px">本回合最大平均负与历史记录（241起平均负只算真实输赢）</p><pre class="ireport" style="max-height:40vh;overflow:auto">${esc(OPS.avglist())}</pre>`);

@@ -2,7 +2,7 @@
 // 用法：node web/src/build.mjs   → 输出到 web/dist/
 import fs from 'fs';
 const here = (p) => new URL(p, import.meta.url);
-export const VERSION = '233';
+export const VERSION = '234';
 const engine = fs.readFileSync(here('./engine.mjs'), 'utf8').replace(/^export /gm, '');
 const tpl = fs.readFileSync(here('./template.html'), 'utf8');
 const b64 = (f) => fs.readFileSync(here(f)).toString('base64');
