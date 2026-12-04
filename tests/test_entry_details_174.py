@@ -15,7 +15,7 @@ class EntryDetailTests(unittest.TestCase):
                          (('庄','庄图形1'),))
 
 class NativeEntryDetailsTests(unittest.TestCase):
-    def test_auto_open_manual_toggle_update_and_clear(self):
+    def test_default_collapsed_manual_toggle_update_and_clear(self):
         import tkinter as tk
         root=tk.Tk()
         try:
@@ -29,22 +29,23 @@ class NativeEntryDetailsTests(unittest.TestCase):
             root.update()
             rows=(('庄','三珠路'),('闲','闲图形1'),('闲','闲闲庄闲'))
             popup.update(rows,1);root.update()
-            self.assertTrue(popup.panel.winfo_ismapped())
+            self.assertFalse(popup.panel.winfo_ismapped())
             self.assertEqual(popup.listbox.size(),3)
             self.assertIn('3. 买闲',popup.listbox.get(2))
+            popup.button.invoke();root.update()
+            self.assertTrue(popup.panel.winfo_ismapped())
             self.assertIsNone(root.grab_current())
-            popup.toggle();root.update()
-            self.assertFalse(popup.panel.winfo_ismapped())
-            popup.update(rows,1);root.update()
-            self.assertFalse(popup.panel.winfo_ismapped())
+            popup.collapse();root.update()
             popup.update(rows,2);root.update()
-            self.assertTrue(popup.panel.winfo_ismapped())
-            popup.update(rows[:1],3);root.update()
             self.assertFalse(popup.panel.winfo_ismapped())
-            popup.toggle();root.update()
+            popup.button.invoke();root.update()
+            popup.update(rows[:1],3);root.update()
             self.assertTrue(popup.panel.winfo_ismapped())
+            self.assertEqual(popup.listbox.size(),1)
             popup.update((),4);root.update()
             self.assertFalse(popup.panel.winfo_ismapped())
             self.assertEqual(popup.listbox.size(),0)
+            popup.update(rows,5);root.update()
+            self.assertFalse(popup.panel.winfo_ismapped())
         finally:
             root.destroy()

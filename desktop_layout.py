@@ -373,33 +373,48 @@ def build(app,root,directory):
     asset_canvas = tk.Canvas(asset_window, highlightthickness=0,
                              bg=style.lookup('TFrame', 'background') or '#d9d9d9')
     asset_scroll = ttk.Scrollbar(asset_window, orient='vertical', command=asset_canvas.yview)
-    asset_canvas.configure(yscrollcommand=asset_scroll.set)
+    asset_horizontal_scroll = ttk.Scrollbar(asset_window, orient='horizontal', command=asset_canvas.xview)
+    asset_canvas.configure(yscrollcommand=asset_scroll.set, xscrollcommand=asset_horizontal_scroll.set)
     asset_canvas.grid(row=0, column=0, sticky='nsew')
     shared_assets = ttk.Frame(asset_canvas, padding=10)
     asset_content = asset_canvas.create_window(0, 0, window=shared_assets, anchor='nw')
-    shared_assets.columnconfigure(0, weight=1)
+    shared_assets.columnconfigure(2, weight=1)
 
     def sync_asset_view(event=None):
-        width = asset_canvas.winfo_width()
-        height = shared_assets.winfo_reqheight()
+        content_width = shared_assets.winfo_reqwidth()
+        content_height = shared_assets.winfo_reqheight()
+        viewport_width = asset_window.winfo_width()
+        viewport_height = asset_window.winfo_height()
+        scroll_width = asset_scroll.winfo_reqwidth()
+        scroll_height = asset_horizontal_scroll.winfo_reqheight()
+        scroll_x = content_width > viewport_width
+        scroll_y = content_height > viewport_height - (scroll_height if scroll_x else 0)
+        scroll_x = content_width > viewport_width - (scroll_width if scroll_y else 0)
+        scroll_y = content_height > viewport_height - (scroll_height if scroll_x else 0)
+        width = max(content_width, viewport_width - (scroll_width if scroll_y else 0))
         asset_canvas.itemconfigure(asset_content, width=width)
-        asset_canvas.configure(scrollregion=(0, 0, width, height))
-        if height > asset_canvas.winfo_height():
+        asset_canvas.configure(scrollregion=(0, 0, width, content_height))
+        if scroll_y:
             asset_scroll.grid(row=0, column=1, sticky='ns')
         else:
             asset_scroll.grid_remove()
             asset_canvas.yview_moveto(0)
+        if scroll_x:
+            asset_horizontal_scroll.grid(row=1, column=0, sticky='ew')
+        else:
+            asset_horizontal_scroll.grid_remove()
+            asset_canvas.xview_moveto(0)
 
     shared_assets.bind('<Configure>', sync_asset_view)
     asset_canvas.bind('<Configure>', sync_asset_view)
     asset_wrapper = ttk.Frame(shared_assets)
-    asset_wrapper.grid(row=1, column=0, sticky='ew')
+    asset_wrapper.grid(row=1, column=0, sticky='new')
     asset_wrapper.grid_remove()
-    app.asset_separator = ttk.Separator(shared_assets, orient='horizontal')
-    app.asset_separator.grid(row=2, column=0, sticky='ew', pady=6)
+    app.asset_separator = ttk.Separator(shared_assets, orient='vertical')
+    app.asset_separator.grid(row=1, column=1, sticky='ns', padx=10)
     app.asset_separator.grid_remove()
     app.small_asset_panel = ttk.Frame(shared_assets)
-    app.small_asset_panel.grid(row=3, column=0, sticky='ew')
+    app.small_asset_panel.grid(row=1, column=2, sticky='new')
     app.current_asset_panel=asset_wrapper
     legacy=ttk.Frame(asset_wrapper)
     legacy.grid(row=5,column=0,columnspan=4,sticky='ew',pady=(4,0))
@@ -513,10 +528,14 @@ def build(app,root,directory):
         asset_window.update_idletasks()
         width = min(sw - 30, max(440, shared_assets.winfo_reqwidth() + 22))
         height = min(sh - 90, shared_assets.winfo_reqheight() + 4)
-        asset_window.geometry(f'{width}x{height}')
+        x = max(0, min(root.winfo_rootx(), sw - width - 16))
+        y = max(0, min(root.winfo_rooty(), sh - height - 70))
+        asset_window.geometry(f'{width}x{height}+{x}+{y}')
+        asset_canvas.xview_moveto(0)
         asset_canvas.yview_moveto(0)
 
     def show_current_asset_section(expanded):
+        shared_assets.columnconfigure(0, weight=2 if expanded else 0)
         if expanded:
             asset_wrapper.grid()
             app.asset_separator.grid()
@@ -531,7 +550,7 @@ def build(app,root,directory):
 
     app.current_asset_toggle = ttk.Button(shared_assets, text='本回合资产 ▸',
                                           command=toggle_current_asset_section)
-    app.current_asset_toggle.grid(row=0, column=0, sticky='w', pady=(0, 6))
+    app.current_asset_toggle.grid(row=0, column=0, columnspan=3, sticky='w', pady=(0, 6))
 
     def hide_current_assets():
         asset_window.withdraw()

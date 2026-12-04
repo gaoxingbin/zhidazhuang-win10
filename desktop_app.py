@@ -909,14 +909,14 @@ def main():
                 if stage[0]==0:
                     # Edition-specific name is shown in the Windows title bar.
                     assert root.title().startswith(__import__('edition').NAME.rsplit('-',1)[0])
-                    if __import__('edition').NAME.endswith(('-520','-521','-522','-523')):
+                    if __import__('edition').NAME.endswith(('-520','-521','-522','-523','-524')):
                         root.update_idletasks()
                         height=app.panes.winfo_height()
                         sash=app.panes.sashpos(0)
                         assert .30<=sash/height<=.35+1/height, ('dashboard height',sash,height)
                         assert app.summary_panels.grid_info()['row']<app.analysis_bar.grid_info()['row']
-                        if __import__('edition').NAME.endswith(('-521','-522','-523')):
-                            if __import__('edition').NAME.endswith(('-522','-523')):
+                        if __import__('edition').NAME.endswith(('-521','-522','-523','-524')):
+                            if __import__('edition').NAME.endswith(('-522','-523','-524')):
                                 assert current_round_average_display(
                                     {'banker':1107,'player':1221},Decimal('-10760.21'))[:2]==('-94','-114')
                                 assert current_round_average_display(
@@ -956,7 +956,7 @@ def main():
                     assert app.three_bead_button.cget('text')=='买点 ▾'
                     assert app.small_round_ui.window is app.current_assets_window
                     assert app.small_round_ui.stats.frame.winfo_toplevel() is app.current_assets_window
-                    assert str(app.asset_separator.cget('orient')) == 'horizontal'
+                    assert str(app.asset_separator.cget('orient')) == 'vertical'
                     assert len(app.asset_rows)==8
                     assert not hasattr(app,'current_asset_stats')
                     assert {int(w.grid_info()['row']) for w in app.current_asset_panel.grid_slaves()}=={0,1,2,3,4,5}
@@ -987,17 +987,19 @@ def main():
                     assert not app.current_asset_panel.winfo_ismapped()
                     assert not app.asset_separator.winfo_ismapped()
                     assert app.current_asset_toggle.winfo_rooty() < app.small_asset_panel.winfo_rooty()
-                    collapsed_height = app.current_assets_window.winfo_height()
+                    collapsed_width = app.current_assets_window.winfo_width()
                     app.current_asset_toggle.invoke()
                     root.update()
                     assert app.current_asset_panel.winfo_ismapped()
                     assert app.asset_separator.winfo_ismapped()
-                    assert app.current_asset_panel.winfo_rooty() < app.asset_separator.winfo_rooty() < app.small_asset_panel.winfo_rooty()
-                    assert app.current_assets_window.winfo_height() > collapsed_height
+                    assert app.current_asset_panel.winfo_rooty() == app.small_asset_panel.winfo_rooty()
+                    assert app.current_asset_panel.winfo_rootx() + app.current_asset_panel.winfo_width() <= app.asset_separator.winfo_rootx()
+                    assert app.asset_separator.winfo_rootx() < app.small_asset_panel.winfo_rootx()
+                    assert app.current_assets_window.winfo_width() > collapsed_width
                     app.current_asset_toggle.invoke()
                     root.update()
                     assert not app.current_asset_panel.winfo_ismapped()
-                    assert app.current_assets_window.winfo_height() == collapsed_height
+                    assert app.current_assets_window.winfo_width() == collapsed_width
                     assert app.current_code_hole.base.get() == '150'
                     app.current_asset_toggle.invoke()
                     app.small_round_ui.toggle()
@@ -1083,7 +1085,7 @@ def main():
                     app.strength_panel.render(app.view['strength'])
                     panel.show_manual(panel.manual_counts((4, 2)))
                     assert panel.manual_text.get()=='赢4口 输2口' and panel.manual_counts()==(4, 2)
-                    if __import__('edition').NAME.endswith('-523'):
+                    if __import__('edition').NAME.endswith(('-523','-524')):
                         for expanded in (False,True):
                             if expanded!=app.dashboard_expanded:
                                 app.toggle_dashboard_size()

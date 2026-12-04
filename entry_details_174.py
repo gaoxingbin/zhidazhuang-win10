@@ -107,9 +107,7 @@ class EntryDetails:
             self.listbox.configure(height=min(len(rows),10))
             conflict = {'庄','闲'}.issubset({row[0] for row in rows})
             self.title.configure(text=f'买点明细 {len(rows)}项'+('｜庄闲冲突' if conflict else ''))
-            if len(rows)>=2:
-                self.expand()
-            else:
-                self.collapse()
-        elif self.expanded:
+        if self.expanded:
             self._position()
+            if changed:
+                self.root.after_idle(self._position)
