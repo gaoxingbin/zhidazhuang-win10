@@ -79,7 +79,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .entry button{flex:none;font-weight:900;padding:3px 7px}
 #entryCap{flex:1;min-width:0;border:1px solid #9aa3ad;background:#fff;color:%%OWNCOLOR%%;font-weight:900;padding:3px 6px;white-space:nowrap;overflow-x:auto;min-height:20px}
 #entryCap.idle{color:#586474;font-weight:600}
-#entryCap .eb{color:%%OWNCOLOR%%}#entryCap .ep{color:%%OTHERCOLOR%%}#entryCap .en{color:#586474}#entryCap{cursor:pointer}
+#entryCap .eb{color:%%OWNCOLOR%%}#entryCap .ens{color:#bd1935}#entryCap .ep{color:%%OTHERCOLOR%%}#entryCap .en{color:#586474}#entryCap{cursor:pointer}
 #entryTier{flex:none;color:#586474;font-size:12px}
 .eset h4{margin:10px 0 4px;font-size:14px}.eset .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .eset .row label{display:flex;align-items:center;gap:4px;font-size:13px;margin:0;white-space:nowrap;width:auto}.eset .row input:not([type]){width:64px;margin:0;font-size:16px;padding:6px}.eset .row input[type=checkbox]{width:auto;margin:0}
@@ -299,7 +299,8 @@ body.desk .dkg{width:60px;height:18px;background:#f3f4f6;display:block}
 body.desk .dkdesc{align-self:center;height:46px;width:30px;margin-left:2px}
 body.desk .dkdescs{padding:2px 6px;font-size:12px;font-weight:700;line-height:1.5;border-top:1px dashed #a8a59d}
 body.desk .dkdescs[hidden]{display:none}
-body.desk #dkBuy #entryBtn,body.desk #dkBuy #roadBtn{height:22px}
+body.desk #dkBuy #entryBtn,body.desk #dkBuy #roadBtn,body.desk #dkBuy #comboBtn{height:22px}
+body.desk #dkBuy #comboBtn{width:20px;padding:0;flex:none}
 body.desk #dkBuy #entryBtn{width:96px}
 body.desk #dkAmt{width:78px;height:22px;border:1px solid #111;color:#bd1935;font-weight:700;font-size:14px;text-align:center;padding:0;background:#fff}
 body.desk #dkBuy #entryTier{font-size:11px;color:#586474;align-self:center}
@@ -406,7 +407,7 @@ body.desk.dksm #dkBuy #roadBtn{font-size:10px;padding:0 2px}
     <div class="mid rnd" id="randomKeys" hidden><button class="rec rbtn" id="btnRandom">随机</button><button class="rec w" data-res="B">庄</button><button class="rec l" data-res="P">闲</button><button class="rec t" data-res="T">和</button></div>
     <div class="right"><span class="dk dkgoal"><b>预盈：</b><input id="dkGoal" inputmode="decimal" autocomplete="off" aria-label="预盈"></span><select id="dir" aria-label="预览方向"><option>%%SIDE%%</option><option>%%OTHER%%</option></select><button id="rndMode" hidden aria-label="手动/随机切换">手动</button></div>
   </div>
-  <div class="entry"><button id="entryBtn">买点 ▾</button><button id="roadBtn">三珠路</button><div id="entryCap" class="idle">等待信号</div><span id="entryTier"></span><button id="moreBtn" aria-expanded="false">更多 ▸</button></div>
+  <div class="entry"><button id="entryBtn">买点 ▾</button><button id="comboBtn" aria-label="注码组合" title="注码组合（勾选的项目相加＝注码框金额）">组合 ▸</button><button id="roadBtn">三珠路</button><div id="entryCap" class="idle">等待信号</div><span id="entryTier"></span><button id="moreBtn" aria-expanded="false">更多 ▸</button></div>
   <div class="chips" id="chips" hidden></div>
   <div class="grid">
     <div class="c tap" data-open="cur-dyn"><div class="t">平均负 ▸</div><div class="v" id="g-avg">—</div></div>
@@ -528,8 +529,9 @@ function entryFill(a) {
 }
 function entryCaption() {
   if (!advice) return; const c = entryCaptions(advice, $('stake').value), b = mirrorText(c.bank, DIRECTION), p = MODE === 'U' ? c.player.replaceAll('突破打单跳 买闲', '突破打闲').replaceAll('突破打单跳', '突破打闲') : mirrorText(c.player, DIRECTION), cap = $('entryCap');
-  cap.innerHTML = (b ? '<span class="eb">' + esc(b) + '</span>' : '') + (b && p ? '<span class="en">  ｜  </span>' : '') + (p ? '<span class="ep">' + esc(p) + '</span>' : '') || '等待信号';
-  cap.classList.toggle('idle', !b && !p);
+  const ns = !b && advice.noSignal ? mirrorText(advice.noSignal, DIRECTION) : '';   // 238/239：无信号买庄（红字，只提示）
+  cap.innerHTML = (b ? '<span class="eb">' + esc(b) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') + ((b || ns) && p ? '<span class="en">  ｜  </span>' : '') + (p ? '<span class="ep">' + esc(p) + '</span>' : '') || '等待信号';
+  cap.classList.toggle('idle', !b && !p && !ns);
 }
 $('stake').addEventListener('input', entryCaption);
 $('entryCap').onclick = () => {   // 买点明细：逐条编号
@@ -556,7 +558,8 @@ if (DESK) {
   $('stakeCap').textContent = '下一注：'; $('stake').after($('dir'));
   const amt = document.createElement('input'); amt.id = 'dkAmt'; amt.inputMode = 'decimal'; amt.autocomplete = 'off'; amt.setAttribute('aria-label', '买点注码（就是下一注）');
   for (const id of ['entryBtn', 'roadBtn']) $(id).classList.add('dkb');
-  $('dkBuy').append($('entryBtn'), amt, $('roadBtn'), $('entryTier'));
+  $('comboBtn').classList.add('dkb'); $('comboBtn').textContent = '▸';   // 240：注码框旁 ▸ 注码组合
+  $('dkBuy').append($('entryBtn'), amt, $('comboBtn'), $('roadBtn'), $('entryTier'));
   const strip = $('dkStrip'), mk = (id, t, label) => { const b = document.createElement('button'); b.className = 'dkb'; b.id = id; b.textContent = t; b.setAttribute('aria-label', label); return b; };
   strip.append($('entryCap'), mk('dkCapL', '‹', '买点明细往左'), mk('dkCapR', '›', '买点明细往右'), mk('dkCapD', '▾', '买点明细逐条'));
   const sndLabel = $('snd').closest('label'); sndLabel.lastChild.textContent = '买点提示音'; strip.append(sndLabel);
@@ -731,7 +734,7 @@ function fillCur() {
   $('panelCur').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">当前回合指标与功能集锦</h3>
   <h3 id="cur-dyn">平均负与动态注码</h3>${kv('平均负（只算真实输赢）', cur.average === null ? '—' : String(cur.average))}${kv('每口手动虚拟 / 每口自动虚拟', (cur.manual_average === null ? '—' : cur.manual_average.roundTo(0).toString()) + ' / ' + (cur.auto_average === null ? '—' : cur.auto_average.roundTo(0).toString()))}
   <div class="tiers">${cur.dynamic.length ? cur.dynamic.map((t, i) => `<div>${(13 + i) / 10}倍<b>${t}</b></div>`).join('') : '<div style="grid-column:1/-1">处于下风、且有追加目标时显示</div>'}</div>
-  <div class="ops"><button data-op="tiers">四档注码设置</button></div>
+  <div class="ops"><button data-op="tiers">四档注码设置</button><button data-op="combo">注码组合 ▸</button></div>
   <h3>按口数回收（下风满20口后）</h3><div class="tiers">${cur.count_dynamic.map((r) => `<div>回收${r.rate}%<b>${r.stake === null ? '—' : esc(whole(cents(r.stake)))}</b></div>`).join('')}</div>
   <h3>下注核心参考（${esc(side)}，注额 ${esc($('stake').value || '0')}）</h3>
   ${p ? kv('假如赢 / 平均', W(v.strategy.I + p.B9) + ' / ' + Qt(p.B5)) + kv('假如输 / 平均', W(v.strategy.I - stake) + ' / ' + Qt(p.B6)) + kv('历史盈亏（赢 / 输）', W(p.I7) + ' / ' + W(p.K7)) + kv('历史平均（赢 / 输）', Qt(p.I9) + ' / ' + Qt(p.K9)) : kv('假如赢 / 假如输', '请输入注额')}
@@ -839,7 +842,7 @@ async function apply(result, msg = '') {
 // 每次改动账本（记一口、修改、删除、设置……）都变成一条“操作”，按服务器时间排好，各台设备按同样顺序执行，结果一致。
 // 操作攒到约1500条时打包进历史分段（每段2500口），只写有变化的分段，保证在 Firebase 免费额度内。
 const TEST_COMPACT = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('compact')) || 0 : 0;   // 只在本机测试时用
-const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加' };
+const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合' };
 const NOTE_LABEL = { discipline: '定盘令条文', borrowed: '已借', holeBase: '码洞基础注码' };
 const fnv = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const opKey = (o) => String(o.atMs).padStart(15, '0') + '|' + o.id;
@@ -1261,6 +1264,7 @@ const OPS = {
   close: guard(async () => { const c = view.current; const r = await ask('结束资金回合？', [], [['取消', ''], ['结束', 'ok', 'danger']], `<p>第${c.money_number}资金回合，已打${c.money_hands}口，真实净盈亏 ${esc(W(c.money_profit))}，目标 ${esc(W(c.money_goal))}。不删除记录、不改变真实余额。</p>`); if (r) await apply(act('finishMoneyRound'), '资金回合已结束'); }),
   cash: guard(async () => { const r = await ask('资金存取', [{ label: '存入填正数，取出填负数', value: '' }]); if (r && r.values[0]) apply(act('cash', r.values[0]), '已记录存取款'); }),
   initial: guard(async () => { const r = await ask('初始账户资产', [{ label: '金额（不改变历史下注盈亏）', value: money(book.initial) }]); if (r) await apply(act('setInitial', r.values[0]), '初始资金已修改'); }),
+  combo: () => { closeSheets(); $('comboBtn').onclick(); },
   autosw: guard(async () => { const on = view.current.auto_enabled, r = await ask('虚拟利润自动追加', [], [['取消', ''], [on ? '关闭' : '开启', 'ok']], `<p>虚拟利润自动追加（预盈分档／B9）现在是「${on ? '开启' : '关闭'}」。<br>要从下一口起${on ? '关闭' : '开启'}吗？<br>已发生的追加不变，手动虚拟追加不受影响。</p>`); if (r) apply(act('setAutoEnabled', !on), '虚拟利润自动追加已' + (on ? '关闭' : '开启')); }),
   avghis: () => { const c = view.current, entry = (n, tiers, peak, status, old) => `第${n}资金回合（${status}）\n${tiers ? '注码范围：' + tiers + '\n' : ''}本回合${old ? '最大加权平均负（旧）' : '最大平均负'}：${peak === undefined || peak === null ? '更新前未记录' : peak}\n`;
     const rows = [entry(c.money_number, book.tiers.current.join(' / '), c.max_average, '进行中', false), ...c.money_rounds.slice().sort((a, b) => (b.max_average || 0) - (a.max_average || 0) || a.number - b.number).map((r) => entry(r.number, '', r.max_average, '已结束', r.max_average_old))];
@@ -1284,7 +1288,7 @@ const ENTRY_LABEL = (k) => { const m = /^([BP]):(.+)$/.exec(k); if (m && CASINO_
   return { '三珠路': '三珠路买庄', 'P:BPPBP': '闲闲庄闲', 'P:PBBPPBP': '庄庄闲闲庄闲', 'P:PBPPBPP': '庄闲闲庄闲闲', 'P:pat': '拍拍闲', 'P:three_over_eight': '三穿八买闲', 'P:strength': '庄闲强弱买闲' }[k] || k; };
 $('entryBtn').onclick = guard(async () => {
   const E = settings221({ ...defaultEntrySettings(), ...(book.entry || {}) }), v = (x) => esc(x ?? ''), M = (t) => esc(mirrorText(t, DIRECTION));
-  const basis = linkBasis(view.current, E), opt = (val, cur, text) => `<option value="${val}"${String(cur) === String(val) ? ' selected' : ''}>${esc(text)}</option>`;
+  const basis = linkBasis(view.current, E, view.entry.combo.total), opt = (val, cur, text) => `<option value="${val}"${String(cur) === String(val) ? ' selected' : ''}>${esc(text)}</option>`;
   const tableKeys = ENTRY_KEYS.filter((k) => !['全盘三珠路', '单跳', '单拍连', '单闲买庄'].includes(k));
   const html = `<div class="eset">
     <h4>三珠路、打不同、二加一共用胜进注码（1～3档）</h4><div class="row">${E.stakes.map((x, i) => `<label>第${i + 1}档<input id="es${i}" inputmode="decimal" value="${v(x)}"></label>`).join('')}</div>
@@ -1298,7 +1302,7 @@ $('entryBtn').onclick = guard(async () => {
     <h4>比例联动注码</h4><div class="row"><label>比例<select id="erat">${opt('', E.ratioPercent ?? '', '手填注码（关闭联动）')}${RATIOS.map((r) => opt(r, E.ratioPercent ?? '', r + '%')).join('')}</select></label>
       <label>来源<select id="esrc">${opt('average', E.ratioSource, '平均负 ' + basis.average)}${opt('count', E.ratioSource, '注码动态 ' + basis.count)}${opt('amount', E.ratioSource, '资金动态 ' + basis.amount)}</select></label></div>
     <div class="row"><label>注码动态<select id="edr">${[90, 80, 70, 60, 50, 40].map((r) => opt(r, E.dynRate, '回收' + r + '%')).join('')}</select></label><label>资金动态<select id="edi">${Array.from({ length: 13 }, (_, i) => opt(i, E.dynIndex, '第' + (i + 1) + '档 ×' + (1.3 + i / 10).toFixed(1))).join('')}</select></label></div>
-    <div class="sync" style="text-align:left">联动金额 = 来源 × 比例，四舍五入到十位；单独填了注码的买点按所填金额。</div>
+    <div class="sync" style="text-align:left">联动金额 = 来源 × 比例，四舍五入到十位；单独填了注码的买点按所填金额。${DIRECTION === 'B' ? '<br><b>240 起：比例固定 100%，来源固定为“注码组合”的合计（买点注码框旁 ▸ 勾选）；资金动态、注码动态只供查看。</b>' : '<br>240 起：平均负这一项是“注码组合”的合计（组合 ▸ 勾选）。'}</div>
     <h4>统一注码（空=不用）</h4><div class="row"><label>${M('买庄统一')}<input id="euB" inputmode="decimal" value="${v(E.unified.B)}"></label><label>${M('买闲统一')}<input id="euP" inputmode="decimal" value="${v(E.unified.P)}"></label></div>
     <details><summary style="font-weight:700;margin-top:8px">▸ 逐个买点注码（空=按共用/联动）</summary><div class="row">${tableKeys.map((k, i) => `<label>${M(ENTRY_LABEL(k))}<input id="em${i}" inputmode="decimal" value="${v(E.manual[k])}"></label>`).join('')}${PLAYER_KEYS.map((k, i) => `<label>${M(ENTRY_LABEL(k))}<input id="ep${i}" inputmode="decimal" value="${v(E.player[k])}"></label>`).join('')}</div></details></div>`;
   const r = await ask('买点设置', [], [['取消', ''], ['保存', 'ok', 'primary']], html);
@@ -1313,6 +1317,20 @@ $('entryBtn').onclick = guard(async () => {
   follow.sig = null; await apply(act('setEntry', patch), '买点设置已保存');
 });
 
+// ---------- 240 注码组合：勾选的项目相加＝注码框金额（电脑版 stake_combo_240）----------
+$('comboBtn').onclick = guard(async () => {
+  const cm = view.entry.combo, chk = { ...cm.settings.checks }, items = { ...cm.items };
+  const row = ([k, t]) => `<div class="kv"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-ck="${k}"${chk[k] ? ' checked' : ''}>${esc(t)}</label><b id="cbv-${k}">${k === 'increment' ? '' : esc(comboShow(items[k]))}</b></div>`;
+  const html = `<div class="combo">${COMBO_ITEMS.map(row).join('')}<div class="kv" style="border-top:1px solid #999;margin-top:6px;padding-top:6px"><span>合计（每口）</span><b id="cbTotal" style="color:#bd1935;font-size:16px">—</b></div>
+    <p class="sync" style="text-align:left">正式买点出现时，合计四舍五入到整十后自动填进注码框；<br>无信号买庄仍用小回合平均输。</p></div>`;
+  const pr = ask('注码组合（勾选的项目相加＝注码框金额）', [{ label: '增量资金（每口，留空＝清零）', value: cm.settings.increment }], [['取消', ''], ['清零增量', 'clear'], ['保存', 'ok', 'primary']], html);
+  const inc = $('f0'), live = () => { const it = { ...items, increment: inc.value.trim() && Number(inc.value) > 0 && /^\d+(\.\d+)?$/.test(inc.value.trim()) ? comboValues({}, null, '', inc.value.trim(), DIRECTION).increment : null };
+    const c = {}; $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { c[x.dataset.ck] = x.checked; }); $('cbTotal').textContent = comboShow(comboTotal(it, c)); };
+  $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { x.onchange = live; }); inc.oninput = live; live();
+  const r = await pr; if (!r) return; const checks = {};
+  document.querySelectorAll('#dlgbody [data-ck]').forEach((x) => { checks[x.dataset.ck] = x.checked; });
+  follow.sig = null; await apply(act('setCombo', { checks, increment: r.action === 'clear' ? '' : r.values[0] }), r.action === 'clear' ? '增量资金已清零' : '注码组合已保存');
+});
 $('startStake').onclick = OPS.start;
 $('tUndo').onclick = guard(async () => {
   const st = book.store; let li = st.length - 1; while (li >= 0 && !st.isValid(li)) li--; if (li < 0) return toast('没有可撤销的记录'); const last = st.get(li);

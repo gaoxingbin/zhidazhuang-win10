@@ -452,8 +452,10 @@ export class Engine {
   async catchUpAsync(onProgress, chunk = 20000) { const st = this.book.store; while (this.pos < st.length) { const end = Math.min(st.length, this.pos + chunk); while (this.pos < end) this.feed(this.pos); if (onProgress) onProgress(this.pos, st.length); await new Promise((r) => setTimeout(r, 0)); } return this; }
   strengthView() { const v = this.strength.view(); return v; }
   entryView(cur = this.sum.current.view()) {   // 221 买点（电脑版 SixModelUI 206 规则 + 221 每口审核）
-    const S = this.book.entry || defaultEntrySettings();
-    return entryAdvice221(this.entry.state(), this.entry.roadSymbols(), S, linkBasis(cur, settings221(S)), this.strength.view(), this.strengthMode || '86版');
+    const S = this.book.entry || defaultEntrySettings(), dir = this.book.direction === 'P' ? 'P' : 'B', sr = this.smallRound();
+    const combo = comboSettings(this.book.combo), items = comboValues(cur, sr, this.book.notes?.smallRoundHoleBase ?? '', combo.increment, dir);
+    const basis = linkBasis(cur, settings221(S), comboTotal(items, combo.checks));
+    return { ...entryAdvice221(this.entry.state(), this.entry.roadSymbols(), S, basis, this.strength.view(), this.strengthMode || '86版', { dir, sr }), combo: { items, total: comboTotal(items, combo.checks), settings: combo } };
   }
   view() {
     const state = this.state, initial = this.initial;
@@ -541,6 +543,10 @@ export class Session {
     return { rebuild: true, from: i };
   }
   setTiers(current, history) { for (const v of [...current, ...history]) cents(v); this.book.tiers = { current: current.map(String), history: history.map(String) }; return { from: null }; }
+  setCombo(c) {   // 240 注码组合：勾选项与增量资金（只改联动注码，不动账本数字）
+    const inc = String(c.increment ?? '').trim(); if (inc && !posQ(inc)) throw Error('增量资金请填正数，或留空清零');
+    this.book.combo = { checks: comboSettings({ checks: c.checks }).checks, increment: inc }; return { rebuild: false, from: null };
+  }
   setEntry(patch) {
     const e = { ...defaultEntrySettings(), ...(this.book.entry || {}) }, next = { ...e, ...patch, enabled: { ...e.enabled, ...(patch.enabled || {}) }, manual: { ...e.manual, ...(patch.manual || {}) }, graph: { ...e.graph, ...(patch.graph || {}) }, player: { ...(e.player || {}), ...(patch.player || {}) }, unified: patch.unified ? { ...patch.unified } : { ...(e.unified || {}) } };
     if (patch.stakes) { const v = patch.stakes.map((x) => String(x).trim()); if (v.length !== 3 || !v.some(Boolean)) throw Error('三珠路下注至少填写一档金额'); for (const x of v) if (x && !(decOk(x, true) > 0)) throw Error('每档金额须大于0'); next.stakes = v; }
@@ -931,10 +937,11 @@ export function settings221(S) {   // 手机版设置补齐电脑版 221 的各�
     dynRate: S.dynRate ?? 80, dynIndex: S.dynIndex ?? 0, casinoEnabled: S.casinoEnabled !== false, casinoAmount: S.casinoAmount || '', progression: S.progression || '' };
 }
 // 联动来源：加权平均负 / 注码动态（按口数回收，选定比例）/ 资金动态（13档中选定一档）—— entry_source_155.dynamic_values
-export function linkBasis(cur, S) {
+export function linkBasis(cur, S, comboSum) {   // 240：有注码组合时，平均负这一项换成注码组合合计（勾选的项目相加）
   const whole0 = (v) => { if (v == null || v === '') return '—'; const q = qOf(v); if (!q) return String(v); const r = q.roundTo(0); return r === 0n ? '0' : String(r); };
   const row = (cur.count_dynamic || []).find((r) => r.rate === S.dynRate), amt = (cur.dynamic || [])[S.dynIndex];
-  return { average: cur.average == null ? '—' : String(cur.average), count: row && row.stake != null ? whole0(row.stake) : '—', amount: amt != null ? whole0(amt) : '—' };
+  const average = comboSum !== undefined && 'manual_average' in cur ? comboSum : cur.average == null ? '—' : String(cur.average);
+  return { average, count: row && row.stake != null ? whole0(row.stake) : '—', amount: amt != null ? whole0(amt) : '—' };
 }
 // 强弱冲突投票（conflict_vote_179）：强弱与翻牌率同色优先，否则翻牌率、CHOP、LSI60 三取二
 export function conflictVotes(sv, mode) {
@@ -946,9 +953,11 @@ export function conflictVotes(sv, mode) {
 function chooseVote([strength, flip, chop, lsi]) { if ((strength === 1 || strength === -1) && strength === flip) return strength; const v = [flip, chop, lsi]; for (const sd of [1, -1]) if (v.filter((x) => x === sd).length >= 2) return sd; return 0; }
 const PREFIX = '庄闲冲突｜';
 // 一口牌的买点建议（不含“下一注”的状态，见 BetFollower）
-export function entryAdvice221(raw, road, S0, basis, strengthView = null, strengthMode = '86版') {
+export function entryAdvice221(raw, road, S0, basis, strengthView = null, strengthMode = '86版', ctx = null) {
   const S = settings221(S0), en = (n) => S.enabled[n] !== false, manual = S.manual, graph = S.graph, unified = S.unified;
-  const percent = S.ratioPercent, sourceBasis = S.ratioSource === 'average' ? basis.average : basis[S.ratioSource] ?? '—', average = basis.average;
+  // 240：只打庄（含庄闲通用）联动来源固定为注码组合合计、比例100%（电脑版 combo_basis）
+  const forced = ctx && ctx.dir === 'B', percent = forced ? 100 : S.ratioPercent, source = forced ? 'average' : S.ratioSource;
+  const sourceBasis = source === 'average' ? basis.average : basis[source] ?? '—', average = basis.average;
   const playerOn = S.playerEnabled, uP = unified.P ?? '';
   const breakActive = raw.reverse_single_signal && en('突破打单跳');
   // 221：最新这一口的庄方视图；二加一突破成立时不显示打不同
@@ -999,14 +1008,16 @@ export function entryAdvice221(raw, road, S0, basis, strengthView = null, streng
   const manualChoice = !playerOn && !breakthrough && quotes.length > 1;
   const details = []; const seen = new Set();
   for (const r of [...quotes.map((q) => ['庄', q.name, q.amount || '', !!q.automatic_progression]), ...players.map(([n, a]) => ['闲', n, a, false])]) { const k = JSON.stringify(r); if (!seen.has(k)) { seen.add(k); details.push(r); } }
-  const sig = JSON.stringify([manualChoice, boll && boll.direction === 'B' ? '布林线买庄 ' + boll.amount : '', percent, percent != null ? S.ratioSource : null, percent != null ? sourceBasis : null,
+  // 238/239：无信号买庄（只打庄；本回合路单最新一口是庄、下一口没有任何正式买庄买点）
+  const noSignal = ctx && ctx.dir === 'B' && !breakthrough && !quotes.length && !selected ? noSignalLabel(ctx.sr, [...(raw.casino_rolling_tail || '')].filter((c) => c === 'B' || c === 'P').join('').endsWith('B')) : '';
+  const sig = JSON.stringify([manualChoice, boll && boll.direction === 'B' ? '布林线买庄 ' + boll.amount : '', percent, percent != null ? source : null, percent != null ? sourceBasis : null,
     raw.count, selected ? Object.entries(selected).sort() : [], breakthrough ? Object.entries(breakthrough).sort() : [], quotes.map((q) => q.name)]);
   // 庄方信号名（dual_caption_173.bank_signals）
   let names = [];
   if (!filtered) { for (const n of EIGHT_NAMES) { const act = FOUR_NAMES.includes(n) ? bank.active && bank.models.includes(n) : GRAPH_NAMES.includes(n) ? bank.graph_models.includes(n) : false; if (act && en(n)) names.push(n); }
     if (S.casinoEnabled) CASINO_PATTERNS.B.forEach((q, i) => { if (bank.casino_rolling_matches.some((m) => m[1] === q)) names.push('庄图形' + (i + 1)); });
     if (boll && boll.direction === 'B') names.push('布林线买点'); names = [...new Set(names)]; if (single) names.push(SINGLE_NAME); }
-  return { selected, quotes, players, breakthrough, manualChoice, details, sig, count: raw.count, names, playerOn, votes: strengthView && strengthView.count === raw.count ? conflictVotes(strengthView, strengthMode) : null,
+  return { selected, quotes, players, breakthrough, manualChoice, details, sig, count: raw.count, names, playerOn, noSignal, votes: strengthView && strengthView.count === raw.count ? conflictVotes(strengthView, strengthMode) : null,
     source: selected && EIGHT_NAMES.includes(selected.name) ? selected.name : '', direction: breakthrough ? 'P' : 'B', tier: raw.tier_index, stake: raw.stake };
 }
 // 买点明细两行文字（买庄 / 买闲），bet = 当前注额框
@@ -1035,10 +1046,27 @@ export class BetFollower {
     if (this.sig !== a.sig) { this.sig = a.sig;
       if (a.manualChoice) { if (newHand || bet === this.lastAuto) bet = ''; this.lastAuto = null; }
       else if (a.breakthrough) { bet = inputAmount(a.breakthrough); this.lastAuto = bet; }
-      else { bet = inputAmount(a.selected); this.lastAuto = bet; } }
+      else { bet = inputAmount(a.selected); if (!a.selected && !a.quotes.length && a.noSignal && a.noSignal.startsWith(NO_SIGNAL + ' ')) bet = a.noSignal.slice(NO_SIGNAL.length + 1); this.lastAuto = bet; } }
     return { bet, direction: a.direction };
   }
 }
+// ---------- 238/239 无信号买庄（nosignal_238）：只提示，金额＝小回合平均输四舍五入到整十，不动账本 ----------
+export const NO_SIGNAL = '无信号买庄';
+export function noSignalAmount(sr) {
+  if (!sr || !(sr.net < 0n)) return ''; const nh = sr.banker - sr.player; if (nh >= 0) return '';   // 负溢出、“—”：没有平均输
+  const d = BigInt(-nh), c2 = (2n * -sr.net + d) / (2n * d);   // 平均输（分，四舍五入到分，asset_stats.number）
+  const tens = (2n * c2 + 1000n) / 2000n; return tens > 0n ? String(tens * 10n) : '';
+}
+export function noSignalLabel(sr, lastBanker) { if (!lastBanker) return ''; const a = noSignalAmount(sr && sr.active ? sr : null); return NO_SIGNAL + (a ? ' ' + a : ''); }
+// ---------- 240 注码组合（stake_combo_240）：勾选的项目相加＝注码框联动金额 ----------
+export const COMBO_ITEMS = [['real', '真实平均负'], ['code_hole', '小回合平均码洞'], ['manual', '手动虚拟追加'], ['auto', '自动虚拟追加'], ['increment', '增量资金']];
+const COMBO_CHECKS = { real: true, code_hole: false, manual: true, auto: true, increment: true };
+const posQ = (v) => { if (v == null) return null; const q = v instanceof Q ? v : qOf(v); return q && q.sign() > 0 ? q : null; };
+export function comboSettings(c) { const checks = { ...COMBO_CHECKS }; for (const k of Object.keys(COMBO_CHECKS)) if (c && c.checks && k in c.checks) checks[k] = !!c.checks[k]; return { checks, increment: c && posQ(c.increment) ? String(c.increment).trim() : '' }; }
+export function comboValues(cur, sr, base, increment, dir) { let hole = null; try { hole = posQ(codeHoleAverage(sr, base, dir)[0]); } catch { hole = null; }
+  return { real: posQ(cur.average_exact), code_hole: hole, manual: posQ(cur.manual_average), auto: posQ(cur.auto_average), increment: posQ(increment) }; }
+export function comboTotal(items, checks) { const parts = COMBO_ITEMS.map(([k]) => k).filter((k) => checks[k] && items[k]); if (!parts.length) return '—'; let t = new Q(0n); for (const k of parts) t = t.add(items[k]); return decimalText(t); }
+export function comboShow(v) { if (v == null || v === '—') return '—'; const q = v instanceof Q ? v : qOf(v); if (!q) return '—'; const t = decimalText(new Q(q.roundTo(2), 100n)); return t.includes('.') ? t.replace(/\.?0+$/, '') || '0' : t; }   // 两位小数，去掉末尾的0
 export const mirrorText = (t, dir) => (dir === 'P' ? t.replace(/[庄闲]/g, (c) => (c === '庄' ? '闲' : '庄')) : t);
 
 // ---------- 庄闲强弱（电脑版 strength_tracker：86主强弱、85融合、近5口、波段、周期统计）+ CHOP20 / LSI60 / 翻牌率 ----------
