@@ -547,13 +547,13 @@ body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align
     </div>
     <div class="dkcol">
       <div class="dc"><b class="t">累计盈利</b><span class="v" id="d-cum">0</span></div>
-      <div class="dc"><b class="t"><span id="d-diffT">庄闲差 / 胜率</span> <button class="dkplus" id="dkWind" aria-label="本回合庄闲差统计">▸</button></b><span class="v" id="d-diff">0 / —</span></div>
+      <div class="dc" hidden style="display:none"><b class="t"><span id="d-diffT">庄闲差 / 胜率</span> <button class="dkplus" id="dkWind" aria-label="本回合庄闲差统计">▸</button></b><span class="v" id="d-diff">0 / —</span></div>
       <div class="dc"><b class="t">平均盈亏</b><span class="v" id="d-savg">0</span></div>
     </div>
     <div class="dkcol">
       <div class="dc"><b class="t">有效口数</b><span class="v" id="d-hands">0</span></div>
       <div class="dc"><b class="t">实际盈亏</b><span class="v" id="d-snet">0</span></div>
-      <div class="dc"><b class="t">码洞 / 平均码洞</b><span class="v" id="d-hole">— / —</span></div>
+      <div class="dc"><b class="t">码洞 / 均洞</b><span class="v" id="d-hole">— / —</span></div>
     </div>
   </div>
   <div class="dk dkan" id="dkAn">
@@ -2380,7 +2380,7 @@ function holeRender() {
   const [t, col] = codeHolePresent(src, holeBase(), DIRECTION), [a, acol] = codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION);
   const [pw, pl] = codeHolePreviews(st, holeBase(), $('stake').value.trim(), DIRECTION);
   $('quicksum').innerHTML = ($('quickbox').open ? '▾' : '▸') + ` 快速盈亏 · 码洞 <b style="color:${col}">${esc(t)}</b>`;
-  $('holeLine').innerHTML = `码洞 <b style="color:${col}">${esc(t)}</b>　平均码洞 <b style="color:${acol}">${esc(a)}</b>　假如赢 <b style="color:#bd1935">${esc(pw[0])}</b>　假如输 <b style="color:#1558bb">${esc(pl[0])}</b>`;
+  $('holeLine').innerHTML = `码洞 <b style="color:${col}">${esc(t)}</b>　均洞 <b style="color:${acol}">${esc(a)}</b>　假如赢 <b style="color:#bd1935">${esc(pw[0])}</b>　假如输 <b style="color:#1558bb">${esc(pl[0])}</b>`;
 }
 $('quickbox').ontoggle = holeRender;
 $('holeBase').value = holeBase();
@@ -2397,7 +2397,7 @@ function srSection() {
   const cm = commissionStats(book).session;
   return `<h3 id="cur-small">小回合资产</h3>${kv(r.status, '累计盈利 ' + money(r.cumulative_profit || 0n))}${kv('累计盈亏（从重启算起）', `<span style="color:${r.net > 0n ? '#bd1935' : r.net < 0n ? '#1767aa' : 'inherit'}">${esc(money(r.net))}</span>`, true)}${kv('抽水（本时段）', `${cm.count}口｜$${cm.amount}｜口均$${cm.average}`)}
   ${[['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均盈亏', 'average']].map(([l, k]) => kv(l, `<span style="color:${['net_hands', 'net', 'average'].includes(k) ? col(d[k]) : '#222'}">${esc(d[k])}</span>` + (k === 'initial' && r.active ? ' <button class="srtri" data-op="srInit" title="修改启动真实账户资产">▸</button>' : k === 'account_assets' ? ' <button class="srtri" data-op="setfunds" title="修改当前真实账户资产">▸</button>' : ''), true)).join('')}
-  ${kv('码洞 / 平均码洞', `<span style="color:${hc}">${esc(ht)}</span> / <span style="color:${hac}">${esc(ha)}</span>`, true)}${kv('假如赢 / 假如输（小回合实际盈亏，按下一注）', srIf, true)}${kv('假如赢 / 假如输（码洞，按下一注' + (srBase() ? '' : '，基础码' + esc(holeBase())) + '）', `<span style="color:#bd1935">${esc(pw[0])}</span> / <span style="color:#1558bb">${esc(pl[0])}</span>`, true)}
+  ${kv('码洞 / 均洞', `<span style="color:${hc}">${esc(ht)}</span> / <span style="color:${hac}">${esc(ha)}</span>`, true)}${kv('假如赢 / 假如输（小回合实际盈亏，按下一注）', srIf, true)}${kv('假如赢 / 假如输（码洞，按下一注' + (srBase() ? '' : '，基础码' + esc(holeBase())) + '）', `<span style="color:#bd1935">${esc(pw[0])}</span> / <span style="color:#1558bb">${esc(pl[0])}</span>`, true)}
   <p class="sync" style="text-align:left">${esc(detail)}</p>
   <div class="ops"><button data-op="srEdit">修改小回合数据</button><button data-op="srRestart">重启小回合</button><button data-op="srClear">清空累计盈利</button><button data-op="srBase">小回合基础码 ${esc(srBase() || '未设')}</button></div>`;
 }
