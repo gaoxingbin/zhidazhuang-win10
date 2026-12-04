@@ -2,7 +2,7 @@ import * as e from '../src/engine.mjs';
 import fs from 'fs';
 const [file, direction] = process.argv.slice(2);
 const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-const PK = { n: null, v: 0 }; const book = e.newBook(direction); const ses = new e.Session(book);
+const book = e.newBook(direction); const ses = new e.Session(book);
 const num = (x) => (x === null || x === undefined || x === '—' || x === '') ? String(x ?? '') : (/^-?\d+(\.\d+)?$/.test(String(x)) ? String(Number(x)) : String(x));
 const qn = (x) => (x instanceof e.Q ? num(e.decimalText(x)) : typeof x === 'bigint' ? num(e.money(x)) : num(x));
 let bad = 0; const big = (k, x) => (typeof x === 'bigint' ? x.toString() : x);
@@ -36,8 +36,6 @@ for (let i = 0; i < data.ops.length; i++) {
   if (p.ast) { const A = ses.engine.assetStats(); mine.ast = Object.fromEntries(Object.entries(A).map(([k, w]) => [k, Object.fromEntries(Object.entries(w).map(([f, x]) => [f, qn(x)]))]));
     const S = ses.engine.smallRound(); mine.sr = Object.fromEntries(Object.entries(S).map(([f, x]) => [f, typeof x === 'boolean' ? (x ? 'True' : 'False') : qn(x)])); }
   const norm = (o) => JSON.parse(JSON.stringify(o, (k, x) => (typeof x === 'string' || typeof x === 'number') && k !== 'icur' && k !== 'ihis' ? num(x) : x));
-  // 236：本回合最大动用资产改为本资金回合最大真实回撤（用户要求；电脑版241主界面是按余额观察的另一口径），用电脑版每步的资金回合真实盈亏算标准答案
-  if (p.cur.mnum !== PK.n) { PK.n = p.cur.mnum; PK.v = 0; } PK.v = Math.max(PK.v, -Number(p.cur.mprofit)); p.max_assets = String(PK.v);
   const a = JSON.stringify(norm(mine)), b = JSON.stringify(norm({ ...p, cur: { ...p.cur, cd: p.cur.cd.map((x) => x === null ? null : num(x)) } }));
   if (a !== b) {
     bad++;
