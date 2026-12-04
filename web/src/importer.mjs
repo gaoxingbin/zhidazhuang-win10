@@ -48,16 +48,18 @@ function parseDb(db) {
   if (has('b9_changes')) for (const [anchor, ns, v] of rows('SELECT anchor_event,created_ns,value FROM b9_changes ORDER BY id')) { const x = JSON.parse(v); put('b9', anchor, ns, { enabled: !!x.enabled, stake: cents(x.stake) }); }
   if (has('auto_virtual_switch_changes')) for (const [anchor, ns, v] of rows('SELECT anchor_event,created_ns,enabled FROM auto_virtual_switch_changes ORDER BY id')) put('auto_switch', anchor, ns, !!Number(v));   // 238：虚拟利润自动追加开关
   if (has('reserve_budget_changes')) for (const [anchor, ns, v] of rows('SELECT anchor_event,created_ns,amount FROM reserve_budget_changes ORDER BY id')) put('reserve_budget', anchor, ns, cents(v));   // 228：可动用注码的总资产
+  // 233：电脑版记下的资金回合最大平均负（money_average_observed），已结束的回合以后不回头改
+  const avgObserved = {}; if (has('money_average_observed')) for (const [side, start, peak, closed] of rows('SELECT side,start_count,peak,closed FROM money_average_observed')) avgObserved[side + ':' + start] = [Number(peak), Number(closed) ? 1 : 0];
   if (has('virtual_auto_overrides')) for (const [anchor, ns, v] of rows('SELECT anchor_event,created_ns,amount FROM virtual_auto_overrides ORDER BY id')) put('auto_target', anchor, ns, cents(v));
   let tiers = null;
   if (has('money_tier_changes')) { const t = rows('SELECT tiers FROM money_tier_changes ORDER BY created_ns DESC, id DESC LIMIT 1'); if (t.length) tiers = JSON.parse(t[0][0]); if (rows('SELECT COUNT(*) FROM money_tier_changes')[0][0] > 1) warnings.push('电脑版改过多次四档注码，网页版只用最后一次的设置（只影响注码区间显示）'); }
   if (has('dynamic_choice_changes') && rows("SELECT COUNT(*) FROM dynamic_choice_changes WHERE value!='count:80:0'")[0][0]) warnings.push('电脑版“动态档位选择”网页版在买点设置里单独选择，未导入');
-  if (mod['current.goal'] && mod['history.goal'] && mod['current.goal'] !== mod['history.goal']) warnings.push('电脑版本回合与历史的预盈目标不同，网页版共用本回合的目标');
   timeline.sort((a, b) => (a.ns < b.ns ? -1 : a.ns > b.ns ? 1 : (a.kind === 'reset' ? 0 : 1) - (b.kind === 'reset' ? 0 : 1)));
   if (invalid) warnings.push(invalid + ' 条电脑版标为无效的庄闲记录不导入（与电脑版相同）');
   const initial = conf.initial ?? '2000';
   const S = last ? last.S : 0, L = last ? last.L : '0', V = last ? last.V : '0';
-  return { direction: mod.direction || 'B', initial: cents(initial), goal: cents(mod['current.goal'] ?? '1000'), avgRealSince: mod['average.real.since'] != null ? Number(mod['average.real.since']) : undefined, tiers, events, timeline, warnings,
+  return { direction: mod.direction || 'B', initial: cents(initial), goal: cents(mod['current.goal'] ?? '1000'), goalHis: cents(mod['history.goal'] ?? mod['current.goal'] ?? '1000'),   // 233：本回合与历史的预盈分开
+    avgObserved, avgRealSince: mod['average.real.since'] != null ? Number(mod['average.real.since']) : undefined, tiers, events, timeline, warnings,
     desktop: { hands: S, funds: (cents(initial) + cents(L) + cents(V)), L: cents(L), V: cents(V), F: last ? last.F : 0, K: last ? last.K : 0, R: last ? last.R : 0 },
     version: has('application_metadata') ? Object.fromEntries(rows('SELECT key,value FROM application_metadata')).app_version || '' : '' };
 }

@@ -5,6 +5,7 @@ let book = e.newBook(direction); delete book.autoSwitch; delete book.avgRealSinc
 const run = (op) => { let r = {}; try { if (op[0] === 'virt') r = ses.addVirtual(op[1]); else if (op[0] === 'close') r = ses.finishMoneyRound(); else if (op[0] === 'sw') r = ses.setAutoEnabled(op[1]); else if (op[0] === 'rec') r = ses.record(op[1], op[2]); } catch (err) { if (op[0] !== 'skip') { console.log('threw', err.message, op); bad++; } } if (r && r.rebuild) ses.rebuild(); };
 // 第一段用旧公式：临时把开关当作一直开、平均负按升级前（全部记作升级前）
 for (const op of d1.ops) run(op);
+delete book.avgObserved;   // 229～232 的网页版账本没有“看到过的最大平均负”表（233 才有）
 e.upgrade240(book); ses = new e.Session(book); ses.rebuild();
 const snap = () => { const v = ses.view(), c = v.current, h = v.history, n = (x) => String(Number(e.money(x)));
   return { S: v.state.S, avg: c.average === null ? '—' : String(c.average), his: h.average === null ? '—' : String(h.average), auto: n(c.auto_target), hauto: n(h.auto_target), on: c.auto_enabled,
