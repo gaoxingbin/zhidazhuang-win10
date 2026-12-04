@@ -28,6 +28,7 @@ const norm = (o) => JSON.parse(JSON.stringify(o, (k, x) => (typeof x === 'string
 let bad = 0;
 function check(label, p) {
   const A = norm(mine()), B = norm({ ...p, cur: { ...p.cur, cd: p.cur.cd.map((x) => x === null ? null : num(x)) } });
+  if (process.env.IGN255) for (const o of [A, B]) { for (const w of [o.cur, o.his]) if (w) { delete w.average; delete w.dynamic; } delete o.icur; delete o.ihis; }   // 255：平均负与电脑版241有意不同
   if (JSON.stringify(A) === JSON.stringify(B)) return;
   bad++; const diffs = []; const walk = (x, y, path) => { if (JSON.stringify(x) === JSON.stringify(y)) return; if (x && y && typeof x === 'object' && !Array.isArray(x)) { for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) walk(x[k], y[k], path + '.' + k); } else diffs.push(path + ' web=' + JSON.stringify(x) + ' desktop=' + JSON.stringify(y)); };
   walk(A, B, ''); console.log(label, diffs.slice(0, 6).join(' | '));
