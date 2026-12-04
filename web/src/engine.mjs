@@ -502,8 +502,9 @@ export class Engine {
     const empty = (initial) => ({ hands: 0, banker: 0, player: 0, wins: 0, losses: 0, zero: 0, gained: 0n, lost: 0n, net: 0n, initial, code_hole_stake_sum: 0n, code_hole_stake_hands: 0, code_hole_complete: true });
     if (!r) return { ...empty(f), status: '未启动：点击重启', active: false };
     if (!r.found || r.lost) return { ...empty(r.marker.initial), account_assets: f, status: '无法核实小回合起点，请核对历史或重启', active: false };
-    const net = r.gained - r.lostAmt + r.quick, hands = r.b + r.p;
-    return { hands, banker: r.b, player: r.p, wins: r.w, losses: r.l, zero: r.zero, gained: r.gained, lost: r.lostAmt, net, initial: r.initial, code_hole_stake_sum: r.stakeSum, code_hole_stake_hands: r.stakeHands, code_hole_complete: true,
+    const adj = r.marker.adj || {}, ab = Number(adj.b || 0), ap = Number(adj.p || 0);   // 264：小回合数据手动修改（只改小回合展示，重启后清零）
+    const net = r.gained - r.lostAmt + r.quick + BigInt(adj.net || 0), bb = Math.max(0, r.b + ab), pp = Math.max(0, r.p + ap), hands = bb + pp;
+    return { hands, banker: bb, player: pp, wins: r.w, losses: r.l, zero: r.zero, gained: r.gained, lost: r.lostAmt, net, initial: r.initial, code_hole_stake_sum: r.stakeSum, code_hole_stake_hands: r.stakeHands, code_hole_complete: true,
       status: '统计中', active: true, cumulative_profit: r.marker.cumulative || 0n, start_count: r.start, account_assets: f };
   }
   // 补算到账本末尾；onProgress 可显示进度（每 chunk 口让出一次）
@@ -687,6 +688,15 @@ export class Session {
     return { from: null };
   }
   setSmallRoundInitial(yuan) { const m = this.book.notes.smallRound, r = this.engine.smallRound(); if (!m || !r.active) throw Error('小回合未启动，请先重启小回合'); m.initial = BigInt(m.initial) + cents(yuan) - r.initial; return { rebuild: true, from: null }; }   // 244：小回合启动真实账户资产可修改
+  setSmallRoundStats(f) {   // 264：修改小回合数据：累计盈利、庄、闲、实际盈亏（其余跟着重算）
+    const m = this.book.notes.smallRound, r = this.engine.smallRound(); if (!m || !r.active) throw Error('小回合未启动，请先重启小回合');
+    const adj = { ...(m.adj || {}) }, int = (v, name) => { const n = Number(String(v).trim()); if (!Number.isInteger(n) || n < 0) throw Error(name + '请填0或正整数'); return n; };
+    if (f.cumulative !== undefined && String(f.cumulative).trim() !== '') m.cumulative = cents(f.cumulative);
+    if (f.banker !== undefined && String(f.banker).trim() !== '') adj.b = Number(adj.b || 0) + int(f.banker, '庄') - r.banker;
+    if (f.player !== undefined && String(f.player).trim() !== '') adj.p = Number(adj.p || 0) + int(f.player, '闲') - r.player;
+    if (f.net !== undefined && String(f.net).trim() !== '') adj.net = String(BigInt(adj.net || 0) + cents(f.net) - r.net);
+    m.adj = adj; return { from: null };
+  }
   clearSmallRoundProfit() { const m = this.book.notes.smallRound; if (m) { m.cumulative = 0n; } return { from: null }; }
   setVirtualAssets(yuan) { const v = cents(yuan), cur = this.engine.view().virtual.combined_assets, off = BigInt(this.book.virtAssetOffset || 0); this.book.virtAssetOffset = String(off + v - cur); return { from: null }; }
   setFunds(yuan) { const d = cents(yuan) - this.engine.view().funds; if (d === 0n) return { from: null }; return this.cash(String(Number(d) / 100)); }   // 242：修改本回合账户资产＝记一笔差额存取款（例如补抽水），之后照常计算
