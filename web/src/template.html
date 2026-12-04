@@ -453,6 +453,7 @@ body.desk #dkStrMenu.warn{background:#fde7c8;color:#b45309;font-weight:700}
 #kl .kst{font-size:13px;padding:3px 8px;background:#0b1220;color:#dde5f0;line-height:1.5}#kl .kst .b{font-weight:700;font-size:14px}
 #kl .kwv{font-size:12.5px;padding:4px 10px;background:#0f172a;color:#dde5f0;white-space:pre-wrap;max-height:30vh;overflow:auto}
 #kl .kbody{flex:1;display:flex;min-height:0}
+#kl .ktab{flex:none;width:20px;border:0;border-right:1px solid #3a4a6a;background:#2c3d5e;color:#fff;font-size:15px;font-weight:bold;padding:0;cursor:pointer}#kl .ktab:hover{background:#2a3a5a}
 #kl .kpn{width:200px;flex:none;overflow:auto;background:#f4f5f7;color:#111;padding:5px;font-size:13px}
 #kl .kpn button,#kl .kpn select{display:block;width:100%;margin:2px 0;font:inherit;padding:3px 4px;text-align:center}
 #kl .kpn label{display:block;margin:2px 0}#kl .kpn .krow{display:flex;align-items:center;gap:4px;margin:3px 0}#kl .kpn .krow select{width:auto;display:inline-block}
@@ -613,7 +614,7 @@ body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align
       <button id="kHideAll">关闭全部指标</button></div>
     <hr><button data-kz="0.7">放大 +</button><button data-kz="1.4">缩小 -</button><button id="kLatest">回到最新</button><button id="kCursor">隐藏十字光标</button><button id="kRangeB">区间统计：选两根K线</button><button id="kRangeC">清除区间统计</button><button id="kRefresh">刷新庄闲历史</button>
     <p class="khint">滚轮缩放｜右键拖动平移（手机：手指左右拖动）<br>选“查看/移动”可拖动线条<br>右键取消当前画线<br>每110有效口 = 1小时<br>和牌不产生K线<br>↑放大 ↓缩小｜←左移 →右移<br>Ctrl+←/→逐口选择｜Home/End跳首尾<br>轻点白线隐藏，双击K线恢复｜双击放大/还原副图</p>
-  </div><div class="kc" id="kc"><canvas id="kcv"></canvas></div></div>
+  </div><button class="ktab" id="kTab" title="画线工具、指标：点一下露出来，再点一下收起来">▸</button><div class="kc" id="kc"><canvas id="kcv"></canvas></div></div>
   <input type="range" id="kScroll" min="0" max="1000" value="1000" aria-label="左右滚动K线">
 </div>
 <div class="kl" id="stv"><div class="kh"><b id="stTitle">庄闲强弱</b>
@@ -1376,14 +1377,15 @@ try { const r = JSON.parse(localStorage.getItem(KPANE_KEY) || 'null')?.ratios; i
 const kSaveDraw = () => { try { localStorage.setItem(KDRAW_KEY, JSON.stringify(KL.ann)); return true; } catch (e) { $('kDrawT').textContent = '画线保存失败：' + e.message; return false; } };
 const kDrawStatus = (t) => { $('kDrawT').textContent = M(t); };
 function fmt(x, d = 2) { return Number.isFinite(x) ? x.toFixed(d) : '—'; }
-function klOpen() { KL.data = kline(klineSymbols(book)); KL.start = null; if (KL.cursor && KL.data.count) KL.sel = KL.data.count - 1; klPop(); $('kl').classList.add('on'); if (DESK && $('kpn').hidden) $('kTools').click(); klDraw(); }
+function klOpen() { KL.data = kline(klineSymbols(book)); KL.start = null; if (KL.cursor && KL.data.count) KL.sel = KL.data.count - 1; klPop(); $('kl').classList.add('on'); klDraw(); }   // 253：工具平时收起，点 ▸ 才露出来
 // 252：电脑上百家乐K线图照电脑版，开成主界面左边的独立窗口（画线工具、指标等隐藏工具都在左边），右边的功能区和 B/P 表照常记录
 function klPop() {
   if (!DESK) return false; const kl = $('kl');
-  if (ZPOP.isOpen('kl')) { ZPOP.w.kl.focus(); return true; }
+  if (ZPOP.isOpen('kl')) { const w = ZPOP.w.kl; try { w.moveTo(screen.availLeft || 0, screen.availTop || 0); w.resizeTo(Math.max(480, window.screenX - (screen.availLeft || 0)), screen.availHeight); } catch {} w.focus(); return true; }
   const L = screen.availLeft || 0, T = screen.availTop || 0, room = window.screenX - L; if (room < 480) return false;   // 左边放不下就照旧在本窗口里打开
-  const h = Math.max(420, Math.min(window.outerHeight || screen.availHeight, screen.availHeight - 12));
-  const w = window.open('', 'zdz81858-' + MODE + '-kl', `popup=yes,width=${room},height=${h},left=${L},top=${Math.max(T, window.screenY || T)}`); if (!w) return false;
+  const h = screen.availHeight;   // 253：从屏幕最上面开到底，占满主界面左边整块（电脑左边三分之二）
+  const w = window.open('', 'zdz81858-' + MODE + '-kl', `popup=yes,width=${room},height=${h},left=${L},top=${T}`); if (!w) return false;
+  try { w.moveTo(L, T); w.resizeTo(room, h); } catch {}
   const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>百家乐K线图 · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"></body></html>`); d.close();
   ZPOP.w.kl = w; d.body.appendChild(d.adoptNode(kl));
   d.addEventListener('keydown', (e) => { if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; const ev = new KeyboardEvent('keydown', { key: e.key, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, metaKey: e.metaKey, cancelable: true }); document.dispatchEvent(ev); if (ev.defaultPrevented) e.preventDefault(); });
@@ -1590,7 +1592,7 @@ function kSetCursor(v) { KL.cursor = v === undefined ? !KL.cursor : !!v; KL.drag
   $('kRangeB').onclick = () => { KL.rf = KL.rl = null; KL.choosing = true; KL.drag = null; KL.pending = []; $('kRangeB').textContent = '区间统计：等待第1根K线'; $('kRangeT').textContent = '区间统计：请点击起点K线，再点击终点K线。'; klDraw(); };
   $('kRangeC').onclick = () => { KL.choosing = false; KL.rf = KL.rl = null; $('kRangeB').textContent = '区间统计：选两根K线'; $('kRangeT').textContent = '区间统计已清除；点击左侧按钮可重新选择。'; klDraw(); };
   $('kRefresh').onclick = () => { KL.data = kline(klineSymbols(book)); klDraw(); };
-  $('kTools').onclick = () => { const p = $('kpn'); p.hidden = !p.hidden; $('kTools').textContent = p.hidden ? '工具 ▸' : '工具 ▾'; klDraw(); };
+  $('kTools').onclick = () => { const p = $('kpn'); p.hidden = !p.hidden; $('kTools').textContent = p.hidden ? '工具 ▸' : '工具 ▾'; $('kTab').textContent = p.hidden ? '▸' : '◂'; klDraw(); }; $('kTab').onclick = () => $('kTools').click();   // 253：左边三角形收起/露出画线工具、指标
   $('kStats').onclick = () => { const p = $('kst'); p.hidden = !p.hidden; $('kStats').textContent = p.hidden ? '统计 ▸' : '统计 ▾'; klDraw(); };
   $('kClose').onclick = () => { kNoteSave(); if (ZPOP.isOpen('kl')) { ZPOP.w.kl.close(); return; } $('kl').classList.remove('on'); };
   $('kScroll').oninput = () => { const n = KL.data.count, span = Math.min(KL.bars, n); KL.start = Math.round(Number($('kScroll').value) / 1000 * (n - span)); klDraw(); };
