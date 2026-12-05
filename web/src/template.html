@@ -2241,7 +2241,7 @@ let chimeCount = null, audioCtx = null;
 function chime() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.2, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.26); } catch {} }
 function chimeCheck(count) { const prev = chimeCount; chimeCount = count; if (prev === null || count <= prev) return; if ($('snd').checked && !$('entryCap').classList.contains('idle')) chime(); }
 
-// ---------- 281：小回合收盘（每天记小回合的下风/上风口数、码洞、总收益、均洞，并做收盘总结）----------
+// ---------- 281：小回合收盘（每天记小回合的下风/上风口数、码洞、总收益、平均码洞，并做收盘总结）----------
 const srcRows = () => (book.notes?.srClose || []).slice().sort((a, b) => (a.day < b.day ? -1 : 1));
 function srcSnap(date) {
   const r = ses.engine.smallRound(), d = assetDisplay(r, DIRECTION, true), pad = (n) => String(n).padStart(2, '0');
@@ -2263,18 +2263,18 @@ function srcSummary(rows, i) {   // 自动收盘总结：看口数（胜率）�
   if (dNet > 0n && dWind < 0) out.push('下风还能赢钱，说明赢的口注码大于输的口，码差在起作用，胜进和输守平注做得好。');
   else if (dNet > 0n && dWind > 0) out.push('上风带来收益，主要是胜率回归，赢的口数多。');
   else if (dNet > 0n) out.push('口数持平还能赢钱，全靠码差，赢的口注码大于输的口。');
-  else if (dNet < 0n && dWind < 0) { const per = new Q(-dNet, BigInt(-dWind)).roundTo(0); out.push(`输的口数多导致亏损，平均每下风一口亏${shownYuan(per)}。` + (r.avgHole && r.avgHole !== '—' ? '对照均洞' + r.avgHole + '，' : '') + '亏得多就要检查有没有超出平均负下注，连输两口有没有停。'); }
+  else if (dNet < 0n && dWind < 0) { const per = new Q(-dNet, BigInt(-dWind)).roundTo(0); out.push(`输的口数多导致亏损，平均每下风一口亏${shownYuan(per)}。` + (r.avgHole && r.avgHole !== '—' ? '对照平均码洞' + r.avgHole + '，' : '') + '亏得多就要检查有没有超出平均负下注，连输两口有没有停。'); }
   else if (dNet < 0n && dWind > 0) out.push('上风却亏钱，说明赢的时候注码偏小、输的时候注码偏大，要检查是不是负追，胜进有没有按码洞加。');
   else if (dNet < 0n) out.push('口数持平却亏钱，输的口注码大于赢的口，要检查输守平注有没有做到。');
   else out.push('输赢相抵，账户不动。');
-  out.push(`收盘时小回合累计${srcWind(r.wind)}，码洞${r.hole}，总收益${shownYuan(BigInt(r.net))}，均洞${r.avgHole}。`);
+  out.push(`收盘时小回合累计${srcWind(r.wind)}，码洞${r.hole}，平均码洞${r.avgHole}，总收益${shownYuan(BigInt(r.net))}。`);
   return out.join('');
 }
 async function srcOpen() {
   const rows = srcRows(), now = srcSnap(new Date());
-  const tr = rows.map((r, i) => { const d = srcDay(rows, i); return `<tr data-src="${i}" style="cursor:pointer"><td>${r.day}${r.source === 'auto' ? '·自动' : ''}</td><td>${srcWind(r.wind)}</td><td>${esc(r.hole)}</td><td style="color:${BigInt(r.net) < 0n ? '#1767aa' : '#bd1935'}">${shownYuan(BigInt(r.net))}</td><td>${esc(r.avgHole)}</td><td>${(d.dNet > 0n ? '+' : '') + shownYuan(d.dNet)}</td><td>${r.note ? '✎' : ''}</td></tr>`; }).reverse().join('');
-  const html = `<p class="sync" style="text-align:left">现在小回合：${srcWind(now.wind)}｜码洞 ${esc(now.hole)}｜总收益 ${shownYuan(BigInt(now.net))}｜均洞 ${esc(now.avgHole)}${now.active ? '' : '（小回合未启动）'}</p>
-    <div class="rv" style="max-height:50vh;overflow:auto"><table style="white-space:nowrap"><thead><tr><th>日期</th><th>下风/上风</th><th>码洞</th><th>总收益</th><th>均洞</th><th>当天收益</th><th>总结</th></tr></thead><tbody>${tr || '<tr><td colspan="7">还没有记录：收盘日志收盘时（自动或点“已收盘”）会同时记一条</td></tr>'}</tbody></table></div>
+  const tr = rows.map((r, i) => { const d = srcDay(rows, i); return `<tr data-src="${i}" style="cursor:pointer"><td>${r.day}${r.source === 'auto' ? '·自动' : ''}</td><td>${srcWind(r.wind)}</td><td>${esc(r.hole)}</td><td>${esc(r.avgHole)}</td><td>${(d.dNet > 0n ? '+' : '') + shownYuan(d.dNet)}</td><td style="color:${BigInt(r.net) < 0n ? '#1767aa' : '#bd1935'}">${shownYuan(BigInt(r.net))}</td><td>${r.note ? '✎' : ''}</td></tr>`; }).reverse().join('');
+  const html = `<p class="sync" style="text-align:left">现在小回合：${srcWind(now.wind)}｜码洞 ${esc(now.hole)}｜平均码洞 ${esc(now.avgHole)}｜总收益 ${shownYuan(BigInt(now.net))}${now.active ? '' : '（小回合未启动）'}</p>
+    <div class="rv" style="max-height:50vh;overflow:auto"><table style="white-space:nowrap"><thead><tr><th>日期</th><th>下风/上风</th><th>码洞</th><th>平均码洞</th><th>当天收益</th><th>总收益</th><th>总结</th></tr></thead><tbody>${tr || '<tr><td colspan="7">还没有记录：收盘日志收盘时（自动或点“已收盘”）会同时记一条</td></tr>'}</tbody></table></div>
     <p class="sync" style="text-align:left">点某一天看收盘总结、写原因。和收盘日志同步：收盘日志自动收盘或手动收盘时，这里同时记录。</p>`;
   const r = await ask('小回合收盘', [], [['关闭', ''], ['现在收盘（同时记收盘日志）', 'now', 'primary']], html, true);
   if (r?.action === 'now') { await guard(async () => { clClose(new Date(), 'manual'); toast('已收盘：收盘日志和小回合收盘都已记录'); })(); return srcOpen(); }
