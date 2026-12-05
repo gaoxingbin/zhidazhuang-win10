@@ -169,6 +169,7 @@ td small.sd{font-size:11px;font-weight:700;margin-left:1px}
 /* 268：手机上整页不动（不回弹、不左右拖），功能区固定在上面，只有记录表上下滑，滑到头就停 */
 html.phone,html.phone body{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
 html.phone #bottom{overscroll-behavior:contain;overflow-x:hidden}
+html.phone #rows{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.phone body{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 #voOff{display:none;background:#c92336;color:#fff;border:0;border-radius:4px;font-weight:700;padding:2px 8px;margin-left:4px;white-space:nowrap}
 body.viewonly #voOff{display:inline-block}
@@ -1868,6 +1869,16 @@ $('rows').addEventListener('pointerdown', (ev) => { if ((!SEL.on && !DESK) || ev
 $('rows').addEventListener('pointerover', (ev) => { if (!SEL.drag) return; const r = rowOf(ev); if (!r || r.count === SEL.drag.start && !SEL.drag.moved) return; SEL.drag.moved = true; if (!SEL.on) selMode(true); selBetween(SEL.drag.start, r.count); SEL.anchor = null; selPaint(); });
 window.addEventListener('pointerup', () => { if (SEL.drag && SEL.drag.moved) SEL.justDragged = true; SEL.drag = null; });
 $('rows').addEventListener('contextmenu', (ev) => { const r = rowOf(ev); if (!r) return; ev.preventDefault(); if (!SEL.on) selMode(true); if (!SEL.ids.has(r.id)) { SEL.ids = new Set([r.id]); SEL.anchor = r.count; } selPaint(); selMenu(); });
+if (PHONE) {   // 280：手机长按一口（约半秒）= 电脑右键：弹出“区间统计 / 修改 / 删除所选记录”；长按盈亏整理格 = 盈亏整理菜单。长按不再选中文字
+  let lp = null, lpFired = 0;
+  const cancel = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
+  $('rows').addEventListener('touchstart', (e) => { cancel(); if (e.touches.length !== 1) return; const t = e.touches[0], tgt = e.target; if (!tgt.closest('#rows tr[data-id]')) return;
+    lp = { x: t.clientX, y: t.clientY, t: setTimeout(() => { lp = null; lpFired = Date.now(); try { navigator.vibrate?.(20); } catch {} tgt.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY })); }, 550) }; }, { passive: true });
+  $('rows').addEventListener('touchmove', (e) => { if (lp && (e.touches.length !== 1 || Math.abs(e.touches[0].clientX - lp.x) + Math.abs(e.touches[0].clientY - lp.y) > 10)) cancel(); }, { passive: true });
+  $('rows').addEventListener('touchend', (e) => { cancel(); if (Date.now() - lpFired < 800) e.preventDefault(); });
+  $('rows').addEventListener('touchcancel', cancel);
+  $('rows').addEventListener('click', (e) => { if (Date.now() - lpFired < 800) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
 async function selMenu() {
   const rs = selRows(); if (!rs.length) return toast('请先在B/P表中选择至少一口');
   const content = intervalReport(intervalSummary(rs));
