@@ -31,7 +31,9 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .plaque .dragon,.plaque .tiger{width:13%;max-width:80px;height:auto}
 .rules{display:none;background:#fff8e6;border-top:1px solid #e6c97a;border-bottom:1px solid #e6c97a;padding:8px 10px}
 .rules.on{display:block}
-.rules ol{margin:0;padding-left:1.4em;color:#68421c;font-weight:700;font-size:15px;line-height:1.5}
+.rules ol{margin:0 0 4px;padding-left:1.6em;color:#68421c;font-weight:400;font-size:17px;line-height:1.55}
+#rulesList{max-height:calc(80vh - 190px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;cursor:pointer}
+#rulesList h4{margin:8px 0 2px;color:#68421c;font-size:18px;font-weight:800}#rulesList h4:first-child{margin-top:0}
 .rules textarea{width:100%;min-height:96px;font-weight:700;font-size:15px;line-height:1.5;font-family:inherit;color:#68421c;border:1px solid #e6c97a;border-radius:6px;padding:6px;background:#fffdf6}
 .rules .rb{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .rules .rb button{min-height:38px;border-radius:6px;border:1px solid #d9b45c;background:#fff;font:inherit;padding:0 12px}
@@ -385,6 +387,7 @@ body.desk.dksm #dkBuy #roadBtn{font-size:10px;padding:0 2px}
 /* ===== 234：照电脑版 522 排：顶行（本回合功能┆小回合┆目标┆重启┆历史回合功能）→ 小横幅 → 下一注/记录/预盈 → 3×3 灰格（左列本回合，中右小回合）
    → 3×4 十二个分析格 → 红线 → B/P 表。灰色功能区占窗口高 31%–40% ===== */
 body.desk{--dk-bg:#e5e5e5;--dk-btn:#ececec}
+body.desk.rulesOn #top{max-height:80vh}
 body.desk #top{min-height:31vh;max-height:40vh;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:thin;flex:none}
 body.desk #top .bar,body.desk #top .grid{display:none!important}
 body.desk .dksr{justify-content:space-between;gap:4px;padding:2px 2px;font-size:14px}
@@ -524,7 +527,7 @@ body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align
     <div class="box r" id="shrink" role="button" tabindex="0">放大30%</div>
     <div class="start">起始注 <button id="startStake">15.00</button></div>
   </div>
-  <div class="rules" id="rules"><ol id="rulesList"></ol>
+  <div class="rules" id="rules"><div id="rulesList"></div>
     <div id="rulesEdit" hidden><textarea id="rulesText" aria-label="定盘令条文"></textarea></div>
     <div class="rb"><button id="rulesEditBtn">修改条文</button><button id="rulesSave" hidden>保存条文</button><button id="rulesClose">收起</button></div>
   </div>
@@ -1194,7 +1197,7 @@ async function apply(result, msg = '') {
 // 操作攒到约1500条时打包进历史分段（每段2500口），只写有变化的分段，保证在 Firebase 免费额度内。
 const TEST_COMPACT = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('compact')) || 0 : 0;   // 只在本机测试时用
 const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', addRebate: '返水转出', updateRebate: '返水转出', deleteRebate: '返水转出', setRecoveryRate: '回归统计每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAssetPeak: '最大动用资产', setVirtualAssets: '做盘虚拟资产', setFunds: '本回合账户资产', setSmallRoundInitial: '小回合启动真实账户资产', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额', restoreEdits: '恢复改过的数据', setHistVirtual: '历史虚拟追加', setSmallRoundStats: '小回合数据' };
-const NOTE_LABEL = { discipline: '定盘令条文', borrowed: '已借', holeBase: '码洞基础注码' };
+const NOTE_LABEL = { discipline: '定盘令条文（旧）', discipline265: '定盘令条文', borrowed: '已借', holeBase: '码洞基础注码' };
 const fnv = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const opKey = (o) => String(o.atMs).padStart(15, '0') + '|' + o.id;
 const SYNC = SHARED ? { fb: null, uid: null, dev: null, base: null, gen: 0, order: [], ops: new Map(), head: null, status: 'red', pending: 0, seq: 0, mine: new Map(), compacting: false, ready: false } : null;
@@ -1482,13 +1485,15 @@ $('moreBtn').onclick = () => { const on = $('top').classList.toggle('more'); $('
 function showFinish() { $('ended').textContent = '结束：' + ($('restart').checked ? '1' : '0'); $('ended').classList.toggle('on', $('restart').checked); }
 $('ended').onclick = () => { $('restart').checked = !$('restart').checked; showFinish(); };
 $('restart').onchange = showFinish;
-const DEFAULT_RULES = ['利润来自于下风中的码洞、胜率的回归，以及胜进金额与加权平均负之间的码差。', '做好应对下风六百口、历时三百小时的思想与资金准备。', '以上两点是只打' + OWN + '操盘的核心理论，请务必悟透并执行。', '胜进只在一倍注码内，超一倍即为负追。', '加注看码洞与加权平均。'];
-const rulesText = () => (book.notes?.discipline ?? DEFAULT_RULES.join('\n'));
-function showRules() { $('rulesList').innerHTML = rulesText().split('\n').filter((x) => x.trim()).map((x) => `<li>${esc(x)}</li>`).join(''); }
-$('plaqueArt').onclick = () => { const r = $('rules'); r.classList.toggle('on'); showRules(); $('rulesEdit').hidden = true; $('rulesSave').hidden = true; $('rulesEditBtn').hidden = false; $('rulesList').hidden = false; };
-$('rulesClose').onclick = () => $('rules').classList.remove('on');
+const DEFAULT_RULES = ["【核心定律】", "利润来自于下风中的码洞、胜率的回归，以及胜进金额与平均户之间的码差。", "【趋势打法】", "顺势而为：输顺了往下就停，连输两口不打；赢顺了慢慢往上抬，像上楼梯一样。", "不负追，不看路，不纠结大注小注，打起来很轻松。", "【五个重点】", "输守平注：第一口永远打平均户（比如100），不能低于平均户。输，只输平均户。", "赢用胜进：赢了按码洞逐步加注，比如100→130→150→160，楼梯式往上推，最高一倍（200封顶），超过就是负追。赢，都大于平均户。", "输小赢大出码差：输的稳定在平均户，赢的都大于平均户，码差就是利润来源；再加上胜率的自然回归。", "只漏一口：停打后等出庄再跟进的那一口会漏掉，但连输两口就停，省下的码足以抵消。", "三个稳定：打法稳定、心态稳定、注码稳定。", "【会遇到的盘面】", "开局连续上分——赢。", "开局下分。", "横盘——输赢相抵，账户不动。", "最差：打什么输什么。一定会遇到，也一定会转过去，我们只输平均户。", "【总结】", "做好应对下风六百口、历时三百小时的思想与资金准备。", "我们几乎口口都打，输两口就停，赢了一直跟，而且输小赢大。所以只要有足够的耐心，用搬砖的心态等待胜率回归，最后盈利是必然的。", "兄弟们把这个盈利模式在心里认真过几遍，想想是不是这个道理。"].map((x) => (DIRECTION === 'P' ? x.replace(/庄/g, '闲') : x));   // 276：新定盘令条文（只打闲把“庄”换成“闲”）
+const rulesText = () => (book.notes?.discipline265 ?? DEFAULT_RULES.join('\n'));   // 276：改存新键，以前保存的旧条文不会盖掉新条文
+function showRules() { let h = '', open = false; for (const x of rulesText().split('\n').map((t) => t.trim()).filter(Boolean)) { if (x.startsWith('【')) { if (open) h += '</ol>'; open = false; h += `<h4>${esc(x)}</h4>`; } else { if (!open) { h += '<ol>'; open = true; } h += `<li>${esc(x)}</li>`; } } $('rulesList').innerHTML = h + (open ? '</ol>' : ''); }   // 276：【】是小标题（加粗不编号），其余在小标题下从1编号
+const rulesSync = () => { document.body.classList.toggle('rulesOn', $('rules').classList.contains('on')); try { fillBlank(); } catch {} };   // 276：条文展开时上面区域放高，“修改条文/收起”按钮露出来
+$('plaqueArt').onclick = () => { const r = $('rules'); r.classList.toggle('on'); rulesSync(); showRules(); $('rulesEdit').hidden = true; $('rulesSave').hidden = true; $('rulesEditBtn').hidden = false; $('rulesList').hidden = false; };
+$('rulesClose').onclick = () => { $('rules').classList.remove('on'); rulesSync(); };
+$('rulesList').onclick = () => { $('rules').classList.remove('on'); rulesSync(); };   // 276：再点一下条文也收回
 $('rulesEditBtn').onclick = () => { $('rulesText').value = rulesText(); $('rulesEdit').hidden = false; $('rulesSave').hidden = false; $('rulesEditBtn').hidden = true; $('rulesList').hidden = true; $('rulesText').focus(); };
-$('rulesSave').onclick = () => { act('setNotes', { discipline: $('rulesText').value.trim() || DEFAULT_RULES.join('\n') }); save(); showRules(); $('rulesEdit').hidden = true; $('rulesSave').hidden = true; $('rulesEditBtn').hidden = false; $('rulesList').hidden = false; toast('定盘令条文已保存（不影响任何计算）'); };
+$('rulesSave').onclick = () => { act('setNotes', { discipline265: $('rulesText').value.trim() || DEFAULT_RULES.join('\n') }); save(); showRules(); $('rulesEdit').hidden = true; $('rulesSave').hidden = true; $('rulesEditBtn').hidden = false; $('rulesList').hidden = false; toast('定盘令条文已保存（不影响任何计算）'); };
 $('tKline').onclick = klOpen;
 // ---------- 百家乐K线（235：照电脑版241 stock_kline_ui：三格窗、小浪大浪、支撑压力、买卖信号、CHOP/LSI、画线、手动注码板）----------
 const KMA_HOURS = [1, 3, 5, 20, 30, 60, 144, 200], KMA_COLORS = ['#ffd166', '#4ecdc4', '#ff9f1c', '#b99af7', '#f77fbe', '#80ed99', '#87cefa', '#e9c46a'];
