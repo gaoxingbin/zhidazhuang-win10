@@ -403,7 +403,6 @@ body.desk #top .plaque .art{height:26px}
 body.desk #ended{top:2px;bottom:auto;height:26px;font-size:11px;padding:0 5px}
 body.desk #shrink{top:0;font-size:11px;height:22px}
 body.desk #top .betrow{padding:1px 2px}
-#dkLast .t{font-size:.8em;letter-spacing:-.02em;white-space:nowrap}#dkLast .v{white-space:nowrap}
 body.desk .dkgrid{display:grid;grid-template-columns:1fr 1.22fr 1fr;gap:0;padding:0 1px}
 body.desk .dkcol{display:flex;flex-direction:column;container-type:inline-size;min-width:0}
 body.desk .dkcol0{border-right:3px solid #777;margin-right:2px}
@@ -567,7 +566,6 @@ body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align
       <div class="dc"><b class="t">有效口数</b><span class="v" id="d-hands">0</span></div>
       <div class="dc"><b class="t">实际盈亏</b><span class="v" id="d-snet">0</span></div>
       <div class="dc"><b class="t">码洞 / 均洞</b><span class="v" id="d-hole">— / —</span></div>
-      <div class="dc tap" id="dkLast" title="点开小回合收盘"><b class="t">上回合胜负/平均码洞</b><span class="v" id="d-last">— / —</span></div>
     </div>
   </div>
   <div class="dk dkan" id="dkAn">
@@ -914,7 +912,6 @@ function dkGridFill(v) {
   $('d-cum').textContent = whole(r.cumulative_profit || 0n); $('d-hands').textContent = d.hands;
   $('d-diff').textContent = d.net_hands + ' / ' + d.rate; $('d-snet').textContent = wholeText(d.net); $('d-savg').textContent = wholeText(d.average);
   $('d-hole').textContent = wholeText(codeHolePresent(r, srBase(), DIRECTION)[0]) + ' / ' + wholeText(codeHoleAverage(r, srBase(), DIRECTION)[0]);
-  $('d-last').innerHTML = srcLastText();
 }
 function render() {
   view = ses.view(); idleObserve();
@@ -2253,7 +2250,7 @@ function srcSnap(date) {
 }
 function srcRecord(date, source) {
   const row = { ...srcSnap(date), source }, rows = srcRows(), old = rows.find((x) => x.day === row.day); if (old) row.note = old.note || '';
-  act('setNotes', { srClose: [...rows.filter((x) => x.day !== row.day), row] }); save(); try { $('d-last').innerHTML = srcLastText(); } catch {}
+  act('setNotes', { srClose: [...rows.filter((x) => x.day !== row.day), row] }); save();
 }
 const srcWind = (n) => (n < 0 ? '下风' + -n + '口' : n > 0 ? '上风' + n + '口' : '平衡0口');
 function srcDay(rows, i) {   // 当天变化：和前一天同一个小回合就相减，换了小回合（重启过）就从这个小回合起算
@@ -2277,6 +2274,10 @@ function srcLastText() {   // 283：上回合（最近一次收盘）胜负口�
   const rows = srcRows(), r = rows[rows.length - 1]; if (!r) return '— / —';
   const w = r.wind, col = w > 0 ? '#bd1935' : w < 0 ? '#1767aa' : '#222';
   return `<span style="color:${col}">${w > 0 ? '+' + w : w}</span> / ${esc(r.avgHole)}`;
+}
+function srcLastNet() {   // 284：上回合（最近一次小回合收盘）的总盈亏：赢红色、输蓝色
+  const rows = srcRows(), r = rows[rows.length - 1]; if (!r) return '—';
+  const n = BigInt(r.net); return `<span style="color:${n > 0n ? '#bd1935' : n < 0n ? '#1767aa' : '#222'}">${n > 0n ? '赢 ' + shownYuan(n) : n < 0n ? '输 ' + shownYuan(-n) : '持平 0'}</span>`;
 }
 async function srcOpen() {
   const rows = srcRows(), now = srcSnap(new Date());
@@ -2351,7 +2352,7 @@ function clDraw() {
 const shownYuan = (c) => { let t = money(c); if (t.includes('.')) t = t.replace(/0+$/, '').replace(/\.$/, ''); return t; };
 $('clRows').onclick = (e) => { const tr = e.target.closest('tr[data-day]'); if (tr) { CL.sel = tr.dataset.day; clDraw(); } };
 $('clDetail').onclick = (e) => { if (e.target.id !== 'clNoteSave') return; const note = $('clNote').value; if (note.length > 10000) return toast('备注最多10000字'); clStore(clRows().map((r) => (r.day === CL.sel ? { ...r, note } : r))); toast('备注已保存'); clDraw(); };
-$('clSr').onclick = () => srcOpen(); $('dkLast').onclick = () => srcOpen();
+$('clSr').onclick = () => srcOpen();
 $('clDo').onclick = guard(async () => { clClose(new Date(), 'manual'); toast('已记录今日收盘'); clDraw(); });
 $('clCur').onclick = () => { CL.hist = false; $('clCur').classList.add('on'); $('clHis').classList.remove('on'); clDraw(); };
 $('clHis').onclick = () => { CL.hist = true; $('clHis').classList.add('on'); $('clCur').classList.remove('on'); clDraw(); };
@@ -2581,7 +2582,7 @@ function srSection() {
   const cm = commissionStats(book).session;
   return `<h3 id="cur-small">小回合资产</h3>${kv(r.status, '累计盈利 ' + money(r.cumulative_profit || 0n))}${kv('累计盈亏（从重启算起）', `<span style="color:${r.net > 0n ? '#bd1935' : r.net < 0n ? '#1767aa' : 'inherit'}">${esc(money(r.net))}</span>`, true)}${kv('抽水（本时段）', `${cm.count}口｜$${cm.amount}｜口均$${cm.average}`)}
   ${[['启动真实账户资产', 'initial'], ['当前真实账户资产', 'account_assets'], ['有效口数', 'hands'], ['庄 / 闲', 'bp'], ['胜率', 'rate'], ['盈亏口数', 'net_hands'], ['实际盈亏', 'net'], ['平均盈亏', 'average']].map(([l, k]) => kv(l, `<span style="color:${['net_hands', 'net', 'average'].includes(k) ? col(d[k]) : '#222'}">${esc(d[k])}</span>` + (k === 'initial' && r.active ? ' <button class="srtri" data-op="srInit" title="修改启动真实账户资产">▸</button>' : k === 'account_assets' ? ' <button class="srtri" data-op="setfunds" title="修改当前真实账户资产">▸</button>' : ''), true)).join('')}
-  ${kv('码洞 / 均洞', `<span style="color:${hc}">${esc(ht)}</span> / <span style="color:${hac}">${esc(ha)}</span>`, true)}${kv('上回合胜负 / 平均码洞', srcLastText(), true)}${kv('假如赢 / 假如输（小回合实际盈亏，按下一注）', srIf, true)}${kv('假如赢 / 假如输（码洞，按下一注' + (srBase() ? '' : '，基础码' + esc(holeBase())) + '）', `<span style="color:#bd1935">${esc(pw[0])}</span> / <span style="color:#1558bb">${esc(pl[0])}</span>`, true)}
+  ${kv('码洞 / 均洞', `<span style="color:${hc}">${esc(ht)}</span> / <span style="color:${hac}">${esc(ha)}</span>`, true)}${kv('上回合胜负 / 平均码洞', srcLastText(), true)}${kv('上回合总盈亏', srcLastNet(), true)}${kv('假如赢 / 假如输（小回合实际盈亏，按下一注）', srIf, true)}${kv('假如赢 / 假如输（码洞，按下一注' + (srBase() ? '' : '，基础码' + esc(holeBase())) + '）', `<span style="color:#bd1935">${esc(pw[0])}</span> / <span style="color:#1558bb">${esc(pl[0])}</span>`, true)}
   <p class="sync" style="text-align:left">${esc(detail)}</p>
   <div class="ops"><button data-op="srEdit">修改小回合数据</button><button data-op="srRestart">重启小回合</button><button data-op="srClear">清空累计盈利</button><button data-op="srBase">小回合基础码 ${esc(srBase() || '未设')}</button></div>`;
 }
