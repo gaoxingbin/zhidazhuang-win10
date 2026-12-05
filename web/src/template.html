@@ -591,7 +591,7 @@ body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align
     <button id="tKline">百家乐K线↗</button><button id="tStrength">庄闲强弱↗</button>
     <button id="tTiers">设置注码</button><button id="tChips">注码快捷键</button>
     <label><input type="checkbox" id="restart">下一口重开</label><label><input type="checkbox" id="snd">买点提示音</label>
-    <button data-open="cur-virtual">修改追加</button><button id="tUndo">撤销</button><button id="tRound">本回合曲线</button><button id="tGraph">走势图</button><button id="tClose">收盘日志</button><button id="tStats">统计</button>
+    <button data-open="cur-virtual">修改追加</button><button id="tUndo">撤销</button><button id="tRound">本回合曲线</button><button id="tGraph">走势图</button><button id="tClose">收盘日志</button><button id="tSrClose">小回合收盘</button><button id="tStats">统计</button>
   </div>
   <details class="quick" id="quickbox"><summary id="quicksum">▸ 快速盈亏 · 码洞 —</summary>
     <div class="in"><input id="qamt" inputmode="decimal" placeholder="金额"><button class="rec w" id="qWin" style="padding:0 14px">快速赢</button><button class="rec l" id="qLose" style="padding:0 14px">快速输</button><span class="sync">不记口，只调整真实盈亏</span></div>
@@ -646,7 +646,7 @@ body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align
 <div class="kl lt" id="grv"><div class="kh"><b>已记录数据走势图</b><select id="grSel"></select><button id="grClose">关闭</button></div>
   <div class="kinfo" id="grInfo"></div><div class="kc" id="grc"><canvas id="grcv"></canvas></div>
   <div class="kf">使用实际口号；资金存取在同一口号处显示资金跳变，不增加庄闲口数。较多数据保留区间首尾与极值。</div></div>
-<div class="kl lt" id="clv"><div class="kh"><b>收盘日志 · 资金曲线</b><button id="clDo">已收盘</button><button id="clCur" class="on">当前曲线</button><button id="clHis">历史曲线</button><button id="clEnd">结束曲线回合</button><button id="clClose">关闭</button></div>
+<div class="kl lt" id="clv"><div class="kh"><b>收盘日志 · 资金曲线</b><button id="clDo">已收盘</button><button id="clSr">小回合收盘</button><button id="clCur" class="on">当前曲线</button><button id="clHis">历史曲线</button><button id="clEnd">结束曲线回合</button><button id="clClose">关闭</button></div>
   <div class="kinfo" id="clLive"></div><div class="kc" id="clc" style="flex:none;height:34vh"><canvas id="clcv"></canvas></div>
   <div class="kinfo" id="clInfo"></div>
   <div class="kinfo" id="clCom"></div><div class="cltab" id="clComTab" hidden></div>
@@ -1073,7 +1073,7 @@ function fillHis() {
   <h3>逐口记录与区间查询</h3><div class="ops"><button data-op="selmode">选中区间统计</button><button data-op="selrange">按起末口统计</button><button data-op="interval">区间真实盈亏</button><button data-op="batch">批次查询</button></div>
   <h3>资金回合与庄闲回合</h3><div class="ops"><button data-op="mtable">资金回合明细表</button><button data-op="rounds">普通庄闲回合</button><button data-op="recovery">庄闲回归50%／100%</button></div>
   <h3>更正与撤销</h3><div class="ops"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button><button data-op="undon">撤销最近N口</button></div>
-  <h3>流水、时薪与曲线图</h3><div class="ops"><button data-op="wagedet">计时与时薪明细</button><button data-op="wage">时薪统计口速</button><button data-op="graph">走势图</button><button data-op="closelog">收盘日志 · 资金曲线</button><button data-op="stats">历史回合 · 流水 · 统计</button></div>
+  <h3>流水、时薪与曲线图</h3><div class="ops"><button data-op="wagedet">计时与时薪明细</button><button data-op="wage">时薪统计口速</button><button data-op="graph">走势图</button><button data-op="closelog">收盘日志 · 资金曲线</button><button data-op="srclose">小回合收盘</button><button data-op="stats">历史回合 · 流水 · 统计</button></div>
   <h3>备份与恢复</h3><div class="ops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button><button data-op="check">自检</button></div>
   <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-241 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
 }
@@ -1198,7 +1198,7 @@ async function apply(result, msg = '') {
 // 操作攒到约1500条时打包进历史分段（每段2500口），只写有变化的分段，保证在 Firebase 免费额度内。
 const TEST_COMPACT = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('compact')) || 0 : 0;   // 只在本机测试时用
 const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', addRebate: '返水转出', updateRebate: '返水转出', deleteRebate: '返水转出', setRecoveryRate: '回归统计每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAssetPeak: '最大动用资产', setVirtualAssets: '做盘虚拟资产', setFunds: '本回合账户资产', setSmallRoundInitial: '小回合启动真实账户资产', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额', restoreEdits: '恢复改过的数据', setHistVirtual: '历史虚拟追加', setSmallRoundStats: '小回合数据' };
-const NOTE_LABEL = { discipline: '定盘令条文（旧）', discipline265: '定盘令条文', borrowed: '已借', holeBase: '码洞基础注码' };
+const NOTE_LABEL = { discipline: '定盘令条文（旧）', discipline265: '定盘令条文', srClose: '小回合收盘', borrowed: '已借', holeBase: '码洞基础注码' };
 const fnv = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const opKey = (o) => String(o.atMs).padStart(15, '0') + '|' + o.id;
 const SYNC = SHARED ? { fb: null, uid: null, dev: null, base: null, gen: 0, order: [], ops: new Map(), head: null, status: 'red', pending: 0, seq: 0, mine: new Map(), compacting: false, ready: false } : null;
@@ -2047,7 +2047,7 @@ const OPS = {
   download: guard(async () => { downloadBackup(); }),
   _oldDownload: guard(async () => { const dl = await claude.use('downloads'); if (!dl) return toast('这里不能下载，请用“复制备份文字”'); try { await dl.save({ filename: `只打${OWN}81858手机版备份-${new Date().toISOString().slice(0, 10)}.json`, data: serialize(book) }); } catch { toast('下载被取消'); } }),
   stats: () => { $('sheetHis').classList.remove('on'); saOpen(); },
-  graph: () => { $('sheetHis').classList.remove('on'); grOpen(); }, closelog: () => { $('sheetHis').classList.remove('on'); clOpen(); },
+  graph: () => { $('sheetHis').classList.remove('on'); grOpen(); }, closelog: () => { $('sheetHis').classList.remove('on'); clOpen(); }, srclose: () => { $('sheetHis').classList.remove('on'); srcOpen(); },
   srInit: guard(async () => { const r0 = ses.engine.smallRound(); const r = await ask('修改小回合启动真实账户资产', [{ label: '启动真实账户资产（元）', value: money(r0.initial) }], undefined, '<p class="sync" style="text-align:left">只改小回合的起点，之后的实际盈亏照常计算；不改变账户和历史记录。</p>'); if (r) await apply(act('setSmallRoundInitial', r.values[0]), '小回合启动资产已修改'); }),
   srEdit: guard(async () => { const r = ses.engine.smallRound(); if (!r.active) return toast('小回合未启动，请先重启小回合'); const dir = DIRECTION === 'P';
     const res = await ask('修改小回合数据', [{ label: '累计盈利', value: money(r.cumulative_profit || 0n) }, { label: (dir ? '闲' : '庄') + '（口数）', value: String(dir ? r.player : r.banker) }, { label: (dir ? '庄' : '闲') + '（口数）', value: String(dir ? r.banker : r.player) }, { label: '实际盈亏', value: money(r.net) }], [['取消', ''], ['保存', 'ok', 'primary']],
@@ -2241,6 +2241,51 @@ let chimeCount = null, audioCtx = null;
 function chime() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.2, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.26); } catch {} }
 function chimeCheck(count) { const prev = chimeCount; chimeCount = count; if (prev === null || count <= prev) return; if ($('snd').checked && !$('entryCap').classList.contains('idle')) chime(); }
 
+// ---------- 281：小回合收盘（每天记小回合的下风/上风口数、码洞、总收益、均洞，并做收盘总结）----------
+const srcRows = () => (book.notes?.srClose || []).slice().sort((a, b) => (a.day < b.day ? -1 : 1));
+function srcSnap(date) {
+  const r = ses.engine.smallRound(), d = assetDisplay(r, DIRECTION, true), pad = (n) => String(n).padStart(2, '0');
+  return { day: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`, closed_at: date.toISOString(), active: !!r.active, start: r.start_count ?? null,
+    wind: Number(d.net_hands) || 0, hands: Number(d.hands) || 0, hole: wholeText(codeHolePresent(r, srBase(), DIRECTION)[0]), avgHole: wholeText(codeHoleAverage(r, srBase(), DIRECTION)[0]), net: String(r.net || 0n) };
+}
+function srcRecord(date, source) {
+  const row = { ...srcSnap(date), source }, rows = srcRows(), old = rows.find((x) => x.day === row.day); if (old) row.note = old.note || '';
+  act('setNotes', { srClose: [...rows.filter((x) => x.day !== row.day), row] }); save();
+}
+const srcWind = (n) => (n < 0 ? '下风' + -n + '口' : n > 0 ? '上风' + n + '口' : '平衡0口');
+function srcDay(rows, i) {   // 当天变化：和前一天同一个小回合就相减，换了小回合（重启过）就从这个小回合起算
+  const r = rows[i], p = i ? rows[i - 1] : null, same = p && p.start === r.start && r.start !== null;
+  return { dWind: r.wind - (same ? p.wind : 0), dNet: BigInt(r.net) - (same ? BigInt(p.net) : 0n), dHands: r.hands - (same ? p.hands : 0), same };
+}
+function srcSummary(rows, i) {   // 自动收盘总结：看口数（胜率）和码差，说明今天为什么赢多或输多
+  const r = rows[i], { dWind, dNet, dHands, same } = srcDay(rows, i), y = (c) => shownYuan(c < 0n ? -c : c), out = [];
+  out.push(`${r.day}${same ? '当天' : '（本小回合起算）'}打了${dHands}口，${dWind < 0 ? '下风' + -dWind + '口' : dWind > 0 ? '上风' + dWind + '口' : '口数持平'}，收益${dNet > 0n ? '赢' + y(dNet) : dNet < 0n ? '输' + y(dNet) : '持平'}。`);
+  if (dNet > 0n && dWind < 0) out.push('下风还能赢钱，说明赢的口注码大于输的口，码差在起作用，胜进和输守平注做得好。');
+  else if (dNet > 0n && dWind > 0) out.push('上风带来收益，主要是胜率回归，赢的口数多。');
+  else if (dNet > 0n) out.push('口数持平还能赢钱，全靠码差，赢的口注码大于输的口。');
+  else if (dNet < 0n && dWind < 0) { const per = new Q(-dNet, BigInt(-dWind)).roundTo(0); out.push(`输的口数多导致亏损，平均每下风一口亏${shownYuan(per)}。` + (r.avgHole && r.avgHole !== '—' ? '对照均洞' + r.avgHole + '，' : '') + '亏得多就要检查有没有超出平均负下注，连输两口有没有停。'); }
+  else if (dNet < 0n && dWind > 0) out.push('上风却亏钱，说明赢的时候注码偏小、输的时候注码偏大，要检查是不是负追，胜进有没有按码洞加。');
+  else if (dNet < 0n) out.push('口数持平却亏钱，输的口注码大于赢的口，要检查输守平注有没有做到。');
+  else out.push('输赢相抵，账户不动。');
+  out.push(`收盘时小回合累计${srcWind(r.wind)}，码洞${r.hole}，总收益${shownYuan(BigInt(r.net))}，均洞${r.avgHole}。`);
+  return out.join('');
+}
+async function srcOpen() {
+  const rows = srcRows(), now = srcSnap(new Date());
+  const tr = rows.map((r, i) => { const d = srcDay(rows, i); return `<tr data-src="${i}" style="cursor:pointer"><td>${r.day}${r.source === 'auto' ? '·自动' : ''}</td><td>${srcWind(r.wind)}</td><td>${esc(r.hole)}</td><td style="color:${BigInt(r.net) < 0n ? '#1767aa' : '#bd1935'}">${shownYuan(BigInt(r.net))}</td><td>${esc(r.avgHole)}</td><td>${(d.dNet > 0n ? '+' : '') + shownYuan(d.dNet)}</td><td>${r.note ? '✎' : ''}</td></tr>`; }).reverse().join('');
+  const html = `<p class="sync" style="text-align:left">现在小回合：${srcWind(now.wind)}｜码洞 ${esc(now.hole)}｜总收益 ${shownYuan(BigInt(now.net))}｜均洞 ${esc(now.avgHole)}${now.active ? '' : '（小回合未启动）'}</p>
+    <div class="rv" style="max-height:50vh;overflow:auto"><table style="white-space:nowrap"><thead><tr><th>日期</th><th>下风/上风</th><th>码洞</th><th>总收益</th><th>均洞</th><th>当天收益</th><th>总结</th></tr></thead><tbody>${tr || '<tr><td colspan="7">还没有记录：收盘日志收盘时（自动或点“已收盘”）会同时记一条</td></tr>'}</tbody></table></div>
+    <p class="sync" style="text-align:left">点某一天看收盘总结、写原因。和收盘日志同步：收盘日志自动收盘或手动收盘时，这里同时记录。</p>`;
+  const r = await ask('小回合收盘', [], [['关闭', ''], ['现在收盘（同时记收盘日志）', 'now', 'primary']], html, true);
+  if (r?.action === 'now') { await guard(async () => { clClose(new Date(), 'manual'); toast('已收盘：收盘日志和小回合收盘都已记录'); })(); return srcOpen(); }
+}
+document.addEventListener('click', (e) => { const t = e.target.closest('tr[data-src]'); if (!t) return; const i = Number(t.dataset.src); try { $('dlg').close(); } catch {} setTimeout(() => srcDetail(i), 60); });
+async function srcDetail(i) {
+  const rows = srcRows(), r = rows[i]; if (!r) return;
+  const res = await ask('小回合收盘总结 ' + r.day, [], [['返回', 'back'], ['保存我的总结', 'ok', 'primary']], `<p style="text-align:left;line-height:1.6">${esc(srcSummary(rows, i))}</p><label>我的总结（今天赢多或输多的原因）<textarea id="srNote" style="width:100%;min-height:90px">${esc(r.note || '')}</textarea></label>`);
+  if (res?.action === 'ok') { const note = ($('srNote')?.value || '').slice(0, 10000); act('setNotes', { srClose: rows.map((x) => (x.day === r.day ? { ...x, note } : x)) }); save(); toast('小回合收盘总结已保存'); }
+  if (res) srcOpen();
+}
 // ---------- 收盘日志与资金曲线（电脑版 daily_close_log_102 / daily_capital_curves_119）----------
 const CL = { hist: false, sel: null };
 const clRows = () => (book.notes?.dailyClose || []).slice().sort((a, b) => (a.day < b.day ? -1 : 1));
@@ -2251,6 +2296,7 @@ function clClose(date, source, note) {
   if (rows.length && row.day < rows[rows.length - 1].day) throw Error('系统日期早于现有收盘日期，请核对手机日期。');
   const old = rows.find((r) => r.day === row.day); if (old && !note) row.note = old.note || '';
   clStore([...rows.filter((r) => r.day !== row.day), row]);
+  try { srcRecord(date, source); } catch (e) { console.warn(e); }   // 281：小回合收盘跟收盘日志同步（自动、手动都一起记）
 }
 function clAuto() {   // 连续两小时没有新的有效口：按最后一口的时间自动收盘（每个日期一条）
   const st = book.store; let li = st.length - 1; while (li >= 0 && !st.isValid(li)) li--; if (li < 0 || !st.t[li]) return;
@@ -2297,6 +2343,7 @@ function clDraw() {
 const shownYuan = (c) => { let t = money(c); if (t.includes('.')) t = t.replace(/0+$/, '').replace(/\.$/, ''); return t; };
 $('clRows').onclick = (e) => { const tr = e.target.closest('tr[data-day]'); if (tr) { CL.sel = tr.dataset.day; clDraw(); } };
 $('clDetail').onclick = (e) => { if (e.target.id !== 'clNoteSave') return; const note = $('clNote').value; if (note.length > 10000) return toast('备注最多10000字'); clStore(clRows().map((r) => (r.day === CL.sel ? { ...r, note } : r))); toast('备注已保存'); clDraw(); };
+$('clSr').onclick = () => srcOpen();
 $('clDo').onclick = guard(async () => { clClose(new Date(), 'manual'); toast('已记录今日收盘'); clDraw(); });
 $('clCur').onclick = () => { CL.hist = false; $('clCur').classList.add('on'); $('clHis').classList.remove('on'); clDraw(); };
 $('clHis').onclick = () => { CL.hist = true; $('clHis').classList.add('on'); $('clCur').classList.remove('on'); clDraw(); };
@@ -2474,7 +2521,7 @@ function stDraw() {
     if (moved) { const lf = ST.data.count - ST.view.vis, f = Math.max(0, Math.min(lf, sf - d)); ST.first = f >= lf ? null : f; stDraw(); } });
   box.addEventListener('pointerup', (e) => { if (sx !== null && !moved && ST.view) { const r = box.getBoundingClientRect(), px = e.clientX - r.left; if (px >= ST.view.left && px < ST.view.right) { ST.sel = ST.view.first + Math.floor((px - ST.view.left) * ST.view.vis / (ST.view.right - ST.view.left)); stDraw(); } } sx = null; });
 })();
-$('tStrength').onclick = stOpen; $('tGraph').onclick = grOpen; $('tStats').onclick = () => saOpen(); $('tClose').onclick = clOpen; $('stClose').onclick = () => $('stv').classList.remove('on'); $('stLatest').onclick = () => { ST.first = null; stDraw(); };
+$('tStrength').onclick = stOpen; $('tGraph').onclick = grOpen; $('tStats').onclick = () => saOpen(); $('tClose').onclick = clOpen; $('tSrClose').onclick = () => srcOpen(); $('stClose').onclick = () => $('stv').classList.remove('on'); $('stLatest').onclick = () => { ST.first = null; stDraw(); };
 $('stMode').onclick = () => { ST.mode = ST.mode === '86' ? '85' : '86'; stDraw(); };
 $('stCyc').onclick = () => { ST.cyc = !ST.cyc; $('stCycles').hidden = !ST.cyc; $('stCyc').classList.toggle('on', ST.cyc); stDraw(); };
 window.addEventListener('resize', () => { stDraw(); rdDraw(); });
