@@ -550,6 +550,11 @@ body.desk .dlgbtn button.primary{border-radius:3px;background:#24507b!important;
 #kl .kf{color:#7a6464}
 #kl .ktab{background:#e9c4c4;border-right-color:#d9a8a8;color:#7a1f1f}#kl .ktab:hover{background:#e0b4b4}
 #kl #kScroll{accent-color:#c46a6a}
+/* 290：定盘令两边换成金蟾（招财进宝）和貔貅（深藏不漏）：只有定盘令三分之二左右高，不压过牌匾；外侧小红牌金字 */
+.plaque .mot{display:none}
+body.desk #top .plaque .art .dragon,body.desk #top .plaque .art .tiger{height:68%!important;width:auto}
+body.desk #top .plaque .art .mot{display:block;flex:none;font-size:10px;line-height:11px;font-weight:900;letter-spacing:0;color:#ffe08a;text-align:center;white-space:nowrap;background:linear-gradient(#e0362a,#9a1010);border:1px solid #6e0806;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,214,110,.5);text-shadow:0 0 1px #4a1000;padding:1px 2px}
+@media (max-width:620px){body.desk #top .plaque .art .mot{font-size:9px;line-height:10px;padding:1px}}
 </style>
 </head>
 <body>
@@ -565,9 +570,9 @@ body.desk .dlgbtn button.primary{border-radius:3px;background:#24507b!important;
   <div class="plaque">
     <div class="name">%%NAME%%</div>
     <div class="art" id="plaqueArt" role="button" tabindex="0" aria-label="定盘令，点开看纪律">
-      <img class="dragon" alt="左金蟾（招财进宝）" src="data:image/png;base64,%%DRAGON%%">
+      <span class="mot">招财<br>进宝</span><img class="dragon" alt="左金蟾（招财进宝）" src="data:image/png;base64,%%DRAGON%%">
       <img class="ling" alt="定盘令" src="data:image/png;base64,%%PLAQUE%%">
-      <img class="tiger" alt="右貔貅（守财，只进不出）" src="data:image/png;base64,%%TIGER%%">
+      <img class="tiger" alt="右貔貅（深藏不漏）" src="data:image/png;base64,%%TIGER%%"><span class="mot">深藏<br>不漏</span>
     </div>
     <div class="box l" id="ended" role="button" tabindex="0" aria-label="下一口重开">结束：0</div>
     <div class="box r" id="shrink" role="button" tabindex="0">放大30%</div>
