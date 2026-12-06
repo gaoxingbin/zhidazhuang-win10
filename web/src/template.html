@@ -538,6 +538,18 @@ body.desk dialog h3{color:#24507b}
 body.desk .dlgbtn{gap:4px}
 body.desk .dlgbtn button{min-height:38px;border:1px solid #9e9a91;border-radius:3px;background:#ececec;font-size:15px;font-weight:700;color:#2b2b2b}
 body.desk .dlgbtn button.primary{border-radius:3px;background:#24507b!important;color:#fff}
+/* 290：百家乐K线图改成浅粉红底（像股票K线图那样，不再是纯黑底） */
+.kl#kl{background:#fdf1f1;color:#3a2a2a}
+.kl#kl .kh{background:#f6dede;border-bottom:1px solid #e3c0c0}
+.kl#kl .kh b{color:#7a1f1f}
+.kl#kl .kh button{background:#fff7f7;border-color:#d9b0b0;color:#5a2a2a}
+.kl#kl .kh button.on{background:#c78400;border-color:#c78400;color:#fff}
+#kl .kst{background:#f9e6e6;color:#3a2a2a}
+#kl .kwv{background:#fbeaea;color:#3a2a2a}
+#kl .kinfo{color:#3a2a2a}#kl .kinfo .u{color:#c92336}#kl .kinfo .d{color:#1558bb}
+#kl .kf{color:#7a6464}
+#kl .ktab{background:#e9c4c4;border-right-color:#d9a8a8;color:#7a1f1f}#kl .ktab:hover{background:#e0b4b4}
+#kl #kScroll{accent-color:#c46a6a}
 </style>
 </head>
 <body>
@@ -553,9 +565,9 @@ body.desk .dlgbtn button.primary{border-radius:3px;background:#24507b!important;
   <div class="plaque">
     <div class="name">%%NAME%%</div>
     <div class="art" id="plaqueArt" role="button" tabindex="0" aria-label="定盘令，点开看纪律">
-      <img class="dragon" alt="左青龙" src="data:image/png;base64,%%DRAGON%%">
+      <img class="dragon" alt="左金蟾（招财进宝）" src="data:image/png;base64,%%DRAGON%%">
       <img class="ling" alt="定盘令" src="data:image/png;base64,%%PLAQUE%%">
-      <img class="tiger" alt="右白虎" src="data:image/png;base64,%%TIGER%%">
+      <img class="tiger" alt="右貔貅（守财，只进不出）" src="data:image/png;base64,%%TIGER%%">
     </div>
     <div class="box l" id="ended" role="button" tabindex="0" aria-label="下一口重开">结束：0</div>
     <div class="box r" id="shrink" role="button" tabindex="0">放大30%</div>
@@ -1531,7 +1543,7 @@ $('rulesEditBtn').onclick = () => { $('rulesText').value = rulesText(); $('rules
 $('rulesSave').onclick = () => { act('setNotes', { discipline265: $('rulesText').value.trim() || DEFAULT_RULES.join('\n') }); save(); showRules(); $('rulesEdit').hidden = true; $('rulesSave').hidden = true; $('rulesEditBtn').hidden = false; $('rulesList').hidden = false; toast('定盘令条文已保存（不影响任何计算）'); };
 $('tKline').onclick = klOpen;
 // ---------- 百家乐K线（235：照电脑版241 stock_kline_ui：三格窗、小浪大浪、支撑压力、买卖信号、CHOP/LSI、画线、手动注码板）----------
-const KMA_HOURS = [1, 3, 5, 20, 30, 60, 144, 200], KMA_COLORS = ['#ffd166', '#4ecdc4', '#ff9f1c', '#b99af7', '#f77fbe', '#80ed99', '#87cefa', '#e9c46a'];
+const KMA_HOURS = [1, 3, 5, 20, 30, 60, 144, 200], KMA_COLORS = ['#d08400', '#11968e', '#e06a00', '#7a52d0', '#d0408a', '#2a9a4a', '#2a78c0', '#a8862a'];
 const KTOOLS = ['查看/移动', '趋势线', '水平支撑/压力', '垂直时间线', '射线', '箱体矩形', '平行通道', '水平通道', '三角整理', '黄金分割', '波段对比', '波浪1-5', '箭头', '测距', '文字标注', '删除标注'];
 const KPOINTS = { 趋势线: 2, '水平支撑/压力': 1, 垂直时间线: 1, 射线: 2, 箱体矩形: 2, 平行通道: 3, 水平通道: 2, 三角整理: 3, 黄金分割: 2, 波段对比: 3, '波浪1-5': 6, 箭头: 2, 测距: 2, 文字标注: 1 };
 const KDRAW_KEY = 'zdz81858-kline-draw-' + MODE, KPANE_KEY = 'zdz81858-kline-panes', KNOTE_KEY = 'zdz81858-kline-stakes-' + MODE;
@@ -1579,7 +1591,7 @@ function kIndTexts(i) {
   const k = KL.data, ch = k.chop[i], p = KL.o.lsiP, lsi = p === 60 ? k.lsi60[i] : k.lsi[i], st = p === 60 ? k.lsi60S[i] : k.lsiS[i];
   const ct = Number.isFinite(ch) ? `CHOP(20) ${Math.floor(ch + 0.5)} · ${kChopLab(ch)}` : 'CHOP(20) 尚未满20口';
   const lt = Number.isFinite(lsi) ? `LSI(${p}) ${lsi >= 0 ? '+' : '-'}${pyFixed(Math.abs(lsi), 1)} · ${st === 1 ? '庄偏强' : st === -1 ? '闲偏强' : '中性'}` : `LSI(${p}) 尚未满${p}口`;
-  return [M(ct), kChopCol(ch), M(lt), Number.isFinite(lsi) ? kSideCol(st) : '#dde5f0'];
+  return [M(ct), kChopCol(ch), M(lt), Number.isFinite(lsi) ? kSideCol(st) : '#4a3434'];
 }
 function kFibValues(e) {
   const p = e.points, k = KL.data;
@@ -1595,7 +1607,7 @@ function kWaveLevels(seg, last) {
 function kLevelSide(cur, p) { return p < cur ? '支撑参考' : p > cur ? '阻力参考' : '当前位'; }
 function klPaint() {
   const cv = $('kcv'), box = $('kc'), dpr = window.devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
-  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#111827'; c.fillRect(0, 0, W, H);
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#fdf1f1'; c.fillRect(0, 0, W, H);
   const k = KL.data, o = KL.o, n = k.count; kLayout(H);
   const banker = (n + (n ? k.closes[n - 1] : 0)) / 2, sg = (v) => (v >= 0 ? '+' : '') + v;
   $('kStatus').textContent = M(`庄闲有效口 ${n.toLocaleString()}｜庄 ${banker.toLocaleString()} 闲 ${(n - banker).toLocaleString()}｜庄减闲 ${sg(n ? k.closes[n - 1] : 0)} 点｜110口/小时｜只读看盘`);
@@ -1604,7 +1616,7 @@ function klPaint() {
   $('kMinor').textContent = (o.minor ? '隐藏' : '显示') + '蓝色小浪（3格）'; $('kMajor').textContent = (o.major ? '隐藏' : '显示') + '黄色大浪（5格）';
   const txt = (t, x, y, col, align = 'left', base = 'middle', font = '12px') => { c.fillStyle = col; c.textAlign = align; c.textBaseline = base; c.font = `${font} "Microsoft YaHei",sans-serif`; c.fillText(t, x, y); };
   const lineP = (pts, col, w = 1, dash = []) => { if (pts.length < 2) return; c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash); c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); c.setLineDash([]); };
-  if (!n) { txt('暂无有效庄闲记录', W / 2, H / 2, '#dde5f0', 'center', 'middle', '18px'); KL.axis = null; return; }
+  if (!n) { txt('暂无有效庄闲记录', W / 2, H / 2, '#4a3434', 'center', 'middle', '18px'); KL.axis = null; return; }
   const [first, last] = klVisible(), [left, right] = kLR(); kRangeStats(); kWaveText(last - 1);
   const segMajor = o.major ? k.major.segmentAt(last - 1) : null, segMinor = o.minor ? k.minor.segmentAt(last - 1) : null, lvMajor = kWaveLevels(segMajor, last), lvMinor = kWaveLevels(segMinor, last);
   const reb = o.rebound ? k.rebound.levelsAt(last - 1) : null, sx = (i) => left + (i - first + 0.5) * (right - left) / Math.max(1, last - first);
@@ -1617,51 +1629,51 @@ function klPaint() {
     if (o.boll) for (const s of [k.bbUp, k.bbLow]) for (let i = first; i < last; i++) if (Number.isFinite(s[i])) vals.push(s[i]);
     let mn = Infinity, mx = -Infinity; for (const v of vals) { if (v < mn) mn = v; if (v > mx) mx = v; } const pad = Math.max(2, (mx - mn) * 0.1);
     KL.axis = { first, last, left, right, top, bottom, low: mn - pad, high: mx + pad, width: right - left }; const A = KL.axis;
-    for (let j = 0; j < 6; j++) { const y = top + j * (bottom - top) / 5, pr = A.high - j * (A.high - A.low) / 5; lineP([[left, y], [right, y]], '#334155'); txt(pyFixed(pr, 1), right + 5, y, '#dde5f0'); }
-    if (A.low <= 0 && 0 <= A.high) lineP([[left, ky(0)], [right, ky(0)]], '#a2aeb9', 1, [4, 4]);
+    for (let j = 0; j < 6; j++) { const y = top + j * (bottom - top) / 5, pr = A.high - j * (A.high - A.low) / 5; lineP([[left, y], [right, y]], '#e7c9c9'); txt(pyFixed(pr, 1), right + 5, y, '#4a3434'); }
+    if (A.low <= 0 && 0 <= A.high) lineP([[left, ky(0)], [right, ky(0)]], '#a88f8f', 1, [4, 4]);
     const step = (right - left) / Math.max(1, last - first), body = Math.max(1, Math.min(9, step * 0.7));
     for (let i = first; i < last; i++) { const cl = k.closes[i], op = cl - (k.symbols[i] === 'B' ? 1 : -1), x = kx(i), col = cl > op ? '#c92336' : '#1558bb';
       lineP([[x, ky(k.highs[i])], [x, ky(k.lows[i])]], col); if (step >= 1.5) { c.fillStyle = col; const y1 = ky(Math.max(op, cl)), y2 = ky(Math.min(op, cl)); c.fillRect(x - body / 2, y1, body, Math.max(1, y2 - y1)); } }
     const cur = k.closes[last - 1];
     const drawWave = (seg, lv, major) => {
       const [s, e] = seg, x1 = kx(s.index), x2 = kx(e.index);
-      if (x1 < x2 && x2 >= left && x1 <= right) { const xa = Math.max(left, x1), xb = Math.min(right, x2); if (xa < xb) { const a = (xa - x1) / (x2 - x1), b = (xb - x1) / (x2 - x1); lineP([[xa, ky(s.price + (e.price - s.price) * a)], [xb, ky(s.price + (e.price - s.price) * b)]], major ? '#f0c66e' : '#5aaff4', major ? 2.4 : 1.9, major ? [8, 4] : [4, 3]); } }
-      for (const p of seg) if (first <= p.index && p.index < last) { const r = major ? 4 : 3; c.fillStyle = major ? '#f0c66e' : '#5aaff4'; c.strokeStyle = '#111827'; c.lineWidth = 1; c.beginPath(); c.arc(kx(p.index), ky(p.price), r, 0, 7); c.fill(); c.stroke(); }
+      if (x1 < x2 && x2 >= left && x1 <= right) { const xa = Math.max(left, x1), xb = Math.min(right, x2); if (xa < xb) { const a = (xa - x1) / (x2 - x1), b = (xb - x1) / (x2 - x1); lineP([[xa, ky(s.price + (e.price - s.price) * a)], [xb, ky(s.price + (e.price - s.price) * b)]], major ? '#c78400' : '#1f78c8', major ? 2.4 : 1.9, major ? [8, 4] : [4, 3]); } }
+      for (const p of seg) if (first <= p.index && p.index < last) { const r = major ? 4 : 3; c.fillStyle = major ? '#c78400' : '#1f78c8'; c.strokeStyle = '#fdf1f1'; c.lineWidth = 1; c.beginPath(); c.arc(kx(p.index), ky(p.price), r, 0, 7); c.fill(); c.stroke(); }
       let fx = Math.max(left, Math.min(right - 1, kx(e.index))); if (e.index < first) fx = left;
       for (const [r, pr] of lv) { const y = ky(pr); if (!(top <= y && y <= bottom)) continue;
-        const col = major ? (pr > cur ? '#e57777' : pr < cur ? '#55c99b' : '#f0c66e') : (pr > cur ? '#7acaff' : '#458de1');
+        const col = major ? (pr > cur ? '#c43b3b' : pr < cur ? '#1d9460' : '#c78400') : (pr > cur ? '#2f8ad6' : '#458de1');
         lineP([[fx, y], [right, y]], col, major ? 1.6 : 1.2, major ? [5, 4] : [3, 3]);
         if (major) txt(`${pyG(r)}  ${pyFixed(pr, 1)} ${kLevelSide(cur, pr)}`, right - 4, y - 4, col, 'right', 'bottom', 'bold 12px'); else txt(`小${pyG(r)} ${pyFixed(pr, 1)} ${kLevelSide(cur, pr)}`, right - 4, y + 11, col, 'right', 'bottom', '11px'); }
     };
     if (segMajor) drawWave(segMajor, lvMajor, true); if (segMinor) drawWave(segMinor, lvMinor, false);
-    if (segMajor || segMinor) txt((segMinor ? '蓝虚线：3格小浪  ' : '') + (segMajor ? '黄虚线：5格大浪' : ''), right - 7, top + 12, '#e5e7eb', 'right', 'top', 'bold 12px');
-    if (reb) for (const [name, col, lab] of [['support', '#65d7a2', '撑'], ['resistance', '#f39892', '压']]) reb[name].forEach(([v, t], ix) => { const y = ky(v); if (!(top <= y && y <= bottom)) return; lineP([[left, y], [right, y]], col, ix === 0 ? 2.2 : 1.5, ix === 1 ? [6, 4] : []); txt(`${lab}${ix + 1} ${pyFixed(v, 1)} (${t})`, right - 4, y - 4, col, 'right', 'bottom', 'bold 11px'); });
+    if (segMajor || segMinor) txt((segMinor ? '蓝虚线：3格小浪  ' : '') + (segMajor ? '黄虚线：5格大浪' : ''), right - 7, top + 12, '#4a3434', 'right', 'top', 'bold 12px');
+    if (reb) for (const [name, col, lab] of [['support', '#1d9460', '撑'], ['resistance', '#d0473f', '压']]) reb[name].forEach(([v, t], ix) => { const y = ky(v); if (!(top <= y && y <= bottom)) return; lineP([[left, y], [right, y]], col, ix === 0 ? 2.2 : 1.5, ix === 1 ? [6, 4] : []); txt(`${lab}${ix + 1} ${pyFixed(v, 1)} (${t})`, right - 4, y - 4, col, 'right', 'bottom', 'bold 11px'); });
     const ma = KMA_HOURS.map((h, j) => [h, h * 110, KMA_COLORS[j]]).filter(([, p]) => o.ma[p]); for (const [, p, col] of ma) plot(k.ma[p], col, 1.25);
     if (o.boll) {
-      plot(k.bbUp, '#8ac9ff', 2.8); plot(k.bbMid, '#c3b3ff', 3.2); plot(k.bbLow, '#8ac9ff', 2.8);
-      if (o.frame) { const tr = { upper: [], middle: [], lower: [] }, latest = {}; const flush = (key) => { if (tr[key].length >= 2) lineP(tr[key], key === 'middle' ? '#cbd5e1' : '#00B7C7', key === 'middle' ? 1.9 : 2.6, key === 'middle' ? [] : [5, 4]); tr[key] = []; };
+      plot(k.bbUp, '#2f86d0', 2.8); plot(k.bbMid, '#8a5ad6', 3.2); plot(k.bbLow, '#2f86d0', 2.8);
+      if (o.frame) { const tr = { upper: [], middle: [], lower: [] }, latest = {}; const flush = (key) => { if (tr[key].length >= 2) lineP(tr[key], key === 'middle' ? '#7a6a90' : '#0a8f9c', key === 'middle' ? 1.9 : 2.6, key === 'middle' ? [] : [5, 4]); tr[key] = []; };
         for (let i = first; i < last; i++) { const lo = k.bbLow[i], up = k.bbUp[i], ok = Number.isFinite(lo) && Number.isFinite(up) && up > lo, w = up - lo, v = { lower: lo + 0.25 * w, middle: lo + 0.5 * w, upper: lo + 0.75 * w };
           for (const key of ['upper', 'middle', 'lower']) if (ok) { tr[key].push([kx(i), ky(v[key])]); latest[key] = v[key]; } else flush(key); }
         for (const key of ['upper', 'middle', 'lower']) flush(key);
-        for (const [key, lab] of [['upper', '上限 .75'], ['middle', '中线 .50'], ['lower', '下限 .25']]) if (key in latest) { const y = ky(latest[key]); if (top + 7 <= y && y <= bottom - 7) txt(lab, right - 6, y - 9, '#cbd5e1', 'right', 'middle', 'bold 11px'); } }
+        for (const [key, lab] of [['upper', '上限 .75'], ['middle', '中线 .50'], ['lower', '下限 .25']]) if (key in latest) { const y = ky(latest[key]); if (top + 7 <= y && y <= bottom - 7) txt(lab, right - 6, y - 9, '#7a6a90', 'right', 'middle', 'bold 11px'); } }
       if (o.trade) {
         for (let i = first; i < last; i++) { const s = k.conf[i]; if (!s || (MODE === 'B' && s === -1)) continue; const x = kx(i); let a, b, col;
           if (s === 1) { const lo = ky(k.lows[i]); b = Math.min(bottom - 5, lo + 8); a = Math.min(bottom - 1, b + 13); col = '#b3233c'; } else { const hi = ky(k.highs[i]); b = Math.max(top + 5, hi - 8); a = Math.max(top + 1, b - 13); col = '#16b96b'; }
           lineP([[x, a], [x, b + (s === 1 ? 6 : -6)]], col, 3); c.fillStyle = col; c.beginPath(); c.moveTo(x, b); c.lineTo(x - 5, b + (s === 1 ? 11 : -11)); c.lineTo(x + 5, b + (s === 1 ? 11 : -11)); c.fill(); }
         const sig = k.bdir[o.side]; for (let i = first; i < last; i++) { const s = sig[i]; if (!s) continue; const x = kx(i), y = s === 1 ? Math.max(top + 12, ky(k.highs[i]) - 22) : Math.min(bottom - 12, ky(k.lows[i]) + 22), z = 10;
-          c.fillStyle = s === 1 ? '#c92336' : '#1558bb'; c.strokeStyle = '#101827'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y - z); c.lineTo(x + z, y); c.lineTo(x, y + z); c.lineTo(x - z, y); c.closePath(); c.fill(); c.stroke(); }
+          c.fillStyle = s === 1 ? '#c92336' : '#1558bb'; c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y - z); c.lineTo(x + z, y); c.lineTo(x, y + z); c.lineTo(x - z, y); c.closePath(); c.fill(); c.stroke(); }
       }
     }
-    if (ma.length) txt('MA: ' + ma.map(([h]) => h + 'h').join('  '), left + 5, top + 10, '#f2ece1', 'left', 'middle', '11px');
-    if (KL.showDraw) { for (const e of KL.ann) kAnnot(c, e, txt, lineP); for (const [px, py] of KL.pending) { c.fillStyle = '#ffffa8'; c.beginPath(); c.arc(kx(px), ky(py), 3, 0, 7); c.fill(); } }
+    if (ma.length) txt('MA: ' + ma.map(([h]) => h + 'h').join('  '), left + 5, top + 10, '#5a4444', 'left', 'middle', '11px');
+    if (KL.showDraw) { for (const e of KL.ann) kAnnot(c, e, txt, lineP); for (const [px, py] of KL.pending) { c.fillStyle = '#d98a00'; c.beginPath(); c.arc(kx(px), ky(py), 3, 0, 7); c.fill(); } }
     if (o.strength) for (let i = first; i < last; i++) { const m = k.dmark[i]; if (m === 1) txt(M('庄强'), kx(i), Math.max(top + 7, ky(k.highs[i]) - 10), IND.red, 'center', 'middle', 'bold 12px'); else if (m === -1) txt(M('闲强'), kx(i), Math.min(bottom - 7, ky(k.lows[i]) + 10), IND.blue, 'center', 'middle', 'bold 12px'); }
     if (o.trade) { const E = settings221({ ...defaultEntrySettings(), ...(book.entry || {}) }); if (E.enabled['拍拍连'] !== false) for (let i = first; i < last; i++) { if (!k.pat[i]) continue; const x = kx(i), y = Math.max(top + 18, ky(k.highs[i]) - 12); let lab = '拍拍连'; if (i === n - 1 && advice?.selected?.pat_priority) lab += ' ' + advice.selected.amount;
-      c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); txt(lab, x, y - 6, '#fff', 'center', 'bottom', 'bold 12px'); } }
+      c.fillStyle = '#7a2a8a'; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); txt(lab, x, y - 6, '#7a2a8a', 'center', 'bottom', 'bold 12px'); } }
   } else KL.axis = null;
   const focus = KL.sel !== null && first <= KL.sel && KL.sel < last ? KL.sel : last - 1, [ct, cc, lt, lc] = kIndTexts(focus);
   if (KL.spans[1]) { const [top, bottom] = KL.spans[1], y = (v) => bottom - Math.max(0, Math.min(100, v)) * (bottom - top) / 100;
-    for (const [lo, hi, f] of [[0, 30, '#381e2a'], [30, 37.5, '#38252b'], [37.5, 45, '#383020'], [45, 100, '#192b49']]) { c.fillStyle = f; c.fillRect(left, y(hi), right - left, y(lo) - y(hi)); }
-    c.strokeStyle = '#334155'; c.lineWidth = 1; c.strokeRect(left, top, right - left, bottom - top);
+    for (const [lo, hi, f] of [[0, 30, '#f8d8dd'], [30, 37.5, '#f8e2dc'], [37.5, 45, '#f7ecd0'], [45, 100, '#dde8f6']]) { c.fillStyle = f; c.fillRect(left, y(hi), right - left, y(lo) - y(hi)); }
+    c.strokeStyle = '#e7c9c9'; c.lineWidth = 1; c.strokeRect(left, top, right - left, bottom - top);
     for (const [lv, col] of [[30, IND.red], [45, IND.yellow]]) { lineP([[left, y(lv)], [right, y(lv)]], col, 1.5, [5, 4]); txt(String(lv), right + 6, y(lv), col, 'left', 'middle', 'bold 12px'); }
     txt(ct, left + 7, top + 11, cc, 'left', 'middle', 'bold 12px'); let prev = null;
     for (let i = first; i < last; i++) { const v = k.chop[i]; if (!Number.isFinite(v)) { prev = null; continue; } const pt = [sx(i), v];
@@ -1669,41 +1681,41 @@ function klPaint() {
         for (let j = 0; j + 1 < cuts.length; j++) { const a = cuts[j], b = cuts[j + 1], va = v0 + (v1 - v0) * a, vb = v0 + (v1 - v0) * b; lineP([[x0 + (x1 - x0) * a, y(va)], [x0 + (x1 - x0) * b, y(vb)]], kChopCol((va + vb) / 2), 2); } }
       prev = pt; } }
   if (KL.spans[2]) { const [top, bottom] = KL.spans[2], areas = [];
-    if (o.macd) areas.push(['MACD 12/26/9', [[k.dif, '#ffc857'], [k.dea, '#65c3fc']], null, k.hist]); if (o.kdj) areas.push(['KDJ 9/3/3', [[k.K, '#ffd166'], [k.D, '#4ecdc4'], [k.J, '#e7a0ff']], [20, 80], null]); if (o.rsi) areas.push(['RSI 14', [[k.rsi, '#ffcf67']], [30, 70], null]);
+    if (o.macd) areas.push(['MACD 12/26/9', [[k.dif, '#d08400'], [k.dea, '#1f78c8']], null, k.hist]); if (o.kdj) areas.push(['KDJ 9/3/3', [[k.K, '#d08400'], [k.D, '#11968e'], [k.J, '#a43cc4']], [20, 80], null]); if (o.rsi) areas.push(['RSI 14', [[k.rsi, '#d08400']], [30, 70], null]);
     if (!areas.length) { if (o.lsi) { const p = o.lsiP, vals = p === 60 ? k.lsi60 : k.lsi, sts = p === 60 ? k.lsi60S : k.lsiS; let mx = 0; for (let i = first; i < last; i++) if (Number.isFinite(vals[i])) mx = Math.max(mx, Math.abs(vals[i]));
-      const scale = Math.max(8, mx * 1.25), y = (v) => (top + bottom) / 2 - v * (bottom - top) / (2 * scale); c.strokeStyle = '#334155'; c.lineWidth = 1; c.strokeRect(left, top, right - left, bottom - top);
-      lineP([[left, y(0)], [right, y(0)]], '#a2aeb9', 1, [4, 4]); txt('0', right + 6, y(0), '#dde5f0'); txt(lt, left + 7, top + 11, lc, 'left', 'middle', 'bold 12px'); let prev = null;
+      const scale = Math.max(8, mx * 1.25), y = (v) => (top + bottom) / 2 - v * (bottom - top) / (2 * scale); c.strokeStyle = '#e7c9c9'; c.lineWidth = 1; c.strokeRect(left, top, right - left, bottom - top);
+      lineP([[left, y(0)], [right, y(0)]], '#a88f8f', 1, [4, 4]); txt('0', right + 6, y(0), '#4a3434'); txt(lt, left + 7, top + 11, lc, 'left', 'middle', 'bold 12px'); let prev = null;
       for (let i = first; i < last; i++) { const v = vals[i]; if (!Number.isFinite(v)) { prev = null; continue; } const pt = [sx(i), y(v)]; if (prev) lineP([prev, pt], kSideCol(sts[i]), 2); prev = pt; } } }
     else { const sec = (bottom - top) / areas.length; areas.forEach(([name, traces, limits, hist], j) => { const lo0 = top + j * sec, hi0 = top + (j + 1) * sec - 2; if (hi0 - lo0 < 15) return;
       const valid = []; for (const [a] of traces) for (let i = first; i < last; i++) if (Number.isFinite(a[i])) valid.push(a[i]); if (hist) for (let i = first; i < last; i++) if (Number.isFinite(hist[i])) valid.push(hist[i]); if (limits) valid.push(...limits);
       let lo = valid.length ? Math.min(...valid) : 0, hi = valid.length ? Math.max(...valid) : 1; const span = Math.max(1e-5, hi - lo); lo -= span * 0.08; hi += span * 0.12; const y = (v) => hi0 - (v - lo) / (hi - lo) * (hi0 - lo0);
-      c.strokeStyle = '#334155'; c.lineWidth = 1; c.strokeRect(left, lo0, right - left, hi0 - lo0); txt(name, left + 7, lo0 + 12, '#dde5f0', 'left', 'middle', 'bold 12px'); if (lo <= 0 && 0 <= hi) lineP([[left, y(0)], [right, y(0)]], '#334155', 1, [3, 3]);
-      for (const lv of limits || []) if (lo <= lv && lv <= hi) { lineP([[left, y(lv)], [right, y(lv)]], '#334155', 1, [3, 5]); txt(String(lv), right + 5, y(lv), '#9ca3af'); }
+      c.strokeStyle = '#e7c9c9'; c.lineWidth = 1; c.strokeRect(left, lo0, right - left, hi0 - lo0); txt(name, left + 7, lo0 + 12, '#4a3434', 'left', 'middle', 'bold 12px'); if (lo <= 0 && 0 <= hi) lineP([[left, y(0)], [right, y(0)]], '#e7c9c9', 1, [3, 3]);
+      for (const lv of limits || []) if (lo <= lv && lv <= hi) { lineP([[left, y(lv)], [right, y(lv)]], '#e7c9c9', 1, [3, 5]); txt(String(lv), right + 5, y(lv), '#8a7676'); }
       const st = (right - left) / Math.max(1, last - first); if (hist) for (let i = first; i < last; i++) { const v = hist[i]; if (!Number.isFinite(v)) continue; const x = left + (i - first + 0.5) * st; lineP([[x, y(0)], [x, y(v)]], v >= 0 ? '#c92336' : '#1558bb', Math.max(1, Math.min(5, st * 0.5))); }
       for (const [a, col] of traces) { let pts = []; for (let i = first; i < last; i++) { const v = a[i]; if (Number.isFinite(v)) pts.push([left + (i - first + 0.5) * st, y(v)]); else { lineP(pts, col, 1.2); pts = []; } } lineP(pts, col, 1.2); } }); } }
-  for (const d of KL.dividers) { lineP([[0, d], [W, d]], '#6e829b', 3); txt('⋯', W / 2, d, '#dbeafe', 'center', 'middle', 'bold 11px'); }
-  if (KL.axis && KL.rf !== null) { const A = KL.axis, xs = []; for (const [lab, i] of [['起', KL.rf], ['终', KL.rl]]) { if (i === null || !(first <= i && i < last)) continue; const x = kx(i); xs.push(x); lineP([[x, A.top + 2], [x, A.bottom - 2]], '#ffe08a', 2, [5, 4]); txt(lab, x + 4, A.top + 25, '#ffe08a', 'left', 'middle', 'bold 13px'); }
-    if (xs.length === 2) lineP([[xs[0], A.top + 12], [xs[1], A.top + 12]], '#ffe08a', 2, [3, 3]); }
+  for (const d of KL.dividers) { lineP([[0, d], [W, d]], '#d6b0b0', 3); txt('⋯', W / 2, d, '#7a5a5a', 'center', 'middle', 'bold 11px'); }
+  if (KL.axis && KL.rf !== null) { const A = KL.axis, xs = []; for (const [lab, i] of [['起', KL.rf], ['终', KL.rl]]) { if (i === null || !(first <= i && i < last)) continue; const x = kx(i); xs.push(x); lineP([[x, A.top + 2], [x, A.bottom - 2]], '#cf8500', 2, [5, 4]); txt(lab, x + 4, A.top + 25, '#cf8500', 'left', 'middle', 'bold 13px'); }
+    if (xs.length === 2) lineP([[xs[0], A.top + 12], [xs[1], A.top + 12]], '#cf8500', 2, [3, 3]); }
   if (KL.cursor && KL.sel !== null && first <= KL.sel && KL.sel < last) {
-    const px = KL.drag?.type === 'cursor' && KL.drag.px !== undefined ? Math.max(left, Math.min(right, KL.drag.px)) : sx(KL.sel); lineP([[px, 24], [px, H - 25]], '#ffffff', 1.5, [2, 4]);
-    const A = KL.axis; if (A) { const lv = KL.level ?? k.closes[KL.sel]; if (A.low <= lv && lv <= A.high) { const y = ky(lv); lineP([[A.left, y], [A.right, y]], '#ffffff', 1, [2, 4]); c.fillStyle = '#edf3fa'; c.fillRect(A.right + 1, y - 9, 64, 18); txt(pyFixed(lv, 1), A.right + 33, y, '#142739', 'center', 'middle', 'bold 12px'); } }
+    const px = KL.drag?.type === 'cursor' && KL.drag.px !== undefined ? Math.max(left, Math.min(right, KL.drag.px)) : sx(KL.sel); lineP([[px, 24], [px, H - 25]], '#6a5050', 1.5, [2, 4]);
+    const A = KL.axis; if (A) { const lv = KL.level ?? k.closes[KL.sel]; if (A.low <= lv && lv <= A.high) { const y = ky(lv); lineP([[A.left, y], [A.right, y]], '#6a5050', 1, [2, 4]); c.fillStyle = '#4a3434'; c.fillRect(A.right + 1, y - 9, 64, 18); txt(pyFixed(lv, 1), A.right + 33, y, '#ffffff', 'center', 'middle', 'bold 12px'); } }
   }
   if (KL.sel !== null && first <= KL.sel && KL.sel < last) kDetail(KL.sel);
-  txt(`第${(first + 1).toLocaleString()}口  /  第${last.toLocaleString()}口`, left, H - 5, '#becbd9', 'left', 'bottom'); txt(`约 ${(first / 110).toFixed(1)}–${(last / 110).toFixed(1)} 小时`, right, H - 5, '#becbd9', 'right', 'bottom');
+  txt(`第${(first + 1).toLocaleString()}口  /  第${last.toLocaleString()}口`, left, H - 5, '#7a6464', 'left', 'bottom'); txt(`约 ${(first / 110).toFixed(1)}–${(last / 110).toFixed(1)} 小时`, right, H - 5, '#7a6464', 'right', 'bottom');
   const sc = $('kScroll'), span = last - first; sc.value = n > span ? Math.round(first / (n - span) * 1000) : 1000; sc.disabled = n <= span;
 }
 function kAnnot(c, e, txt, lineP) {
-  const p = e.points, t = e.tool, A = KL.axis; if (!p.length) return; const xy = p.map((q) => [kx(q[0]), ky(q[1])]), col = '#d6eaff';
-  if (t === '水平支撑/压力') { const y = xy[0][1]; lineP([[A.left, y], [A.right, y]], '#ffdb70', 1.5, [5, 3]); txt(pyG(p[0][1]), A.right - 3, y - 3, '#ffdb70', 'right', 'bottom'); }
+  const p = e.points, t = e.tool, A = KL.axis; if (!p.length) return; const xy = p.map((q) => [kx(q[0]), ky(q[1])]), col = '#4a5a8a';
+  if (t === '水平支撑/压力') { const y = xy[0][1]; lineP([[A.left, y], [A.right, y]], '#c78400', 1.5, [5, 3]); txt(pyG(p[0][1]), A.right - 3, y - 3, '#c78400', 'right', 'bottom'); }
   else if (t === '垂直时间线') { const x = xy[0][0]; lineP([[x, A.top], [x, A.bottom]], col, 1, [3, 3]); }
-  else if ((t === '黄金分割' || t === '波段对比') && p.length >= KPOINTS[t]) { let lv = []; try { lv = kFibValues(e); } catch {} for (const [r, v] of lv) { const y = ky(v); if (!(A.top <= y && y <= A.bottom)) continue; const xf = t === '波段对比' ? Math.max(A.left, kx(p[1][0])) : A.left; if (xf >= A.right) continue; lineP([[xf, y], [A.right, y]], '#c89b47', 2, [5, 3]); txt(`${pyG(r)}  ${pyFixed(v, 1)}`, A.right - 4, y - 4, '#f0cd79', 'right', 'bottom', 'bold 12px'); } }
-  else if ((t === '箱体矩形' || t === '水平通道') && xy.length >= 2) { const [[x1, y1], [x2, y2]] = xy; if (t === '水平通道') { lineP([[A.left, y1], [A.right, y1]], col, 1, [4, 3]); lineP([[A.left, y2], [A.right, y2]], col, 1, [4, 3]); } else { c.strokeStyle = '#e0bb72'; c.lineWidth = 1.4; c.setLineDash([5, 3]); c.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); c.setLineDash([]); } }
+  else if ((t === '黄金分割' || t === '波段对比') && p.length >= KPOINTS[t]) { let lv = []; try { lv = kFibValues(e); } catch {} for (const [r, v] of lv) { const y = ky(v); if (!(A.top <= y && y <= A.bottom)) continue; const xf = t === '波段对比' ? Math.max(A.left, kx(p[1][0])) : A.left; if (xf >= A.right) continue; lineP([[xf, y], [A.right, y]], '#b07a20', 2, [5, 3]); txt(`${pyG(r)}  ${pyFixed(v, 1)}`, A.right - 4, y - 4, '#a8740a', 'right', 'bottom', 'bold 12px'); } }
+  else if ((t === '箱体矩形' || t === '水平通道') && xy.length >= 2) { const [[x1, y1], [x2, y2]] = xy; if (t === '水平通道') { lineP([[A.left, y1], [A.right, y1]], col, 1, [4, 3]); lineP([[A.left, y2], [A.right, y2]], col, 1, [4, 3]); } else { c.strokeStyle = '#b8862a'; c.lineWidth = 1.4; c.setLineDash([5, 3]); c.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); c.setLineDash([]); } }
   else if (t === '平行通道' && xy.length >= 3) { const [[x1, y1], [x2, y2], [x3, y3]] = xy, sh = y3 - (y1 + (y2 - y1) * (x3 - x1) / (x2 !== x1 ? x2 - x1 : 1)); lineP([[x1, y1], [x2, y2]], col, 1.5); lineP([[x1, y1 + sh], [x2, y2 + sh]], col, 1.5); }
   else if (t === '射线' && xy.length >= 2) { const [[x1, y1], [x2, y2]] = xy; if (x2 !== x1) { const end = x2 > x1 ? A.right : A.left; lineP([[x1, y1], [end, y1 + (y2 - y1) * (end - x1) / (x2 - x1)]], col, 1.5); } }
-  else if (t === '文字标注') txt(e.label || '注释', xy[0][0], xy[0][1], '#ffe3a2', 'left', 'bottom', 'bold 13px');
-  else if (t === '波浪1-5') { if (xy.length >= 2) { lineP(xy, '#e7adff', 2); xy.slice(1).forEach(([x, y], i) => txt(String(i + 1), x + 8, y - 9, '#e7adff', 'center')); } }
-  else if (xy.length >= 2) { lineP(xy, '#aaddff', 1.6); if (t === '测距') { const d = p[p.length - 1][1] - p[0][1], h = p[p.length - 1][0] - p[0][0]; txt(`${d >= 0 ? '+' : '-'}${pyFixed(Math.abs(d), 1)}点 / ${h >= 0 ? '+' : ''}${h}口`, xy[xy.length - 1][0] + 3, xy[xy.length - 1][1] - 9, '#ffe3a2'); } }
-  for (const [x, y] of xy) { c.fillStyle = '#e8efff'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); }
+  else if (t === '文字标注') txt(e.label || '注释', xy[0][0], xy[0][1], '#a8620a', 'left', 'bottom', 'bold 13px');
+  else if (t === '波浪1-5') { if (xy.length >= 2) { lineP(xy, '#9a3cc0', 2); xy.slice(1).forEach(([x, y], i) => txt(String(i + 1), x + 8, y - 9, '#9a3cc0', 'center')); } }
+  else if (xy.length >= 2) { lineP(xy, '#2a6ab0', 1.6); if (t === '测距') { const d = p[p.length - 1][1] - p[0][1], h = p[p.length - 1][0] - p[0][0]; txt(`${d >= 0 ? '+' : '-'}${pyFixed(Math.abs(d), 1)}点 / ${h >= 0 ? '+' : ''}${h}口`, xy[xy.length - 1][0] + 3, xy[xy.length - 1][1] - 9, '#a8620a'); } }
+  for (const [x, y] of xy) { c.fillStyle = '#4a5a8a'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); }
 }
 function kDetail(i) {
   const k = KL.data, cl = k.closes[i], op = cl - (k.symbols[i] === 'B' ? 1 : -1), [ct, , lt] = kIndTexts(i), pb = k.pb[i], pp = i ? k.pb[i - 1] : NaN;

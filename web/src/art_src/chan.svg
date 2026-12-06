@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 204" width="384" height="204">
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4b8"/><stop offset=".35" stop-color="#f6cf55"/><stop offset=".75" stop-color="#d79a1c"/><stop offset="1" stop-color="#9c6408"/></linearGradient>
+ <linearGradient id="gold2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe98a"/><stop offset=".5" stop-color="#e9b231"/><stop offset="1" stop-color="#a86d0a"/></linearGradient>
+ <radialGradient id="bump" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fffbe0"/><stop offset=".45" stop-color="#f3c447"/><stop offset="1" stop-color="#b47710"/></radialGradient>
+ <radialGradient id="belly" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#fff7cf"/><stop offset="1" stop-color="#eab53a"/></radialGradient>
+ <radialGradient id="eye" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffdf0"/><stop offset="1" stop-color="#f1d27a"/></radialGradient>
+ <linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0453a"/><stop offset="1" stop-color="#9c1414"/></linearGradient>
+ <filter id="sh" x="-10%" y="-10%" width="130%" height="140%"><feDropShadow dx="1.5" dy="2.5" stdDeviation="2" flood-color="#5a3500" flood-opacity=".45"/></filter>
+<linearGradient id="goldD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9b43c"/><stop offset="1" stop-color="#8a5806"/></linearGradient>
+</defs>
+
+<g stroke="#5e3500" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" filter="url(#sh)">
+ <g fill="url(#gold2)" stroke-width="1.6">
+  <ellipse cx="196" cy="193" rx="150" ry="8"/>
+  <ellipse cx="54" cy="186" rx="22" ry="6.5"/><ellipse cx="54" cy="180" rx="22" ry="6.5"/>
+  <ellipse cx="350" cy="188" rx="18" ry="5.5"/>
+ </g>
+ <path d="M14 178 C20 192 66 196 84 182 C76 174 66 178 50 178 C36 178 26 172 14 178 Z" fill="url(#gold)" stroke-width="1.8"/>
+ <ellipse cx="49" cy="172" rx="12" ry="9" fill="url(#bump)" stroke-width="1.8"/>
+ <path d="M248 134 C258 150 262 166 256 180 C250 184 244 188 246 192 C256 194 276 194 282 190 C276 186 270 182 270 176 C276 160 272 146 262 132 Z" fill="url(#goldD)"/>
+ <path d="M76 170 C64 132 96 96 152 86 C196 78 228 64 258 56 C298 46 340 62 350 92 C356 112 346 128 326 134 C308 140 300 160 282 176 C266 186 150 188 110 186 C90 184 80 180 76 170 Z" fill="url(#gold)"/>
+ <path d="M186 186 C200 160 250 140 300 138 C312 140 306 160 284 176 C266 188 220 190 186 186 Z" fill="url(#belly)" stroke-width="1.4"/>
+ <path d="M96 176 C78 146 102 118 140 124 C178 130 192 160 176 180 C160 190 112 192 96 176 Z" fill="url(#gold)"/>
+ <path d="M112 152 C124 140 150 140 160 156" fill="none" stroke-width="1.4" opacity=".7"/>
+ <path d="M150 184 C170 180 196 180 214 184 C220 186 222 190 216 192 L148 192 Z" fill="url(#gold)"/>
+ <g fill="url(#bump)" stroke-width="1.4"><ellipse cx="214" cy="189" rx="7" ry="4.5"/><ellipse cx="204" cy="191" rx="6" ry="4"/><ellipse cx="222" cy="186" rx="5" ry="3.6"/></g>
+ <g fill="url(#bump)" stroke-width="1.2">
+  <circle cx="118" cy="114" r="7"/><circle cx="142" cy="100" r="7.5"/><circle cx="170" cy="92" r="7.5"/><circle cx="198" cy="84" r="7"/><circle cx="224" cy="76" r="6.5"/>
+  <circle cx="106" cy="138" r="6"/><circle cx="196" cy="108" r="6.5"/><circle cx="222" cy="100" r="6"/><circle cx="246" cy="92" r="5.5"/><circle cx="216" cy="126" r="5.5"/><circle cx="240" cy="116" r="5"/>
+  <circle cx="122" cy="166" r="4.5"/><circle cx="160" cy="166" r="4.5"/>
+ </g>
+ <polyline points="118,114 142,100 170,92 198,84 196,108 222,100 246,92" fill="none" stroke="#c8261b" stroke-width="1.4" stroke-dasharray="3 2.5"/>
+ <g fill="#d42a1e" stroke="#7a0f0a" stroke-width="0.8"><circle cx="118" cy="114" r="2.8"/><circle cx="142" cy="100" r="2.8"/><circle cx="170" cy="92" r="2.8"/><circle cx="198" cy="84" r="2.8"/><circle cx="196" cy="108" r="2.8"/><circle cx="222" cy="100" r="2.8"/><circle cx="246" cy="92" r="2.8"/></g>
+ <path d="M284 126 C306 138 318 160 310 178 C304 184 296 186 296 190 C306 195 330 195 338 190 C332 186 326 182 326 176 C332 156 326 134 304 120 Z" fill="url(#gold)"/>
+ <path d="M300 146 C306 150 310 156 312 162" fill="none" stroke-width="1.2" opacity=".6"/>
+ <g fill="url(#bump)" stroke-width="1.4"><ellipse cx="295" cy="191" rx="7" ry="4.5"/><ellipse cx="315" cy="193" rx="7" ry="4.5"/><ellipse cx="336" cy="190" rx="7" ry="4.5"/></g>
+ <path d="M246 66 C244 34 292 30 296 62 Z" fill="url(#gold)"/>
+ <circle cx="270" cy="52" r="14" fill="url(#eye)"/><circle cx="276" cy="52" r="7.5" fill="#1a1006" stroke="none"/><circle cx="279" cy="48.5" r="2.6" fill="#fff" stroke="none"/>
+ 
+ <path d="M296 70 C298 46 338 50 336 78 Z" fill="url(#gold)"/>
+ <circle cx="316" cy="64" r="11.5" fill="url(#eye)"/><circle cx="321" cy="64" r="6.2" fill="#1a1006" stroke="none"/><circle cx="323.5" cy="61" r="2.2" fill="#fff" stroke="none"/>
+ 
+ <ellipse cx="344" cy="86" rx="2.4" ry="1.6" fill="#5e3500" stroke="none"/>
+ <path d="M268 100 C292 112 324 114 352 104" fill="none" stroke-width="2.8"/>
+ <path d="M272 103 C296 118 330 116 350 108 C344 120 306 124 278 110 Z" fill="url(#red)" stroke-width="1.4"/>
+
+ <!-- 红绳：从嘴里穿过方孔（拧股绳） -->
+ <path d="M344 104 C350 110 356 114 356 122" fill="none" stroke="#8a0f0a" stroke-width="4.6"/>
+ <path d="M344 104 C350 110 356 114 356 122" fill="none" stroke="#e0362a" stroke-width="3"/>
+ <path d="M344 104 C350 110 356 114 356 122" fill="none" stroke="#ff8a7a" stroke-width="1.2" stroke-dasharray="2 2.2"/>
+ <!-- 方孔铜钱 -->
+ <defs><radialGradient id="cu" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff0b0"/><stop offset=".45" stop-color="#e2a83a"/><stop offset=".85" stop-color="#a8681a"/><stop offset="1" stop-color="#7a4510"/></radialGradient></defs>
+ <circle cx="356" cy="124" r="20" fill="url(#cu)" stroke="#4a2800" stroke-width="2"/>
+ <circle cx="356" cy="124" r="16.5" fill="none" stroke="#5e3500" stroke-width="1.3"/>
+ <circle cx="356" cy="124" r="18.3" fill="none" stroke="#ffe9a0" stroke-width=".9" opacity=".8"/>
+ <rect x="348" y="116" width="16" height="16" fill="none" stroke="#5e3500" stroke-width="1.4"/>
+ <rect x="351" y="119" width="10" height="10" fill="#3a1a06" stroke="#ffe9a0" stroke-width=".6"/>
+ <g font-family="'Noto Serif CJK SC','Noto Sans CJK SC',serif" font-weight="900" font-size="7.4" fill="#5a3000" stroke="none" text-anchor="middle" dominant-baseline="central">
+  <text x="356" y="111">招</text><text x="356" y="137.5">进</text><text x="369" y="124">财</text><text x="343" y="124">宝</text>
+ </g>
+ <!-- 红绳穿孔 -->
+ <path d="M356 119 L356 129" stroke="#e0362a" stroke-width="3.2"/>
+ <!-- 绳从下沿垂下 -->
+ <path d="M356 144 C356 148 356 150 356 152" fill="none" stroke="#8a0f0a" stroke-width="4.6"/>
+ <path d="M356 144 C356 148 356 150 356 152" fill="none" stroke="#e0362a" stroke-width="3"/>
+ <!-- 中国结 -->
+ <g stroke="#7a0a06" stroke-width="1.2" fill="#e0362a">
+  <rect x="349" y="152" width="14" height="14" rx="2" transform="rotate(45 356 159)"/>
+  <path d="M356 150 l4 4 M352 154 l8 8 M352 160 l6 6 M360 154 l-8 8 M360 160 l-6 6" fill="none" stroke="#ff9a8a" stroke-width=".9"/>
+  <ellipse cx="346" cy="159" rx="4" ry="2.6"/><ellipse cx="366" cy="159" rx="4" ry="2.6"/>
+ </g>
+ <!-- 流苏 -->
+ <rect x="352.5" y="167" width="7" height="4" rx="1" fill="#f2c14e" stroke="#7a4a00" stroke-width="1"/>
+ <g stroke="#d42a1e" stroke-width="1.3" stroke-linecap="round"><path d="M353 171 L351 190"/><path d="M355 171 L354.5 192"/><path d="M357 171 L357.5 192"/><path d="M359 171 L361 190"/><path d="M354 171 L352.5 191"/><path d="M358 171 L359.5 191"/></g>
+ <g stroke="#ff8a7a" stroke-width=".6"><path d="M355 172 L354.5 190"/><path d="M358 172 L359 190"/></g>
+</g>
+<g fill="#fff" opacity=".5"><path d="M150 92 C190 80 230 66 262 60 C230 72 196 86 156 96 Z"/><ellipse cx="50" cy="168" rx="5" ry="2.5"/><ellipse cx="349" cy="114" rx="5" ry="2"/></g>
+</svg>

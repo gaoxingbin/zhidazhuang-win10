@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 204" width="384" height="204">
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4b8"/><stop offset=".35" stop-color="#f6cf55"/><stop offset=".75" stop-color="#d79a1c"/><stop offset="1" stop-color="#9c6408"/></linearGradient>
+ <linearGradient id="gold2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe98a"/><stop offset=".5" stop-color="#e9b231"/><stop offset="1" stop-color="#a86d0a"/></linearGradient>
+ <radialGradient id="bump" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fffbe0"/><stop offset=".45" stop-color="#f3c447"/><stop offset="1" stop-color="#b47710"/></radialGradient>
+ <radialGradient id="belly" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#fff7cf"/><stop offset="1" stop-color="#eab53a"/></radialGradient>
+ <radialGradient id="eye" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffdf0"/><stop offset="1" stop-color="#f1d27a"/></radialGradient>
+ <linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0453a"/><stop offset="1" stop-color="#9c1414"/></linearGradient>
+ <filter id="sh" x="-10%" y="-10%" width="130%" height="140%"><feDropShadow dx="1.5" dy="2.5" stdDeviation="2" flood-color="#5a3500" flood-opacity=".45"/></filter>
+<linearGradient id="goldD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9b43c"/><stop offset="1" stop-color="#8a5806"/></linearGradient>
+</defs>
+
+<g stroke="#5e3500" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" filter="url(#sh)">
+ <!-- 祥云 -->
+ <g fill="url(#gold2)" stroke-width="1.8">
+  <path d="M150 198 C142 188 154 178 166 184 C172 172 192 172 196 184 C206 180 218 186 216 198 Z"/>
+  <path d="M240 198 C232 186 248 176 262 182 C268 170 292 170 296 182 C308 176 326 182 324 192 C338 188 350 194 348 198 Z"/>
+ </g>
+ <g fill="none" stroke="#c8261b" stroke-width="1.4"><path d="M174 190 c0 -6 10 -6 10 0 c0 3 -5 4 -6 1"/><path d="M272 190 c0 -6 10 -6 10 0 c0 3 -5 4 -6 1"/></g>
+ <!-- 火焰尾 -->
+ <path d="M314 122 C336 112 348 88 340 66 C334 50 344 30 362 30 C378 32 380 54 366 58 C372 48 362 40 354 48 C348 56 360 72 356 90 C352 112 336 132 316 140 Z" fill="url(#gold)"/>
+ <path d="M342 66 C326 58 324 36 336 26 C332 42 340 50 348 54" fill="url(#gold2)"/>
+ <path d="M356 90 C372 86 382 98 378 112 C372 102 364 100 356 104" fill="url(#gold2)"/>
+ <path d="M346 112 C360 116 366 130 358 140 C356 130 348 126 340 126" fill="url(#gold2)"/>
+ <!-- 远侧前腿 -->
+ <path d="M146 140 C150 158 150 176 146 186 C156 192 172 192 178 186 C172 172 172 156 174 142 Z" fill="url(#goldD)"/>
+ <!-- 远侧后腿 -->
+ <path d="M262 150 C258 166 252 178 246 186 C256 192 274 192 280 186 C276 176 280 164 284 152 Z" fill="url(#goldD)"/>
+ <!-- 身体：挺胸、收腰 -->
+ <path d="M112 100 C126 74 174 82 212 102 C244 116 276 106 306 112 C332 120 338 150 322 168 C308 180 286 178 274 174 C252 166 228 158 206 162 C186 166 170 172 150 168 C124 160 100 130 112 100 Z" fill="url(#gold)"/>
+ <!-- 鳞片 -->
+ <g fill="none" stroke-width="1.1" opacity=".55">
+  <path d="M176 118 a7 7 0 0 0 14 0 a7 7 0 0 0 14 0 a7 7 0 0 0 14 0 a7 7 0 0 0 14 0 a7 7 0 0 0 14 0 a7 7 0 0 0 14 0"/>
+  <path d="M170 131 a7 7 0 0 0 14 0 a7 7 0 0 0 14 0 a7 7 0 0 0 14 0 a7 7 0 0 0 14 0 a7 7 0 0 0 14 0 a7 7 0 0 0 14 0"/>
+  <path d="M176 144 a7 7 0 0 0 14 0 a7 7 0 0 0 14 0 a7 7 0 0 0 14 0 a7 7 0 0 0 14 0"/>
+ </g>
+ <!-- 后腿：蹲伏蓄力 -->
+ <path d="M266 116 C300 104 334 124 326 156 C322 170 314 178 318 186 C306 193 284 193 274 188 C282 180 288 170 282 162 C262 156 250 132 266 116 Z" fill="url(#gold)"/>
+ <path d="M280 138 c0 -15 24 -15 24 0 c0 11 -15 11 -15 2 c0 -5 7 -5 7 0" fill="none" stroke-width="1.6"/>
+ <path d="M322 146 C342 144 354 158 348 176 C342 166 334 164 326 166 Z" fill="url(#gold2)" stroke-width="1.6"/>
+ <g fill="#fff6d6" stroke-width="1.2"><path d="M276 188 l-5 6 l8 -1 Z"/><path d="M288 190 l-2 6 l7 -3 Z"/><path d="M302 190 l1 6 l5 -5 Z"/><path d="M316 187 l5 5 l1 -6 Z"/></g>
+ <!-- 翅膀：上扬 -->
+ <path d="M186 104 C186 74 210 46 252 26 C246 40 250 46 260 44 C252 56 258 62 270 60 C260 72 266 78 280 78 C262 94 226 108 186 104 Z" fill="url(#gold2)"/>
+ <path d="M198 98 C212 80 230 62 250 48 M204 102 C226 92 246 80 264 70 M214 104 C236 100 256 92 274 84" fill="none" stroke-width="1.2"/>
+ <!-- 元宝 -->
+ <path d="M66 180 C70 194 108 196 122 186 C116 178 104 182 92 182 C82 182 74 176 66 180 Z" fill="url(#gold)" stroke-width="1.8"/>
+ <ellipse cx="94" cy="176" rx="10" ry="7" fill="url(#bump)" stroke-width="1.6"/>
+ <!-- 近侧前腿：笔直有力 -->
+ <path d="M110 124 C134 122 150 134 146 154 C144 166 140 176 140 182 C142 190 130 194 114 194 C98 194 86 192 80 188 C86 182 100 182 110 180 C114 164 106 144 110 124 Z" fill="url(#gold)"/>
+ <path d="M144 146 C162 146 172 158 168 172 C162 164 154 162 146 164 Z" fill="url(#gold2)" stroke-width="1.6"/>
+ <path d="M118 150 C124 146 132 146 136 150" fill="none" stroke-width="1.2" opacity=".7"/>
+ <g fill="#fff6d6" stroke-width="1.2"><path d="M82 188 l-7 2 l6 4 Z"/><path d="M92 191 l-5 5 l8 0 Z"/><path d="M104 193 l-2 6 l7 -2 Z"/></g>
+ <!-- 胸前鬃毛 -->
+ <path d="M98 64 C110 76 116 96 112 114 C104 128 116 140 112 150 C104 140 94 136 92 124 C84 132 76 128 74 120 C84 116 88 108 86 98 Z" fill="url(#gold2)" stroke-width="1.8"/>
+ <path d="M96 100 c6 -2 10 6 5 10 c-3 2 -6 -1 -3 -3 M102 126 c6 -2 10 6 5 10" fill="none" stroke-width="1.4"/>
+ <!-- 火焰鬃毛（向后飘） -->
+ <path d="M90 12 C112 0 138 2 152 14 C142 15 136 19 134 25 C152 24 166 34 170 50 C158 44 148 44 142 49 C158 56 166 72 164 88 C154 79 144 77 138 81 C148 92 148 108 140 118 C132 106 120 102 110 104 L92 60 Z" fill="url(#gold2)" stroke-width="1.8"/>
+ <g fill="none" stroke-width="1.5"><path d="M118 22 c8 -2 12 8 6 12 c-4 2 -7 -2 -4 -4"/><path d="M134 52 c8 -2 12 8 6 12 c-4 2 -7 -2 -4 -4"/><path d="M126 82 c8 -2 12 8 6 12 c-4 2 -7 -2 -4 -4"/></g>
+ <!-- 头：昂起 -->
+ <path d="M36 32 C44 10 82 2 102 16 C118 28 118 56 108 70 C100 82 88 88 74 86 L56 76 Z" fill="url(#gold)"/>
+ <!-- 怒吼大嘴 -->
+ <path d="M74 54 C60 46 38 42 22 46 C12 48 10 60 18 64 C30 62 48 62 66 68 Z" fill="url(#gold)"/>
+ <path d="M70 76 C56 76 40 82 30 92 C32 100 46 100 56 96 C68 92 78 88 84 82 Z" fill="url(#gold)"/>
+ <path d="M66 68 C48 62 30 62 18 64 C22 74 30 84 30 92 C40 82 56 76 70 76 Z" fill="url(#red)" stroke-width="1.6"/>
+ <path d="M34 80 C42 76 52 76 58 78 C50 84 40 86 34 80 Z" fill="#f47a6e" stroke="none"/>
+ <g fill="#fffbe8" stroke-width="1.2"><path d="M24 63 l3 10 l4 -10 Z"/><path d="M38 63 l2 5 l3 -5 Z"/><path d="M52 65 l3 8 l4 -7 Z"/><path d="M34 88 l3 -9 l4 8 Z"/><path d="M54 80 l3 -6 l3 5 Z"/></g>
+ <!-- 鼻 -->
+ <path d="M12 50 C10 38 24 34 30 42 C28 48 20 52 12 50 Z" fill="url(#bump)" stroke-width="1.8"/>
+ <path d="M30 42 C36 36 46 36 52 40" fill="none" stroke-width="1.6"/>
+ <!-- 怒目竖眉 -->
+ <path d="M54 32 C62 22 78 22 84 32 C76 38 62 38 54 32 Z" fill="url(#eye)"/>
+ <circle cx="70" cy="31" r="5" fill="#a81a10" stroke="none"/><circle cx="70" cy="31" r="2.8" fill="#1a1006" stroke="none"/><circle cx="68.5" cy="29.5" r="1.3" fill="#fff" stroke="none"/>
+ <path d="M48 28 C56 14 78 10 94 20" fill="none" stroke-width="3.2"/>
+ <path d="M58 20 l-4 -9 M70 16 l0 -10 M82 16 l4 -9 M92 20 l8 -6" fill="none" stroke-width="2"/>
+ <!-- 胡须火焰 -->
+ <path d="M40 98 C40 112 50 120 60 116 C54 112 54 106 58 102" fill="url(#gold2)" stroke-width="1.6"/>
+ <path d="M60 94 C64 108 76 110 80 102 C74 102 72 98 74 94" fill="url(#gold2)" stroke-width="1.6"/>
+ <!-- 独角 -->
+ <path d="M82 14 C90 4 108 0 130 2 C116 6 106 14 100 26 Z" fill="url(#gold2)"/>
+ <path d="M92 12 l5 4 M102 8 l5 4 M112 5 l4 4" fill="none" stroke-width="1.2"/>
+ <!-- 耳 -->
+ <path d="M100 26 C108 16 122 14 126 20 C120 28 112 32 104 34 Z" fill="url(#goldD)" stroke-width="1.8"/>
+</g>
+<g fill="#fff" opacity=".5"><path d="M150 92 C176 92 196 102 216 106 C190 106 172 102 152 100 Z"/><ellipse cx="66" cy="12" rx="12" ry="3"/><ellipse cx="92" cy="172" rx="4" ry="2"/></g>
+</svg>

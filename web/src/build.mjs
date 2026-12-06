@@ -6,7 +6,7 @@ export const VERSION = '289';
 const engine = fs.readFileSync(here('./engine.mjs'), 'utf8').replace(/^export /gm, '');
 const tpl = fs.readFileSync(here('./template.html'), 'utf8');
 const b64 = (f) => fs.readFileSync(here(f)).toString('base64');
-const art = { DRAGON: b64('./dragon_png.png'), TIGER: b64('./tiger_png.png'), PLAQUE: b64('./approved_plaque_image.png') };
+const art = { DRAGON: b64('./jinchan_png.png'), TIGER: b64('./pixiu_png.png'), PLAQUE: b64('./approved_plaque_image.png') };
 const out = new URL('../dist/', import.meta.url);
 fs.mkdirSync(out, { recursive: true });
 const MODES = [
