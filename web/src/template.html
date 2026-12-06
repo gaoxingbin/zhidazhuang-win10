@@ -551,10 +551,15 @@ body.desk .dlgbtn button.primary{border-radius:3px;background:#24507b!important;
 #kl .ktab{background:#e9c4c4;border-right-color:#d9a8a8;color:#7a1f1f}#kl .ktab:hover{background:#e0b4b4}
 #kl #kScroll{accent-color:#c46a6a}
 /* 290：定盘令两边换成金蟾（招财进宝）和貔貅（深藏不漏）：只有定盘令三分之二左右高，不压过牌匾；外侧小红牌金字 */
-.plaque .mot{display:none}
 body.desk #top .plaque .art .dragon,body.desk #top .plaque .art .tiger{height:80%!important;width:auto}
-body.desk #top .plaque .art .mot{display:block;flex:none;font-size:12px;line-height:12px;font-weight:900;letter-spacing:0;color:#ffe08a;text-align:center;white-space:nowrap;background:linear-gradient(#e0362a,#9a1010);border:1px solid #6e0806;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,214,110,.5);text-shadow:0 0 1px #4a1000;padding:1px 2px}
-@media (max-width:620px){body.desk #top .plaque .art .dragon,body.desk #top .plaque .art .tiger{height:100%!important}body.desk #top .plaque .art .mot{font-size:7.5px;line-height:8.5px;padding:1px}body.desk #top .plaque .art{gap:0}body.desk #top .plaque .art .dragon{margin-right:-2px}body.desk #top .plaque .art .tiger{margin-left:-2px}}
+@media (max-width:620px){body.desk #top .plaque .art .dragon,body.desk #top .plaque .art .tiger{height:100%!important}}
+/* 291：招财进宝、深藏不漏挪到「记录庄B」「记录闲P」两边：比按钮矮的横长方形小牌，左红右闲蓝，金字金边；只是装饰，不能点 */
+.mot2{display:none}
+body.desk #top .betrow #manualKeys{grid-template-columns:auto auto auto auto;align-items:center}
+body.desk #top .betrow .mot2{display:block;pointer-events:none;user-select:none;-webkit-user-select:none;white-space:nowrap;font-size:11px;line-height:13px;font-weight:900;letter-spacing:2px;color:#ffd75e;padding:0 8px 0 10px;border:1px solid #e0b040;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(255,215,94,.3);text-shadow:0 1px 1px rgba(0,0,0,.5)}
+body.desk #top .betrow .mot2.mz{background:linear-gradient(#d8323a,#a3121f)}
+body.desk #top .betrow .mot2.mx{background:linear-gradient(#2a6fd0,#1558bb 55%,#0f4596)}
+@media (max-width:620px){body.desk #top .betrow .mot2{font-size:10px;line-height:12px;letter-spacing:0;padding:0 4px}}
 </style>
 </head>
 <body>
@@ -570,9 +575,9 @@ body.desk #top .plaque .art .mot{display:block;flex:none;font-size:12px;line-hei
   <div class="plaque">
     <div class="name">%%NAME%%</div>
     <div class="art" id="plaqueArt" role="button" tabindex="0" aria-label="定盘令，点开看纪律">
-      <span class="mot">招财<br>进宝</span><img class="dragon" alt="左金蟾（招财进宝）" src="data:image/png;base64,%%DRAGON%%">
+      <img class="dragon" alt="左金蟾（招财进宝）" src="data:image/png;base64,%%DRAGON%%">
       <img class="ling" alt="定盘令" src="data:image/png;base64,%%PLAQUE%%">
-      <img class="tiger" alt="右貔貅（深藏不漏）" src="data:image/png;base64,%%TIGER%%"><span class="mot">深藏<br>不漏</span>
+      <img class="tiger" alt="右貔貅（深藏不漏）" src="data:image/png;base64,%%TIGER%%">
     </div>
     <div class="box l" id="ended" role="button" tabindex="0" aria-label="下一口重开">结束：0</div>
     <div class="box r" id="shrink" role="button" tabindex="0">放大30%</div>
@@ -584,7 +589,7 @@ body.desk #top .plaque .art .mot{display:block;flex:none;font-size:12px;line-hei
   </div>
   <div class="betrow">
     <div class="left"><b id="stakeCap" class="tap" title="点一下打开注码组合">注额▸</b><input id="stake" inputmode="decimal" autocomplete="off" value="15" aria-label="注额"></div>
-    <div class="mid" id="manualKeys"><button class="rec w" id="btnWin">记录赢 B</button><button class="rec l" id="btnLose">记录输 P</button></div>
+    <div class="mid" id="manualKeys"><span class="mot2 mz" aria-hidden="true">招财进宝</span><button class="rec w" id="btnWin">记录赢 B</button><button class="rec l" id="btnLose">记录输 P</button><span class="mot2 mx" aria-hidden="true">深藏不漏</span></div>
     <div class="mid rnd" id="randomKeys" hidden><button class="rec rbtn" id="btnRandom">随机</button><button class="rec w" data-res="B">庄</button><button class="rec l" data-res="P">闲</button><button class="rec t" data-res="T">和</button></div>
     <div class="right"><span class="dk dkgoal"><b>预盈：</b><input id="dkGoal" inputmode="decimal" autocomplete="off" aria-label="预盈"></span><select id="dir" aria-label="预览方向"><option>%%SIDE%%</option><option>%%OTHER%%</option></select><button id="rndMode" hidden aria-label="随机打庄或打闲">随机</button></div>
   </div>
