@@ -810,7 +810,12 @@ function wbHint(seq, own) {   // seq：只含 'B'/'P' 的结果串（最后一�
   }
   return { text: '长庄' + cur + '连，顺势跟', push: false };
 }
-let winHintText = '';
+let winHintText = '', winHintLen = null;
+function winSpeak(t) {   // 294：胜进语音提示（先响一声，再用手机/电脑自带的中文语音读出来；不支持语音的只响一声）
+  try { chime(); } catch {}
+  toast('胜进提示：' + t);
+  try { const sy = window.speechSynthesis; if (!sy) return; sy.cancel(); const u = new SpeechSynthesisUtterance('胜进提示，' + t.replaceAll('｜', '，')); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 350); } catch {}
+}
 function winHintRender(rows) {
   const el = $('winHint'); if (!el) return;
   const own = MODE === 'P' ? 'P' : 'B';
@@ -820,12 +825,28 @@ function winHintRender(rows) {
   for (let j = seq.length - 1; j >= 1 && seq.length - j <= 120; j--) { const h = wbHint(seq.slice(0, j), own); if (!h.push) continue; if (seq[j] === own) break; fails++; if (fails >= 2) break; }
   const h = wbHint(seq, own); let t = h.text; if (fails >= 2 && h.push) t = '降回基础注｜' + t; else if (fails >= 2) t = '连续两次上进没赢，降回基础注｜' + t;
   winHintText = mirrorText(t, DIRECTION);
+  const grew = winHintLen !== null && seq.length > winHintLen; winHintLen = seq.length;   // 294：刚记一口、出现“可加/上进”时语音读出来
+  if (grew && h.push && AL.on.win) winSpeak(winHintText);
   el.innerHTML = '<span class="wl">胜进提示：</span>' + esc(winHintText); el.classList.toggle('idle', !seq.length);
 }
-$('winHint').onclick = () => ask('胜进提示（只提示，不改计算和下一注）', [], [['关闭', '']], mirrorText(`<div class="kv"><span>现在</span><b>${esc(winHintText || '等待')}</b></div>
-<p style="text-align:left;line-height:1.6">① 看最近八条庄：多数能走到两连 → 出第一个庄时提示“打两连庄，第二口可加”；单庄多 → 平注。<br>
-② 出第二个庄时：三连以上的比两连就断的多，再看庄问路（下一口出庄时大眼仔、小路、蟑螂路的颜色），至少两条红 → “打三连庄，第三口上进”；否则“两连到位，第三口平注或不打”。<br>
-③ 最近14口单跳占多数 → “单跳多，只平注”。<br>④ 最近连续两次上进都没赢 → 提示“降回基础注”。<br>0.2 不算一口；和局不记。</p>`, DIRECTION));
+$('winHint').onclick = () => winGuide();
+async function winGuide() {   // 294：胜进提示的使用方法和原理收在可展开的框里（点标题才展开）
+  const D = (t, body, open) => `<details${open ? ' open' : ''} style="text-align:left;margin:6px 0;border:1px solid #d9c27a;border-radius:4px;background:#fffdf3"><summary style="cursor:pointer;font-weight:900;padding:4px 8px;color:#7a5a00">${t}</summary><div style="padding:2px 10px 8px;line-height:1.7">${body}</div></details>`;
+  const use = `① 每记一口，提示框会自动换成现在该怎么打，只是参考，<b>不会改下一注、买点和任何统计</b>。<br>
+② 看到 <b>“打两连庄，第二口可加”</b>：这口出了第一个庄，下一口可以比基础注多下一点（加多少按你的胜进金额）。<br>
+③ 看到 <b>“打三连庄，第三口上进”</b>：已经两连庄，下一口可以上进；看到 “两连到位，第三口平注或不打” 就收手，平注或者先不下。<br>
+④ 看到 <b>“单跳多，只平注”</b>、“单庄多，平注”、“庄的样本还少，平注”：只下基础注，不加。<br>
+⑤ 看到 <b>“降回基础注”</b>：最近连续两次上进都没赢，先回到基础注，等下一个信号。<br>
+⑥ 出现“可加 / 上进”时会 <b>响一声并用语音读出来</b>；不想听，点下面「关掉上进语音提醒」（电脑上「庄闲强弱 ▾」菜单里也能开关）。`;
+  const why = `<b>核心想法</b>：赢钱靠码差——赢的口注码大、输的口注码小。胜进就是只在“庄比较会连”的时候，把加码放在连庄的第二、三口；不连的时候只平注，输也输小注。<br>
+<b>① 看庄会不会连</b>：往回数最近八段庄（只打闲时数闲）。多数能走到两连以上 → 出第一个庄时提示第二口可加；多数一出就断 → 只平注。<br>
+<b>② 看能不能到三连</b>：已经两连时，比较最近八段里“三连以上”和“刚好两连就断”哪个多。三连以上多，再看庄问路——假设下一口再出庄，大眼仔、小路、蟑螂路三条下三路会出什么颜色，至少两条红（路子有规律、会延续）→ 第三口上进；否则两连到位就收。<br>
+<b>③ 单跳多不加</b>：最近14口里换边的次数占七成以上，说明在单跳，不管庄出没出，只平注。<br>
+<b>④ 连输保护</b>：最近连续两次“可加/上进”的那一口都没出庄，就提示降回基础注，避免越加越亏。<br>
+<b>⑤ 只算正式记录</b>：0.2 的口不算，和局不算；只打闲时，上面所有“庄”都换成“闲”。`;
+  const r = await ask('胜进提示（只提示，不改计算和下一注）', [], [[(AL.on.win ? '关掉' : '打开') + '上进语音提醒', 'v'], ['关闭', '']], mirrorText(`<div class="kv"><span>现在</span><b>${esc(winHintText || '等待')}</b></div>` + D('使用方法（点开）', use) + D('运作原理：什么时候提示加码（点开）', why), DIRECTION));
+  if (r && r.action === 'v') { AL.on.win = !AL.on.win; localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); toast('胜进上进语音提醒已' + (AL.on.win ? '打开' : '关掉')); if (AL.on.win) winSpeak('语音已打开'); }
+}
 const PAIRNAME = (n) => String(n).replaceAll('庄图形2', '庄庄闲闲买点').replaceAll('闲图形2', '庄庄闲闲买点');
 
 // ---------- 229：电脑上打开时照电脑版 221 主界面排 ----------
@@ -896,11 +917,12 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   $('dkStrMenu').onclick = async () => {
     const ck = (on) => (on ? '☑ ' : '☐ ');
     const r = await ask('庄闲强弱', [], [['86版主强弱' + (ST.mode === '86' ? ' ✓' : ''), '86'], ['85版融合' + (ST.mode === '85' ? ' ✓' : ''), '85'], ['庄闲强弱统计 ▸', 'cyc'], ['翻牌率使用说明', 'help'],
-      [ck($('snd').checked) + '买点到达提示音', 'snd'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
+      [ck($('snd').checked) + '买点到达提示音', 'snd'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.win) + '胜进上进语音提醒', 'win'], ['胜进提示使用说明', 'winhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
       AL.warn.length ? '' : '<p style="color:#94a3b8">连错提醒（无）</p>');
     if (!r) return; if (r.action === '86' || r.action === '85') { ST.mode = r.action; render(); }
     else if (r.action === 'snd') { $('snd').checked = !$('snd').checked; $('snd').onchange(); }
-    else if (['ind', 'lo', 'up'].includes(r.action)) { AL.on[r.action] = !AL.on[r.action]; localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); }
+    else if (r.action === 'winhelp') winGuide();
+    else if (['ind', 'lo', 'up', 'win'].includes(r.action)) { AL.on[r.action] = !AL.on[r.action]; localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); }
     else if (r.action === 'warn') ask('庄闲强弱连错提醒', [], [['知道了', '']], AL.warn.map((m) => `<p>${esc(m)}</p>`).join(''));
     else if (r.action === 'cyc') { stOpen(); if (!ST.cyc) $('stCyc').click(); }
     else if (r.action === 'help') ask('翻牌率使用说明', [], [['知道了', '']], '<p>翻牌率用于描述近期牌路的长短结构，庄闲强弱用于描述近期庄闲方向。两者可以结合观察，但不能保证预测下一口结果。</p><p>翻牌率仅作为独立观察指标，不参与任何自动下注计算。</p>');
@@ -943,7 +965,7 @@ function dkMini(id, vals, kind) {   // 电脑版 strength_panel 小图：最近3
   }
 }
 // 235：电脑版 indicator_alerts_205 指标切换提醒（不挡操作的小窗，右上角）＋ 85融合连错提醒（强弱 ▾ 变成 !）
-const AL_KEY = 'zdz81858-alerts-' + MODE, AL = { t: new TransitionTracker(), on: { ind: true, lo: true, up: true, ...JSON.parse(localStorage.getItem(AL_KEY) || '{}') }, warn: [] };
+const AL_KEY = 'zdz81858-alerts-' + MODE, AL = { t: new TransitionTracker(), on: { ind: true, lo: true, up: true, win: true, ...JSON.parse(localStorage.getItem(AL_KEY) || '{}') }, warn: [] };
 function alUpdate(sv, sig) {
   const ch = sv.chop, fl = sv.flip, states = [sv.count >= 20 ? sig : 0, sv.count >= 60 ? sv.lsi60_state : 0, Number.isNaN(ch) ? 0 : ch < 30 ? 1 : ch > 45 ? -1 : 0, fl ? (fl.shape === '长路' ? 1 : fl.shape === '短路' ? -1 : 0) : 0];
   const ev = AL.t.update({ count: sv.count, rh: sv.rh, tail: sv.tail }, ST.mode, states, [AL.on.lo, AL.on.up]);
