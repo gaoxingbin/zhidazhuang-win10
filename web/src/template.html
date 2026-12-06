@@ -82,6 +82,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .entry button{flex:none;font-weight:900;padding:3px 7px}
 #entryCap{flex:1;min-width:0;border:1px solid #9aa3ad;background:#fff;color:%%OWNCOLOR%%;font-weight:900;padding:3px 6px;white-space:nowrap;overflow-x:auto;min-height:20px}
 #entryCap.idle{color:#586474;font-weight:600}
+#winHint{padding:3px 6px;background:#fffbe9;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#bd1935;white-space:nowrap;overflow-x:auto;cursor:pointer}#winHint.idle{color:#586474;font-weight:600}#winHint .wl{color:#7a5a00}
 #entryCap .eb{color:%%OWNCOLOR%%}#entryCap .ens{color:#bd1935}#entryCap .ep{color:%%OTHERCOLOR%%}#entryCap .en{color:#586474}#entryCap{cursor:pointer}
 #entryTier{flex:none;color:#586474;font-size:12px}
 .eset h4{margin:10px 0 4px;font-size:14px}.eset .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
@@ -448,6 +449,7 @@ body.desk #dkAmt{flex:1;width:auto;min-width:0;height:22px}
 body.desk .dkstrip .dkl b{font-size:10px;flex:1;white-space:nowrap}
 body.desk .dkstrip .dkl .dkb{height:16px;font-size:10px;padding:0 3px;line-height:14px}
 body.desk .dkstrip #entryCap{height:17px;min-height:0;border:1px solid #333;font-size:10px;font-weight:700;padding:0 3px;overflow:hidden;white-space:nowrap;scrollbar-width:none;background:#fff;color:#b71932}
+body.desk #winHint{margin:2px 1px 0;border:1px solid #8e8b84;font-size:12px;padding:1px 5px;line-height:18px}
 body.desk #dkSnd label{display:flex;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;white-space:nowrap}
 body.desk #dkSnd label input{width:13px;height:13px;margin:0}
 body.desk #bottom{border-top:3px solid #a82032}
@@ -594,6 +596,7 @@ body.desk #top .betrow .mot2.mx{background:#1558bb;color:#e2a93e;border-color:#e
     <div class="right"><span class="dk dkgoal"><b>预盈：</b><input id="dkGoal" inputmode="decimal" autocomplete="off" aria-label="预盈"></span><select id="dir" aria-label="预览方向"><option>%%SIDE%%</option><option>%%OTHER%%</option></select><button id="rndMode" hidden aria-label="随机打庄或打闲">随机</button></div>
   </div>
   <div class="entry"><button id="entryBtn">买点 ▾</button><button id="roadBtn">三珠路</button><div id="entryCap" class="idle">等待信号</div><span id="entryTier"></span><button id="moreBtn" aria-expanded="false">更多 ▸</button></div>
+  <div id="winHint" class="idle" title="点一下看胜进提示的规则">胜进提示：等待</div>
   <div class="chips" id="chips" hidden></div>
   <div class="grid">
     <div class="c tap" data-open="cur-dyn"><div class="t">平均负 ▸</div><div class="v" id="g-avg">—</div></div>
@@ -778,6 +781,51 @@ $('entryCap').onclick = () => {   // 买点明细：逐条编号
   const side = (x) => mirrorText(x, DIRECTION), rows = advice.details.map(([sd, n, amt, prog], i) => `<div class="kv"><span style="color:${side(sd) === '庄' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(sd))}  ${esc(side(PAIRNAME(n)))}</span><b>${esc(amt || '未设注码')}${prog ? '（自动胜进）' : ''}</b></div>`).join('');
   ask('买点明细 ' + advice.details.length + '项' + (new Set(advice.details.map((x) => x[0])).size > 1 ? '｜' + side('庄闲冲突') : ''), [], [['关闭', '']], rows);
 };
+
+// ---------- 293：胜进提示（只提示，不改任何计算、买点和下一注）----------
+// 看最近八条庄（只打闲按闲）：多数能走到两连 → 出第一个庄提示“打两连庄，第二口可加”；
+// 出第二个庄时三连以上多、庄问路（大眼仔/小路/蟑螂路）至少两条红 → “打三连庄，第三口上进”，否则“两连到位，第三口平注或不打”；
+// 最近14口单跳占多数 → “单跳多，只平注”；最近连续两次上进都没赢 → 前面加“降回基础注”。0.2 不算一口。
+function wbCols(seq) { const cols = []; let prev = ''; for (const c of seq) { if (c === prev) cols[cols.length - 1]++; else { cols.push(1); prev = c; } } return cols; }
+function wbDerived(cols, k) {   // 新加最后一口时，第 k 条下三路（1 大眼仔、2 小路、3 蟑螂路）的颜色：'R' 红、'B' 蓝、'' 还没开始
+  const c = cols.length - 1, r = cols[c] - 1;
+  if (r === 0) { if (c - 1 - k < 0) return ''; return cols[c - 1] === cols[c - 1 - k] ? 'R' : 'B'; }
+  if (c - k < 0) return ''; const len = cols[c - k]; return len === r ? 'B' : 'R';
+}
+function wbHint(seq, own) {   // seq：只含 'B'/'P' 的结果串（最后一口是刚记的）；返回 { text, push }
+  const n = seq.length; if (!n) return { text: '等待', push: false };
+  const tail = seq.slice(-14); let sw = 0; for (let i = 1; i < tail.length; i++) if (tail[i] !== tail[i - 1]) sw++;
+  if (tail.length >= 10 && sw >= Math.ceil((tail.length - 1) * 0.7)) return { text: '单跳多，只平注', push: false };
+  let cur = 0; for (let i = n - 1; i >= 0 && seq[i] === own; i--) cur++;
+  if (!cur) return { text: '等闲断，出庄再看', push: false };
+  const runs = []; let i = n - 1 - cur;
+  while (i >= 0 && runs.length < 8) { if (seq[i] === own) { let L = 0; while (i >= 0 && seq[i] === own) { L++; i--; } runs.push(L); } else i--; }
+  if (runs.length < 3) return { text: '庄的样本还少，平注', push: false };
+  const ge2 = runs.filter((x) => x >= 2).length, eq2 = runs.filter((x) => x === 2).length, ge3 = runs.filter((x) => x >= 3).length;
+  if (cur === 1) return ge2 * 2 > runs.length ? { text: '打两连庄，第二口可加', push: true } : { text: '单庄多，平注', push: false };
+  if (cur === 2) {
+    if (ge3 > eq2) { const cols = wbCols(seq + own); const red = [1, 2, 3].map((k) => wbDerived(cols, k)).filter((x) => x === 'R').length;
+      return red >= 2 ? { text: '打三连庄，第三口上进', push: true } : { text: '两连到位，问路蓝多，第三口平注或不打', push: false }; }
+    return { text: '两连到位，第三口平注或不打', push: false };
+  }
+  return { text: '长庄' + cur + '连，顺势跟', push: false };
+}
+let winHintText = '';
+function winHintRender(rows) {
+  const el = $('winHint'); if (!el) return;
+  const own = MODE === 'P' ? 'P' : 'B';
+  const seq = (rows || []).filter((r) => (r.result === 'B' || r.result === 'P') && Number(r.bet) !== 20).slice(-300).map((r) => r.result).join('');
+  // 连续两次上进都没赢：往回看最近的上进提示
+  let fails = 0;
+  for (let j = seq.length - 1; j >= 1 && seq.length - j <= 120; j--) { const h = wbHint(seq.slice(0, j), own); if (!h.push) continue; if (seq[j] === own) break; fails++; if (fails >= 2) break; }
+  const h = wbHint(seq, own); let t = h.text; if (fails >= 2 && h.push) t = '降回基础注｜' + t; else if (fails >= 2) t = '连续两次上进没赢，降回基础注｜' + t;
+  winHintText = mirrorText(t, DIRECTION);
+  el.innerHTML = '<span class="wl">胜进提示：</span>' + esc(winHintText); el.classList.toggle('idle', !seq.length);
+}
+$('winHint').onclick = () => ask('胜进提示（只提示，不改计算和下一注）', [], [['关闭', '']], mirrorText(`<div class="kv"><span>现在</span><b>${esc(winHintText || '等待')}</b></div>
+<p style="text-align:left;line-height:1.6">① 看最近八条庄：多数能走到两连 → 出第一个庄时提示“打两连庄，第二口可加”；单庄多 → 平注。<br>
+② 出第二个庄时：三连以上的比两连就断的多，再看庄问路（下一口出庄时大眼仔、小路、蟑螂路的颜色），至少两条红 → “打三连庄，第三口上进”；否则“两连到位，第三口平注或不打”。<br>
+③ 最近14口单跳占多数 → “单跳多，只平注”。<br>④ 最近连续两次上进都没赢 → 提示“降回基础注”。<br>0.2 不算一口；和局不记。</p>`, DIRECTION));
 const PAIRNAME = (n) => String(n).replaceAll('庄图形2', '庄庄闲闲买点').replaceAll('闲图形2', '庄庄闲闲买点');
 
 // ---------- 229：电脑上打开时照电脑版 221 主界面排 ----------
@@ -818,7 +866,7 @@ if (DESK) {
   for (const id of ['entryBtn', 'roadBtn']) $(id).classList.add('dkb');
   $('dkBuy').append($('entryBtn'), $('roadBtn'), $('entryTier')); $('dkAmtC').append(amt);   // 234：照电脑版522 十二格分析栏
   const strip = $('dkStrip'), mk = (id, t, label) => { const b = document.createElement('button'); b.className = 'dkb'; b.id = id; b.textContent = t; b.setAttribute('aria-label', label); return b; };
-  strip.firstElementChild.append(mk('dkCapL', '‹', '买点明细往左'), mk('dkCapR', '›', '买点明细往右'), mk('dkCapD', '▾', '买点明细逐条')); strip.append($('entryCap'));
+  strip.firstElementChild.append(mk('dkCapL', '‹', '买点明细往左'), mk('dkCapR', '›', '买点明细往右'), mk('dkCapD', '▾', '买点明细逐条')); strip.append($('entryCap')); $('dkAn').querySelector('.dkcells').after($('winHint'));
   const sndLabel = $('snd').closest('label'); sndLabel.lastChild.textContent = '买点提示音'; $('dkSnd').append(sndLabel);
   if (DIRECTION === 'P') $('d-diffT').textContent = '赢输差 / 胜率';
   $('thSide').textContent = MODE === 'U' ? '赢/输' : DIRECTION === 'P' ? '记号' : '庄闲';
@@ -973,7 +1021,7 @@ function render() {
   view = ses.view(); idleObserve();
   const v = view, s = v.state, cur = v.current;
   ses.engine.strengthMode = typeof ST !== 'undefined' && ST.mode === '85' ? '85版' : '86版';
-  if (!skipEntry) { entryFill(v.entry); chimeCheck(s.S); } skipEntry = false;   // 记 0.2 不刷新买点（与电脑版相同）
+  if (!skipEntry) { entryFill(v.entry); chimeCheck(s.S); } skipEntry = false; winHintRender(v.rows);   // 记 0.2 不刷新买点（与电脑版相同）
   if (typeof stMain === 'function') { stMain(ses.engine.strengthView()); dkStrength(); holeRender(); stDraw(); rdDraw(); grDraw(); clDraw(); saDraw(); rcDraw(); }
   const b9 = book.b9[book.b9.length - 1]; $('startStake').textContent = money(b9.stake);
   $('g-avg').textContent = cur.average === null ? '—' : String(cur.average);
