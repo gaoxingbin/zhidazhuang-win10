@@ -1209,7 +1209,8 @@ const wholeText = (t) => (/^-?\d+(\.\d{1,2})?$/.test(String(t)) ? whole(cents(St
 // 347：预赢 / 预输＝下一注赢了或输了以后，平均负变成多少（只是预览，不入账）。
 // 本回合：本回合平均负 =（开始资产 − 现在资产）÷ 下风口数（同主界面平均负）；小回合：小回合实际盈亏 ÷ 盈亏口数（同小回合平均盈亏）。庄赢按 95% 算。
 // 348：码洞 / 均洞显示成正数＝还剩可输的钱（起码 × 下风口数 − 实际输的钱）；只改显示的正负号，公式不变（电脑版原来显示成负数）
-function hs(t) { t = wholeText(t); if (!/^-?\d+(\.\d+)?$/.test(t)) return t; return t === '0' ? '0' : t.startsWith('-') ? t.slice(1) : '-' + t; }
+// 349：改回原来的正负号——上风时赢的钱也算码洞，显示正数（下一注58赢了 → 码洞55）；下风时剩下可输的钱显示负数（起码100，输58 → 码洞-42）；超过起码仍是负溢出。只改显示，公式不变
+function hs(t) { return wholeText(t); }
 // 348：码洞跟下一注联动——这一口赢了 / 输了以后码洞变成多少
 function holePrevText(stats, base) { const [w, l] = codeHolePreviews(stats, base, $('stake').value.trim(), DIRECTION); return w[0] === '—' && l[0] === '—' ? '' : '赢' + hs(w[0]) + '　输' + hs(l[0]); }
 function predPay(stake) { return $('dir').value === '庄' ? (stake * 95n + 50n) / 100n : stake; }
