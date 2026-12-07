@@ -1120,20 +1120,21 @@ function dkStrength() {   // 强弱方框、LSI60、CHOP、翻牌率（与电脑
 // 盈亏整理列（电脑版 pnl_organizer 默认显示：本口盈亏绝对值，0.1 及以下不列，整列靠最新一口往下排）
 const ORG = { sort: 'normal', natural: false, sel: [], key: '', lay: null, hist: null, histKey: '' };   // 235：盈亏整理（电脑版 pnl_organizer）；排序方式只在本次打开有效，删除/改金额/顺序/分段存进账本备注
 const orgState = () => { const o = book.notes?.organizer329 || {};   // 329：盈亏整理再次全部清空重新开始（旧的 organizer327 不再读取）
-  return { hidden: o.hidden || [], order: o.order || [], overrides: o.overrides || {}, roundModes: o.roundModes || {}, manual: o.manual || [], from: book.notes?.organizer329 ? (o.from ?? 0) : Infinity }; };   // 328：from = 从第几口之后开始整理（之前的全部清空）
+  return { hidden: o.hidden || [], order: o.order || [], overrides: o.overrides || {}, roundModes: o.roundModes || {}, manual: o.manual || [], from: book.notes?.organizer329 ? (o.from ?? 0) : Infinity, fromId: o.fromId }; };   // 335：fromId = 起点前最后一口的固定编号（删口、口号重排都不影响）   // 328：from = 从第几口之后开始整理（之前的全部清空）
 const orgCustom = (st) => ORG.sort !== 'normal' || st.hidden.length || st.order.length || Object.keys(st.overrides).length || Object.keys(st.roundModes).length;
 function orgHistory() {   // 全部有效口（电脑版 organizer_history）
-  const k = [book.store.length, book.store.lastId(), String(view.state.L), view.state.S, ses.engine.pos, JSON.stringify(orgState().manual), orgState().from].join(':'); if (ORG.histKey === k) return ORG.hist;
+  const k = [book.store.length, book.store.lastId(), String(view.state.L), view.state.S, ses.engine.pos, JSON.stringify(orgState().manual), orgState().from, orgState().fromId].join(':'); if (ORG.histKey === k) return ORG.hist;
   // 329：每一口赢、每一口输都自动记进盈亏整理（0.1/0.2 观察口、和局不列），再由 orgPair 自动修数（赢≥输的配对一起删掉）。
   const out = [], all = []; const man = orgState().manual.slice().sort((a, b) => a.c - b.c); let mi = 0;
   const addMan = (upTo) => { while (mi < man.length && man[mi].c <= upTo) { const m = man[mi++]; const v = BigInt(Math.round(Math.abs(Number(m.v)) * 100)); out.push({ id: m.id, count: m.c, profit: m.w ? v : -v }); } };
-  const from = orgState().from; eachState(book, (s, valid, ev) => { if (!valid) return; addMan(s.S - 1); all.push(ev.id); if (s.S <= from) return; const bet = ev.b > 0n ? ev.b : -ev.b; if (bet <= 20n || !s.D) return;
+  const { from, fromId } = orgState(); eachState(book, (s, valid, ev) => { if (!valid) return; addMan(s.S - 1); all.push(ev.id); if (fromId != null ? ev.id <= fromId : s.S <= from) return; const bet = ev.b > 0n ? ev.b : -ev.b; if (bet <= 20n || !s.D) return;
     out.push({ id: ev.id, count: s.S, profit: s.D, bet }); });   // 331：带上下注金额（打庄赢按下注金额比大小）
   addMan(Infinity);   // 327：手动填写的输额，排在填写时那一口之后
   out.all = all; ORG.hist = out; ORG.histKey = k; return out;
 }
 function dkOrganizer(rows) {
-  if (!book.notes?.organizer329 && ORG.initFor !== book && (!SYNC || SYNC.ready) && !VIEW_ONLY) { ORG.initFor = book; const bk = book; setTimeout(() => { if (book !== bk || book.notes?.organizer329) return; try { orgSave({ from: view.state.S, manual: [] }); } catch { ORG.initFor = null; } }, 0); }   // 329：盈亏整理以前的数据全部清空，从下一口重新开始；333：共享账本连上之后才写，写不成下次再试（以前写不成就一直空白）
+  if (!book.notes?.organizer329 && ORG.initFor !== book && (!SYNC || SYNC.ready) && !VIEW_ONLY) { ORG.initFor = book; const bk = book; setTimeout(() => { if (book !== bk || book.notes?.organizer329) return; try { orgSave({ from: view.state.S, fromId: book.store.lastId(), manual: [] }); } catch { ORG.initFor = null; } }, 0); }   // 329：盈亏整理以前的数据全部清空，从下一口重新开始；333：共享账本连上之后才写，写不成下次再试（以前写不成就一直空白）
+  if (book.notes?.organizer329 && book.notes.organizer329.fromId == null && ORG.migFor !== book && (!SYNC || SYNC.ready) && !VIEW_ONLY) { ORG.migFor = book; const bk = book; setTimeout(() => { if (book !== bk) return; const f = orgState().from, row = view.rows.find((r) => r.count === f); try { orgSave({ fromId: row ? row.id : f >= view.state.S ? book.store.lastId() : 0 }); } catch { ORG.migFor = null; } }, 0); }   // 335：旧的口号起点换成固定编号
   const st0 = orgState(), src0 = orgHistory(), pr = orgPair(src0, st0.hidden, st0.overrides), st = { ...st0, hidden: [...st0.hidden, ...pr.paired], overrides: { ...st0.overrides, ...pr.adj } }, src = src0, key = JSON.stringify([st, ORG.sort, ORG.natural]) + (src === rows ? 'r' + rows.length + ':' + (rows[rows.length - 1]?.id ?? 0) : ORG.histKey);
   if (ORG.key !== key || !ORG.lay) { ORG.lay = orgLayout(src, st, ORG.sort, ORG.natural); ORG.key = key; }
   // 327：整理出来的数字照旧靠最新一口往下排（对齐表格最下面），不跟着原来那一口的位置
@@ -2118,8 +2119,8 @@ const orgIds = () => ORG.lay ? ORG.lay.display.map(([r]) => r) : [];
 function orgSelRange(a, b) { const ids = orgIds(), i = ids.indexOf(a), j = ids.indexOf(b); if (i < 0 || j < 0) return; ORG.sel = ids.slice(Math.min(i, j), Math.max(i, j) + 1); document.querySelectorAll('#rows td.org[data-eid]').forEach((td) => td.classList.toggle('osel', ORG.sel.includes(td.dataset.eid))); }
 $('tbl').addEventListener('click', (ev) => {
   const os = ev.target.dataset?.os; if (os) { ev.stopPropagation(); orgSetSort(os); return; }
-  if (ev.target.dataset?.om === 'from') { ev.stopPropagation(); guard(async () => { const cur = orgState().from; const r = await ask('盈亏整理 · 从第几口开始整理', [{ label: '全局口数（从这一口起重新整理，之前的不列）', value: String(Number.isFinite(cur) ? cur + 1 : view.state.S + 1) }]); if (!r) return;   // 332：自己定从哪一口开始整理
-    const n = Number(String(r.values[0]).trim()); if (!Number.isInteger(n) || n < 1) throw Error('请输入全局口数，例如 2428'); orgSave({ from: n - 1, hidden: [], overrides: {} }, '盈亏整理从第' + n + '口开始'); })(); return; }
+  if (ev.target.dataset?.om === 'from') { ev.stopPropagation(); guard(async () => { const st = orgState(), first = st.fromId != null ? view.rows.find((x) => x.id > st.fromId) : null; const r = await ask('盈亏整理 · 从第几口开始整理', [{ label: '全局口数（从这一口起重新整理，之前的不列）', value: String(first ? first.count : view.state.S + 1) }]); if (!r) return;   // 332：自己定从哪一口开始整理
+    const n = Number(String(r.values[0]).trim()); if (!Number.isInteger(n) || n < 1) throw Error('请输入全局口数，例如 2428'); const row = view.rows.find((x) => x.count === n); if (!row && n <= view.state.S) throw Error('没有找到第' + n + '口'); orgSave({ from: n - 1, fromId: row ? row.id - 1 : book.store.lastId(), hidden: [], overrides: {} }, '盈亏整理从第' + n + '口开始'); })(); return; }
   if (ev.target.dataset?.om === 'add') { ev.stopPropagation(); guard(orgAskManual)(); return; }
   const rs = ev.target.dataset?.rs; if (rs) { ev.stopPropagation(); orgRoundSort(Number(ev.target.parentElement.dataset.dvc), rs); return; }
   if (ev.target.classList?.contains('orgx')) { ev.stopPropagation(); orgDismiss(ev.target.closest('td').dataset.eid); }
