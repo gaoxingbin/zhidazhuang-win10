@@ -529,6 +529,10 @@ body.desk.dkbig .dc{--dg:clamp(18px,5vw,24px)}
 /* 320：盈亏整理的 × 点击范围加大，手机上一点就删；码洞 / 均洞 那一列拉长 */
 body.desk .dc{gap:2px;padding:0 3px}body.desk #rows td.org .orgx{right:0;top:0;height:100%;display:flex;align-items:center;padding:0 7px;font-size:14px}
 body.desk .dkgrid{grid-template-columns:1fr 1.06fr 1.22fr}   /* 321：中间一列小一点，码洞 / 均洞 够显示三四位数 */
+/* 322：庄闲差/胜率 标题上下两行、数字横排；胜进提示一行放进分析栏，紧跟买点明细 */
+body.desk .dc .t .dk2l{display:block;line-height:1.08;white-space:normal}
+body.desk .dkcells #hintRow{grid-column:1/-1}
+body.desk .dkcells #hintRow #winHint,body.desk .dkcells #hintRow #halfChase{margin:0}
 body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}body.desk.pop .pcB{border-left:3px solid #9aa4b2;padding-left:12px;position:sticky;top:0}
 #refreshBtn{flex:none;font:inherit;font-size:12px;font-weight:700;padding:0 8px;margin-left:4px;border:1px solid #c9a24a;border-radius:4px;background:#f0c66e;color:#111;cursor:pointer}
 .srtri{border:1px solid #c9d1db;background:#f4f6f9;border-radius:4px;padding:0 6px;margin-left:4px;font-size:12px;cursor:pointer;color:#555}
@@ -635,7 +639,7 @@ body.desk #top .betrow .mot2.mx{background:#1558bb;color:#e2a93e;border-color:#e
     </div>
     <div class="dkcol">
       <div class="dc"><b class="t">累计盈利</b><span class="v" id="d-cum">0</span></div>
-      <div class="dc"><b class="t"><span id="d-diffT">庄闲差/胜率</span> <button class="dkplus" id="dkWind" hidden aria-label="本回合庄闲差统计">▸</button></b><span class="v" id="d-diff">0 / —</span></div>
+      <div class="dc"><b class="t"><span id="d-diffT" class="dk2l">庄闲差<br>胜率</span> <button class="dkplus" id="dkWind" hidden aria-label="本回合庄闲差统计">▸</button></b><span class="v" id="d-diff">0 / —</span></div>
       <div class="dc"><b class="t">平均盈亏</b><span class="v" id="d-savg">0</span></div>
     </div>
     <div class="dkcol">
@@ -982,8 +986,8 @@ if (DESK) {
   $('stakeCap').textContent = '下一注▸'; $('stake').after($('dir'));
   { const hid = document.createElement('span'); hid.hidden = true; hid.id = 'dkHidden'; hid.append($('entryBtn'), $('roadBtn'), $('entryTier')); document.body.append(hid); }   // 317：买点、三珠路收进“本回合功能”页；100元框、清除去掉
   const strip = $('dkStrip'), mk = (id, t, label) => { const b = document.createElement('button'); b.className = 'dkb'; b.id = id; b.textContent = t; b.setAttribute('aria-label', label); return b; };
-  strip.firstElementChild.append(mk('dkCapL', '‹', '买点明细往左'), mk('dkCapR', '›', '买点明细往右'), mk('dkCapD', '▾', '买点明细逐条')); strip.append($('entryCap')); { const bx = document.createElement('div'); bx.className = 'dkl'; bx.append($('dkCapL'), $('dkCapR'), $('dkCapD')); strip.append(bx); }   /* 317：买点明细一整行：标题｜全买点（大字）｜‹ › ▾ */ $('dkAn').querySelector('.dkcells').after($('winHint')); { const hr = document.createElement('div'); hr.id = 'hintRow'; $('winHint').before(hr); hr.append($('winHint'), $('halfChase')); }   // 301：电脑上胜进提示和半追并排一行
-  if (DIRECTION === 'P') $('d-diffT').textContent = '赢输差/胜率';
+  strip.firstElementChild.append(mk('dkCapL', '‹', '买点明细往左'), mk('dkCapR', '›', '买点明细往右'), mk('dkCapD', '▾', '买点明细逐条')); strip.append($('entryCap')); { const bx = document.createElement('div'); bx.className = 'dkl'; bx.append($('dkCapL'), $('dkCapR'), $('dkCapD')); strip.append(bx); }   /* 317：买点明细一整行：标题｜全买点（大字）｜‹ › ▾ */ { const hr = document.createElement('div'); hr.id = 'hintRow'; strip.after(hr); hr.append($('winHint'), $('halfChase')); }   /* 322：顺序＝买点明细 → 胜进提示 → 四个指标 → 注码 */   // 301：电脑上胜进提示和半追并排一行
+  if (DIRECTION === 'P') $('d-diffT').innerHTML = '赢输差<br>胜率';
   $('thSide').textContent = MODE === 'U' ? '赢/输' : DIRECTION === 'P' ? '记号' : '庄闲';
   $('shrink').textContent = '放大字号';
   {   // 235：定盘令两侧放功能按钮（左：本回合功能、小回合 / 结束、重启；右：历史回合功能、放大字号 / 目标），省掉一整行，B/P 表多几排
