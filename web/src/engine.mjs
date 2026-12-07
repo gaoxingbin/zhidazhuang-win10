@@ -806,7 +806,7 @@ export function defaultEntrySettings() {
 const decOk = (raw, positive) => { const s = String(raw ?? '').trim(); if (!/^\d+(\.\d+)?$|^\d*\.\d+$/.test(s)) return null; const v = Number(s); return positive ? (v > 0 ? v : null) : v; };
 
 class PatternModels {   // pattern_entry_121.PatternModelTracker
-  constructor() { Object.assign(this, { symbol: null, length: 0, pat_multi: 0, pat_armed: false, ppr: 0, ppready: false, ppactive: false, player_phase: 0, player_armed: false, player_overlap: false, single_phase: 0, single_armed: false, single_overlap: false }); }
+  constructor() { Object.assign(this, { symbol: null, length: 0, pat_multi: 0, pat_armed: false, ppr: 0, ppready: false, ppactive: false, player_phase: 0, player_armed: false, player_overlap: false, single_phase: 0, single_armed: false, single_overlap: false, xmulti: 0, xarmed: false, xon: false }); }
   _close(symbol, length) {
     if (symbol === 'B') {
       if (this.single_phase === 0 && length === 1) { this.single_phase = 1; this.single_overlap = false; }
@@ -816,6 +816,7 @@ class PatternModels {   // pattern_entry_121.PatternModelTracker
       else { this.single_armed = false; this.single_phase = length === 1 ? 1 : 0; this.single_overlap = false; }
       if (length >= 2) this.pat_multi++; else { this.pat_armed = this.pat_multi >= 2; this.pat_multi = 0; }
     } else {
+      if (length >= 2) this.xmulti++; else { this.xarmed = this.xmulti >= 2; this.xmulti = 0; this.xon = false; }   // 318：闲拍拍连＝拍拍庄镜像（单闲后出庄＝旧模型结束、组合断了）
       if (this.ppactive) { if (length === 1) { this.ppactive = false; this.ppready = false; this.ppr = 0; } }
       else if (this.ppready) { if (length >= 2) this.ppactive = true; }
       else if (length >= 2) this.ppr = Math.min(2, this.ppr + 1);
@@ -828,7 +829,8 @@ class PatternModels {   // pattern_entry_121.PatternModelTracker
       else { this.player_armed = false; this.player_phase = single ? 1 : 0; this.player_overlap = false; }
     }
   }
-  consume(symbol) { if (this.symbol === symbol) this.length++; else { if (this.symbol !== null) this._close(this.symbol, this.length); this.symbol = symbol; this.length = 1; } }
+  consume(symbol) { if (this.symbol === symbol) this.length++; else { if (this.symbol !== null) this._close(this.symbol, this.length); this.symbol = symbol; this.length = 1; } if (this.xpat()) this.xon = true; }
+  xpat() { return this.xarmed && this.xmulti >= 1 && this.symbol === 'P' && this.length === 1; }   // 318：闲拍拍连开始提示的那一口（拍拍庄 pat() 的镜像）；之后不断就一直提示
   pat() { return this.pat_armed && this.pat_multi >= 1 && this.symbol === 'B' && this.length === 1; }
   single_pat() { return this.single_armed && this.single_phase === 2 && this.symbol === 'B' && this.length === 1; }
   player_turn() { return this.player_armed && this.player_phase === 2 && this.symbol === 'P' && this.length === 1; }
@@ -897,7 +899,7 @@ export class EntryTracker {   // four_entry_120.FourEntryTracker，只保留206�
       reverse_single_signal: this.single_count >= 4 && !!last && last[0] === 'B' && last[1] === 1,
       reverse_double_signal: this.double_ready && !!last && last[0] === 'B' && last[1] === 2,
       casino_all: ['B', 'P'].flatMap((sd) => CASINO_PATTERNS[sd].filter((p) => t8.endsWith(p)).map((p) => [sd, p])),
-      boll_entry_161: this.boll.signal, player_pat_signal: this.pm.player_pat(), player_indicator_signals: playerBuySignals(this.ptail) };
+      boll_entry_161: this.boll.signal, player_pat_signal: this.pm.player_pat(), xpat_on: this.pm.xon, player_indicator_signals: playerBuySignals(this.ptail) };
   }
   consume(outcome, actualStake, source) {   // source: null=旧记录（不知来源）
     const pending = this.state();
@@ -1164,7 +1166,7 @@ export function entryAdvice221(raw, road, S0, basis, strengthView = null, streng
   if (!filtered) { for (const n of EIGHT_NAMES) { const act = FOUR_NAMES.includes(n) ? bank.active && bank.models.includes(n) : GRAPH_NAMES.includes(n) ? bank.graph_models.includes(n) : false; if (act && en(n)) names.push(n); }
     if (S.casinoEnabled) CASINO_PATTERNS.B.forEach((q, i) => { if (bank.casino_rolling_matches.some((m) => m[1] === q)) names.push('庄图形' + (i + 1)); });
     if (boll && boll.direction === 'B') names.push('布林线买点'); names = [...new Set(names)]; if (single) names.push(SINGLE_NAME); }
-  return { selected, quotes, players, breakthrough, manualChoice, details, allCover, sig, count: raw.count, names, playerOn, noSignal, votes: strengthView && strengthView.count === raw.count ? conflictVotes(strengthView, strengthMode) : null,
+  return { selected, quotes, players, breakthrough, manualChoice, details, allCover, xpat: !!(allCover && raw.xpat_on), sig, count: raw.count, names, playerOn, noSignal, votes: strengthView && strengthView.count === raw.count ? conflictVotes(strengthView, strengthMode) : null,
     source: selected && EIGHT_NAMES.includes(selected.name) ? selected.name : '', direction: breakthrough ? 'P' : 'B', tier: raw.tier_index, stake: raw.stake,
     avgFill: ((x) => (x && x !== '0' ? x : ''))(ratioAmount(average, 100)) };   // 236：下一注联动金额（注码组合合计，默认就是平均负）四舍五入到整十
 }

@@ -779,7 +779,7 @@ function stake244(a) { const v = stake244raw(a), f = avgFloor(), rows = view ? v
 function stake244raw(a) {   // 259：下一注只按两条自动填，其他一律不填
   const rows = view ? view.rows : [], last = rows.length ? rows[rows.length - 1] : null;
   if (MODE === 'U') return view && view.current.average != null ? String(view.current.average) : '';   // 262：庄闲通用（随机打）下一注只填平均负
-  if (a.allCover && !a.breakthrough) return coverAmt(a);   // 297/298：全买点——闲后或有走势模型→平均负整十；庄后没有走势模型→无信号买庄（小回合平均码洞）
+  if (a.allCover && !a.breakthrough) return a.xpat ? '' : coverAmt(a);   // 318：闲拍拍连里下一注空着   // 297/298：全买点——闲后或有走势模型→平均负整十；庄后没有走势模型→无信号买庄（小回合平均码洞）
   if (a.quotes.length || a.breakthrough || a.selected) return view && view.current.average != null ? String(view.current.average) : '';   // ① 出现买点 → 平均负（四舍五入）
   if (last && last.result === 'B') return smallAmt();   // ② 没有买点、刚记的是庄 → 小回合平均码洞
   return '';
@@ -796,7 +796,8 @@ const coverAmt = (a) => (coverNoSig(a) ? smallAmt() : allCoverAmt());
 function entryCaption() {
   if (!advice) return; const c = entryCaptions(advice, $('stake').value); let b = mirrorText(c.bank, DIRECTION), p = MODE === 'U' ? c.player.replaceAll('突破打单跳 买闲', '突破打闲').replaceAll('突破打单跳', '突破打闲') : mirrorText(c.player, DIRECTION), cap = $('entryCap');
   const ns = !b && !advice.allCover && advice.noSignal ? mirrorText(advice.noSignal, DIRECTION) : '';   // 238/239：无信号买庄（红字，只提示）；298：有全买点时并进全买点那一行
-  if (advice.allCover && coverNoSig(advice)) b = mirrorText('全买点｜无信号买庄 ' + (smallAmt() || '未设注码'), DIRECTION);   // 298：庄后没有走势模型：写明无信号买庄，金额用小回合平均
+  if (advice.allCover && advice.xpat) b = mirrorText('全买点｜闲拍拍连', DIRECTION);   // 318：闲拍拍连里只提示闲拍拍连，不提示注码，组合不断一直提示
+  else if (advice.allCover && coverNoSig(advice)) b = mirrorText('全买点｜无信号买庄 ' + (smallAmt() || '未设注码'), DIRECTION);   // 298：庄后没有走势模型：写明无信号买庄，金额用小回合平均
   else if (advice.allCover) {   // 295：全覆盖买点排第一；296：后面只显示走势模型（打不同、二加一、拍拍庄），不显示三珠路、赌场图形等，只写名字不写金额
     const trend = advice.playerOn ? b : [...new Set(advice.quotes.map((q) => q && q.name).filter((n) => TREND_MODELS.includes(n)))].map((n) => n === '拍拍连' ? '拍拍庄' : n).join(' / ');
     b = mirrorText('全买点 ' + (allCoverAmt() || '未设注码') + (trend ? (advice.playerOn ? ' / ' : '｜') + trend : ''), DIRECTION);
@@ -807,7 +808,7 @@ function entryCaption() {
 $('stake').addEventListener('input', entryCaption);
 $('entryCap').onclick = () => {   // 买点明细：逐条编号
   if (!advice || !advice.details.length) return toast('当前没有成立的买点');
-  const side = (x) => mirrorText(x, DIRECTION), rows = advice.details.map(([sd, n, amt, prog], i) => (n === '全买点' && (amt = coverAmt(advice), coverNoSig(advice) && (n = '全买点（无信号买庄）')), 0) || `<div class="kv"><span style="color:${side(sd) === '庄' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(sd))}  ${esc(side(PAIRNAME(n)))}</span><b>${esc(amt || '未设注码')}${prog ? '（自动胜进）' : ''}</b></div>`).join('');
+  const side = (x) => mirrorText(x, DIRECTION), rows = advice.details.map(([sd, n, amt, prog], i) => (n === '全买点' && (advice.xpat ? (n = '全买点（' + mirrorText('闲拍拍连', DIRECTION) + '）', amt = '不提示注码') : (amt = coverAmt(advice), coverNoSig(advice) && (n = '全买点（无信号买庄）'))), 0) || `<div class="kv"><span style="color:${side(sd) === '庄' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(sd))}  ${esc(side(PAIRNAME(n)))}</span><b>${esc(amt || '未设注码')}${prog ? '（自动胜进）' : ''}</b></div>`).join('');
   ask('买点明细 ' + advice.details.length + '项' + (new Set(advice.details.map((x) => x[0])).size > 1 ? '｜' + side('庄闲冲突') : ''), [], [['关闭', '']], rows);
 };
 
