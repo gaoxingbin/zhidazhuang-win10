@@ -1128,13 +1128,13 @@ function orgHistory() {   // 全部有效口（电脑版 organizer_history）
   const out = [], all = []; const man = orgState().manual.slice().sort((a, b) => a.c - b.c); let mi = 0;
   const addMan = (upTo) => { while (mi < man.length && man[mi].c <= upTo) { const m = man[mi++]; out.push({ id: m.id, count: m.c, profit: -BigInt(Math.round(Math.abs(Number(m.v)) * 100)) }); } };
   const from = orgState().from; eachState(book, (s, valid, ev) => { if (!valid) return; addMan(s.S - 1); all.push(ev.id); if (s.S <= from) return; const bet = ev.b > 0n ? ev.b : -ev.b; if (bet <= 20n || !s.D) return;
-    out.push({ id: ev.id, count: s.S, profit: s.D }); });
+    out.push({ id: ev.id, count: s.S, profit: s.D, bet }); });   // 331：带上下注金额（打庄赢按下注金额比大小）
   addMan(Infinity);   // 327：手动填写的输额，排在填写时那一口之后
   out.all = all; ORG.hist = out; ORG.histKey = k; return out;
 }
 function dkOrganizer(rows) {
   if (!book.notes?.organizer329 && ORG.initFor !== book) { ORG.initFor = book; const bk = book; setTimeout(() => { if (book === bk && !book.notes?.organizer329) orgSave({ from: view.state.S, manual: [] }); }, 0); }   // 329：盈亏整理以前的数据全部清空，从下一口重新开始
-  const st0 = orgState(), src0 = orgHistory(), st = { ...st0, hidden: [...st0.hidden, ...orgPair(src0, st0.hidden, st0.overrides)] }, src = src0, key = JSON.stringify([st, ORG.sort, ORG.natural]) + (src === rows ? 'r' + rows.length + ':' + (rows[rows.length - 1]?.id ?? 0) : ORG.histKey);
+  const st0 = orgState(), src0 = orgHistory(), pr = orgPair(src0, st0.hidden, st0.overrides), st = { ...st0, hidden: [...st0.hidden, ...pr.paired], overrides: { ...st0.overrides, ...pr.adj } }, src = src0, key = JSON.stringify([st, ORG.sort, ORG.natural]) + (src === rows ? 'r' + rows.length + ':' + (rows[rows.length - 1]?.id ?? 0) : ORG.histKey);
   if (ORG.key !== key || !ORG.lay) { ORG.lay = orgLayout(src, st, ORG.sort, ORG.natural); ORG.key = key; }
   // 327：整理出来的数字照旧靠最新一口往下排（对齐表格最下面），不跟着原来那一口的位置
   const slots = [...ORG.lay.cells.keys()], all = src.all || [], tgt = all.slice(Math.max(0, all.length - slots.length)), off = slots.length - tgt.length, map = new Map();

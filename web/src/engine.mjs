@@ -1541,17 +1541,25 @@ export function orgMoved(entries, dragged, target) {
   if (!ids.includes(dragged) || !ids.includes(target) || dragged === target) return e;
   const start = ids.indexOf(dragged), end = ids.indexOf(target), item = e.splice(start, 1)[0]; ids.splice(start, 1); e.splice(ids.indexOf(target) + (start < end ? 1 : 0), 0, item); return e;
 }
-// 329：盈亏整理自动修数。按时间顺序一口一口进来，每进一口就看整列：
+// 329/331：盈亏整理自动修数。按时间顺序一口一口进来，每进一口就看整列：
 // 在“有赢能修掉的输”里挑最大的那笔输，配上大于等于它、又最接近它的那笔赢，两笔一起删掉；直到没有能修的为止。
-// 铁规矩：赢必须大于或等于输才修（修掉的一对永远不亏）。返回被修掉的 id。
+// 铁规矩：赢必须大于或等于输才修。331：打庄赢比大小按下注金额（打100赢实收95，当100比）；
+// 修掉后因抽水少收的钱（输 − 实收）加到剩下输里最小的那笔；没有输就从剩下赢里最大的那笔减掉；都空了就不管。
+// rows：[{ id, profit（实收，分）, bet（下注，分，可无）}]。返回 { paired: [被修掉的 id], adj: { id: 调整后金额 } }。
 export function orgPair(rows, hidden = [], overrides = {}) {
-  const hid = new Set(hidden.map(String)), wins = [], losses = [], paired = [];
+  const hid = new Set(hidden.map(String)), wins = [], losses = [], paired = [], touched = new Set();
   for (const r of rows) { const rid = String(r.id); if (hid.has(rid)) continue; const ov = Object.prototype.hasOwnProperty.call(overrides, rid); const amt = ov ? orgParse(overrides[rid]) : Q.cents(r.profit);
-    if (!amt.sign()) continue; (amt.sign() > 0 ? wins : losses).push([rid, amt.abs()]);
+    if (!amt.sign()) continue;
+    if (amt.sign() > 0) { const bet = !ov && r.bet != null ? Q.cents(r.bet < 0n ? -r.bet : r.bet) : amt; wins.push({ id: rid, net: amt, cmp: bet.gt(amt) ? bet : amt }); } else losses.push({ id: rid, net: amt.abs() });
     for (;;) { let bl = -1, bw = -1;
-      losses.forEach(([, l], i) => { if (bl >= 0 && !l.gt(losses[bl][1])) return; let w = -1; wins.forEach(([, x], j) => { if (!x.lt(l) && (w < 0 || x.lt(wins[w][1]))) w = j; }); if (w >= 0) { bl = i; bw = w; } });
-      if (bl < 0) break; paired.push(losses[bl][0], wins[bw][0]); losses.splice(bl, 1); wins.splice(bw, 1); } }
-  return paired;
+      losses.forEach((l, i) => { if (bl >= 0 && !l.net.gt(losses[bl].net)) return; let w = -1; wins.forEach((x, j) => { if (!x.cmp.lt(l.net) && (w < 0 || x.cmp.lt(wins[w].cmp))) w = j; }); if (w >= 0) { bl = i; bw = w; } });
+      if (bl < 0) break; const L = losses[bl], Wn = wins[bw], gap = L.net.sub(Wn.net); paired.push(L.id, Wn.id); losses.splice(bl, 1); wins.splice(bw, 1);
+      if (gap.sign() > 0) {
+        if (losses.length) { let k = 0; losses.forEach((x, i) => { if (x.net.lt(losses[k].net)) k = i; }); losses[k].net = losses[k].net.add(gap); touched.add(losses[k].id); }
+        else if (wins.length) { let k = 0; wins.forEach((x, i) => { if (x.net.gt(wins[k].net)) k = i; }); const w = wins[k]; w.net = w.net.sub(gap); w.cmp = w.cmp.sub(gap); touched.add(w.id); if (w.net.sign() <= 0) { paired.push(w.id); wins.splice(k, 1); } }
+      } } }
+  const adj = {}; for (const x of [...wins, ...losses.map((l) => ({ id: l.id, net: l.net.neg() }))]) if (touched.has(x.id)) adj[x.id] = decimalText(x.net);
+  return { paired, adj };
 }
 // 电脑版 PnlOrganizer._recalculate：返回每一行（按行 id）显示哪一格、分隔线位置
 export function orgLayout(rows, st = {}, sortMode = 'normal', natural = false) {
