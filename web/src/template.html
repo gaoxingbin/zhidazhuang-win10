@@ -770,10 +770,14 @@ function stake244(a) {   // 259：下一注只按两条自动填，其他一律�
   if (last && last.result === 'B') { const t = codeHoleAverage(ses.engine.smallRound(), srBase(), DIRECTION)[0]; return /^-?\d+$/.test(t) && Number(t) !== 0 ? String(Math.abs(Number(t))) : ''; }   // ② 没有买点、刚记的是庄 → 小回合平均码洞
   return '';
 }
+const TREND_MODELS = ['打不同', '二加一', '拍拍连'];   // 296：全覆盖买点后面显示的走势模型
 function entryCaption() {
   if (!advice) return; const c = entryCaptions(advice, $('stake').value); let b = mirrorText(c.bank, DIRECTION), p = MODE === 'U' ? c.player.replaceAll('突破打单跳 买闲', '突破打闲').replaceAll('突破打单跳', '突破打闲') : mirrorText(c.player, DIRECTION), cap = $('entryCap');
   const ns = !b && advice.noSignal ? mirrorText(advice.noSignal, DIRECTION) : '';   // 238/239：无信号买庄（红字，只提示）
-  if (advice.allCover) b = mirrorText('全覆盖买点 ' + (advice.allCover.amount || '未设注码'), DIRECTION) + (b ? ' / ' + b : '');   // 295：全覆盖买点排第一，其他买点跟在后面
+  if (advice.allCover) {   // 295：全覆盖买点排第一；296：后面只显示走势模型（打不同、二加一、拍拍庄），不显示三珠路、赌场图形等，只写名字不写金额
+    const trend = advice.playerOn ? b : [...new Set(advice.quotes.map((q) => q && q.name).filter((n) => TREND_MODELS.includes(n)))].map((n) => n === '拍拍连' ? '拍拍庄' : n).join(' / ');
+    b = mirrorText('全覆盖买点 ' + (advice.allCover.amount || '未设注码') + (trend ? (advice.playerOn ? ' / ' : '｜走势：') + trend : ''), DIRECTION);
+  }
   cap.innerHTML = (b ? '<span class="eb">' + esc(b) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') + ((b || ns) && p ? '<span class="en">  ｜  </span>' : '') + (p ? '<span class="ep">' + esc(p) + '</span>' : '') || '等待信号';
   cap.classList.toggle('idle', !b && !p && !ns);
 }
