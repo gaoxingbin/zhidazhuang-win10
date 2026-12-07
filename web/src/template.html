@@ -542,6 +542,16 @@ body.desk #top #stake{width:clamp(90px,16vw,140px);height:calc(var(--dg0)*1.67);
 body.desk #top #dir{width:46px;min-width:46px;padding:0 1px}   /* 324：庄这个框只够显示“庄”，招财进宝不再压进来 */
 body.desk #top .plaque .plr .plr2{justify-content:flex-end}
 body.desk #dkLsi,body.desk #dkChop{white-space:nowrap;overflow:hidden;text-overflow:clip;font-weight:700}
+/* 326：记录庄/闲在定盘令正下方，招财进宝在金蟾下、金玉永藏在貔貅下；庄框收进小三角 */
+body.desk #top .betrow{position:relative;grid-template-columns:auto 1fr auto;min-height:calc(var(--dg0)*1.67 + 4px)}
+body.desk #top .betrow .mid#manualKeys{position:absolute;top:50%;transform:translateY(-50%);display:grid;gap:0;align-items:center;margin:0}
+body.desk #top .betrow .mid#manualKeys .rec{margin:0 2px;min-width:0}
+body.desk #top .betrow .mid#manualKeys .mot2{justify-self:center;padding:0 2px;letter-spacing:0;font-size:10px;line-height:13px}
+body.desk #top .betrow .right{grid-column:3}
+body.desk #top .betrow .left{position:relative;padding-right:0}
+body.desk #top #dir{display:none;position:absolute;left:100%;top:50%;transform:translateY(-50%);z-index:5}
+body.desk.dirOn #top #dir{display:block}
+body.desk #dirTog{flex:none;width:16px;height:calc(var(--dg0)*1.2);padding:0;border:1px solid #9e9a91;background:var(--dk-btn);border-radius:2px;font-size:11px;line-height:1;cursor:pointer;color:#333}
 body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}body.desk.pop .pcB{border-left:3px solid #9aa4b2;padding-left:12px;position:sticky;top:0}
 #refreshBtn{flex:none;font:inherit;font-size:12px;font-weight:700;padding:0 8px;margin-left:4px;border:1px solid #c9a24a;border-radius:4px;background:#f0c66e;color:#111;cursor:pointer}
 .srtri{border:1px solid #c9d1db;background:#f4f6f9;border-radius:4px;padding:0 6px;margin-left:4px;font-size:12px;cursor:pointer;color:#555}
@@ -988,11 +998,21 @@ function dkFit() {   // 电脑版 fit_top：窗口够高够宽时标题14号、�
   let t = big ? 14 : (W >= 500 || H >= 900 ? 10 : 9), v = big ? 11 : 8; if (DKBIG) { t = Math.min(16, Math.round(t * 1.15)); v = Math.min(16, Math.round(v * 1.4)); }   // 放大：红色数字放大40%，黑色标题少放一点，免得格子装不下
   document.body.style.setProperty('--dt', (t * 4 / 3).toFixed(1) + 'px'); document.body.style.setProperty('--dv', (v * 4 / 3).toFixed(1) + 'px');
 }
+function dkAlignBet() {   // 326：记录庄/闲对齐定盘令，招财进宝对齐金蟾，金玉永藏对齐貔貅；下一注框不越过招财进宝
+  if (!DESK) return; const row = document.querySelector('#top .betrow'), art = $('plaqueArt'); if (!row || !art) return;
+  const d = art.querySelector('.dragon'), l = art.querySelector('.ling'), t = art.querySelector('.tiger'); if (!d || !l || !t) return;
+  const R0 = row.getBoundingClientRect(), A = art.getBoundingClientRect(), D = d.getBoundingClientRect(), L = l.getBoundingClientRect(), T = t.getBoundingClientRect(); if (!A.width) return;
+  const mid = $('manualKeys'); mid.style.left = (A.left - R0.left) + 'px'; mid.style.width = A.width + 'px';
+  mid.style.gridTemplateColumns = `${L.left - A.left}px ${(L.width) / 2}px ${(L.width) / 2}px ${A.right - L.right}px`;
+  const mz = mid.querySelector('.mz'), room = A.left - R0.left - (mz ? Math.max(0, mz.offsetWidth - D.width) / 2 : 0) - 6, cap = $('stakeCap'), tg = $('dirTog');
+  $('stake').style.width = Math.max(48, Math.min(140, room - cap.offsetWidth - (tg ? tg.offsetWidth : 0) - 10)) + 'px';
+}
 function dkGeom() { const sw = screen.availWidth, sh = screen.availHeight, l = screen.availLeft || 0, t = screen.availTop || 0, w = Math.max(340, Math.round(sw / 3)), h = Math.max(500, sh - 12); return { w, h, x: l + Math.max(0, sw - w - 8), y: t + 6 }; }
 if (DESK) {
   document.body.classList.add('desk'); const top = $('top'); top.classList.remove('small');
   top.querySelector('.modes').appendChild(top.querySelector('.books'));
   $('stakeCap').textContent = '下一注▸'; $('stake').after($('dir'));
+  { const tg = document.createElement('button'); tg.id = 'dirTog'; tg.type = 'button'; tg.textContent = '▾'; tg.title = '显示/隐藏 庄闲方向'; $('stake').after(tg); tg.onclick = (e) => { e.stopPropagation(); document.body.classList.toggle('dirOn'); }; $('dir').addEventListener('change', () => document.body.classList.remove('dirOn')); }   // 326：庄这个框收进下一注旁边的小三角
   { const hid = document.createElement('span'); hid.hidden = true; hid.id = 'dkHidden'; hid.append($('entryBtn'), $('roadBtn'), $('entryTier')); document.body.append(hid); }   // 317：买点、三珠路收进“本回合功能”页；100元框、清除去掉
   const strip = $('dkStrip'), mk = (id, t, label) => { const b = document.createElement('button'); b.className = 'dkb'; b.id = id; b.textContent = t; b.setAttribute('aria-label', label); return b; };
   strip.firstElementChild.append(mk('dkCapL', '‹', '买点明细往左'), mk('dkCapR', '›', '买点明细往右'), mk('dkCapD', '▾', '买点明细逐条')); strip.append($('entryCap')); { const bx = document.createElement('div'); bx.className = 'dkl'; bx.append($('dkCapL'), $('dkCapR'), $('dkCapD')); strip.append(bx); }   /* 317：买点明细一整行：标题｜全买点（大字）｜‹ › ▾ */ { const hr = document.createElement('div'); hr.id = 'hintRow'; strip.after(hr); hr.append($('winHint'), $('halfChase')); }   /* 322：顺序＝买点明细 → 胜进提示 → 四个指标 → 注码 */   // 301：电脑上胜进提示和半追并排一行
@@ -1006,7 +1026,7 @@ if (DESK) {
     C.append(pl.querySelector('.name'), $('plaqueArt')); pl.prepend(L, C, R); $('dkSR').remove();
   }
   if (MODE === 'B') { $('btnWin').textContent = '记录庄 B'; $('btnLose').textContent = '记录闲 P'; }   // 电脑版只打庄：记录庄B / 记录闲P
-  dkFit(); addEventListener('resize', dkFit);
+  dkFit(); addEventListener('resize', dkFit); addEventListener('resize', dkAlignBet); setTimeout(dkAlignBet, 50); addEventListener('load', dkAlignBet); try { new ResizeObserver(dkAlignBet).observe($('plaqueArt')); } catch {}
 }
 const DK_NOTE = 'zdz81858-grey-note-' + MODE, DK_TARGET = CACHE + '/sr-target';
 function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调用）
