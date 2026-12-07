@@ -792,6 +792,7 @@ export function klineRange(k, a, b) {
 // 只打闲：买点引擎读镜像路单（庄↔闲），文字再把庄/闲对调，与电脑版P215相同。0.2 不进买点。
 export const FOUR_NAMES = ['三珠路', '单跳', '打不同', '二加一'], GRAPH_NAMES = ['拍拍连', '单拍连', '闲转庄'];
 export const EIGHT_NAMES = [...FOUR_NAMES, ...GRAPH_NAMES, '全盘三珠路'];
+export const ALL_COVER = '全覆盖买点';
 const SINGLE_NAME = '单闲买庄', CASINO_NAME = '赌场图形', BEAD_LABEL = '三珠路买庄';
 const REMOVED_206 = new Set(['单跳', '单拍连', '全盘三珠路']), FIXED_206 = new Set(['BBP', 'BPB', 'BPP', 'PBP', 'PPB', 'PPP']);
 export const CASINO_PATTERNS = { B: ['PBP', 'BBPP', 'PBBBP', 'PBBPBBBB', 'PBPBBPBB'], P: ['BPB', 'PPBB', 'BPPPB', 'PPPPPBBB', 'PBPPPBBB'] };
@@ -799,7 +800,7 @@ export const SRC_CODE = (name) => (name == null ? 0 : name === '' ? 1 : EIGHT_NA
 export const SRC_NAME = (code) => (code === 0 ? null : code === 1 ? '' : EIGHT_NAMES[code - 2]);
 export function defaultEntrySettings() {
   const manual = {}; for (const k of [...EIGHT_NAMES, ...Object.entries(CASINO_PATTERNS).flatMap(([s, ps]) => ps.map((p) => s + ':' + p)), '突破打单跳', '两庄打闲', '布林线买点', SINGLE_NAME]) manual[k] = '';
-  const enabled = {}; for (const k of [...EIGHT_NAMES, '突破打单跳', '两庄打闲']) enabled[k] = true; enabled['布林线买点'] = false; enabled[SINGLE_NAME] = true;
+  const enabled = {}; for (const k of [...EIGHT_NAMES, '突破打单跳', '两庄打闲']) enabled[k] = true; enabled['布林线买点'] = false; enabled[SINGLE_NAME] = true; enabled[ALL_COVER] = true;
   return { stakes: ['10', '20', '40'], enabled, manual, graph: { 拍拍连: '', 单拍连: '', 闲转庄: '' }, casinoAmount: '', casinoEnabled: true, progression: '' };
 }
 const decOk = (raw, positive) => { const s = String(raw ?? '').trim(); if (!/^\d+(\.\d+)?$|^\d*\.\d+$/.test(s)) return null; const v = Number(s); return positive ? (v > 0 ? v : null) : v; };
@@ -1151,6 +1152,10 @@ export function entryAdvice221(raw, road, S0, basis, strengthView = null, streng
   const details = []; const seen = new Set();
   for (const r of [...quotes.map((q) => ['庄', q.name, q.amount || '', !!q.automatic_progression]), ...players.map(([n, a]) => ['闲', n, a, false])]) { const k = JSON.stringify(r); if (!seen.has(k)) { seen.add(k); details.push(r); } }
   // 238/239：无信号买庄（只打庄；本回合路单最新一口是庄、下一口没有任何正式买庄买点）
+  // 295：全覆盖买点（庄后、一颗闲后、两颗闲后都提示买庄；连出三颗闲停；只提示，不影响其他买点和无信号买庄）
+  const ftail = [...(raw.casino_rolling_tail || '')].filter((c) => c === 'B' || c === 'P').join('');
+  const allCover = ctx && en(ALL_COVER) && !breakthrough && ftail.length > 0 && !ftail.endsWith('PPP') ? { name: ALL_COVER, amount: ((x) => (x && x !== '0' ? x : ''))(ratioAmount(average, 100)), afterPlayer: ftail.endsWith('P') } : null;
+  if (allCover) details.unshift(['庄', ALL_COVER, allCover.amount, false]);
   const noSignal = ctx && ctx.dir === 'B' && !breakthrough && !quotes.length && !selected ? noSignalLabel(ctx.sr, [...(raw.casino_rolling_tail || '')].filter((c) => c === 'B' || c === 'P').join('').endsWith('B')) : '';
   const sig = JSON.stringify([manualChoice, boll && boll.direction === 'B' ? '布林线买庄 ' + boll.amount : '', percent, percent != null ? source : null, percent != null ? sourceBasis : null,
     raw.count, selected ? Object.entries(selected).sort() : [], breakthrough ? Object.entries(breakthrough).sort() : [], quotes.map((q) => q.name)]);
@@ -1159,7 +1164,7 @@ export function entryAdvice221(raw, road, S0, basis, strengthView = null, streng
   if (!filtered) { for (const n of EIGHT_NAMES) { const act = FOUR_NAMES.includes(n) ? bank.active && bank.models.includes(n) : GRAPH_NAMES.includes(n) ? bank.graph_models.includes(n) : false; if (act && en(n)) names.push(n); }
     if (S.casinoEnabled) CASINO_PATTERNS.B.forEach((q, i) => { if (bank.casino_rolling_matches.some((m) => m[1] === q)) names.push('庄图形' + (i + 1)); });
     if (boll && boll.direction === 'B') names.push('布林线买点'); names = [...new Set(names)]; if (single) names.push(SINGLE_NAME); }
-  return { selected, quotes, players, breakthrough, manualChoice, details, sig, count: raw.count, names, playerOn, noSignal, votes: strengthView && strengthView.count === raw.count ? conflictVotes(strengthView, strengthMode) : null,
+  return { selected, quotes, players, breakthrough, manualChoice, details, allCover, sig, count: raw.count, names, playerOn, noSignal, votes: strengthView && strengthView.count === raw.count ? conflictVotes(strengthView, strengthMode) : null,
     source: selected && EIGHT_NAMES.includes(selected.name) ? selected.name : '', direction: breakthrough ? 'P' : 'B', tier: raw.tier_index, stake: raw.stake,
     avgFill: ((x) => (x && x !== '0' ? x : ''))(ratioAmount(average, 100)) };   // 236：下一注联动金额（注码组合合计，默认就是平均负）四舍五入到整十
 }

@@ -766,12 +766,14 @@ function stake244(a) {   // 259：下一注只按两条自动填，其他一律�
   const rows = view ? view.rows : [], last = rows.length ? rows[rows.length - 1] : null;
   if (MODE === 'U') return view && view.current.average != null ? String(view.current.average) : '';   // 262：庄闲通用（随机打）下一注只填平均负
   if (a.quotes.length || a.breakthrough || a.selected) return view && view.current.average != null ? String(view.current.average) : '';   // ① 出现买点 → 平均负（四舍五入）
+  if (a.allCover && a.allCover.afterPlayer) return view && view.current.average != null ? String(view.current.average) : '';   // 295：一颗、两颗闲后的全覆盖买点 → 平均负
   if (last && last.result === 'B') { const t = codeHoleAverage(ses.engine.smallRound(), srBase(), DIRECTION)[0]; return /^-?\d+$/.test(t) && Number(t) !== 0 ? String(Math.abs(Number(t))) : ''; }   // ② 没有买点、刚记的是庄 → 小回合平均码洞
   return '';
 }
 function entryCaption() {
-  if (!advice) return; const c = entryCaptions(advice, $('stake').value), b = mirrorText(c.bank, DIRECTION), p = MODE === 'U' ? c.player.replaceAll('突破打单跳 买闲', '突破打闲').replaceAll('突破打单跳', '突破打闲') : mirrorText(c.player, DIRECTION), cap = $('entryCap');
+  if (!advice) return; const c = entryCaptions(advice, $('stake').value); let b = mirrorText(c.bank, DIRECTION), p = MODE === 'U' ? c.player.replaceAll('突破打单跳 买闲', '突破打闲').replaceAll('突破打单跳', '突破打闲') : mirrorText(c.player, DIRECTION), cap = $('entryCap');
   const ns = !b && advice.noSignal ? mirrorText(advice.noSignal, DIRECTION) : '';   // 238/239：无信号买庄（红字，只提示）
+  if (advice.allCover) b = mirrorText('全覆盖买点 ' + (advice.allCover.amount || '未设注码'), DIRECTION) + (b ? ' / ' + b : '');   // 295：全覆盖买点排第一，其他买点跟在后面
   cap.innerHTML = (b ? '<span class="eb">' + esc(b) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') + ((b || ns) && p ? '<span class="en">  ｜  </span>' : '') + (p ? '<span class="ep">' + esc(p) + '</span>' : '') || '等待信号';
   cap.classList.toggle('idle', !b && !p && !ns);
 }
@@ -2191,7 +2193,7 @@ const OPS = {
   import: guard(async () => { const r = await ask('导入记录', [], [['取消', ''], ['选择文件', 'ok', 'primary']], '<p>可以导入：<br>· 网页版下载的备份（.json）<br>· 电脑版81858的备份（.zip）或数据库（.sqlite）<br>· 电脑版导出的历史表格（.csv）</p><p>选好文件后会先核对口数和资金，再选导进“我的账本”还是“共享账本”。导入会替换那本账，替换前自动下载一份原来的备份。</p>'); if (r) $('importfile').click(); }),
 };
 $('tTiers').onclick = OPS.tiers;
-const ENTRY_SWITCHES = [['三珠路', '三珠路买' + OWN], ['打不同', '打不同'], ['二加一', '二加一'], ['拍拍连', '拍拍连'], ['闲转庄', mirrorText('闲转庄', DIRECTION)], ['单闲买庄', mirrorText('单闲买庄', DIRECTION)], ['突破打单跳', mirrorText('二加一突破（买闲）', DIRECTION)], ['布林线买点', '布林线买点']];
+const ENTRY_SWITCHES = [['全覆盖买点', mirrorText('全覆盖买点', DIRECTION)], ['三珠路', '三珠路买' + OWN], ['打不同', '打不同'], ['二加一', '二加一'], ['拍拍连', '拍拍连'], ['闲转庄', mirrorText('闲转庄', DIRECTION)], ['单闲买庄', mirrorText('单闲买庄', DIRECTION)], ['突破打单跳', mirrorText('二加一突破（买闲）', DIRECTION)], ['布林线买点', '布林线买点']];
 const ENTRY_LABEL = (k) => { const m = /^([BP]):(.+)$/.exec(k); if (m && CASINO_PATTERNS[m[1]].includes(m[2])) { const i = CASINO_PATTERNS[m[1]].indexOf(m[2]); return `赌场${m[1] === 'B' ? '庄' : '闲'}第${'一二三四五'[i]}式（${[...m[2]].map((c) => (c === 'B' ? '庄' : '闲')).join('')}）`; }
   return { '三珠路': '三珠路买庄', 'P:BPPBP': '闲闲庄闲', 'P:PBBPPBP': '庄庄闲闲庄闲', 'P:PBPPBPP': '庄闲闲庄闲闲', 'P:pat': '拍拍闲', 'P:three_over_eight': '三穿八买闲', 'P:strength': '庄闲强弱买闲' }[k] || k; };
 $('entryBtn').onclick = guard(async () => {
