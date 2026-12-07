@@ -929,6 +929,7 @@ function hcStep(st, bet, res, n) {
 }
 function halfChaseRender(rows) {
   const el = $('halfChase'); if (!el) return; hcRows = rows || [];
+  el.hidden = true; el.style.display = 'none'; el.innerHTML = ''; return;   // 343：主界面不再显示“胜进注码”这一行（码洞追回的提示去掉；胜进提示和下一注、注码组合都不动）
   const n = hcNums(); if (!n.A) { el.innerHTML = '<span class="wl">胜进注码：</span><span class="wt">还没有平均负</span>'; el.classList.add('idle'); return; }
   const own = MODE === 'P' ? 'P' : 'B', opp = own === 'B' ? 'P' : 'B';
   // 303：只有胜进口才追——平时打平均负；胜进提示“可加/胜进”的那一口，按“要追”算胜进注；要追只记胜进口多输的部分
