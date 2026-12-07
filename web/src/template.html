@@ -800,8 +800,8 @@ $('entryCap').onclick = () => {   // 买点明细：逐条编号
 
 // ---------- 293：胜进提示（只提示，不改任何计算、买点和下一注）----------
 // 看最近五条庄（300：八组改五组）（只打闲按闲）：多数能走到两连 → 出第一个庄提示“打两连庄，第二口可加”；
-// 出第二个庄时三连以上多、庄问路（大眼仔/小路/蟑螂路）至少两条红 → “打三连庄，第三口上进”，否则“两连到位，第三口平注或不打”；
-// 最近14口单跳占多数 → “单跳多，只平注”；最近连续两次上进都没赢 → 前面加“降回基础注”。0.2 不算一口。
+// 出第二个庄时三连以上多、庄问路（大眼仔/小路/蟑螂路）至少两条红 → “打三连庄，第三口胜进”，否则“两连到位，第三口平注或不打”；
+// 最近14口单跳占多数 → “单跳多，只平注”；最近连续两次胜进都没赢 → 前面加“降回基础注”。0.2 不算一口。
 function wbCols(seq) { const cols = []; let prev = ''; for (const c of seq) { if (c === prev) cols[cols.length - 1]++; else { cols.push(1); prev = c; } } return cols; }
 function wbDerived(cols, k) {   // 新加最后一口时，第 k 条下三路（1 大眼仔、2 小路、3 蟑螂路）的颜色：'R' 红、'B' 蓝、'' 还没开始
   const c = cols.length - 1, r = cols[c] - 1;
@@ -821,7 +821,7 @@ function wbHint(seq, own) {   // seq：只含 'B'/'P' 的结果串（最后一�
   if (cur === 1) return ge2 * 2 > runs.length ? { text: '打两连庄，第二口可加', push: true } : { text: '单庄多，平注', push: false };
   if (cur === 2) {
     if (ge3 > eq2) { const cols = wbCols(seq + own); const red = [1, 2, 3].map((k) => wbDerived(cols, k)).filter((x) => x === 'R').length;
-      return red >= 2 ? { text: '打三连庄，第三口上进', push: true } : { text: '两连到位，问路蓝多，第三口平注或不打', push: false }; }
+      return red >= 2 ? { text: '打三连庄，第三口胜进', push: true } : { text: '两连到位，问路蓝多，第三口平注或不打', push: false }; }
     return { text: '两连到位，第三口平注或不打', push: false };
   }
   return { text: '长庄' + cur + '连，顺势跟', push: false };
@@ -836,12 +836,12 @@ function winHintRender(rows) {
   const el = $('winHint'); if (!el) return;
   const own = MODE === 'P' ? 'P' : 'B';
   const seq = (rows || []).filter((r) => (r.result === 'B' || r.result === 'P') && Number(r.bet) !== 20).slice(-300).map((r) => r.result).join('');
-  // 连续两次上进都没赢：往回看最近的上进提示
+  // 连续两次胜进都没赢：往回看最近的胜进提示
   let fails = 0;
   for (let j = seq.length - 1; j >= 1 && seq.length - j <= 120; j--) { const h = wbHint(seq.slice(0, j), own); if (!h.push) continue; if (seq[j] === own) break; fails++; if (fails >= 2) break; }
-  const h = wbHint(seq, own); let t = h.text; if (fails >= 2 && h.push) t = '降回基础注｜' + t; else if (fails >= 2) t = '连续两次上进没赢，降回基础注｜' + t;
+  const h = wbHint(seq, own); let t = h.text; if (fails >= 2 && h.push) t = '降回基础注｜' + t; else if (fails >= 2) t = '连续两次胜进没赢，降回基础注｜' + t;
   winHintText = mirrorText(t, DIRECTION);
-  const grew = winHintLen !== null && seq.length > winHintLen; winHintLen = seq.length;   // 294：刚记一口、出现“可加/上进”时语音读出来
+  const grew = winHintLen !== null && seq.length > winHintLen; winHintLen = seq.length;   // 294：刚记一口、出现“可加/胜进”时语音读出来
   if (grew && h.push && AL.on.win) winSpeak(winHintText);
   el.innerHTML = '<span class="wl">胜进提示：</span>' + esc(winHintText); el.classList.toggle('idle', !seq.length);
 }
@@ -851,18 +851,19 @@ $('winHint').onclick = () => winGuide();
 // 302：码洞可选小回合或本回合；追回速度可选少一口/少一点五口/少两口——追的口数里输了 k 口，就按 k−少 口赢回，
 // 下一注＝底注＋要追÷(k−少)（凑整十），最高到封顶；追平回底注；要追超过所选码洞＝码洞用光，停止追、回到底注（多输的都由码洞垫，平均负不抬高）。
 const HC_KEY = 'zdz81858-halfchase-' + MODE;
-const HC0 = { add: 0, win: 50, cap: 200, from: 0, src: 'S', ratio: 0.9 };   // ratio：输 k 口按 k×比例 口赢回   // 303：win＝胜进加码
+const HC0 = { add: 0, win: '', cap: 200, from: 0, src: 'S', ratio: 0.9 };   // 305：win 空着＝胜进加码用平均码洞   // ratio：输 k 口按 k×比例 口赢回   // 303：win＝胜进加码
 let HC = (() => { try { return Object.assign({ ...HC0 }, JSON.parse(localStorage.getItem(HC_KEY) || '{}')); } catch { return { ...HC0 }; } })();
 let hcRows = [];
 const hcNum = (t) => Number(String(t).replace(/[^0-9.\-]/g, '')) || 0;
 function hcNums() {
   const A = Number(view && view.current.average_exact) || 0; const a10 = Math.round(A / 10) * 10;
   let hole, avgHole;
-  if (HC.src === 'R') { const st = ses.engine.assetStats().current; hole = hcNum(codeHolePresent({ ...st, active: st.hands > 0 }, holeBase(), DIRECTION)[0]); avgHole = hcNum(codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION)[0]); }
-  else { const r = ses.engine.smallRound(); hole = hcNum(codeHolePresent(r, srBase(), DIRECTION)[0]); avgHole = hcNum(codeHoleAverage(r, srBase(), DIRECTION)[0]); }
-  return { A, base: a10 + Number(HC.add || 0), cap: Number(HC.cap || 0) || Infinity, hole: Math.max(0, hole), avgHole: Math.max(0, avgHole), ratio: Number(HC.ratio) || 0.9 };
+  if (HC.src === 'R') { const st = ses.engine.assetStats().current; hole = -hcNum(codeHolePresent({ ...st, active: st.hands > 0 }, holeBase(), DIRECTION)[0]); avgHole = -hcNum(codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION)[0]); }
+  else { const r = ses.engine.smallRound(); hole = -hcNum(codeHolePresent(r, srBase(), DIRECTION)[0]); avgHole = -hcNum(codeHoleAverage(r, srBase(), DIRECTION)[0]); }   // 305：码洞显示为负数＝省下来的钱（实际少输），取正数用；正数＝多输了，没有码洞
+  return { A, base: a10 + Number(HC.add || 0), cap: Number(HC.cap || 0) || Infinity, hole: Math.max(0, hole), avgHole: Math.max(0, avgHole), ratio: Number(HC.ratio) || 0.9, win: HC.win === '' || HC.win == null ? null : Number(HC.win) };
 }
-function hcNext(st, n) { const w = n.base + Number(HC.win || 0); if (st.debt <= 0) return Math.min(w, n.cap); return Math.min(n.cap, Math.max(w, Math.round((w + st.debt / Math.max(2, st.k * n.ratio)) / 10) * 10)); }   // 303：只在胜进口用：胜进注＝底注＋胜进加码＋要追÷(输的口数×比例，至少分两次)
+function hcWin(n) { return n.win != null && Number.isFinite(n.win) ? n.win : Math.max(0, Math.round(n.avgHole)); }   // 305：胜进加码——框里填了用框里的，空着用平均码洞
+function hcNext(st, n) { const w = Math.round((n.base + hcWin(n)) / 10) * 10; if (st.debt <= 0) return Math.min(w, n.cap); return Math.min(n.cap, Math.max(w, Math.round((w + st.debt / Math.max(2, st.k * n.ratio)) / 10) * 10)); }   // 303：只在胜进口用：胜进注＝底注＋胜进加码＋要追÷(输的口数×比例，至少分两次)
 function hcStep(st, bet, res, n) {
   let { debt, k } = st; const over = Math.max(0, bet - n.A);
   if (res === 'P') { if (over > 0 || debt > 0) { debt += over; k++; } }
@@ -874,7 +875,7 @@ function halfChaseRender(rows) {
   const el = $('halfChase'); if (!el) return; hcRows = rows || [];
   const n = hcNums(); if (!n.A) { el.innerHTML = '<span class="wl">半追：</span>还没有平均负'; el.classList.add('idle'); return; }
   const own = MODE === 'P' ? 'P' : 'B', opp = own === 'B' ? 'P' : 'B';
-  // 303：只有胜进口才追——平时打平均负；胜进提示“可加/上进”的那一口，按“要追”算胜进注；要追只记胜进口多输的部分
+  // 303：只有胜进口才追——平时打平均负；胜进提示“可加/胜进”的那一口，按“要追”算胜进注；要追只记胜进口多输的部分
   let st = { debt: 0, k: 0 }, seq = '';
   for (const r of hcRows.slice(-300)) {
     if (r.result !== 'B' && r.result !== 'P') continue; if (Number(r.bet) === 20) continue;
@@ -892,14 +893,14 @@ $('halfChase').onclick = async () => {
   const n = hcNums();
   const r = await ask('半追（只提示，不改下一注）', [
     { label: '码洞用哪个', type: 'select', value: HC.src, options: [['S', '小回合码洞'], ['R', '本回合码洞']] },
-    { label: '追回比例（输10口，用几口赢回来）', type: 'select', value: String(Number(HC.ratio) || 0.9), options: [0.9, 0.8, 0.7, 0.6, 0.5].map((x) => [String(x), '输10口，用' + Math.round(x * 10) + '口赢回']) },
-    { label: '封顶', value: String(HC.cap) }, { label: '起步加码（平均负整十再加，0＝就打平均负）', value: String(HC.add) }, { label: '胜进加码（胜进口在底注上加）', value: String(HC.win) }],
+    { label: '追回比例（输10口，用几口赢回来）', type: 'select', value: String(Number(HC.ratio) || 0.9), options: [0.9, 0.8, 0.7, 0.6].map((x) => [String(x), '输10口，用' + Math.round(x * 10) + '口赢回']) },
+    { label: '封顶', value: String(HC.cap) }, { label: '起步加码（平均负整十再加，0＝就打平均负）', value: String(HC.add) }, { label: '胜进加码（空着＝用平均码洞 ' + Math.round(n.avgHole) + '；想少加就填，比如 20、30）', value: HC.win == null ? '' : String(HC.win) }],
     [['保存', 'ok'], ['从下一口重新算（清零）', 'z'], ['关闭', '']],
     `<div style="text-align:left;line-height:1.7">本回合平均负 <b>${Math.round(n.A)}</b>，底注 <b>${n.base}</b>，${HC.src === 'R' ? '本回合' : '小回合'}码洞 <b>${Math.round(n.hole)}</b>，平均码洞 <b>${Math.round(n.avgHole)}</b>（平均负＋平均码洞＝${Math.round(n.A + n.avgHole)}，可参考着填封顶）<br>
-    303：平时打平均负；只有胜进提示“可加/上进”的那一口才加码追。胜进口＝底注＋胜进加码＋要追÷(输的口数×追回比例，至少分两次)。<br>    规则：胜进口超过平均负的部分，输了记进“要追”，赢了从“要追”扣回；追的这一段输了 k 口，就按 k×追回比例 口赢回来（比例0.9＝输10口用9口赢回，口数越多照同样比例）：胜进注＝底注＋胜进加码＋要追÷(k×比例)，凑整十，最高到封顶；追平回到底注；要追超过码洞＝码洞用光，停止追、回到底注。多输的都由码洞垫着，本回合平均负不会被抬高。</div>`);
+    <b>半追是什么</b>：平时只打平均负（平注）；胜进提示出“第二口可加”或“第三口胜进”的那一口，才在平注上加“胜进加码”去打（胜进口）。胜进口输了，多输的部分记进“要追”，下次胜进口再加一点慢慢追回来。<br>胜进口＝平注＋胜进加码＋要追÷(输的口数×追回比例，至少分两次)，凑整十。胜进加码空着就用平均码洞；你填了（比如20、30）就用你填的。<br>    规则：胜进口超过平均负的部分，输了记进“要追”，赢了从“要追”扣回；追的这一段输了 k 口，就按 k×追回比例 口赢回来（比例0.9＝输10口用9口赢回，口数越多照同样比例）：胜进注＝底注＋胜进加码＋要追÷(k×比例)，凑整十，最高到封顶；追平回到底注；要追超过码洞＝码洞用光，停止追、回到底注。多输的都由码洞垫着，本回合平均负不会被抬高。</div>`);
   if (!r || !r.action) return;
   if (r.action === 'z') HC.from = hcRows.length ? Number(hcRows[hcRows.length - 1].id) + 1 : 0;
-  else { const v = r.values || []; if (v[0] === 'S' || v[0] === 'R') HC.src = v[0]; { const q = Number(v[1]); if (q >= 0.5 && q <= 0.9) HC.ratio = q; } const c = Number(v[2]), a = Number(v[3]), w = Number(v[4]); if (Number.isFinite(c) && c > 0) HC.cap = c; if (Number.isFinite(a) && a >= 0) HC.add = a; if (Number.isFinite(w) && w >= 0) HC.win = w; }
+  else { const v = r.values || []; if (v[0] === 'S' || v[0] === 'R') HC.src = v[0]; { const q = Number(v[1]); if (q >= 0.6 && q <= 0.9) HC.ratio = q; } const c = Number(v[2]), a = Number(v[3]), w = v[4] === '' ? NaN : Number(v[4]); if (Number.isFinite(c) && c > 0) HC.cap = c; if (Number.isFinite(a) && a >= 0) HC.add = a; HC.win = v[4] === '' ? '' : (Number.isFinite(w) && w >= 0 ? w : HC.win); }
   try { localStorage.setItem(HC_KEY, JSON.stringify(HC)); } catch {}
   halfChaseRender(hcRows); toast(r.action === 'z' ? '半追已清零，从下一口开始算' : '半追设置已保存');
 };
@@ -907,18 +908,18 @@ async function winGuide() {   // 294：胜进提示的使用方法和原理收�
   const D = (t, body, open) => `<details${open ? ' open' : ''} style="text-align:left;margin:6px 0;border:1px solid #d9c27a;border-radius:4px;background:#fffdf3"><summary style="cursor:pointer;font-weight:900;padding:4px 8px;color:#7a5a00">${t}</summary><div style="padding:2px 10px 8px;line-height:1.7">${body}</div></details>`;
   const use = `① 每记一口，提示框会自动换成现在该怎么打，只是参考，<b>不会改下一注、买点和任何统计</b>。<br>
 ② 看到 <b>“打两连庄，第二口可加”</b>：这口出了第一个庄，下一口可以比基础注多下一点（加多少按你的胜进金额）。<br>
-③ 看到 <b>“打三连庄，第三口上进”</b>：已经两连庄，下一口可以上进；看到 “两连到位，第三口平注或不打” 就收手，平注或者先不下。<br>
+③ 看到 <b>“打三连庄，第三口胜进”</b>：已经两连庄，下一口可以胜进；看到 “两连到位，第三口平注或不打” 就收手，平注或者先不下。<br>
 ④ 看到 <b>“单跳多，只平注”</b>、“单庄多，平注”、“庄的样本还少，平注”：只下基础注，不加。<br>
-⑤ 看到 <b>“降回基础注”</b>：最近连续两次上进都没赢，先回到基础注，等下一个信号。<br>
-⑥ 出现“可加 / 上进”时会 <b>响一声并用语音读出来</b>；不想听，点下面「关掉上进语音提醒」（电脑上「庄闲强弱 ▾」菜单里也能开关）。`;
+⑤ 看到 <b>“降回基础注”</b>：最近连续两次胜进都没赢，先回到基础注，等下一个信号。<br>
+⑥ 出现“可加 / 胜进”时会 <b>响一声并用语音读出来</b>；不想听，点下面「关掉胜进语音提醒」（电脑上「庄闲强弱 ▾」菜单里也能开关）。`;
   const why = `<b>核心想法</b>：赢钱靠码差——赢的口注码大、输的口注码小。胜进就是只在“庄比较会连”的时候，把加码放在连庄的第二、三口；不连的时候只平注，输也输小注。<br>
 <b>① 看庄会不会连</b>：往回数最近五段庄（只打闲时数闲）。多数能走到两连以上 → 出第一个庄时提示第二口可加；多数一出就断 → 只平注。<br>
-<b>② 看能不能到三连</b>：已经两连时，比较最近五段里“三连以上”和“刚好两连就断”哪个多。三连以上多，再看庄问路——假设下一口再出庄，大眼仔、小路、蟑螂路三条下三路会出什么颜色，至少两条红（路子有规律、会延续）→ 第三口上进；否则两连到位就收。<br>
+<b>② 看能不能到三连</b>：已经两连时，比较最近五段里“三连以上”和“刚好两连就断”哪个多。三连以上多，再看庄问路——假设下一口再出庄，大眼仔、小路、蟑螂路三条下三路会出什么颜色，至少两条红（路子有规律、会延续）→ 第三口胜进；否则两连到位就收。<br>
 <b>③ 单跳多不加</b>：最近14口里换边的次数占七成以上，说明在单跳，不管庄出没出，只平注。<br>
-<b>④ 连输保护</b>：最近连续两次“可加/上进”的那一口都没出庄，就提示降回基础注，避免越加越亏。<br>
+<b>④ 连输保护</b>：最近连续两次“可加/胜进”的那一口都没出庄，就提示降回基础注，避免越加越亏。<br>
 <b>⑤ 只算正式记录</b>：0.2 的口不算，和局不算；只打闲时，上面所有“庄”都换成“闲”。`;
-  const r = await ask('胜进提示（只提示，不改计算和下一注）', [], [[(AL.on.win ? '关掉' : '打开') + '上进语音提醒', 'v'], ['关闭', '']], mirrorText(`<div class="kv"><span>现在</span><b>${esc(winHintText || '等待')}</b></div>` + D('使用方法（点开）', use) + D('运作原理：什么时候提示加码（点开）', why), DIRECTION));
-  if (r && r.action === 'v') { AL.on.win = !AL.on.win; localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); toast('胜进上进语音提醒已' + (AL.on.win ? '打开' : '关掉')); if (AL.on.win) winSpeak('语音已打开'); }
+  const r = await ask('胜进提示（只提示，不改计算和下一注）', [], [[(AL.on.win ? '关掉' : '打开') + '胜进语音提醒', 'v'], ['关闭', '']], mirrorText(`<div class="kv"><span>现在</span><b>${esc(winHintText || '等待')}</b></div>` + D('使用方法（点开）', use) + D('运作原理：什么时候提示加码（点开）', why), DIRECTION));
+  if (r && r.action === 'v') { AL.on.win = !AL.on.win; localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); toast('胜进语音提醒已' + (AL.on.win ? '打开' : '关掉')); if (AL.on.win) winSpeak('语音已打开'); }
 }
 const PAIRNAME = (n) => String(n).replaceAll('庄图形2', '庄庄闲闲买点').replaceAll('闲图形2', '庄庄闲闲买点');
 
@@ -990,7 +991,7 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   $('dkStrMenu').onclick = async () => {
     const ck = (on) => (on ? '☑ ' : '☐ ');
     const r = await ask('庄闲强弱', [], [['86版主强弱' + (ST.mode === '86' ? ' ✓' : ''), '86'], ['85版融合' + (ST.mode === '85' ? ' ✓' : ''), '85'], ['庄闲强弱统计 ▸', 'cyc'], ['翻牌率使用说明', 'help'],
-      [ck($('snd').checked) + '买点到达提示音', 'snd'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.win) + '胜进上进语音提醒', 'win'], ['胜进提示使用说明', 'winhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
+      [ck($('snd').checked) + '买点到达提示音', 'snd'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.win) + '胜进语音提醒', 'win'], ['胜进提示使用说明', 'winhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
       AL.warn.length ? '' : '<p style="color:#94a3b8">连错提醒（无）</p>');
     if (!r) return; if (r.action === '86' || r.action === '85') { ST.mode = r.action; render(); }
     else if (r.action === 'snd') { $('snd').checked = !$('snd').checked; $('snd').onchange(); }
