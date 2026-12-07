@@ -533,7 +533,7 @@ body.desk #thDk .orgl{display:flex;flex-direction:column;align-items:flex-end;ju
 body.desk #thDk .orgt{white-space:nowrap;cursor:pointer;line-height:1.1}
 body.desk #thDk .orgh{display:flex;gap:2px;margin:0}
 body.desk #thDk .orgh b{width:20px;height:18px;line-height:16px;font-size:13px}
-body.desk #thDk .orgplus{display:flex;align-items:center;justify-content:center;min-width:32px;font-size:24px;font-weight:700;color:#1558bb;border:1px solid #858585;background:#f4f4f4;cursor:pointer;border-radius:3px}
+body.desk #thDk .orgplus{display:flex;align-items:center;justify-content:center;min-width:32px;font-size:24px;font-weight:700;color:#c92336;border:1px solid #858585;background:#f4f4f4;cursor:pointer;border-radius:3px}
 /* 320：盈亏整理的 × 点击范围加大，手机上一点就删；码洞 / 均洞 那一列拉长 */
 body.desk .dc{gap:2px;padding:0 3px}body.desk #rows td.org .orgx{right:0;top:0;height:100%;display:flex;align-items:center;padding:0 7px;font-size:14px}
 body.desk .dkgrid{grid-template-columns:1fr 1fr 1fr}   /* 323：三列一样宽 */   /* 321：中间一列小一点，码洞 / 均洞 够显示三四位数 */
@@ -2134,7 +2134,7 @@ $('tbl').addEventListener('click', (ev) => {
   if (ev.target.classList?.contains('orgx')) { ev.stopPropagation(); orgDismiss(ev.target.closest('td').dataset.eid); }
 }, true);
 $('rows').addEventListener('pointerdown', (ev) => {
-  const td = orgCell(ev); if (!td || ev.button !== 0 || ev.target.classList.contains('orgx') || ev.target.closest('.orgdv')) return; ev.stopPropagation(); ev.preventDefault();
+  const td = orgCell(ev); if (!td || ev.pointerType !== 'mouse' || ev.button !== 0 ||   /* 336：手指碰盈亏整理格不拦，两指放大缩小不卡 */ ev.target.classList.contains('orgx') || ev.target.closest('.orgdv')) return; ev.stopPropagation(); ev.preventDefault();
   ORG.drag = { from: td.dataset.eid, move: ev.ctrlKey || ev.metaKey, over: td.dataset.eid }; orgSelRange(td.dataset.eid, td.dataset.eid);
 }, true);
 $('rows').addEventListener('pointerover', (ev) => { if (!ORG.drag) return; const td = orgCell(ev); if (!td) return; ORG.drag.over = td.dataset.eid; if (!ORG.drag.move) orgSelRange(ORG.drag.from, td.dataset.eid); else document.querySelectorAll('#rows td.org.ohov').forEach((x) => x.classList.remove('ohov')), td.classList.add('ohov'); }, true);
@@ -2163,7 +2163,8 @@ async function quickDelete(rs) { if (VIEW_ONLY) throw Error('只看模式：不�
 if (PHONE) {   // 334：手机在已选中的口上按住往上/往下拉，经过的口一起选中（这时不滚动表格）
   let dg = null;
   $('rows').addEventListener('touchstart', (e) => { dg = null; if (e.touches.length !== 1) return; const tr = e.target.closest('#rows tr[data-id]'); if (!tr || e.target.closest('td.org') || !SEL.ids.has(Number(tr.dataset.id))) return; const a = [...SEL.ids].map((i) => view.rows.find((r) => r.id === i)?.count).filter((x) => x != null); dg = { start: Math.min(...a), end: Math.max(...a), from: Number(tr.dataset.c), moved: false }; }, { passive: true });
-  $('rows').addEventListener('touchmove', (e) => { if (!dg) return; e.preventDefault(); const t = e.touches[0], el = document.elementFromPoint(t.clientX, t.clientY), tr = el && el.closest('#rows tr[data-id]'); if (!tr) return; const c = Number(tr.dataset.c); if (c === dg.from && !dg.moved) return; dg.moved = true; if (c >= dg.from) selBetween(dg.start, c); else selBetween(c, dg.end); SEL.anchor = null; selPaint(); }, { passive: false });
+  $('rows').addEventListener('touchmove', (e) => { if (!dg) return; if (e.touches.length !== 1) { dg = null; return; } e.preventDefault();   // 336：两根手指（放大缩小）不拦
+  const t = e.touches[0], el = document.elementFromPoint(t.clientX, t.clientY), tr = el && el.closest('#rows tr[data-id]'); if (!tr) return; const c = Number(tr.dataset.c); if (c === dg.from && !dg.moved) return; dg.moved = true; if (c >= dg.from) selBetween(dg.start, c); else selBetween(c, dg.end); SEL.anchor = null; selPaint(); }, { passive: false });
   $('rows').addEventListener('touchend', () => { if (dg && dg.moved) SEL.justDragged = true; dg = null; });
 }
 if (PHONE) {   // 280：手机长按一口（约半秒）= 电脑右键：弹出“区间统计 / 修改 / 删除所选记录”；长按盈亏整理格 = 盈亏整理菜单。长按不再选中文字
