@@ -1133,7 +1133,7 @@ function orgHistory() {   // 全部有效口（电脑版 organizer_history）
   out.all = all; ORG.hist = out; ORG.histKey = k; return out;
 }
 function dkOrganizer(rows) {
-  if (!book.notes?.organizer329 && ORG.initFor !== book) { ORG.initFor = book; const bk = book; setTimeout(() => { if (book === bk && !book.notes?.organizer329) orgSave({ from: view.state.S, manual: [] }); }, 0); }   // 329：盈亏整理以前的数据全部清空，从下一口重新开始
+  if (!book.notes?.organizer329 && ORG.initFor !== book && (!SYNC || SYNC.ready) && !VIEW_ONLY) { ORG.initFor = book; const bk = book; setTimeout(() => { if (book !== bk || book.notes?.organizer329) return; try { orgSave({ from: view.state.S, manual: [] }); } catch { ORG.initFor = null; } }, 0); }   // 329：盈亏整理以前的数据全部清空，从下一口重新开始；333：共享账本连上之后才写，写不成下次再试（以前写不成就一直空白）
   const st0 = orgState(), src0 = orgHistory(), pr = orgPair(src0, st0.hidden, st0.overrides), st = { ...st0, hidden: [...st0.hidden, ...pr.paired], overrides: { ...st0.overrides, ...pr.adj } }, src = src0, key = JSON.stringify([st, ORG.sort, ORG.natural]) + (src === rows ? 'r' + rows.length + ':' + (rows[rows.length - 1]?.id ?? 0) : ORG.histKey);
   if (ORG.key !== key || !ORG.lay) { ORG.lay = orgLayout(src, st, ORG.sort, ORG.natural); ORG.key = key; }
   // 327：整理出来的数字照旧靠最新一口往下排（对齐表格最下面），不跟着原来那一口的位置
