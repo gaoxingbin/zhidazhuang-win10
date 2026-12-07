@@ -1217,6 +1217,8 @@ function wageHtml() {
 const rebateMoney = (c) => { const [i, f] = money(c).split('.'); return '$' + i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + f; };   // 电脑版 f"${x:,.2f}"
 const rebateTime = (t) => { const d = new Date(t * 1000), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
 let CUR_ASSETS_OPEN = false;   // 235：本回合资产默认收起，放在小回合资产下面，点开再看
+const CA_OPS = () => `<div class="ops"><button data-op="source">计算来源</button><button data-op="usage">动用统计 ▸</button><button data-op="peakfix">校正最大动用资产</button><button data-op="vassets">修改做盘虚拟资产</button><button data-op="setfunds">修改本回合账户资产</button><button data-op="reserve">可动用注码设置 ▸</button></div>
+  <div class="ops"><button data-op="kline">百家乐K线</button><button data-op="close">结束资金回合</button><button data-op="cash">资金存取</button><button data-op="initial">初始资金</button><button data-op="tiers">四档注码</button></div>`;   // 307：本回合资产的按钮（集锦和左边小窗口共用）
 function fillCur() {
   const v = view, s = v.state, cur = v.current;
   const stake = stakeCents(), side = $('dir').value; const p = stake && stake > 0n ? preview(v.strategy, stake, side) : null;
@@ -1225,8 +1227,7 @@ function fillCur() {
   ${ZPOP.isOpen('sr') ? '' : '<i id="srMark" hidden></i>' + srSection()}
   <details id="cur-assets"${CUR_ASSETS_OPEN || ZPOP.isOpen('cur') ? ' open' : ''}><summary class="assum">本回合资产（点开查看）</summary>
   ${curAssetsHTML()}
-  <div class="ops"><button data-op="source">计算来源</button><button data-op="usage">动用统计 ▸</button><button data-op="peakfix">校正最大动用资产</button><button data-op="vassets">修改做盘虚拟资产</button><button data-op="setfunds">修改本回合账户资产</button><button data-op="reserve">可动用注码设置 ▸</button></div>
-  <div class="ops"><button data-op="kline">百家乐K线</button><button data-op="close">结束资金回合</button><button data-op="cash">资金存取</button><button data-op="initial">初始资金</button><button data-op="tiers">四档注码</button></div>
+  ${CA_OPS()}
   </details>
   ${agrp('平均负与动态注码', '', [acell('平均负', esc(cur.average === null ? '—' : String(cur.average)), 'w'), acell('每口手动虚拟', esc(cur.manual_average === null ? '—' : cur.manual_average.roundTo(0).toString())), acell('每口自动虚拟', esc(cur.auto_average === null ? '—' : cur.auto_average.roundTo(0).toString())),
     ...(DESK ? (() => { const a = ses.engine.assetStats().current, n = DIRECTION === 'P' ? a.player - a.banker : a.banker - a.player, t = (c) => { const x = money(c); return x.includes('.') ? x.replace(/\.?0+$/, '') : x; };
@@ -1327,7 +1328,7 @@ function dlgPop() { const d = $('dlg'); if (d.ownerDocument !== document) { ZPOP
       else if (!on && el.ownerDocument !== document && ZPOP.isOpen(id)) ZPOP.w[id].close(); }).observe(el, { attributes: true, attributeFilter: ['class'] }); } }
 function popRefresh() {
   if (ZPOP.isOpen('sr')) { const p = ZPOP.find('panelSr'); if (p) p.innerHTML = `<button class="close" data-close>关闭</button>${srSection()}<div class="ops" style="grid-template-columns:1fr"><button data-op="caOpen">${ZPOP.isOpen('ca') ? '收起本回合资产 ▸' : '◂ 本回合资产（在左边打开）'}</button></div>`; }
-  if (ZPOP.isOpen('ca')) { const p = ZPOP.find('panelCa'); if (p) p.innerHTML = `<button class="close" data-close>关闭</button><h3>本回合资产</h3>${curAssetsHTML()}`; }
+  if (ZPOP.isOpen('ca')) { const p = ZPOP.find('panelCa'); if (p) p.innerHTML = `<button class="close" data-close>关闭</button><h3>本回合资产</h3>${curAssetsHTML()}${CA_OPS()}`; }   // 307：左边小窗口也有修改按钮
 }
 let SMALL_CA_OPEN = false;   // 286：手机上小回合资产从屏幕盖下来，本回合资产平常收起，点开才看
 function fillSmall() { $('panelSmall').innerHTML = `<button class="close" data-close>关闭</button>${srSection()}<details id="small-ca"${SMALL_CA_OPEN ? ' open' : ''}><summary class="assum" style="font-weight:700;font-size:15px;color:#24507b;cursor:pointer;padding:8px 0;border-top:1px solid #d7dde6;margin-top:8px">本回合资产（点开查看）</summary>${curAssetsHTML()}</details>`; }
