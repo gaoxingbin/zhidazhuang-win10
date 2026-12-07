@@ -542,7 +542,7 @@ body.desk .dlgbtn{gap:4px}
 body.desk .dlgbtn button{min-height:38px;border:1px solid #9e9a91;border-radius:3px;background:#ececec;font-size:15px;font-weight:700;color:#2b2b2b}
 body.desk .dlgbtn button.primary{border-radius:3px;background:#24507b!important;color:#fff}
 /* 290：百家乐K线图改成浅粉红底（像股票K线图那样，不再是纯黑底） */
-.kl#kl{background:#fdf1f1;color:#3a2a2a}
+.kl#kl{background:#ececec;color:#3a2a2a}
 .kl#kl .kh{background:#f6dede;border-bottom:1px solid #e3c0c0}
 .kl#kl .kh b{color:#7a1f1f}
 .kl#kl .kh button{background:#fff7f7;border-color:#d9b0b0;color:#5a2a2a}
@@ -1772,7 +1772,7 @@ function kWaveLevels(seg, last) {
 function kLevelSide(cur, p) { return p < cur ? '支撑参考' : p > cur ? '阻力参考' : '当前位'; }
 function klPaint() {
   const cv = $('kcv'), box = $('kc'), dpr = window.devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
-  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#fdf1f1'; c.fillRect(0, 0, W, H);
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#ececec'; c.fillRect(0, 0, W, H);   // 313：K线图背景改浅灰色
   const k = KL.data, o = KL.o, n = k.count; kLayout(H);
   const banker = (n + (n ? k.closes[n - 1] : 0)) / 2, sg = (v) => (v >= 0 ? '+' : '') + v;
   $('kStatus').textContent = M(`庄闲有效口 ${n.toLocaleString()}｜庄 ${banker.toLocaleString()} 闲 ${(n - banker).toLocaleString()}｜庄减闲 ${sg(n ? k.closes[n - 1] : 0)} 点｜110口/小时｜只读看盘`);
@@ -1803,7 +1803,7 @@ function klPaint() {
     const drawWave = (seg, lv, major) => {
       const [s, e] = seg, x1 = kx(s.index), x2 = kx(e.index);
       if (x1 < x2 && x2 >= left && x1 <= right) { const xa = Math.max(left, x1), xb = Math.min(right, x2); if (xa < xb) { const a = (xa - x1) / (x2 - x1), b = (xb - x1) / (x2 - x1); lineP([[xa, ky(s.price + (e.price - s.price) * a)], [xb, ky(s.price + (e.price - s.price) * b)]], major ? '#c78400' : '#1f78c8', major ? 2.4 : 1.9, major ? [8, 4] : [4, 3]); } }
-      for (const p of seg) if (first <= p.index && p.index < last) { const r = major ? 4 : 3; c.fillStyle = major ? '#c78400' : '#1f78c8'; c.strokeStyle = '#fdf1f1'; c.lineWidth = 1; c.beginPath(); c.arc(kx(p.index), ky(p.price), r, 0, 7); c.fill(); c.stroke(); }
+      for (const p of seg) if (first <= p.index && p.index < last) { const r = major ? 4 : 3; c.fillStyle = major ? '#c78400' : '#1f78c8'; c.strokeStyle = '#ececec'; c.lineWidth = 1; c.beginPath(); c.arc(kx(p.index), ky(p.price), r, 0, 7); c.fill(); c.stroke(); }
       let fx = Math.max(left, Math.min(right - 1, kx(e.index))); if (e.index < first) fx = left;
       for (const [r, pr] of lv) { const y = ky(pr); if (!(top <= y && y <= bottom)) continue;
         const col = major ? (pr > cur ? '#c43b3b' : pr < cur ? '#1d9460' : '#c78400') : (pr > cur ? '#2f8ad6' : '#458de1');
@@ -1815,7 +1815,7 @@ function klPaint() {
     if (reb) for (const [name, col, lab] of [['support', '#1d9460', '撑'], ['resistance', '#d0473f', '压']]) reb[name].forEach(([v, t], ix) => { const y = ky(v); if (!(top <= y && y <= bottom)) return; lineP([[left, y], [right, y]], col, ix === 0 ? 2.2 : 1.5, ix === 1 ? [6, 4] : []); txt(`${lab}${ix + 1} ${pyFixed(v, 1)} (${t})`, right - 4, y - 4, col, 'right', 'bottom', 'bold 11px'); });
     const ma = KMA_HOURS.map((h, j) => [h, h * 110, KMA_COLORS[j]]).filter(([, p]) => o.ma[p]); for (const [, p, col] of ma) plot(k.ma[p], col, 1.25);
     if (o.boll) {
-      plot(k.bbUp, '#c4c4c4', 2.2); plot(k.bbMid, '#b0b0b0', 2.4); plot(k.bbLow, '#c4c4c4', 2.2);   // 312：布林线改浅灰色
+      plot(k.bbUp, '#2f86d0', 2.8); plot(k.bbMid, '#8a5ad6', 3.2); plot(k.bbLow, '#2f86d0', 2.8);
       if (o.frame) { const tr = { upper: [], middle: [], lower: [] }, latest = {}; const flush = (key) => { if (tr[key].length >= 2) lineP(tr[key], key === 'middle' ? '#7a6a90' : '#0a8f9c', key === 'middle' ? 1.9 : 2.6, key === 'middle' ? [] : [5, 4]); tr[key] = []; };
         for (let i = first; i < last; i++) { const lo = k.bbLow[i], up = k.bbUp[i], ok = Number.isFinite(lo) && Number.isFinite(up) && up > lo, w = up - lo, v = { lower: lo + 0.25 * w, middle: lo + 0.5 * w, upper: lo + 0.75 * w };
           for (const key of ['upper', 'middle', 'lower']) if (ok) { tr[key].push([kx(i), ky(v[key])]); latest[key] = v[key]; } else flush(key); }
