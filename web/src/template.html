@@ -449,7 +449,7 @@ body.desk #dkAmt{flex:1;width:auto;min-width:0;height:22px}
 body.desk .dkstrip .dkl b{font-size:10px;flex:1;white-space:nowrap}
 body.desk .dkstrip .dkl .dkb{height:16px;font-size:10px;padding:0 3px;line-height:14px}
 body.desk .dkstrip #entryCap{height:17px;min-height:0;border:1px solid #333;font-size:10px;font-weight:700;padding:0 3px;overflow:hidden;white-space:nowrap;scrollbar-width:none;background:#fff;color:#b71932}
-body.desk #halfChase{margin:2px 1px 0;border:1px solid #8e8b84;font-size:12px;padding:1px 5px;line-height:18px;flex:1 1 0;min-width:0}#hintRow{display:flex;gap:2px}#hintRow #winHint{flex:1 1 0;min-width:0}#hintRow #halfChase{flex:1.3 1 0}#hintRow #winHint,#hintRow #halfChase{white-space:normal;overflow:visible;word-break:break-all;line-height:17px}#winHint,#halfChase{white-space:normal!important;overflow-x:visible!important}
+body.desk #halfChase{margin:2px 1px 0;border:1px solid #8e8b84;font-size:12px;padding:1px 5px;line-height:18px;flex:1 1 0;min-width:0}#hintRow{display:flex;gap:2px}#hintRow #winHint{flex:1 1 0;min-width:0}#hintRow #halfChase{flex:1.3 1 0}#hintRow #winHint,#hintRow #halfChase{white-space:normal;overflow:visible;word-break:break-all;line-height:17px}#winHint,#halfChase{white-space:normal!important;overflow-x:visible!important}#winHint,#halfChase{display:flex;align-items:flex-start}#winHint .wl,#halfChase .wl{flex:none}#winHint .wt,#halfChase .wt{flex:1;min-width:0}body.desk #top{max-height:none!important}
 body.desk #winHint{margin:2px 1px 0;border:1px solid #8e8b84;font-size:12px;padding:1px 5px;line-height:18px}
 body.desk #dkSnd label{display:flex;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;white-space:nowrap}
 body.desk #dkSnd label input{width:13px;height:13px;margin:0}
@@ -764,7 +764,9 @@ function entryFill(a) {
   $('entryTier').textContent = a.stake && a.quotes.length ? '胜进' + (a.tier + 1) + '档' : '';
   entryCaption();
 }
-function stake244(a) { const v = stake244raw(a), f = avgFloor(); return v !== '' && f && Number(v) < f ? String(f) : v; }   // 310：任何情况下一注都不低于本回合平均负
+function stake244(a) { const v = stake244raw(a), f = avgFloor(), rows = view ? view.rows : [], last = rows.length ? rows[rows.length - 1] : null;
+  const noSig = a.allCover ? (!a.breakthrough && coverNoSig(a)) : (!a.quotes.length && !a.breakthrough && !a.selected && last && last.result === 'B');
+  if (noSig || MODE === 'U') return v; return v !== '' && f && Number(v) < f ? String(f) : v; }   // 310/311：下一注不低于本回合平均负；只有无信号买庄按小回合平均负
 function stake244raw(a) {   // 259：下一注只按两条自动填，其他一律不填
   const rows = view ? view.rows : [], last = rows.length ? rows[rows.length - 1] : null;
   if (MODE === 'U') return view && view.current.average != null ? String(view.current.average) : '';   // 262：庄闲通用（随机打）下一注只填平均负
@@ -778,7 +780,7 @@ function allCoverAmt() { if (coverCombo) { const t = view && view.entry && view.
   const a = view && view.current.average_exact; if (!a) return ''; const t = roundTen(a); return t === '—' || t === '0' ? '' : t; }   // 297：全覆盖买点金额＝平均负四舍五入到整十（94→90，95→100）
 const TREND_MODELS = ['打不同', '二加一', '拍拍连'];   // 296：全覆盖买点后面显示的走势模型
 function avgFloor() { const a = view && view.current.average_exact; if (!a) return 0; const t = Number(roundTen(a)); return Number.isFinite(t) ? t : 0; }   // 310：下一注最低＝本回合平均负（整十）
-function smallAmt() { const t = codeHoleAverage(ses.engine.smallRound(), srBase(), DIRECTION)[0]; const v = /^-?\d+$/.test(t) && Number(t) !== 0 ? Math.abs(Number(t)) : 0, f = avgFloor(); const m = Math.max(v, f); return m ? String(m) : ''; }   // 310：无信号买庄也不低于平均负   // 无信号买庄金额＝小回合平均码洞
+function smallAmt() { const d = assetDisplay(ses.engine.smallRound(), DIRECTION, true), x = Number(String(d.average).replace(/[^0-9.\-]/g, '')); if (Number.isFinite(x) && x < 0) { const t = Math.round(Math.abs(x) / 10) * 10; if (t) return String(t); } const f = avgFloor(); return f ? String(f) : ''; }   // 311：无信号买庄＝小回合平均负（小回合实际输÷下风口数，凑整十）；小回合没在输就用本回合平均负   // 无信号买庄金额＝小回合平均码洞
 const trendOf = (a) => [...new Set(a.quotes.map((q) => q && q.name).filter((n) => TREND_MODELS.includes(n)))].map((n) => (n === '拍拍连' ? '拍拍庄' : n));
 const coverNoSig = (a) => !!(a.allCover && !a.allCover.afterPlayer && !a.playerOn && !trendOf(a).length);   // 298：庄后、旁边没有走势模型 → 无信号买庄
 const coverAmt = (a) => (coverNoSig(a) ? smallAmt() : allCoverAmt());
@@ -845,7 +847,7 @@ function winHintRender(rows) {
   winHintText = mirrorText(t, DIRECTION);
   const grew = winHintLen !== null && seq.length > winHintLen; winHintLen = seq.length;   // 294：刚记一口、出现“可加/胜进”时语音读出来
   if (grew && h.push && AL.on.win) winSpeak(winHintText);
-  el.innerHTML = '<span class="wl">胜进提示：</span>' + esc(winHintText); el.classList.toggle('idle', !seq.length);
+  el.innerHTML = '<span class="wl">胜进提示：</span><span class="wt">' + esc(winHintText) + '</span>'; el.classList.toggle('idle', !seq.length);
 }
 $('winHint').onclick = () => winGuide();
 // ---------- 301/302：半追（只提示，不改下一注和任何计算）----------
@@ -875,7 +877,7 @@ function hcStep(st, bet, res, n) {
 }
 function halfChaseRender(rows) {
   const el = $('halfChase'); if (!el) return; hcRows = rows || [];
-  const n = hcNums(); if (!n.A) { el.innerHTML = '<span class="wl">胜进注码：</span>还没有平均负'; el.classList.add('idle'); return; }
+  const n = hcNums(); if (!n.A) { el.innerHTML = '<span class="wl">胜进注码：</span><span class="wt">还没有平均负</span>'; el.classList.add('idle'); return; }
   const own = MODE === 'P' ? 'P' : 'B', opp = own === 'B' ? 'P' : 'B';
   // 303：只有胜进口才追——平时打平均负；胜进提示“可加/胜进”的那一口，按“要追”算胜进注；要追只记胜进口多输的部分
   let st = { debt: 0, k: 0 }, seq = '';
@@ -888,8 +890,8 @@ function halfChaseRender(rows) {
   const pushNow = seq.length ? wbHint(seq, own).push : false, x = hcNext(st, n), xl = hcNext(hcStep(st, x, 'P', n), n), xw = hcNext(hcStep(st, x, 'B', n), n);
   const tail = st.debt > 0 ? `｜待追回 ${Math.round(st.debt)}` : '';   // 307：写短一点，窗口开三分之一也看得见
   el.title = `本回合平均负 ${Math.round(n.A)}，${HC.src === 'R' ? '本回合' : '小回合'}码洞 ${Math.round(n.hole)}；点一下设置`;
-  el.innerHTML = mirrorText(pushNow ? `<span class="wl">胜进注码：</span>胜进口 ${x}${tail}｜输→${xl}｜赢→${xw}`
-    : `<span class="wl">胜进注码：</span>平注 ${Math.min(n.base, n.cap)}｜胜进 ${x}${tail}`, DIRECTION);
+  el.innerHTML = mirrorText(pushNow ? `<span class="wl">胜进注码：</span><span class="wt">胜进口 ${x}${tail}｜输→${xl}｜赢→${xw}</span>`
+    : `<span class="wl">胜进注码：</span><span class="wt">平注 ${Math.min(n.base, n.cap)}｜胜进 ${x}${tail}</span>`, DIRECTION);
   el.classList.remove('idle');
 }
 $('halfChase').onclick = async () => {
