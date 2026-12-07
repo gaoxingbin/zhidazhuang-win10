@@ -1815,7 +1815,7 @@ function klPaint() {
     if (reb) for (const [name, col, lab] of [['support', '#1d9460', '撑'], ['resistance', '#d0473f', '压']]) reb[name].forEach(([v, t], ix) => { const y = ky(v); if (!(top <= y && y <= bottom)) return; lineP([[left, y], [right, y]], col, ix === 0 ? 2.2 : 1.5, ix === 1 ? [6, 4] : []); txt(`${lab}${ix + 1} ${pyFixed(v, 1)} (${t})`, right - 4, y - 4, col, 'right', 'bottom', 'bold 11px'); });
     const ma = KMA_HOURS.map((h, j) => [h, h * 110, KMA_COLORS[j]]).filter(([, p]) => o.ma[p]); for (const [, p, col] of ma) plot(k.ma[p], col, 1.25);
     if (o.boll) {
-      plot(k.bbUp, '#2f86d0', 2.8); plot(k.bbMid, '#8a5ad6', 3.2); plot(k.bbLow, '#2f86d0', 2.8);
+      plot(k.bbUp, '#c4c4c4', 2.2); plot(k.bbMid, '#b0b0b0', 2.4); plot(k.bbLow, '#c4c4c4', 2.2);   // 312：布林线改浅灰色
       if (o.frame) { const tr = { upper: [], middle: [], lower: [] }, latest = {}; const flush = (key) => { if (tr[key].length >= 2) lineP(tr[key], key === 'middle' ? '#7a6a90' : '#0a8f9c', key === 'middle' ? 1.9 : 2.6, key === 'middle' ? [] : [5, 4]); tr[key] = []; };
         for (let i = first; i < last; i++) { const lo = k.bbLow[i], up = k.bbUp[i], ok = Number.isFinite(lo) && Number.isFinite(up) && up > lo, w = up - lo, v = { lower: lo + 0.25 * w, middle: lo + 0.5 * w, upper: lo + 0.75 * w };
           for (const key of ['upper', 'middle', 'lower']) if (ok) { tr[key].push([kx(i), ky(v[key])]); latest[key] = v[key]; } else flush(key); }
