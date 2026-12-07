@@ -541,6 +541,7 @@ body.desk #top #stakeCap{font-size:var(--dg0);white-space:nowrap}
 body.desk #top #stake{width:clamp(90px,16vw,140px);height:calc(var(--dg0)*1.67);font-size:calc(var(--dg0)*1.1);text-align:center;color:#bd1935}
 body.desk #top #dir{width:46px;min-width:46px;padding:0 1px}   /* 324：庄这个框只够显示“庄”，招财进宝不再压进来 */
 body.desk #top .plaque .plr .plr2{justify-content:flex-end}
+body.desk #dkLsi,body.desk #dkChop{white-space:nowrap;overflow:hidden;text-overflow:clip;font-weight:700}
 body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}body.desk.pop .pcB{border-left:3px solid #9aa4b2;padding-left:12px;position:sticky;top:0}
 #refreshBtn{flex:none;font:inherit;font-size:12px;font-weight:700;padding:0 8px;margin-left:4px;border:1px solid #c9a24a;border-radius:4px;background:#f0c66e;color:#111;cursor:pointer}
 .srtri{border:1px solid #c9d1db;background:#f4f6f9;border-radius:4px;padding:0 6px;margin-left:4px;font-size:12px;cursor:pointer;color:#555}
@@ -1083,9 +1084,9 @@ function alUpdate(sv, sig) {
 function dkStrength() {   // 强弱方框、LSI60、CHOP、翻牌率（与电脑版 strength_panel.render 相同的文字和颜色）
   if (!DESK) return; const sv = ses.engine.strengthView(), mode86 = ST.mode === '86', sig = mode86 ? sv.double_signal : sv.fusion_signal;
   const sb = $('dkSig'); sb.textContent = { 1: M('庄强'), '-1': M('闲强') }[sig] || ''; sb.style.color = sig === 1 ? IND.red : IND.blue;
-  const lb = $('dkLsi'); if (sv.count < 60) { lb.textContent = sv.count + '/60'; lb.style.color = '#374151'; } else { lb.textContent = (sv.lsi60 >= 0 ? '+' : '') + sv.lsi60.toFixed(1); lb.style.color = { 1: IND.red, '-1': IND.blue, 0: IND.yellow }[sv.lsi60_state]; }
+  const lb = $('dkLsi'); if (sv.count < 60) { lb.textContent = sv.count + '/60'; lb.style.color = '#374151'; } else { lb.textContent = (sv.lsi60 >= 0 ? '+' : '') + sv.lsi60.toFixed(1) + '：' + mirrorText({ 1: '偏庄', '-1': '偏闲', 0: '中性' }[sv.lsi60_state], DIRECTION); lb.style.color = { 1: IND.red, '-1': IND.blue, 0: IND.yellow }[sv.lsi60_state]; }
   const ch = sv.chop, cb = $('dkChop'), chCol = Number.isNaN(ch) ? '#94a3b8' : ch < 30 ? IND.red : ch <= 45 ? IND.yellow : IND.blue;
-  if (Number.isNaN(ch)) cb.textContent = Math.min(sv.count, 20) + '/20'; else cb.textContent = String(Math.floor(ch + 0.5)); cb.style.color = chCol;
+  if (Number.isNaN(ch)) cb.textContent = Math.min(sv.count, 20) + '/20'; else cb.textContent = String(Math.floor(ch + 0.5)) + '：' + (ch < 30 ? '集中，偏长路' : ch <= 45 ? '拉锯，不长不短' : '不集中，偏短路'); cb.style.color = chCol;   // 325：数值后面加冒号和文字说明
   const fl = sv.flip, fb = $('dkFlip'); fb.textContent = fl ? `翻牌率：${fl.percent}%｜${fl.shape}` : '翻牌率：等待'; fb.style.color = fl ? (fl.shape === '短路' ? IND.blue : fl.shape === '混合' ? '#8a6100' : IND.red) : '#64748b';   // 235：翻牌率黄字加深，看得清
   dkMini('dkLsiG', sv.mini, 'lsi'); dkMini('dkChopG', sv.mini, 'chop');
   if (!$('dkDescs').hidden) {   // 电脑版 IndicatorDescriptions
