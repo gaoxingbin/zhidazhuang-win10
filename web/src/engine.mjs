@@ -513,7 +513,7 @@ export class Engine {
   strengthView() { const v = this.strength.view(); return v; }
   entryView(cur = this.sum.current.view()) {   // 221 买点（电脑版 SixModelUI 206 规则 + 221 每口审核）
     const S = this.book.entry || defaultEntrySettings(), dir = this.book.direction === 'P' ? 'P' : 'B', sr = this.smallRound();
-    const combo = comboSettings(this.book.combo241), items = comboValues(cur, sr, this.book.notes?.smallRoundHoleBase ?? '', combo.increment, dir);
+    const combo = comboSettings(this.book.combo241), items = comboValues(cur, sr, this.book.notes?.smallRoundHoleBase ?? '', combo.increment, dir, combo);
     const basis = linkBasis(cur, settings221(S), comboTotal(items, combo.checks));
     return { ...entryAdvice221(this.entry.state(), this.entry.roadSymbols(), S, basis, this.strength.view(), this.strengthMode || '86版', { dir, sr }), combo: { items, total: comboTotal(items, combo.checks), settings: combo } };
   }
@@ -671,7 +671,7 @@ export class Session {
   setTiers(current, history) { for (const v of [...current, ...history]) cents(v); this.book.tiers = { current: current.map(String), history: history.map(String) }; return { from: null }; }
   setCombo(c) {   // 240 注码组合：勾选项与增量资金（只改联动注码，不动账本数字）
     const inc = String(c.increment ?? '').trim(); if (inc && !posQ(inc)) throw Error('增量资金请填正数，或留空清零');
-    this.book.combo241 = { checks: comboSettings({ checks: c.checks }).checks, increment: inc }; delete this.book.combo; return { rebuild: false, from: null };
+    { const cs = comboSettings({ checks: c.checks, dynIndex: c.dynIndex, dynRate: c.dynRate }); this.book.combo241 = { checks: cs.checks, increment: inc, dynIndex: cs.dynIndex, dynRate: cs.dynRate }; } delete this.book.combo; return { rebuild: false, from: null };
   }
   setEntry(patch) {
     const e = { ...defaultEntrySettings(), ...(this.book.entry || {}) }, next = { ...e, ...patch, enabled: { ...e.enabled, ...(patch.enabled || {}) }, manual: { ...e.manual, ...(patch.manual || {}) }, graph: { ...e.graph, ...(patch.graph || {}) }, player: { ...(e.player || {}), ...(patch.player || {}) }, unified: patch.unified ? { ...patch.unified } : { ...(e.unified || {}) } };
@@ -1211,13 +1211,25 @@ export function noSignalAmount(sr) {
 }
 export function noSignalLabel(sr, lastBanker) { if (!lastBanker) return ''; const a = noSignalAmount(sr && sr.active ? sr : null); return NO_SIGNAL + (a ? ' ' + a : ''); }
 // ---------- 241 注码组合（stake_combo_241，下一注▸）：开着的项目相加＝下一注联动金额 ----------
-export const COMBO_ITEMS = [['real', '平均负'], ['code_hole', '平均码洞'], ['manual', '手动虚拟追加'], ['auto', '自动虚拟追加'], ['increment', '增量资金']];
-const COMBO_CHECKS = { real: true, code_hole: true, manual: true, auto: false, increment: true };   // 241：自动虚拟追加默认关，其余四项默认开
+export const COMBO_ITEMS = [['real', '平均负'], ['code_hole', '平均码洞'], ['manual', '手动虚拟追加'], ['auto', '自动虚拟追加'], ['increment', '增量资金'], ['fund_dyn', '资金动态'], ['count_dyn', '注码动态']];
+const COMBO_CHECKS = { real: true, code_hole: true, manual: true, auto: false, increment: true, fund_dyn: false, count_dyn: false };   // 338：资金动态、注码动态默认关（有手气时自己打勾）   // 241：自动虚拟追加默认关，其余四项默认开
 const posQ = (v) => { if (v == null) return null; const q = v instanceof Q ? v : qOf(v); return q && q.sign() > 0 ? q : null; };
-export function comboSettings(c) { const checks = { ...COMBO_CHECKS }; for (const k of Object.keys(COMBO_CHECKS)) if (c && c.checks && k in c.checks) checks[k] = !!c.checks[k]; return { checks, increment: c && posQ(c.increment) ? String(c.increment).trim() : '' }; }
-export function comboValues(cur, sr, base, increment, dir) { let hole = null;   // 241：下风时平均码洞是负数，按金额大小计入（-50 → 50）；负溢出、— 不计
+export function comboSettings(c) { const checks = { ...COMBO_CHECKS }; for (const k of Object.keys(COMBO_CHECKS)) if (c && c.checks && k in c.checks) checks[k] = !!c.checks[k];
+  const di = Number(c && c.dynIndex), dr = Number(c && c.dynRate);   // 338：资金动态选第几档（0～12 ＝ 0.3～1.5 倍平均负）、注码动态选回收比例
+  return { checks, increment: c && posQ(c.increment) ? String(c.increment).trim() : '', dynIndex: Number.isInteger(di) && di >= 0 && di <= 12 ? di : 0, dynRate: RATES.includes(dr) ? dr : 80 }; }
+// 338：资金动态、注码动态这两项只加“比平均负多出的部分”——平均负已经单独算了，所以去掉前面的 1：
+// 资金动态 ＝ 平均负 ×（档位倍数 − 1），原来 ×1.3 的档变成 ×0.3；注码动态 ＝ 所选回收比例的注码 − 平均负（不够平均负就不加）。原来的动态注码表和公式不动。
+export function dynItems(cur, dynIndex, dynRate) {
+  const avg = cur && cur.average_exact ? cur.average_exact : null; let fund = null, count = null;
+  if (avg) { fund = posQ(dec28(dec28(avg.mul(3 + dynIndex)).div(10)));
+    const row = (cur.count_dynamic || []).find((r) => r.rate === dynRate), st = row && row.stake != null ? qOf(row.stake) : null;
+    if (st) { const d = st.sub(avg); count = posQ(d); } }
+  return { fund_dyn: fund, count_dyn: count };
+}
+export function comboValues(cur, sr, base, increment, dir, dyn) { let hole = null;   // 241：下风时平均码洞是负数，按金额大小计入（-50 → 50）；负溢出、— 不计
   try { const raw = String(codeHoleAverage(sr, base, dir)[0]); const q = raw === '—' || raw === '' ? null : qOf(raw); hole = q ? posQ(q.sign() < 0 ? q.neg() : q) : null; } catch { hole = null; }
-  return { real: posQ(cur.average_exact), code_hole: hole, manual: posQ(cur.manual_average), auto: posQ(cur.auto_average), increment: posQ(increment) }; }
+  const dv = dynItems(cur, dyn ? dyn.dynIndex : 0, dyn ? dyn.dynRate : 80);
+  return { real: posQ(cur.average_exact), code_hole: hole, manual: posQ(cur.manual_average), auto: posQ(cur.auto_average), increment: posQ(increment), fund_dyn: dv.fund_dyn, count_dyn: dv.count_dyn }; }
 export function roundTen(v) { const q = v instanceof Q ? v : qOf(v); return q ? String(q.div(10).roundTo(0) * 10n) : '—'; }   // 241：合计四舍五入到整十
 export function comboTotal(items, checks) { const parts = COMBO_ITEMS.map(([k]) => k).filter((k) => checks[k] && items[k]); if (!parts.length) return '—'; let t = new Q(0n); for (const k of parts) t = t.add(items[k]); return decimalText(t); }
 export function comboShow(v) { if (v == null || v === '—') return '—'; const q = v instanceof Q ? v : qOf(v); if (!q) return '—'; const t = decimalText(new Q(q.roundTo(2), 100n)); return t.includes('.') ? t.replace(/\.?0+$/, '') || '0' : t; }   // 两位小数，去掉末尾的0

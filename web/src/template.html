@@ -821,14 +821,16 @@ function stake244raw(a) {   // 259：下一注只按两条自动填，其他一�
   if (last && last.result === 'B') return smallAmt();   // ② 没有买点、刚记的是庄 → 小回合平均码洞
   return '';
 }
-const CC_KEY = 'zdz81858-cover-combo-' + MODE; let coverCombo = (() => { try { return localStorage.getItem(CC_KEY) === '1'; } catch { return false; } })();   // 299：全买点接注码组合（默认关，记在本机）
-function allCoverAmt() { if (coverCombo) { const t = view && view.entry && view.entry.combo ? view.entry.combo.total : '—'; const r = t && t !== '—' ? roundTen(t) : '—'; return r === '—' || r === '0' ? '' : r; }   // 299：打开时＝注码组合合计四舍五入到整十
+const CC_KEY = 'zdz81858-cover-combo2-' + MODE; let coverCombo = (() => { try { return localStorage.getItem(CC_KEY) !== '0'; } catch { return true; } })();   // 299：全买点接注码组合；338：默认开（换了新记录名，记在本机）
+// 338：全买点接注码组合打开时——第一口永远只打本回合平均负；平均负输了还是平均负；平均负（或上一口）赢了，下一口胜进才打注码组合合计。关着就一直只打平均负。
+function lastWon() { const rows = view ? view.rows : [], l = rows.length ? rows[rows.length - 1] : null; return !!(l && l.result === 'B'); }
+function allCoverAmt() { if (coverCombo && lastWon()) { const t = view && view.entry && view.entry.combo ? view.entry.combo.total : '—'; const r = t && t !== '—' ? roundTen(t) : '—'; return r === '—' || r === '0' ? '' : r; }   // 299：打开时＝注码组合合计四舍五入到整十
   const a = view && view.current.average_exact; if (!a) return ''; const t = roundTen(a); return t === '—' || t === '0' ? '' : t; }   // 297：全覆盖买点金额＝平均负四舍五入到整十（94→90，95→100）
 const TREND_MODELS = ['打不同', '二加一', '拍拍连'];   // 296：全覆盖买点后面显示的走势模型
 function avgFloor() { const a = view && view.current.average_exact; if (!a) return 0; const t = Number(roundTen(a)); return Number.isFinite(t) ? t : 0; }   // 310：下一注最低＝本回合平均负（整十）
 function smallAmt() { const d = assetDisplay(ses.engine.smallRound(), DIRECTION, true), x = Number(String(d.average).replace(/[^0-9.\-]/g, '')); if (Number.isFinite(x) && x < 0) { const t = Math.round(Math.abs(x) / 10) * 10; if (t) return String(t); } const f = avgFloor(); return f ? String(f) : ''; }   // 311：无信号买庄＝小回合平均负（小回合实际输÷下风口数，凑整十）；小回合没在输就用本回合平均负   // 无信号买庄金额＝小回合平均码洞
 const trendOf = (a) => [...new Set(a.quotes.map((q) => q && q.name).filter((n) => TREND_MODELS.includes(n)))].map((n) => (n === '拍拍连' ? '拍拍庄' : n));
-const coverNoSig = (a) => !!(a.allCover && !a.allCover.afterPlayer && !a.playerOn && !trendOf(a).length);   // 298：庄后、旁边没有走势模型 → 无信号买庄
+const coverNoSig = (a) => !!(a.allCover && !a.allCover.afterPlayer && !a.playerOn && !trendOf(a).length) && !(coverCombo && lastWon());   // 338：接注码组合时，赢后的胜进口打组合合计，不再用无信号买庄的小回合平均   // 298：庄后、旁边没有走势模型 → 无信号买庄
 const coverAmt = (a) => (coverNoSig(a) ? smallAmt() : allCoverAmt());
 function entryCaption() {
   if (!advice) return; const c = entryCaptions(advice, $('stake').value); let b = mirrorText(c.bank, DIRECTION), p = MODE === 'U' ? c.player.replaceAll('突破打单跳 买闲', '突破打闲').replaceAll('突破打单跳', '突破打闲') : mirrorText(c.player, DIRECTION), cap = $('entryCap');
@@ -2413,19 +2415,23 @@ $('entryBtn').onclick = guard(async () => {
 const openCombo = guard(async () => {
   const cm = view.entry.combo, chk = { ...cm.settings.checks }, items = { ...cm.items };
   const box = 'display:inline-block;min-width:76px;text-align:right;border:1px solid #333;background:#fff;padding:1px 5px;font-weight:700';
-  const row = ([k, t]) => `<tr><td style="font-weight:700;padding:3px 0">${esc(t)}</td><td style="text-align:right;padding:3px 8px">${k === 'increment' ? `<input id="f0" inputmode="decimal" value="${esc(cm.settings.increment)}" style="width:76px;text-align:right"> <button type="button" id="cbClear">清零</button>` : `<span style="${box}">${esc(comboShow(items[k]))}</span>`}</td><td><label style="margin:0"><input type="checkbox" data-ck="${k}"${chk[k] ? ' checked' : ''}>开</label></td></tr>`;
+  const sel = cm.settings, fdOpts = Array.from({ length: 13 }, (_, i) => `<option value="${i}"${sel.dynIndex === i ? ' selected' : ''}>第${i + 1}档 ×${((3 + i) / 10).toFixed(1)}</option>`).join(''), cdOpts = [90, 80, 70, 60, 50, 40].map((r) => `<option value="${r}"${sel.dynRate === r ? ' selected' : ''}>回收${r}%</option>`).join('');
+  const pick = (k) => k === 'fund_dyn' ? `<select id="selFd" style="margin-right:4px">${fdOpts}</select>` : k === 'count_dyn' ? `<select id="selCd" style="margin-right:4px">${cdOpts}</select>` : '';
+  const row = ([k, t]) => `<tr><td style="font-weight:700;padding:3px 0">${esc(t)}</td><td style="text-align:right;padding:3px 8px">${k === 'increment' ? `<input id="f0" inputmode="decimal" value="${esc(cm.settings.increment)}" style="width:76px;text-align:right"> <button type="button" id="cbClear">清零</button>` : `${pick(k)}<span id="cv_${k}" style="${box}">${esc(comboShow(items[k]))}</span>`}</td><td><label style="margin:0"><input type="checkbox" data-ck="${k}"${chk[k] ? ' checked' : ''}>开</label></td></tr>`;
   const html = `<label style="display:block;margin:0 0 6px;font-weight:700;color:#bd1935"><input type="checkbox" id="ccOn"${coverCombo ? ' checked' : ''}> 全买点接注码组合（关＝全买点只用平均负；开＝用下面合计）</label><table class="combo" style="width:100%;border-collapse:collapse"><tr style="color:#5d6472"><td>项目</td><td style="text-align:right;padding-right:8px">每口金额</td><td>开关</td></tr>${COMBO_ITEMS.map(row).join('')}
     <tr><td colspan="3"><hr style="border:0;border-top:1px solid #999"></td></tr><tr><td colspan="2">合计（每口，四舍五入到整十）</td><td id="cbTotal" style="color:#bd1935;font-size:16px;font-weight:900">—</td></tr></table>
-    <p class="sync" style="text-align:left">平均负、平均码洞、手动/自动虚拟追加自动填（虚拟追加按下风口数分摊成每口）；<br>增量资金手动填。正式买点出现时，合计自动填进下一注；无信号买庄用小回合平均数。</p>`;
+    <p class="sync" style="text-align:left">平均负、平均码洞、手动/自动虚拟追加自动填（虚拟追加按下风口数分摊成每口）；<br>增量资金手动填。<br>资金动态、注码动态：选好档位，只加比平均负多出的部分（资金动态＝平均负×0.3起，注码动态＝所选注码减平均负），有手气时打勾，没有就不勾。<br>打开“全买点接注码组合”：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。关着就一直只打平均负。</p>`;
   const pr = ask('注码组合｜开着的项目相加＝下一注金额', [], [['取消', ''], ['保存', 'ok', 'primary']], html);
   const inc = $('f0'), okInc = () => { const v = inc.value.trim(); return v && /^\d+(\.\d+)?$/.test(v) && Number(v) > 0 ? v : ''; };
-  const live = () => { const it = { ...items, increment: okInc() ? comboValues({}, null, '', okInc(), DIRECTION).increment : null }, c = {};
+  const fdSel = $('selFd'), cdSel = $('selCd');
+  const live = () => { const dv = dynItems(view.current, Number(fdSel.value), Number(cdSel.value)); items.fund_dyn = dv.fund_dyn; items.count_dyn = dv.count_dyn; $('cv_fund_dyn').textContent = comboShow(dv.fund_dyn); $('cv_count_dyn').textContent = comboShow(dv.count_dyn);
+    const it = { ...items, increment: okInc() ? comboValues({}, null, '', okInc(), DIRECTION).increment : null }, c = {};
     $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { c[x.dataset.ck] = x.checked; }); const t = comboTotal(it, c); $('cbTotal').textContent = t === '—' ? '—' : roundTen(t); };
-  $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { x.onchange = live; }); inc.oninput = live; $('cbClear').onclick = () => { inc.value = ''; live(); }; live();
+  $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { x.onchange = live; }); inc.oninput = live; fdSel.onchange = live; cdSel.onchange = live; $('cbClear').onclick = () => { inc.value = ''; live(); }; live();
   const r = await pr; if (!r) return; const checks = {}, increment = inc.value.trim();
   coverCombo = $('ccOn').checked; try { localStorage.setItem(CC_KEY, coverCombo ? '1' : '0'); } catch {}   // 299
   $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { checks[x.dataset.ck] = x.checked; });
-  follow.sig = null; await apply(act('setCombo', { checks, increment }), '注码组合已保存');
+  follow.sig = null; await apply(act('setCombo', { checks, increment, dynIndex: Number(fdSel.value), dynRate: Number(cdSel.value) }), '注码组合已保存');
 });
 $('stakeCap').onclick = openCombo;
 $('startStake').onclick = OPS.start;
