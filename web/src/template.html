@@ -698,7 +698,7 @@ body.desk #top .betrow .mot2.mx{background:#1558bb;color:#e2a93e;border-color:#e
   <div class="thead">
     <div class="h">B/P 记录 <button id="rangeStats">区间统计</button><span id="tcount">共 0 口 · 最新在下</span></div>
   </div>
-  <table id="tbl"><thead id="thMob"><tr><th>本口</th><th>开B/P</th><th>押注金额</th><th>本口输赢</th><th>庄闲差</th><th>修改</th></tr></thead><thead id="thDk"><tr><th>全局口数</th><th id="thSide">庄闲</th><th>注额</th><th>本口盈亏</th><th class="org"><span class="orgh"><b data-os="win_top" class="W" title="红赢在上">↑</b><b data-os="loss_top" class="L" title="蓝输在上">↑</b><b data-os="normal" title="恢复">↕</b><b data-om="add" class="L" title="手动填写一笔输的钱">＋</b></span>盈亏整理</th><th>回合号</th><th>结算类型</th></tr></thead><tbody id="rows"></tbody></table>
+  <table id="tbl"><thead id="thMob"><tr><th>本口</th><th>开B/P</th><th>押注金额</th><th>本口输赢</th><th>庄闲差</th><th>修改</th></tr></thead><thead id="thDk"><tr><th>全局口数</th><th id="thSide">庄闲</th><th>注额</th><th>本口盈亏</th><th class="org"><span class="orgh"><b data-os="win_top" class="W" title="红赢在上">↑</b><b data-os="loss_top" class="L" title="蓝输在上">↑</b><b data-os="normal" title="恢复">↕</b><b data-om="add" class="L" title="手动填写一笔输的钱">＋</b></span><span data-om="from" title="从第几口开始整理">盈亏整理</span></th><th>回合号</th><th>结算类型</th></tr></thead><tbody id="rows"></tbody></table>
   <div class="sync" id="sync">正在读取账本……</div>
   <div id="selBar"><b id="selText">点一口开始，再点一口选中一段</b><button id="selStat">统计</button><button id="selRange">起末口</button><button id="selDel" class="danger">删除</button><button id="selExit">退出</button></div>
 </div>
@@ -2116,6 +2116,8 @@ const orgIds = () => ORG.lay ? ORG.lay.display.map(([r]) => r) : [];
 function orgSelRange(a, b) { const ids = orgIds(), i = ids.indexOf(a), j = ids.indexOf(b); if (i < 0 || j < 0) return; ORG.sel = ids.slice(Math.min(i, j), Math.max(i, j) + 1); document.querySelectorAll('#rows td.org[data-eid]').forEach((td) => td.classList.toggle('osel', ORG.sel.includes(td.dataset.eid))); }
 $('tbl').addEventListener('click', (ev) => {
   const os = ev.target.dataset?.os; if (os) { ev.stopPropagation(); orgSetSort(os); return; }
+  if (ev.target.dataset?.om === 'from') { ev.stopPropagation(); guard(async () => { const cur = orgState().from; const r = await ask('盈亏整理 · 从第几口开始整理', [{ label: '全局口数（从这一口起重新整理，之前的不列）', value: String(Number.isFinite(cur) ? cur + 1 : view.state.S + 1) }]); if (!r) return;   // 332：自己定从哪一口开始整理
+    const n = Number(String(r.values[0]).trim()); if (!Number.isInteger(n) || n < 1) throw Error('请输入全局口数，例如 2428'); orgSave({ from: n - 1, hidden: [], overrides: {} }, '盈亏整理从第' + n + '口开始'); })(); return; }
   if (ev.target.dataset?.om === 'add') { ev.stopPropagation(); guard(async () => { const r = await ask('盈亏整理 · 手动填写', [{ label: '输的金额（例如 100）', value: '' }]); if (r) orgAddManual(r.values[0]); })(); return; }
   const rs = ev.target.dataset?.rs; if (rs) { ev.stopPropagation(); orgRoundSort(Number(ev.target.parentElement.dataset.dvc), rs); return; }
   if (ev.target.classList?.contains('orgx')) { ev.stopPropagation(); orgDismiss(ev.target.closest('td').dataset.eid); }
