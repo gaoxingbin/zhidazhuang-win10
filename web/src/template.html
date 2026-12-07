@@ -1120,20 +1120,21 @@ function dkStrength() {   // 强弱方框、LSI60、CHOP、翻牌率（与电脑
 // 盈亏整理列（电脑版 pnl_organizer 默认显示：本口盈亏绝对值，0.1 及以下不列，整列靠最新一口往下排）
 const ORG = { sort: 'normal', natural: false, sel: [], key: '', lay: null, hist: null, histKey: '' };   // 235：盈亏整理（电脑版 pnl_organizer）；排序方式只在本次打开有效，删除/改金额/顺序/分段存进账本备注
 const orgState = () => { const o = book.notes?.organizer327 || {};   // 327：盈亏整理数据重新开始（旧的 organizer 不再读取，等于全部清掉）
-  return { hidden: o.hidden || [], order: o.order || [], overrides: o.overrides || {}, roundModes: o.roundModes || {}, manual: o.manual || [] }; };
+  return { hidden: o.hidden || [], order: o.order || [], overrides: o.overrides || {}, roundModes: o.roundModes || {}, manual: o.manual || [], from: book.notes?.organizer327 ? (o.from ?? 0) : Infinity }; };   // 328：from = 从第几口之后开始整理（之前的全部清空）
 const orgCustom = (st) => ORG.sort !== 'normal' || st.hidden.length || st.order.length || Object.keys(st.overrides).length || Object.keys(st.roundModes).length;
 function orgHistory() {   // 全部有效口（电脑版 organizer_history）
-  const k = [book.store.length, book.store.lastId(), String(view.state.L), view.state.S, ses.engine.pos, JSON.stringify(orgState().manual)].join(':'); if (ORG.histKey === k) return ORG.hist;
+  const k = [book.store.length, book.store.lastId(), String(view.state.L), view.state.S, ses.engine.pos, JSON.stringify(orgState().manual), orgState().from].join(':'); if (ORG.histKey === k) return ORG.hist;
   // 327：盈亏整理只列每个回合「第一口」输的那一口。第一口赢 → 跟着打，直到输一口，这个回合结束，期间全部不列；
   // 第一口输 → 列出来，下一口又是新的第一口。0.1/0.2 观察口、和局不算打下去的口，不影响回合。
   const out = [], all = []; let first = true; const man = orgState().manual.slice().sort((a, b) => a.c - b.c); let mi = 0;
   const addMan = (upTo) => { while (mi < man.length && man[mi].c <= upTo) { const m = man[mi++]; out.push({ id: m.id, count: m.c, profit: -BigInt(Math.round(Math.abs(Number(m.v)) * 100)) }); } };
-  eachState(book, (s, valid, ev) => { if (!valid) return; addMan(s.S - 1); all.push(ev.id); const bet = ev.b > 0n ? ev.b : -ev.b; if (bet <= 20n || !s.D) return;
+  const from = orgState().from; eachState(book, (s, valid, ev) => { if (!valid) return; addMan(s.S - 1); all.push(ev.id); if (s.S <= from) return; const bet = ev.b > 0n ? ev.b : -ev.b; if (bet <= 20n || !s.D) return;
     if (first) { if (s.D < 0n) out.push({ id: ev.id, count: s.S, profit: s.D }); else first = false; } else if (s.D < 0n) first = true; });
   addMan(Infinity);   // 327：手动填写的输额，排在填写时那一口之后
   out.all = all; ORG.hist = out; ORG.histKey = k; return out;
 }
 function dkOrganizer(rows) {
+  if (!book.notes?.organizer327 && ORG.initFor !== book) { ORG.initFor = book; const bk = book; setTimeout(() => { if (book === bk && !book.notes?.organizer327) orgSave({ from: view.state.S, manual: [] }); }, 0); }   // 328：盈亏整理清空成空白，从下一口重新开始
   const st = orgState(), src = orgHistory(), key = JSON.stringify([st, ORG.sort, ORG.natural]) + (src === rows ? 'r' + rows.length + ':' + (rows[rows.length - 1]?.id ?? 0) : ORG.histKey);
   if (ORG.key !== key || !ORG.lay) { ORG.lay = orgLayout(src, st, ORG.sort, ORG.natural); ORG.key = key; }
   // 327：整理出来的数字照旧靠最新一口往下排（对齐表格最下面），不跟着原来那一口的位置
