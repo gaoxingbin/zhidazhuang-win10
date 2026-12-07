@@ -526,6 +526,14 @@ body.desk .dkcells .dkc{min-height:42px}
 body.desk .dkcells .dkstrip{min-height:34px}
 body.desk .dc{--dg:clamp(17px,4.6vw,22px);height:calc(var(--dg)*2.5);margin:1px 2px}   /* 319：九格再加大半格 */
 body.desk.dkbig .dc{--dg:clamp(18px,5vw,24px)}
+/* 336：盈亏整理表头——上面一行“盈亏整理”四个字，下面一行三个箭头（都靠右对齐），右边一个大“＋”占满上下两行，手指好点 */
+body.desk #tbl th.org{padding:2px 3px 2px 2px}
+body.desk #thDk .orgwrap{display:flex;align-items:stretch;justify-content:flex-end;gap:3px}
+body.desk #thDk .orgl{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px}
+body.desk #thDk .orgt{white-space:nowrap;cursor:pointer;line-height:1.1}
+body.desk #thDk .orgh{display:flex;gap:2px;margin:0}
+body.desk #thDk .orgh b{width:20px;height:18px;line-height:16px;font-size:13px}
+body.desk #thDk .orgplus{display:flex;align-items:center;justify-content:center;min-width:32px;font-size:24px;font-weight:700;color:#1558bb;border:1px solid #858585;background:#f4f4f4;cursor:pointer;border-radius:3px}
 /* 320：盈亏整理的 × 点击范围加大，手机上一点就删；码洞 / 均洞 那一列拉长 */
 body.desk .dc{gap:2px;padding:0 3px}body.desk #rows td.org .orgx{right:0;top:0;height:100%;display:flex;align-items:center;padding:0 7px;font-size:14px}
 body.desk .dkgrid{grid-template-columns:1fr 1fr 1fr}   /* 323：三列一样宽 */   /* 321：中间一列小一点，码洞 / 均洞 够显示三四位数 */
@@ -698,7 +706,7 @@ body.desk #top .betrow .mot2.mx{background:#1558bb;color:#e2a93e;border-color:#e
   <div class="thead">
     <div class="h">B/P 记录 <button id="rangeStats">区间统计</button><span id="tcount">共 0 口 · 最新在下</span></div>
   </div>
-  <table id="tbl"><thead id="thMob"><tr><th>本口</th><th>开B/P</th><th>押注金额</th><th>本口输赢</th><th>庄闲差</th><th>修改</th></tr></thead><thead id="thDk"><tr><th>全局口数</th><th id="thSide">庄闲</th><th>注额</th><th>本口盈亏</th><th class="org"><span class="orgh"><b data-os="win_top" class="W" title="红赢在上">↑</b><b data-os="loss_top" class="L" title="蓝输在上">↑</b><b data-os="normal" title="恢复">↕</b><b data-om="add" class="L" title="手动填写一笔（赢或输）">＋</b></span><span data-om="from" title="从第几口开始整理">盈亏整理</span></th><th>回合号</th><th>结算类型</th></tr></thead><tbody id="rows"></tbody></table>
+  <table id="tbl"><thead id="thMob"><tr><th>本口</th><th>开B/P</th><th>押注金额</th><th>本口输赢</th><th>庄闲差</th><th>修改</th></tr></thead><thead id="thDk"><tr><th>全局口数</th><th id="thSide">庄闲</th><th>注额</th><th>本口盈亏</th><th class="org"><div class="orgwrap"><div class="orgl"><span data-om="from" class="orgt" title="从第几口开始整理">盈亏整理</span><span class="orgh"><b data-os="win_top" class="W" title="红赢在上">↑</b><b data-os="loss_top" class="L" title="蓝输在上">↑</b><b data-os="normal" title="恢复">↕</b></span></div><b data-om="add" class="orgplus" title="手动填写一笔（赢填500，输填-500）">＋</b></div></th><th>回合号</th><th>结算类型</th></tr></thead><tbody id="rows"></tbody></table>
   <div class="sync" id="sync">正在读取账本……</div>
   <div id="selBar"><b id="selText">点一口开始，再点一口选中一段</b><button id="selStat">统计</button><button id="selRange">起末口</button><button id="selDel" class="danger">删除</button><button id="selExit">退出</button></div>
 </div>
