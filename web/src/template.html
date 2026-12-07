@@ -532,6 +532,7 @@ body.desk .dc.dc2{flex-direction:column;align-items:stretch;justify-content:cent
 body.desk .dc.dc2 .r{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;line-height:1.15}
 body.desk .dc.dc2 .t,body.desk .dc.dc2 .v{line-height:1.15}
 body.desk .dc:not(.dc2){padding:0 6px}
+body.desk .dc .t .dkbase{font-size:.62em;font-weight:400;color:#666;margin-left:2px}
 /* 337：手动填写框左边的“负号”键 */
 #dlgbody .sgnrow{display:flex;gap:6px;align-items:stretch}#dlgbody .sgnrow input{flex:1;min-width:0}#dlgbody .sgnb{flex:none;min-width:84px;font-size:18px;font-weight:700;color:#1558bb;border:1px solid #858585;background:#f4f4f4;border-radius:6px;padding:0 10px}
 /* 336：盈亏整理表头——上面一行“盈亏整理”四个字，下面一行三个箭头（都靠右对齐），右边一个大“＋”占满上下两行，手指好点 */
@@ -669,7 +670,7 @@ body.desk #top .betrow .mot2.mx{background:#1558bb;color:#e2a93e;border-color:#e
   <div class="dk dkgrid" id="dkGrid">
     <div class="dkcol dkcol0">
       <div class="dc dc2 tap" data-open="cur-dyn"><div class="r"><b class="t">平均负</b><span class="v" id="d-avg">—</span></div><div class="r"><b class="t">盈亏口数</b><span class="v" id="d-net">—</span></div></div>
-      <div class="dc dc2"><div class="r"><b class="t">码洞</b><span class="v" id="d-rhole">—</span></div><div class="r"><b class="t">均洞</b><span class="v" id="d-rahole">—</span></div></div>
+      <div class="dc dc2 tap" id="dkRHole" title="点一下修改本回合码洞起码"><div class="r"><b class="t">码洞 <small class="dkbase" id="d-rbase"></small></b><span class="v" id="d-rhole">—</span></div><div class="r"><b class="t">均洞</b><span class="v" id="d-rahole">—</span></div></div>
       <div class="dc dc2"><div class="r"><b class="t">预赢</b><span class="v" id="d-pwin" style="color:#bd1935">—</span></div><div class="r"><b class="t">预输</b><span class="v" id="d-plose" style="color:#1558bb">—</span></div></div>
       <span hidden><button id="dkPlus"></button><button id="dkVMenu"></button><span id="d-virt"></span></span>
     </div>
@@ -681,7 +682,7 @@ body.desk #top .betrow .mot2.mx{background:#1558bb;color:#e2a93e;border-color:#e
     <div class="dkcol">
       <div class="dc"><b class="t">有效口数</b><span class="v" id="d-hands">0</span></div>
       <div class="dc"><b class="t">实际盈亏</b><span class="v" id="d-snet">0</span></div>
-      <div class="dc dc2"><div class="r"><b class="t">码洞</b><span class="v" id="d-hole">—</span></div><div class="r"><b class="t">均洞</b><span class="v" id="d-ahole">—</span></div></div>
+      <div class="dc dc2 tap" id="dkSHole" title="点一下修改小回合码洞起码"><div class="r"><b class="t">码洞 <small class="dkbase" id="d-sbase"></small></b><span class="v" id="d-hole">—</span></div><div class="r"><b class="t">均洞</b><span class="v" id="d-ahole">—</span></div></div>
     </div>
   </div>
   <div class="dk dkan" id="dkAn">
@@ -1067,6 +1068,7 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   const vmenu = async () => { const r = await ask('虚拟追加', [], [['＋/− 追加', 'p'], ['修改本回合虚拟追加（合计）', 'c'], ['修改手动追加', 'm'], ['修改自动追加', 'a'], ['关闭', '']]); if (r?.action === 'p') OPS.add(); else if (r?.action === 'c') OPS.vcomb(); else if (r?.action === 'm') OPS.vtotal(); else if (r?.action === 'a') OPS.auto(); };   // 310   // 电脑版522：虚拟追加 ＋ ▸
   $('dkVMenu').onclick = (e) => { e.stopPropagation(); vmenu(); }; $('d-virt').onclick = () => vmenu();   // 310：点虚拟追加的数字＝打开修改菜单
   $('dkWind').onclick = () => openSheet('cur', 'cur-wind');
+  $('dkRHole').onclick = () => OPS.rBase(); $('dkSHole').onclick = () => OPS.srBase();   // 346：点码洞格＝修改起码（本回合／小回合各自的）
   $('dkStr').onclick = stOpen;
   $('dkStrMenu').onclick = async () => {
     const ck = (on) => (on ? '☑ ' : '☐ ');
@@ -1206,7 +1208,7 @@ function dkGridFill(v) {
   $('d-net').textContent = n ? (n > 0 ? '+' : '') + n : '0';
   $('d-virt').textContent = W(v.virtual.combined_added);
   {   // 344：左列本回合——码洞 / 均洞（本资金回合，同快速盈亏里的码洞）、预赢 / 预输（同本回合“下注核心参考”，按下一注）
-    const st = ses.engine.assetStats().current;
+    const st = ses.engine.assetStats().current; $('d-rbase').textContent = '起' + holeBase(); $('d-sbase').textContent = srBase() ? '起' + srBase() : '';
     $('d-rhole').textContent = wholeText(codeHolePresent({ ...st, active: st.hands > 0 }, holeBase(), DIRECTION)[0]);
     $('d-rahole').textContent = wholeText(codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION)[0]);
     const sk = stakeCents();
@@ -2400,7 +2402,8 @@ const OPS = {
   srHistToggle: () => { SR_HIST_OPEN = !SR_HIST_OPEN; render(); },
   srRestart: guard(async () => { const r = await ask('重启小回合？', [], [['取消', ''], ['重启', 'ok', 'danger']], '<p>从当前口起重新统计小回合；当前回合及资金账本不变。上一小回合的实际盈亏加进累计盈利。</p>'); if (r) { srLastKeep('restart'); await apply(act('restartSmallRound'), '小回合已重启；当前回合及资金账本不变；上小回合已自动记录。'); const sr = ses.engine.smallRound(); if (DESK && sr.active) orgMarkRound(sr.start_count); fillCur(); } }),
   srClear: guard(async () => { const r = await ask('清空累计盈利？', [], [['取消', ''], ['清空', 'ok', 'danger']]); if (r) { await apply(act('clearSmallRoundProfit'), '累计盈利已清空'); fillCur(); } }),
-  srBase: guard(async () => { const r = await ask('小回合码洞基础码', [{ label: '基础码（空=不填）', value: srBase() }]); if (!r) return; const raw = r.values[0]; if (raw !== '' && !(/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) && Number(raw) > 0)) throw Error('请输入有效的基础码'); act('setNotes', { smallRoundHoleBase: raw }); save(); fillCur(); }),
+  rBase: guard(async () => { const r = await ask('本回合码洞起码', [{ label: '起码（现在 ' + holeBase() + '）', value: holeBase() }], [['取消', ''], ['保存', 'ok']], '<p class="sync" style="text-align:left">码洞 = 起码 × 下风口数 − 实际输的钱；均洞 = 码洞 ÷ 下风口数。<br>只影响本回合码洞 / 均洞的显示，小回合的起码另外设。</p>'); if (!r) return; const raw = r.values[0].trim(); if (!(/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) && Number(raw) > 0)) throw Error('请输入有效的起码'); act('setNotes', { codeHoleBase: raw }); save(); $('holeBase').value = raw; render(); toast('本回合码洞起码已改为 ' + raw); }),
+  srBase: guard(async () => { const r = await ask('小回合码洞基础码', [{ label: '基础码（空=不填）', value: srBase() }]); if (!r) return; const raw = r.values[0]; if (raw !== '' && !(/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) && Number(raw) > 0)) throw Error('请输入有效的基础码'); act('setNotes', { smallRoundHoleBase: raw }); save(); fillCur(); render(); }),
   csv: guard(async () => { saveFile(`${BOOK_NAME}历史-${new Date().toISOString().slice(0, 10)}.csv`, exportHistoryCsv(book), 'text/csv'); }),
   copy: guard(async () => { try { await navigator.clipboard.writeText(serialize(book)); toast('已复制，可粘贴到备忘录保存'); } catch { toast('复制失败'); } }),
   import: guard(async () => { const r = await ask('导入记录', [], [['取消', ''], ['选择文件', 'ok', 'primary']], '<p>可以导入：<br>· 网页版下载的备份（.json）<br>· 电脑版81858的备份（.zip）或数据库（.sqlite）<br>· 电脑版导出的历史表格（.csv）</p><p>选好文件后会先核对口数和资金，再选导进“我的账本”还是“共享账本”。导入会替换那本账，替换前自动下载一份原来的备份。</p>'); if (r) $('importfile').click(); }),
