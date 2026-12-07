@@ -287,7 +287,7 @@ body.desk #top .start{display:none}
 body.desk #top .betrow{background:none;border:0;padding:2px 2px;grid-template-columns:1fr auto 1fr}
 body.desk #top .betrow b{font-size:13px;font-weight:700}
 body.desk #top #stake{width:64px;min-width:0;flex:none;height:24px;min-height:0;font-size:14px;font-weight:700;border:1px solid #888;border-radius:0;padding:0;background:#fff}
-body.desk #top #dir{width:60px;max-width:none;height:24px;min-height:0;font-size:13px;font-weight:700;border:1px solid #888;border-radius:0;padding:0 2px;background:#fff}
+body.desk #top #dir{width:74px;min-width:74px;flex:0 0 auto;max-width:none;height:24px;min-height:0;font-size:13px;font-weight:700;border:1px solid #888;border-radius:0;padding:0 2px;background:#fff}
 body.desk #top .betrow .mid{gap:3px;grid-template-columns:auto auto}
 body.desk #top .rec{background:#f4f4f4;border:1px solid var(--dk-line);border-radius:2px;min-height:0;height:26px;padding:0 6px;font-size:15px;font-weight:700}
 body.desk #top .rec.w{color:#c92336}body.desk #top .rec.l{color:#1558bb}
@@ -373,7 +373,7 @@ body.desk .dknote{white-space:nowrap;flex:none}
 body.desk.dksm #top .rec{font-size:12px;height:22px;padding:0 4px}
 body.desk.dksm #top .betrow b{font-size:11px}
 body.desk.dksm #top #stake,body.desk.dksm #dkGoal{height:21px;font-size:12px;width:52px}
-body.desk.dksm #top #dir{height:21px;font-size:12px;width:56px}
+body.desk.dksm #top #dir{height:21px;font-size:12px;width:70px;min-width:70px}
 body.desk.dksm .dksr{font-size:14px}
 body.desk.dksm #dkTarget{height:21px;width:56px}
 body.desk.dksm #top .bar button{font-size:11px;height:21px}
@@ -615,7 +615,7 @@ body.desk #top .betrow .mot2.mx{background:#1558bb;color:#e2a93e;border-color:#e
     <div class="dkcol dkcol0">
       <div class="dc tap" data-open="cur-dyn"><b class="t">平均负</b><span class="v" id="d-avg">—</span></div>
       <div class="dc tap" data-open="cur-dyn"><b class="t">盈亏口数</b><span class="v" id="d-net">—</span></div>
-      <div class="dc"><b class="t">虚拟追加 <button class="dkplus" id="dkPlus" aria-label="手动虚拟追加">＋</button><button class="dkplus" id="dkVMenu" hidden aria-label="修改手动/自动追加">▸</button></b><span class="v tap" id="d-virt">0</span></div>
+      <div class="dc"><b class="t">虚拟追加 <button class="dkplus" id="dkPlus" aria-label="手动虚拟追加">＋</button><button class="dkplus" id="dkVMenu" aria-label="修改虚拟追加">▸</button></b><span class="v tap" id="d-virt">0</span></div>
     </div>
     <div class="dkcol">
       <div class="dc"><b class="t">累计盈利</b><span class="v" id="d-cum">0</span></div>
@@ -764,7 +764,8 @@ function entryFill(a) {
   $('entryTier').textContent = a.stake && a.quotes.length ? '胜进' + (a.tier + 1) + '档' : '';
   entryCaption();
 }
-function stake244(a) {   // 259：下一注只按两条自动填，其他一律不填
+function stake244(a) { const v = stake244raw(a), f = avgFloor(); return v !== '' && f && Number(v) < f ? String(f) : v; }   // 310：任何情况下一注都不低于本回合平均负
+function stake244raw(a) {   // 259：下一注只按两条自动填，其他一律不填
   const rows = view ? view.rows : [], last = rows.length ? rows[rows.length - 1] : null;
   if (MODE === 'U') return view && view.current.average != null ? String(view.current.average) : '';   // 262：庄闲通用（随机打）下一注只填平均负
   if (a.allCover && !a.breakthrough) return coverAmt(a);   // 297/298：全买点——闲后或有走势模型→平均负整十；庄后没有走势模型→无信号买庄（小回合平均码洞）
@@ -776,7 +777,8 @@ const CC_KEY = 'zdz81858-cover-combo-' + MODE; let coverCombo = (() => { try { r
 function allCoverAmt() { if (coverCombo) { const t = view && view.entry && view.entry.combo ? view.entry.combo.total : '—'; const r = t && t !== '—' ? roundTen(t) : '—'; return r === '—' || r === '0' ? '' : r; }   // 299：打开时＝注码组合合计四舍五入到整十
   const a = view && view.current.average_exact; if (!a) return ''; const t = roundTen(a); return t === '—' || t === '0' ? '' : t; }   // 297：全覆盖买点金额＝平均负四舍五入到整十（94→90，95→100）
 const TREND_MODELS = ['打不同', '二加一', '拍拍连'];   // 296：全覆盖买点后面显示的走势模型
-function smallAmt() { const t = codeHoleAverage(ses.engine.smallRound(), srBase(), DIRECTION)[0]; return /^-?\d+$/.test(t) && Number(t) !== 0 ? String(Math.abs(Number(t))) : ''; }   // 无信号买庄金额＝小回合平均码洞
+function avgFloor() { const a = view && view.current.average_exact; if (!a) return 0; const t = Number(roundTen(a)); return Number.isFinite(t) ? t : 0; }   // 310：下一注最低＝本回合平均负（整十）
+function smallAmt() { const t = codeHoleAverage(ses.engine.smallRound(), srBase(), DIRECTION)[0]; const v = /^-?\d+$/.test(t) && Number(t) !== 0 ? Math.abs(Number(t)) : 0, f = avgFloor(); const m = Math.max(v, f); return m ? String(m) : ''; }   // 310：无信号买庄也不低于平均负   // 无信号买庄金额＝小回合平均码洞
 const trendOf = (a) => [...new Set(a.quotes.map((q) => q && q.name).filter((n) => TREND_MODELS.includes(n)))].map((n) => (n === '拍拍连' ? '拍拍庄' : n));
 const coverNoSig = (a) => !!(a.allCover && !a.allCover.afterPlayer && !a.playerOn && !trendOf(a).length);   // 298：庄后、旁边没有走势模型 → 无信号买庄
 const coverAmt = (a) => (coverNoSig(a) ? smallAmt() : allCoverAmt());
@@ -990,8 +992,8 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   const goalSave = () => { const v = $('dkGoal').value.trim(); if (!v || v === whole(book.goal)) { $('dkGoal').value = whole(book.goal); return; } guard(async () => { try { await apply(act('setGoal', 'current', v), '本回合预盈已改为 ' + v); } finally { $('dkGoal').value = whole(book.goal); } })(); };
   $('dkGoal').value = whole(book.goal); $('dkGoal').onkeydown = (e) => { if (e.key === 'Enter') $('dkGoal').blur(); }; $('dkGoal').onblur = goalSave;   // 233：预盈框，回车或离开时保存（电脑版 current.goal）
   $('dkPlus').onclick = (e) => { e.stopPropagation(); OPS.add(); };
-  const vmenu = async () => { const r = await ask('虚拟追加', [], [['修改手动追加', 'm'], ['修改自动追加', 'a'], ['关闭', '']]); if (r?.action === 'm') OPS.vtotal(); else if (r?.action === 'a') OPS.auto(); };   // 电脑版522：虚拟追加 ＋ ▸
-  $('dkVMenu').onclick = (e) => { e.stopPropagation(); vmenu(); }; $('d-virt').onclick = () => OPS.add();
+  const vmenu = async () => { const r = await ask('虚拟追加', [], [['＋/− 追加', 'p'], ['修改本回合虚拟追加（合计）', 'c'], ['修改手动追加', 'm'], ['修改自动追加', 'a'], ['关闭', '']]); if (r?.action === 'p') OPS.add(); else if (r?.action === 'c') OPS.vcomb(); else if (r?.action === 'm') OPS.vtotal(); else if (r?.action === 'a') OPS.auto(); };   // 310   // 电脑版522：虚拟追加 ＋ ▸
+  $('dkVMenu').onclick = (e) => { e.stopPropagation(); vmenu(); }; $('d-virt').onclick = () => vmenu();   // 310：点虚拟追加的数字＝打开修改菜单
   $('dkWind').onclick = () => openSheet('cur', 'cur-wind');
   $('dkStr').onclick = stOpen;
   $('dkStrMenu').onclick = async () => {
@@ -1237,7 +1239,7 @@ function fillCur() {
   <div class="agt" style="margin-top:10px">按口数回收（下风满20口后）</div><div class="tiers">${cur.count_dynamic.map((r) => `<div>回收${r.rate}%<b>${r.stake === null ? '—' : esc(whole(cents(r.stake)))}</b></div>`).join('')}</div>
   ${agrp('下注核心参考（' + side + '，注额 ' + ($('stake').value || '0') + '）', '', p ? [acell('假如赢', `<span style="color:#bd1935">${esc(W(v.strategy.I + p.B9))}</span>`), acell('赢后平均', esc(Qt(p.B5))), acell('假如输', `<span style="color:#1558bb">${esc(W(v.strategy.I - stake))}</span>`), acell('输后平均', esc(Qt(p.B6)))] : [acell('假如赢 / 假如输', '请在下一注里填注额', 'w')])}
   ${agrp('虚拟追加', '', [acell('本回合虚拟追加', esc(W(v.virtual.combined_added)), 'w'), acell('自动追加', esc(W(v.virtual.auto_added))), acell('手动追加', esc(W(v.virtual.manual_added))), acell('虚拟利润自动追加', cur.auto_enabled ? '开启' : '关闭'), acell('B9比例追加', esc(cur.b9.enabled ? '开（起始注 ' + money(cur.b9.stake) + '）' : '关')), acell('本回合预盈', esc(whole(book.goal))), acell('历史预盈', esc(whole(book.goalHis ?? book.goal)))], 'cur-virtual')}
-  <div class="ops"><button data-op="add">＋/− 手动虚拟追加</button><button data-op="vtotal">修改手动追加（可加可减）</button><button data-op="auto">修改自动追加</button><button data-op="b9">B9比例追加</button></div>
+  <div class="ops"><button data-op="add">＋/− 手动虚拟追加</button><button data-op="vcomb">修改本回合虚拟追加（合计）</button><button data-op="vtotal">修改手动追加（可加可减）</button><button data-op="auto">修改自动追加</button><button data-op="b9">B9比例追加</button></div>
   ${agrp('返水资金转出', 'c1', [acell('转出总金额', esc(rebateMoney((book.rebates || []).reduce((t, r) => t + r.cents, 0n))))], 'cur-rebate')}
   <div class="atabw" style="margin-top:3px"><table class="atab"><thead><tr><th>记录时间</th><th>转出金额</th><th>操作</th></tr></thead><tbody>${(book.rebates || []).slice().sort((a, b) => b.id - a.id).map((r) => `<tr><td>${esc(rebateTime(r.t))}</td><td>${esc(rebateMoney(r.cents))}</td><td><button data-rbe="${r.id}">修改</button> <button data-rbd="${r.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="3" style="text-align:center;font-weight:400;color:#666">还没有返水转出记录</td></tr>'}</tbody></table></div>
   <div class="ops"><button data-op="rebadd">新增转出</button></div>
@@ -2216,6 +2218,10 @@ const OPS = {
   combo: () => { closeSheets(); openCombo(); },
   vtotal: guard(async () => { const old = view.virtual.manual_added; const r = await ask('修改手动虚拟追加', [{ label: '本回合手动追加累计（填0只清零手动部分）', value: money(old) }], undefined, `<p class="sync" style="text-align:left">仅修改手动追加累计（不包括运营自动追加）。手动旧额 ${esc(money(old))} 元。</p>`); if (!r) return;
     const ok = await ask('确认修改手动追加', [], [['取消', ''], ['确认', 'ok', 'primary']], `<p>将本回合手动追加从 ${esc(money(old))} 元改成 ${esc(r.values[0])} 元。运营自动追加按下风档次保留、不重新计入手动账。真实账户不变。</p>`); if (ok) await apply(act('setVirtualTotal', r.values[0]), '手动虚拟追加已修改'); }),
+  vcomb: guard(async () => { const auto = view.virtual.auto_added, man = view.virtual.manual_added, tot = view.virtual.combined_added;   // 310：直接改本回合虚拟追加（合计）＝自动部分不动，手动部分＝合计−自动
+    const r = await ask('修改本回合虚拟追加', [{ label: '本回合虚拟追加（合计）改成', value: money(tot) }], undefined, `<p class="sync" style="text-align:left">现在合计 ${esc(money(tot))} ＝ 自动 ${esc(money(auto))} ＋ 手动 ${esc(money(man))}。改合计时自动部分不动，差额算进手动部分（可加可减）。真实账户不变。</p>`); if (!r) return;
+    let c; try { c = cents(r.values[0]); } catch { toast('请填数字'); return; } const m = c - auto; if (m < 0n) { toast('合计不能小于自动追加 ' + money(auto) + '；要减自动部分请点“修改自动追加”'); return; }
+    await apply(act('setVirtualTotal', money(m)), '本回合虚拟追加已改成 ' + money(c)); }),
   vhist: () => { closeSheets(); saOpen('virtual'); },
   goal: guard(async () => { const r = await ask('预盈（系统预盈）', [{ label: '本回合预盈', value: whole(book.goal) }, { label: '历史预盈', value: whole(book.goalHis ?? book.goal) }], undefined, '<p class="sync" style="text-align:left">预盈决定前四档（下风5、10、15、20口）的自动虚拟追加：1000 对应 10 / 20 / 70 / 1000。改了以后整本重新计算；B9 开着时以 B9 起始注为准。</p>'); if (!r) return;
     if (r.values[0] !== whole(book.goal)) await apply(act('setGoal', 'current', r.values[0]), '本回合预盈已修改'); if (r.values[1] !== whole(book.goalHis ?? book.goal)) await apply(act('setGoal', 'history', r.values[1]), '历史预盈已修改'); }),
