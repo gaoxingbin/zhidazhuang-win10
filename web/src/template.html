@@ -1128,7 +1128,7 @@ function orgHistory() {   // 全部有效口（电脑版 organizer_history）
   const out = [], all = []; const man = orgState().manual.slice().sort((a, b) => a.c - b.c); let mi = 0;
   const addMan = (upTo) => { while (mi < man.length && man[mi].c <= upTo) { const m = man[mi++]; out.push({ id: m.id, count: m.c, profit: -BigInt(Math.round(Math.abs(Number(m.v)) * 100)) }); } };
   const from = orgState().from; eachState(book, (s, valid, ev) => { if (!valid) return; addMan(s.S - 1); all.push(ev.id); if (s.S <= from) return; const bet = ev.b > 0n ? ev.b : -ev.b; if (bet <= 20n || !s.D) return;
-    out.push({ id: ev.id, count: s.S, profit: s.D }); });
+    out.push({ id: ev.id, count: s.S, profit: s.D < 0n ? -bet : bet }); });   // 330：按下注金额记（打100赢记赢100、输记输100），不扣抽水
   addMan(Infinity);   // 327：手动填写的输额，排在填写时那一口之后
   out.all = all; ORG.hist = out; ORG.histKey = k; return out;
 }
