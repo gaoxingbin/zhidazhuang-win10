@@ -1285,7 +1285,7 @@ function popGeom(kind) {
 }
 function popOpen(kind) {
   if (!DESK || PHONE) return false; if (ZPOP.isOpen(kind)) { ZPOP.w[kind].focus(); if (kind === 'cur') fillCur(); else popRefresh(); return true; }
-  const g = popGeom(kind), gw = kind === 'cur' && !ZPOP.isOpen('sr') ? g.w * 2 : g.w, w = window.open('', 'zdz81858-' + MODE + '-' + kind, `popup=yes,width=${gw},height=${g.h},left=${g.x},top=${g.y}`); if (!w) return false;
+  const g = popGeom(kind), gw = kind === 'cur' && !ZPOP.isOpen('sr') ? g.w * 2 : g.w, opener = kind === 'ca' && ZPOP.isOpen('sr') ? ZPOP.w.sr : window, w = opener.open('', 'zdz81858-' + MODE + '-' + kind, `popup=yes,width=${gw},height=${g.h},left=${g.x},top=${g.y}`); if (!w) return false;
   const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${kind === 'sr' ? '小回合' : kind === 'ca' ? '本回合资产' : '本回合功能'} · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"></body></html>`); d.close();
   ZPOP.w[kind] = w;
   if (kind === 'cur') {
@@ -2250,7 +2250,7 @@ const OPS = {
   _oldDownload: guard(async () => { const dl = await claude.use('downloads'); if (!dl) return toast('这里不能下载，请用“复制备份文字”'); try { await dl.save({ filename: `只打${OWN}81858手机版备份-${new Date().toISOString().slice(0, 10)}.json`, data: serialize(book) }); } catch { toast('下载被取消'); } }),
   stats: () => { $('sheetHis').classList.remove('on'); saOpen(); },
   graph: () => { $('sheetHis').classList.remove('on'); grOpen(); }, closelog: () => { $('sheetHis').classList.remove('on'); clOpen(); }, srclose: () => { $('sheetHis').classList.remove('on'); srcOpen(); },
-  caOpen: () => { if (ZPOP.isOpen('ca')) { ZPOP.w.ca.close(); return; } if (!popOpen('ca')) openSheet('cur', 'cur-assets'); popRefresh(); },
+  caOpen: () => { if (ZPOP.isOpen('ca')) { ZPOP.w.ca.close(); return; } if (!popOpen('ca')) { if (DESK && !PHONE) toast('本回合资产窗口没打开：请允许本网站弹出窗口'); else openSheet('cur', 'cur-assets'); } popRefresh(); },   // 304：从小回合窗口点开时由小回合窗口自己开新窗口（不被拦截），开在小回合左边；电脑上不再盖住主界面
   srInit: guard(async () => { const r0 = ses.engine.smallRound(); const r = await ask('修改小回合启动真实账户资产', [{ label: '启动真实账户资产（元）', value: money(r0.initial) }], undefined, '<p class="sync" style="text-align:left">只改小回合的起点，之后的实际盈亏照常计算；不改变账户和历史记录。</p>'); if (r) await apply(act('setSmallRoundInitial', r.values[0]), '小回合启动资产已修改'); }),
   srEdit: guard(async () => { const r = ses.engine.smallRound(); if (!r.active) return toast('小回合未启动，请先重启小回合'); const dir = DIRECTION === 'P';
     const res = await ask('修改小回合数据', [{ label: '累计盈利', value: money(r.cumulative_profit || 0n) }, { label: (dir ? '闲' : '庄') + '（口数）', value: String(dir ? r.player : r.banker) }, { label: (dir ? '庄' : '闲') + '（口数）', value: String(dir ? r.banker : r.player) }, { label: '实际盈亏', value: money(r.net) }], [['取消', ''], ['保存', 'ok', 'primary']],
