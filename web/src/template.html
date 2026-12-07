@@ -533,6 +533,14 @@ body.desk .dkgrid{grid-template-columns:1fr 1fr 1fr}   /* 323：三列一样宽 
 body.desk .dc .t .dk2l{display:block;line-height:1.08;white-space:normal}
 body.desk .dkcells #hintRow{grid-column:1/-1}
 body.desk .dkcells #hintRow #winHint,body.desk .dkcells #hintRow #halfChase{margin:0}
+/* 324：下一注和旁边的金额框放大到平均负格子的三分之二 */
+body.desk #top{--dg0:clamp(17px,4.6vw,22px)}
+body.desk #top .betrow{grid-template-columns:auto auto 1fr}
+body.desk #top .betrow .right{justify-content:flex-end}
+body.desk #top #stakeCap{font-size:var(--dg0);white-space:nowrap}
+body.desk #top #stake{width:clamp(90px,16vw,140px);height:calc(var(--dg0)*1.67);font-size:calc(var(--dg0)*1.1);text-align:center;color:#bd1935}
+body.desk #top #dir{width:46px;min-width:46px;padding:0 1px}   /* 324：庄这个框只够显示“庄”，招财进宝不再压进来 */
+body.desk #top .plaque .plr .plr2{justify-content:flex-end}
 body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}body.desk.pop .pcB{border-left:3px solid #9aa4b2;padding-left:12px;position:sticky;top:0}
 #refreshBtn{flex:none;font:inherit;font-size:12px;font-weight:700;padding:0 8px;margin-left:4px;border:1px solid #c9a24a;border-radius:4px;background:#f0c66e;color:#111;cursor:pointer}
 .srtri{border:1px solid #c9d1db;background:#f4f6f9;border-radius:4px;padding:0 6px;margin-left:4px;font-size:12px;cursor:pointer;color:#555}
@@ -993,7 +1001,7 @@ if (DESK) {
   {   // 235：定盘令两侧放功能按钮（左：本回合功能、小回合 / 结束、重启；右：历史回合功能、放大字号 / 目标），省掉一整行，B/P 表多几排
     const pl = top.querySelector('.plaque'), mkc = (c) => { const d = document.createElement('div'); d.className = c; return d; }, L = mkc('pls pll'), R = mkc('pls plr'), C = mkc('plc');
     const r = () => mkc('plr2'), l1 = r(), l2 = r(), r1 = r(), r2 = r(); L.append(l1, l2); R.append(r1, r2);
-    l1.append($('dkCurF'), $('dkSmall')); l2.append($('ended'), $('dkRestart')); r1.append($('dkHisF'), $('shrink')); r2.append($('dkTarget').closest('.dkt'));
+    l1.append($('dkCurF'), $('dkSmall')); r1.append($('dkHisF'), $('shrink')); r2.append($('ended'), $('dkRestart')); $('dkHidden').append($('dkTarget').closest('.dkt'));   // 324：去掉目标，结束、重启放到右边原来目标那一行
     C.append(pl.querySelector('.name'), $('plaqueArt')); pl.prepend(L, C, R); $('dkSR').remove();
   }
   if (MODE === 'B') { $('btnWin').textContent = '记录庄 B'; $('btnLose').textContent = '记录闲 P'; }   // 电脑版只打庄：记录庄B / 记录闲P
