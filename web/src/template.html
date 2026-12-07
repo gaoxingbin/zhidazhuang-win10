@@ -765,18 +765,19 @@ function entryFill(a) {
 function stake244(a) {   // 259：下一注只按两条自动填，其他一律不填
   const rows = view ? view.rows : [], last = rows.length ? rows[rows.length - 1] : null;
   if (MODE === 'U') return view && view.current.average != null ? String(view.current.average) : '';   // 262：庄闲通用（随机打）下一注只填平均负
+  if (a.allCover && !a.breakthrough && (a.allCover.afterPlayer || a.quotes.length || a.selected)) return allCoverAmt();   // 297：全覆盖买点只跟平均负挂钩（四舍五入到整十，不加虚拟追加、码洞等）
   if (a.quotes.length || a.breakthrough || a.selected) return view && view.current.average != null ? String(view.current.average) : '';   // ① 出现买点 → 平均负（四舍五入）
-  if (a.allCover && a.allCover.afterPlayer) return view && view.current.average != null ? String(view.current.average) : '';   // 295：一颗、两颗闲后的全覆盖买点 → 平均负
   if (last && last.result === 'B') { const t = codeHoleAverage(ses.engine.smallRound(), srBase(), DIRECTION)[0]; return /^-?\d+$/.test(t) && Number(t) !== 0 ? String(Math.abs(Number(t))) : ''; }   // ② 没有买点、刚记的是庄 → 小回合平均码洞
   return '';
 }
+function allCoverAmt() { const a = view && view.current.average_exact; if (!a) return ''; const t = roundTen(a); return t === '—' || t === '0' ? '' : t; }   // 297：全覆盖买点金额＝平均负四舍五入到整十（94→90，95→100）
 const TREND_MODELS = ['打不同', '二加一', '拍拍连'];   // 296：全覆盖买点后面显示的走势模型
 function entryCaption() {
   if (!advice) return; const c = entryCaptions(advice, $('stake').value); let b = mirrorText(c.bank, DIRECTION), p = MODE === 'U' ? c.player.replaceAll('突破打单跳 买闲', '突破打闲').replaceAll('突破打单跳', '突破打闲') : mirrorText(c.player, DIRECTION), cap = $('entryCap');
   const ns = !b && advice.noSignal ? mirrorText(advice.noSignal, DIRECTION) : '';   // 238/239：无信号买庄（红字，只提示）
   if (advice.allCover) {   // 295：全覆盖买点排第一；296：后面只显示走势模型（打不同、二加一、拍拍庄），不显示三珠路、赌场图形等，只写名字不写金额
     const trend = advice.playerOn ? b : [...new Set(advice.quotes.map((q) => q && q.name).filter((n) => TREND_MODELS.includes(n)))].map((n) => n === '拍拍连' ? '拍拍庄' : n).join(' / ');
-    b = mirrorText('全覆盖买点 ' + (advice.allCover.amount || '未设注码') + (trend ? (advice.playerOn ? ' / ' : '｜走势：') + trend : ''), DIRECTION);
+    b = mirrorText('全买点 ' + (allCoverAmt() || '未设注码') + (trend ? (advice.playerOn ? ' / ' : '｜') + trend : ''), DIRECTION);
   }
   cap.innerHTML = (b ? '<span class="eb">' + esc(b) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') + ((b || ns) && p ? '<span class="en">  ｜  </span>' : '') + (p ? '<span class="ep">' + esc(p) + '</span>' : '') || '等待信号';
   cap.classList.toggle('idle', !b && !p && !ns);
@@ -784,7 +785,7 @@ function entryCaption() {
 $('stake').addEventListener('input', entryCaption);
 $('entryCap').onclick = () => {   // 买点明细：逐条编号
   if (!advice || !advice.details.length) return toast('当前没有成立的买点');
-  const side = (x) => mirrorText(x, DIRECTION), rows = advice.details.map(([sd, n, amt, prog], i) => `<div class="kv"><span style="color:${side(sd) === '庄' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(sd))}  ${esc(side(PAIRNAME(n)))}</span><b>${esc(amt || '未设注码')}${prog ? '（自动胜进）' : ''}</b></div>`).join('');
+  const side = (x) => mirrorText(x, DIRECTION), rows = advice.details.map(([sd, n, amt, prog], i) => (n === '全买点' && (amt = allCoverAmt()), 0) || `<div class="kv"><span style="color:${side(sd) === '庄' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(sd))}  ${esc(side(PAIRNAME(n)))}</span><b>${esc(amt || '未设注码')}${prog ? '（自动胜进）' : ''}</b></div>`).join('');
   ask('买点明细 ' + advice.details.length + '项' + (new Set(advice.details.map((x) => x[0])).size > 1 ? '｜' + side('庄闲冲突') : ''), [], [['关闭', '']], rows);
 };
 
@@ -2197,7 +2198,7 @@ const OPS = {
   import: guard(async () => { const r = await ask('导入记录', [], [['取消', ''], ['选择文件', 'ok', 'primary']], '<p>可以导入：<br>· 网页版下载的备份（.json）<br>· 电脑版81858的备份（.zip）或数据库（.sqlite）<br>· 电脑版导出的历史表格（.csv）</p><p>选好文件后会先核对口数和资金，再选导进“我的账本”还是“共享账本”。导入会替换那本账，替换前自动下载一份原来的备份。</p>'); if (r) $('importfile').click(); }),
 };
 $('tTiers').onclick = OPS.tiers;
-const ENTRY_SWITCHES = [['全覆盖买点', mirrorText('全覆盖买点', DIRECTION)], ['三珠路', '三珠路买' + OWN], ['打不同', '打不同'], ['二加一', '二加一'], ['拍拍连', '拍拍连'], ['闲转庄', mirrorText('闲转庄', DIRECTION)], ['单闲买庄', mirrorText('单闲买庄', DIRECTION)], ['突破打单跳', mirrorText('二加一突破（买闲）', DIRECTION)], ['布林线买点', '布林线买点']];
+const ENTRY_SWITCHES = [['全覆盖买点', '全买点（全覆盖）'], ['三珠路', '三珠路买' + OWN], ['打不同', '打不同'], ['二加一', '二加一'], ['拍拍连', '拍拍连'], ['闲转庄', mirrorText('闲转庄', DIRECTION)], ['单闲买庄', mirrorText('单闲买庄', DIRECTION)], ['突破打单跳', mirrorText('二加一突破（买闲）', DIRECTION)], ['布林线买点', '布林线买点']];
 const ENTRY_LABEL = (k) => { const m = /^([BP]):(.+)$/.exec(k); if (m && CASINO_PATTERNS[m[1]].includes(m[2])) { const i = CASINO_PATTERNS[m[1]].indexOf(m[2]); return `赌场${m[1] === 'B' ? '庄' : '闲'}第${'一二三四五'[i]}式（${[...m[2]].map((c) => (c === 'B' ? '庄' : '闲')).join('')}）`; }
   return { '三珠路': '三珠路买庄', 'P:BPPBP': '闲闲庄闲', 'P:PBBPPBP': '庄庄闲闲庄闲', 'P:PBPPBPP': '庄闲闲庄闲闲', 'P:pat': '拍拍闲', 'P:three_over_eight': '三穿八买闲', 'P:strength': '庄闲强弱买闲' }[k] || k; };
 $('entryBtn').onclick = guard(async () => {
@@ -2375,7 +2376,12 @@ const SND_KEY = 'zdz81858-entry-sound-' + MODE; $('snd').checked = localStorage.
 $('snd').onchange = () => { localStorage.setItem(SND_KEY, $('snd').checked ? '1' : '0'); if ($('snd').checked) chime(); };
 let chimeCount = null, audioCtx = null;
 function chime() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.2, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.26); } catch {} }
-function chimeCheck(count) { const prev = chimeCount; chimeCount = count; if (prev === null || count <= prev) return; if ($('snd').checked && !$('entryCap').classList.contains('idle')) chime(); }
+function chimeCheck(count) { const prev = chimeCount; chimeCount = count; if (prev === null || count <= prev) return; if (!$('snd').checked) return;
+  if (advice && advice.allCover) return coverSpeak();   // 297：全买点挂在“买点提示音”开关上：响一声并用语音读出全买点和走势模型
+  if (!$('entryCap').classList.contains('idle')) chime(); }
+function coverSpeak() { try { chime(); } catch {}
+  try { const sy = window.speechSynthesis; if (!sy) return; const t = mirrorText($('entryCap').textContent.split('无信号')[0], DIRECTION).replace('未设注码', '').replaceAll('｜', '，').replaceAll(' / ', '，');
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 350); } catch {} }
 
 // ---------- 281：小回合收盘（每天记小回合的下风/上风口数、码洞、总收益、平均码洞，并做收盘总结）----------
 const srcRows = () => (book.notes?.srClose || []).slice().sort((a, b) => (a.day < b.day ? -1 : 1));

@@ -1155,7 +1155,7 @@ export function entryAdvice221(raw, road, S0, basis, strengthView = null, streng
   // 295：全覆盖买点（庄后、一颗闲后、两颗闲后都提示买庄；连出三颗闲停；只提示，不影响其他买点和无信号买庄）
   const ftail = [...(raw.casino_rolling_tail || '')].filter((c) => c === 'B' || c === 'P').join('');
   const allCover = ctx && en(ALL_COVER) && !breakthrough && ftail.length > 0 && !ftail.endsWith('PPP') ? { name: ALL_COVER, amount: ((x) => (x && x !== '0' ? x : ''))(ratioAmount(average, 100)), afterPlayer: ftail.endsWith('P') } : null;
-  if (allCover) details.unshift(['庄', ALL_COVER, allCover.amount, false]);
+  if (allCover) details.unshift(['庄', '全买点', allCover.amount, false]);   // 297：显示名改为“全买点”（开关仍用全覆盖买点）
   const noSignal = ctx && ctx.dir === 'B' && !breakthrough && !quotes.length && !selected ? noSignalLabel(ctx.sr, [...(raw.casino_rolling_tail || '')].filter((c) => c === 'B' || c === 'P').join('').endsWith('B')) : '';
   const sig = JSON.stringify([manualChoice, boll && boll.direction === 'B' ? '布林线买庄 ' + boll.amount : '', percent, percent != null ? source : null, percent != null ? sourceBasis : null,
     raw.count, selected ? Object.entries(selected).sort() : [], breakthrough ? Object.entries(breakthrough).sort() : [], quotes.map((q) => q.name)]);
