@@ -2956,7 +2956,7 @@ $('holeBase').onchange = () => { const raw = $('holeBase').value.trim(); if (!/^
 const srBase = () => book.notes?.smallRoundHoleBase ?? '';
 function srSection() {   // 286：做成格子，同类放一组；“累计盈亏（从重启算起）”和“实际盈亏”是同一个数，只留实际盈亏
   const r = ses.engine.smallRound(), d = assetDisplay(r, DIRECTION, true), col = (t) => (t === WIN_OVERFLOW ? '#b71932' : t === OVERFLOW || t.startsWith('-') ? '#1767aa' : /^\d/.test(t) && Number(t) > 0 ? '#b71932' : '#111');
-  const [ht, hc] = codeHolePresent(r, srBase(), DIRECTION), [ha, hac] = codeHoleAverage(r, srBase(), DIRECTION), [pw, pl] = codeHolePreviews(r.active ? r : null, srBase() || holeBase(), $('stake').value.trim(), DIRECTION);   // 244：没设小回合基础码时用码洞基础码，假如赢/输始终跟下一注联动
+  const [ht, hc] = codeHolePresent(r, srBase(), DIRECTION), [ha, hac] = codeHoleAverage(r, srBase(), DIRECTION), [pw, pl] = codeHolePreviews(r.active ? r : null, srBase() || holeBase(), $('stake').value.trim(), DIRECTION);   // 244：没设小回合基础码时用码洞基础码，预赢/预输始终跟下一注联动
   const sk = stakeCents(), sp = sk && sk > 0n && r.active ? preview(view.strategy, sk, $('dir').value) : null, srIf = sp ? `<span style="color:#bd1935">${esc(money(r.net + sp.B9))}</span> / <span style="color:#1558bb">${esc(money(r.net - sk))}</span>` : '请输入注额';
   const p = codeHoleProjection(r, srBase(), DIRECTION);
   const detail = !p ? '小回合未启动或数据不可用' : p.net_losses <= 0 ? `盈亏口数：${-p.net_losses}｜实际盈亏：${money(p.net)}　码洞：${ht}` : p.theoretical === null ? '请输入基础码' : `净输口数：${p.net_losses}｜实际盈亏：${money(p.net)}｜理论亏损：${money(p.theoretical)}｜码洞：${ht}`;
@@ -2967,7 +2967,7 @@ function srSection() {   // 286：做成格子，同类放一组；“累计盈�
   ${agrp('资产', '', [acell('启动资产', esc(d.initial) + (r.active ? ' <button class="srtri" data-op="srInit" title="修改启动真实账户资产">▸</button>' : '')), acell('当前资产', esc(d.account_assets) + ' <button class="srtri" data-op="setfunds" title="修改当前真实账户资产">▸</button>'), acell('实际盈亏', cv(d.net)), acell('累计盈利', esc(money(r.cumulative_profit || 0n)))])}
   ${agrp('口数', '', [acell('有效口数', esc(d.hands)), acell('庄 / 闲', esc(d.bp)), acell('胜率', esc(d.rate)), acell('盈亏口数', cv(d.net_hands))])}
   ${agrp('码洞', 'c3', [acell('码洞', `<span style="color:${hc}">${esc(ht)}</span>`), acell('均洞', `<span style="color:${hac}">${esc(ha)}</span>`), acell('平均盈亏', cv(d.average))])}
-  ${agrp('假如赢 / 假如输（按下一注）', 'c1', [acell('按小回合实际盈亏', srIf), acell('按码洞' + (srBase() ? '' : '（基础码' + holeBase() + '）'), `<span style="color:#bd1935">${esc(pw[0])}</span> / <span style="color:#1558bb">${esc(pl[0])}</span>`)])}
+  ${agrp('预赢 / 预输（按下一注）', 'c1', [acell('按小回合实际盈亏', srIf), acell('按码洞' + (srBase() ? '' : '（基础码' + holeBase() + '）'), `<span style="color:#bd1935">${esc(pw[0])}</span> / <span style="color:#1558bb">${esc(pl[0])}</span>`)])}
   ${agrp('抽水（本时段）', 'c1', [acell('口数 ｜ 抽水 ｜ 口均', `${cm.count}口 ｜ $${cm.amount} ｜ $${cm.average}`)])}
   <p class="sync" style="text-align:left">${esc(detail)}</p>
   <div class="ops"><button data-op="srEdit">修改小回合数据</button><button data-op="srRestart">重启小回合</button><button data-op="srClear">清空累计盈利</button><button data-op="srBase">小回合基础码 ${esc(srBase() || '未设')}</button></div>`;
