@@ -698,7 +698,7 @@ body.desk #top .betrow .mot2.mx{background:#1558bb;color:#e2a93e;border-color:#e
   <div class="thead">
     <div class="h">B/P 记录 <button id="rangeStats">区间统计</button><span id="tcount">共 0 口 · 最新在下</span></div>
   </div>
-  <table id="tbl"><thead id="thMob"><tr><th>本口</th><th>开B/P</th><th>押注金额</th><th>本口输赢</th><th>庄闲差</th><th>修改</th></tr></thead><thead id="thDk"><tr><th>全局口数</th><th id="thSide">庄闲</th><th>注额</th><th>本口盈亏</th><th class="org"><span class="orgh"><b data-os="win_top" class="W" title="红赢在上">↑</b><b data-os="loss_top" class="L" title="蓝输在上">↑</b><b data-os="normal" title="恢复">↕</b><b data-om="add" class="L" title="手动填写一笔输的钱">＋</b></span><span data-om="from" title="从第几口开始整理">盈亏整理</span></th><th>回合号</th><th>结算类型</th></tr></thead><tbody id="rows"></tbody></table>
+  <table id="tbl"><thead id="thMob"><tr><th>本口</th><th>开B/P</th><th>押注金额</th><th>本口输赢</th><th>庄闲差</th><th>修改</th></tr></thead><thead id="thDk"><tr><th>全局口数</th><th id="thSide">庄闲</th><th>注额</th><th>本口盈亏</th><th class="org"><span class="orgh"><b data-os="win_top" class="W" title="红赢在上">↑</b><b data-os="loss_top" class="L" title="蓝输在上">↑</b><b data-os="normal" title="恢复">↕</b><b data-om="add" class="L" title="手动填写一笔（赢或输）">＋</b></span><span data-om="from" title="从第几口开始整理">盈亏整理</span></th><th>回合号</th><th>结算类型</th></tr></thead><tbody id="rows"></tbody></table>
   <div class="sync" id="sync">正在读取账本……</div>
   <div id="selBar"><b id="selText">点一口开始，再点一口选中一段</b><button id="selStat">统计</button><button id="selRange">起末口</button><button id="selDel" class="danger">删除</button><button id="selExit">退出</button></div>
 </div>
@@ -1126,7 +1126,7 @@ function orgHistory() {   // 全部有效口（电脑版 organizer_history）
   const k = [book.store.length, book.store.lastId(), String(view.state.L), view.state.S, ses.engine.pos, JSON.stringify(orgState().manual), orgState().from].join(':'); if (ORG.histKey === k) return ORG.hist;
   // 329：每一口赢、每一口输都自动记进盈亏整理（0.1/0.2 观察口、和局不列），再由 orgPair 自动修数（赢≥输的配对一起删掉）。
   const out = [], all = []; const man = orgState().manual.slice().sort((a, b) => a.c - b.c); let mi = 0;
-  const addMan = (upTo) => { while (mi < man.length && man[mi].c <= upTo) { const m = man[mi++]; out.push({ id: m.id, count: m.c, profit: -BigInt(Math.round(Math.abs(Number(m.v)) * 100)) }); } };
+  const addMan = (upTo) => { while (mi < man.length && man[mi].c <= upTo) { const m = man[mi++]; const v = BigInt(Math.round(Math.abs(Number(m.v)) * 100)); out.push({ id: m.id, count: m.c, profit: m.w ? v : -v }); } };
   const from = orgState().from; eachState(book, (s, valid, ev) => { if (!valid) return; addMan(s.S - 1); all.push(ev.id); if (s.S <= from) return; const bet = ev.b > 0n ? ev.b : -ev.b; if (bet <= 20n || !s.D) return;
     out.push({ id: ev.id, count: s.S, profit: s.D, bet }); });   // 331：带上下注金额（打庄赢按下注金额比大小）
   addMan(Infinity);   // 327：手动填写的输额，排在填写时那一口之后
@@ -1146,10 +1146,12 @@ function orgSave(patch, msg) { const o = { ...orgState(), ...patch }; act('setNo
 function orgSetSort(mode) { ORG.sort = mode; ORG.natural = mode === 'normal'; ORG.key = ''; render(); }
 function orgRoundSort(count, mode) { const st = orgState(); let rm; if (ORG.sort === 'normal' && ORG.natural) rm = Object.fromEntries(Object.keys(st.roundModes).map((x) => [x, 'original'])); else rm = { ...st.roundModes }; rm[count] = mode === 'normal' ? 'original' : mode; ORG.sort = 'normal'; ORG.natural = false; orgSave({ roundModes: rm }); }
 function orgMarkRound(count) { const st = orgState(); if (count <= 0 || st.roundModes[count] !== undefined) return; orgSave({ roundModes: { ...st.roundModes, [count]: 'normal' } }); }
-function orgAddManual(raw) {   // 327：手动填写一笔输的钱进盈亏整理（只作参照，不联动数据；不要了点 × 删除）
-  const t = String(raw ?? '').trim().replace(/^[-−]/, ''); if (!/^[0-9]{1,12}(?:\.[0-9]{0,2})?$/.test(t) || !(Number(t) > 0)) throw Error('请输入金额，例如 100');
-  const st = orgState(); orgSave({ manual: [...st.manual, { id: 'm' + Date.now().toString(36), c: view.state.S, v: t }] }, '已加入盈亏整理：输 ' + t);
+function orgAddManual(raw) {   // 327：手动填写一笔进盈亏整理（只作参照，不联动数据；不要了点 × 删除）；334：填 500 = 赢500，填 -500 = 输500
+  const t0 = String(raw ?? '').trim().replace(/[−－]/g, '-').replace(/＋/g, '+').replace(/\s+/g, ''), neg = t0.startsWith('-'), t = t0.replace(/^[-+]/, '');
+  if (!/^[0-9]{1,12}(?:\.[0-9]{0,2})?$/.test(t) || !(Number(t) > 0)) throw Error('请输入金额：赢填 500，输填 -500');
+  const st = orgState(); orgSave({ manual: [...st.manual, { id: 'm' + Date.now().toString(36), c: view.state.S, v: t, w: !neg }] }, '已加入盈亏整理：' + (neg ? '输 ' : '赢 ') + t);
 }
+async function orgAskManual() { const r = await ask('盈亏整理 · 手动填写', [{ label: '金额（赢填 500，输填 -500）', value: '' }]); if (r) orgAddManual(r.values[0]); }
 function orgDismiss(eid) { const st = orgState(); orgSave({ hidden: [...new Set([...st.hidden, String(eid)])] }, '已自动删除'); }   // 320：点 × 直接删除，不确认（盈亏整理只作参照，不联动数据）
 function orgEdit(eid, raw) {
   const st = orgState(), cur = ORG.lay.entries.find(([r]) => r === String(eid)); if (!cur) return; let v = orgParse(raw).abs(); let sign = cur[1].sign();
@@ -2118,7 +2120,7 @@ $('tbl').addEventListener('click', (ev) => {
   const os = ev.target.dataset?.os; if (os) { ev.stopPropagation(); orgSetSort(os); return; }
   if (ev.target.dataset?.om === 'from') { ev.stopPropagation(); guard(async () => { const cur = orgState().from; const r = await ask('盈亏整理 · 从第几口开始整理', [{ label: '全局口数（从这一口起重新整理，之前的不列）', value: String(Number.isFinite(cur) ? cur + 1 : view.state.S + 1) }]); if (!r) return;   // 332：自己定从哪一口开始整理
     const n = Number(String(r.values[0]).trim()); if (!Number.isInteger(n) || n < 1) throw Error('请输入全局口数，例如 2428'); orgSave({ from: n - 1, hidden: [], overrides: {} }, '盈亏整理从第' + n + '口开始'); })(); return; }
-  if (ev.target.dataset?.om === 'add') { ev.stopPropagation(); guard(async () => { const r = await ask('盈亏整理 · 手动填写', [{ label: '输的金额（例如 100）', value: '' }]); if (r) orgAddManual(r.values[0]); })(); return; }
+  if (ev.target.dataset?.om === 'add') { ev.stopPropagation(); guard(orgAskManual)(); return; }
   const rs = ev.target.dataset?.rs; if (rs) { ev.stopPropagation(); orgRoundSort(Number(ev.target.parentElement.dataset.dvc), rs); return; }
   if (ev.target.classList?.contains('orgx')) { ev.stopPropagation(); orgDismiss(ev.target.closest('td').dataset.eid); }
 }, true);
@@ -2131,9 +2133,9 @@ window.addEventListener('pointerup', () => { const d = ORG.drag; ORG.drag = null
 $('rows').addEventListener('contextmenu', (ev) => {
   const td = orgCell(ev); if (!td) return; ev.preventDefault(); ev.stopImmediatePropagation(); const eid = td.dataset.eid, ent = ORG.lay.entries.find(([r]) => r === eid); if (!ent) return;
   if (!ORG.sel.includes(eid)) orgSelRange(eid, eid); const sel = ORG.sel.filter((r) => ORG.lay.entries.some(([x]) => x === r));
-  guard(async () => { const r = await ask('盈亏整理', [], [['修改', 'edit'], ['手动填写一笔输的钱', 'add'], ...(sel.length > 1 ? [['单独整理（红赢在上）', 'win_top'], ['单独整理（蓝输在上）', 'loss_top']] : [['仅从盈亏整理删除：' + orgAmt(ent[1]), 'del']]), ['关闭', '']], '<p class="sync" style="text-align:left">只整理显示，不改 B/P 原始记录、注额和资金。</p>');
+  guard(async () => { const r = await ask('盈亏整理', [], [['修改', 'edit'], ['手动填写一笔（赢或输）', 'add'], ...(sel.length > 1 ? [['单独整理（红赢在上）', 'win_top'], ['单独整理（蓝输在上）', 'loss_top']] : [['仅从盈亏整理删除：' + orgAmt(ent[1]), 'del']]), ['关闭', '']], '<p class="sync" style="text-align:left">只整理显示，不改 B/P 原始记录、注额和资金。</p>');
     if (!r || !r.action) return; if (r.action === 'del') orgDismiss(eid);
-    else if (r.action === 'add') { const e3 = await ask('盈亏整理 · 手动填写', [{ label: '输的金额（例如 100）', value: '' }]); if (e3) orgAddManual(e3.values[0]); }
+    else if (r.action === 'add') await orgAskManual();
     else if (r.action === 'edit') { const e2 = await ask('修改盈亏整理金额', [{ label: '金额（只改大小，红蓝不变）', value: decimalText(ent[1].abs()) }]); if (e2) orgEdit(eid, e2.values[0]); }
     else orgReorder(orgSortSelected(ORG.lay.display, sel, r.action)); })();
 }, true);
