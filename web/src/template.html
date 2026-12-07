@@ -770,7 +770,9 @@ function stake244(a) {   // 259：下一注只按两条自动填，其他一律�
   if (last && last.result === 'B') return smallAmt();   // ② 没有买点、刚记的是庄 → 小回合平均码洞
   return '';
 }
-function allCoverAmt() { const a = view && view.current.average_exact; if (!a) return ''; const t = roundTen(a); return t === '—' || t === '0' ? '' : t; }   // 297：全覆盖买点金额＝平均负四舍五入到整十（94→90，95→100）
+const CC_KEY = 'zdz81858-cover-combo-' + MODE; let coverCombo = (() => { try { return localStorage.getItem(CC_KEY) === '1'; } catch { return false; } })();   // 299：全买点接注码组合（默认关，记在本机）
+function allCoverAmt() { if (coverCombo) { const t = view && view.entry && view.entry.combo ? view.entry.combo.total : '—'; const r = t && t !== '—' ? roundTen(t) : '—'; return r === '—' || r === '0' ? '' : r; }   // 299：打开时＝注码组合合计四舍五入到整十
+  const a = view && view.current.average_exact; if (!a) return ''; const t = roundTen(a); return t === '—' || t === '0' ? '' : t; }   // 297：全覆盖买点金额＝平均负四舍五入到整十（94→90，95→100）
 const TREND_MODELS = ['打不同', '二加一', '拍拍连'];   // 296：全覆盖买点后面显示的走势模型
 function smallAmt() { const t = codeHoleAverage(ses.engine.smallRound(), srBase(), DIRECTION)[0]; return /^-?\d+$/.test(t) && Number(t) !== 0 ? String(Math.abs(Number(t))) : ''; }   // 无信号买庄金额＝小回合平均码洞
 const trendOf = (a) => [...new Set(a.quotes.map((q) => q && q.name).filter((n) => TREND_MODELS.includes(n)))].map((n) => (n === '拍拍连' ? '拍拍庄' : n));
@@ -2243,7 +2245,7 @@ const openCombo = guard(async () => {
   const cm = view.entry.combo, chk = { ...cm.settings.checks }, items = { ...cm.items };
   const box = 'display:inline-block;min-width:76px;text-align:right;border:1px solid #333;background:#fff;padding:1px 5px;font-weight:700';
   const row = ([k, t]) => `<tr><td style="font-weight:700;padding:3px 0">${esc(t)}</td><td style="text-align:right;padding:3px 8px">${k === 'increment' ? `<input id="f0" inputmode="decimal" value="${esc(cm.settings.increment)}" style="width:76px;text-align:right"> <button type="button" id="cbClear">清零</button>` : `<span style="${box}">${esc(comboShow(items[k]))}</span>`}</td><td><label style="margin:0"><input type="checkbox" data-ck="${k}"${chk[k] ? ' checked' : ''}>开</label></td></tr>`;
-  const html = `<table class="combo" style="width:100%;border-collapse:collapse"><tr style="color:#5d6472"><td>项目</td><td style="text-align:right;padding-right:8px">每口金额</td><td>开关</td></tr>${COMBO_ITEMS.map(row).join('')}
+  const html = `<label style="display:block;margin:0 0 6px;font-weight:700;color:#bd1935"><input type="checkbox" id="ccOn"${coverCombo ? ' checked' : ''}> 全买点接注码组合（关＝全买点只用平均负；开＝用下面合计）</label><table class="combo" style="width:100%;border-collapse:collapse"><tr style="color:#5d6472"><td>项目</td><td style="text-align:right;padding-right:8px">每口金额</td><td>开关</td></tr>${COMBO_ITEMS.map(row).join('')}
     <tr><td colspan="3"><hr style="border:0;border-top:1px solid #999"></td></tr><tr><td colspan="2">合计（每口，四舍五入到整十）</td><td id="cbTotal" style="color:#bd1935;font-size:16px;font-weight:900">—</td></tr></table>
     <p class="sync" style="text-align:left">平均负、平均码洞、手动/自动虚拟追加自动填（虚拟追加按下风口数分摊成每口）；<br>增量资金手动填。正式买点出现时，合计自动填进下一注；无信号买庄用小回合平均数。</p>`;
   const pr = ask('注码组合｜开着的项目相加＝下一注金额', [], [['取消', ''], ['保存', 'ok', 'primary']], html);
@@ -2252,6 +2254,7 @@ const openCombo = guard(async () => {
     $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { c[x.dataset.ck] = x.checked; }); const t = comboTotal(it, c); $('cbTotal').textContent = t === '—' ? '—' : roundTen(t); };
   $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { x.onchange = live; }); inc.oninput = live; $('cbClear').onclick = () => { inc.value = ''; live(); }; live();
   const r = await pr; if (!r) return; const checks = {}, increment = inc.value.trim();
+  coverCombo = $('ccOn').checked; try { localStorage.setItem(CC_KEY, coverCombo ? '1' : '0'); } catch {}   // 299
   $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { checks[x.dataset.ck] = x.checked; });
   follow.sig = null; await apply(act('setCombo', { checks, increment }), '注码组合已保存');
 });
