@@ -515,6 +515,17 @@ body.desk .dc{--dg:max(13px,min(15px,var(--dt),8.4cqi));height:calc(var(--dg)*1.
 body.desk .dc .t,body.desk .dc .v{font-size:var(--dg)}
 body.desk.dkbig .dc{--dg:max(14px,min(18px,var(--dt),8.6cqi))}
 body.desk .dkcells .dkflip{font-size:11px}
+/* 317：买点明细（全买点）移到分析栏最上面一整行、字放大；九格放大；分析栏三行排齐 */
+body.desk .dkcells .dkstrip{grid-column:1/-1;flex-direction:row;align-items:center;gap:4px;padding:2px 4px;background:#fffdf3}
+body.desk .dkcells .dkstrip .dkl{height:auto;flex:none;gap:2px}
+body.desk .dkcells .dkstrip .dkl b{font-size:13px;flex:none}
+body.desk .dkcells .dkstrip .dkl .dkb{height:24px;font-size:13px;padding:0 6px;line-height:22px}
+body.desk .dkcells .dkstrip #entryCap{flex:1;min-width:0;height:auto;min-height:28px;line-height:26px;font-size:clamp(16px,5.2cqi,20px);font-weight:900;padding:0 6px;border:1px solid #b71932}
+body.desk .dkcells .dknoteC{grid-column:span 2}
+body.desk .dkcells .dkc{min-height:42px}
+body.desk .dkcells .dkstrip{min-height:34px}
+body.desk .dc{--dg:clamp(16px,4.3vw,20px);height:calc(var(--dg)*1.75);margin:1px 2px}
+body.desk.dkbig .dc{--dg:clamp(17px,4.8vw,23px)}
 body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}body.desk.pop .pcB{border-left:3px solid #9aa4b2;padding-left:12px;position:sticky;top:0}
 #refreshBtn{flex:none;font:inherit;font-size:12px;font-weight:700;padding:0 8px;margin-left:4px;border:1px solid #c9a24a;border-radius:4px;background:#f0c66e;color:#111;cursor:pointer}
 .srtri{border:1px solid #c9d1db;background:#f4f6f9;border-radius:4px;padding:0 6px;margin-left:4px;font-size:12px;cursor:pointer;color:#555}
@@ -632,20 +643,16 @@ body.desk #top .betrow .mot2.mx{background:#1558bb;color:#e2a93e;border-color:#e
   </div>
   <div class="dk dkan" id="dkAn">
     <div class="dkcells">
+      <div class="dkc dkstrip" id="dkStrip"><div class="dkl"><b>买点明细</b></div></div>
       <div class="dkc"><div class="dkl"><button class="dkb" id="dkStr">强弱图</button><span class="dkbox" id="dkSig"></span><button class="dkb dkn" id="dkStrMenu">▾</button></div>
         <div class="dkl"><i>LSI60</i><span class="dkbox" id="dkLsi">—</span><canvas class="dkg" id="dkLsiG" width="42" height="16"></canvas></div></div>
       <div class="dkc"><div class="dkl"><i>CHOP</i><span class="dkbox dkwide" id="dkChop">—</span></div>
         <div class="dkl"><canvas class="dkg dkwide" id="dkChopG" width="42" height="16"></canvas><button class="dkb dkn" id="dkDesc" aria-expanded="false">▸</button></div></div>
       <div class="dkc dkmid"><span class="dkflip" id="dkFlip">翻牌率：等待</span></div>
       <div class="dkc dkmid"><button class="dkb dkfull" id="dkK">百家乐K线图</button></div>
-      <div class="dkc dkrow"><b class="dknote">注码</b><input id="dkNote" autocomplete="off" aria-label="注码手写备注（只备注，不入账）"></div>
-      <div class="dkc dkmid"><button class="dkb dkfull" id="dkNoteClr">清除</button></div>
+      <div class="dkc dkrow dknoteC"><b class="dknote">注码</b><input id="dkNote" autocomplete="off" aria-label="注码手写备注（只备注，不入账）"></div>
       <div class="dkc dkrow"><label class="dkq w">赢：<input id="dkQW" inputmode="decimal" autocomplete="off"></label></div>
       <div class="dkc dkrow"><label class="dkq l">输：<input id="dkQL" inputmode="decimal" autocomplete="off"></label><button class="dkb" id="dkQOk">确定</button></div>
-      <div class="dkc dkrow" id="dkBuy"></div>
-      <div class="dkc dkrow" id="dkAmtC"></div>
-      <div class="dkc dkstrip" id="dkStrip"><div class="dkl"><b>买点明细</b></div></div>
-      <div class="dkc dkmid" id="dkSnd"></div>
     </div>
     <div class="dkdescs" id="dkDescs" hidden></div>
   </div>
@@ -969,12 +976,9 @@ if (DESK) {
   document.body.classList.add('desk'); const top = $('top'); top.classList.remove('small');
   top.querySelector('.modes').appendChild(top.querySelector('.books'));
   $('stakeCap').textContent = '下一注▸'; $('stake').after($('dir'));
-  const amt = document.createElement('input'); amt.id = 'dkAmt'; amt.inputMode = 'decimal'; amt.autocomplete = 'off'; amt.setAttribute('aria-label', '买点注码（就是下一注）');
-  for (const id of ['entryBtn', 'roadBtn']) $(id).classList.add('dkb');
-  $('dkBuy').append($('entryBtn'), $('roadBtn'), $('entryTier')); $('dkAmtC').append(amt);   // 234：照电脑版522 十二格分析栏
+  { const hid = document.createElement('span'); hid.hidden = true; hid.id = 'dkHidden'; hid.append($('entryBtn'), $('roadBtn'), $('entryTier')); document.body.append(hid); }   // 317：买点、三珠路收进“本回合功能”页；100元框、清除去掉
   const strip = $('dkStrip'), mk = (id, t, label) => { const b = document.createElement('button'); b.className = 'dkb'; b.id = id; b.textContent = t; b.setAttribute('aria-label', label); return b; };
-  strip.firstElementChild.append(mk('dkCapL', '‹', '买点明细往左'), mk('dkCapR', '›', '买点明细往右'), mk('dkCapD', '▾', '买点明细逐条')); strip.append($('entryCap')); $('dkAn').querySelector('.dkcells').after($('winHint')); { const hr = document.createElement('div'); hr.id = 'hintRow'; $('winHint').before(hr); hr.append($('winHint'), $('halfChase')); }   // 301：电脑上胜进提示和半追并排一行
-  const sndLabel = $('snd').closest('label'); sndLabel.lastChild.textContent = '买点提示音'; $('dkSnd').append(sndLabel);
+  strip.firstElementChild.append(mk('dkCapL', '‹', '买点明细往左'), mk('dkCapR', '›', '买点明细往右'), mk('dkCapD', '▾', '买点明细逐条')); strip.append($('entryCap')); { const bx = document.createElement('div'); bx.className = 'dkl'; bx.append($('dkCapL'), $('dkCapR'), $('dkCapD')); strip.append(bx); }   /* 317：买点明细一整行：标题｜全买点（大字）｜‹ › ▾ */ $('dkAn').querySelector('.dkcells').after($('winHint')); { const hr = document.createElement('div'); hr.id = 'hintRow'; $('winHint').before(hr); hr.append($('winHint'), $('halfChase')); }   // 301：电脑上胜进提示和半追并排一行
   if (DIRECTION === 'P') $('d-diffT').textContent = '赢输差 / 胜率';
   $('thSide').textContent = MODE === 'U' ? '赢/输' : DIRECTION === 'P' ? '记号' : '庄闲';
   $('shrink').textContent = '放大字号';
@@ -1016,7 +1020,6 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   $('alOk').onclick = () => { $('alWin').hidden = true; };
   $('dkDesc').onclick = () => { const on = $('dkDescs').hidden; $('dkDescs').hidden = !on; $('dkDesc').textContent = on ? '▾' : '▸'; $('dkDesc').setAttribute('aria-expanded', on); dkStrength(); fillBlank(); };
   const note = $('dkNote'); note.value = localStorage.getItem(DK_NOTE) || ''; note.oninput = () => localStorage.setItem(DK_NOTE, note.value);   // 电脑版 grey_manual_notes：只备注，不碰下注和账本
-  $('dkNoteClr').onclick = () => { note.value = ''; localStorage.setItem(DK_NOTE, ''); };
   $('dkQOk').onclick = () => {   // 电脑版 add_quick_results：赢或输只填一个框
     const vals = [['W', $('dkQW').value.trim()], ['L', $('dkQL').value.trim()]].filter((x) => x[1]);
     if (vals.length !== 1) return toast('请只在赢或输其中一框填写金额');
@@ -1027,7 +1030,7 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   const cap = $('entryCap'), capBtns = () => { $('dkCapL').disabled = cap.scrollLeft <= 1; $('dkCapR').disabled = cap.scrollLeft + cap.clientWidth >= cap.scrollWidth - 1; };
   $('dkCapL').onclick = () => { cap.scrollBy({ left: -cap.clientWidth }); setTimeout(capBtns, 300); }; $('dkCapR').onclick = () => { cap.scrollBy({ left: cap.clientWidth }); setTimeout(capBtns, 300); };
   $('dkCapD').onclick = () => cap.click(); cap.addEventListener('scroll', capBtns); dkInit.capBtns = capBtns;
-  const amt = $('dkAmt'); amt.oninput = () => { $('stake').value = amt.value; $('stake').dispatchEvent(new Event('input')); };
+
   $('stake').addEventListener('input', () => { if (document.activeElement !== amt) amt.value = $('stake').value; });
   $('rows').addEventListener('dblclick', (ev) => { const r = rowOf(ev); if (r && !VIEW_ONLY) editRow(r.id); });
 }
@@ -1076,7 +1079,7 @@ function dkStrength() {   // 强弱方框、LSI60、CHOP、翻牌率（与电脑
     $('dkDescs').innerHTML = [[`CHOP：${desc}`, chCol], lsi(60, sv.lsi60, sv.lsi60_state), lsi(120, sv.lsi120, sv.lsi120_state)].map(([t, c]) => `<div style="color:${c}">${esc(t)}</div>`).join('');
   }
   alUpdate(sv, sig);
-  if (dkInit.capBtns) dkInit.capBtns(); const amt = $('dkAmt'); if (document.activeElement !== amt) amt.value = $('stake').value;
+  if (dkInit.capBtns) dkInit.capBtns(); 
 }
 // 盈亏整理列（电脑版 pnl_organizer 默认显示：本口盈亏绝对值，0.1 及以下不列，整列靠最新一口往下排）
 const ORG = { sort: 'normal', natural: false, sel: [], key: '', lay: null, hist: null, histKey: '' };   // 235：盈亏整理（电脑版 pnl_organizer）；排序方式只在本次打开有效，删除/改金额/顺序/分段存进账本备注
@@ -1249,6 +1252,7 @@ function fillCur() {
   <div class="ops"><button data-op="rebadd">新增转出</button></div>
   ${agrp('庄闲录入与计时', '', [acell('每小时口数', esc(book.clockRate || '未填'), 'w'), acell('计时', esc(clockLabel(ses.engine.clockView().clock[0])), 'w col')], 'cur-clock')}
   <div class="ops"><button data-op="tie">和局 T（不计口）</button><button data-op="undon">撤销最近N口</button><button data-op="crate">设置每小时口数</button><button data-op="cend">结束计时回合</button><button data-op="wage">时薪统计口速</button></div>
+  <div class="agt" style="margin-top:10px">买点 · 三珠路 · 提示音</div><div class="ops"><button data-op="entryOpen">买点设置 ▾</button><button data-op="roadOpen">三珠路</button><button data-op="sndToggle">${$('snd').checked ? '☑' : '☐'} 买点提示音</button></div>
 `;
   curCols();
 }
@@ -2201,6 +2205,8 @@ function idleObserve() {
 function idleText() { const s = idleObserve(); return s === null ? '—' : W(BigInt(s)); }
 setInterval(() => { if (view) { const before = localStorage.getItem((CACHE + '/idle2h')); idleObserve(); if (before !== localStorage.getItem((CACHE + '/idle2h')) && $('sheetCur').classList.contains('on')) fillCur(); } }, 5000);
 const OPS = {
+  entryOpen: () => $('entryBtn').click(), roadOpen: () => $('roadBtn').click(),   // 317：从本回合功能页打开买点设置、三珠路
+  sndToggle: () => { $('snd').checked = !$('snd').checked; $('snd').onchange(); fillCur(); },
   source: () => showSource(), usage: () => showUsage(), reserve: guard(reserveDialog),
   tie: () => tieHand(), undon: guard(undoRecent), correct: guard(correctByCount),
   selmode: () => { closeSheets(); selMode(true); toast('点一口开始，再点一口选中一段；电脑上可拖选、右键'); },
