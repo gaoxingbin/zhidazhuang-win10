@@ -82,7 +82,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .entry button{flex:none;font-weight:900;padding:3px 7px}
 #entryCap{flex:1;min-width:0;border:1px solid #9aa3ad;background:#fff;color:%%OWNCOLOR%%;font-weight:900;padding:3px 6px;white-space:nowrap;overflow-x:auto;min-height:20px}
 #entryCap.idle{color:#586474;font-weight:600}
-#winHint{padding:3px 6px;background:#fffbe9;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#bd1935;white-space:nowrap;overflow-x:auto;cursor:pointer}#winHint.idle{color:#586474;font-weight:600}#winHint .wl{color:#7a5a00}
+#winHint{padding:3px 6px;background:#fffbe9;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#bd1935;white-space:nowrap;overflow-x:auto;cursor:pointer}#winHint.idle{color:#586474;font-weight:600}#winHint .wl{color:#7a5a00}#halfChase{padding:3px 6px;background:#f3f8ff;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#1558bb;white-space:nowrap;overflow-x:auto;cursor:pointer}#halfChase.idle{color:#586474;font-weight:600}#halfChase .wl{color:#33507a}
 #entryCap .eb{color:%%OWNCOLOR%%}#entryCap .ens{color:#bd1935}#entryCap .ep{color:%%OTHERCOLOR%%}#entryCap .en{color:#586474}#entryCap{cursor:pointer}
 #entryTier{flex:none;color:#586474;font-size:12px}
 .eset h4{margin:10px 0 4px;font-size:14px}.eset .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
@@ -449,6 +449,7 @@ body.desk #dkAmt{flex:1;width:auto;min-width:0;height:22px}
 body.desk .dkstrip .dkl b{font-size:10px;flex:1;white-space:nowrap}
 body.desk .dkstrip .dkl .dkb{height:16px;font-size:10px;padding:0 3px;line-height:14px}
 body.desk .dkstrip #entryCap{height:17px;min-height:0;border:1px solid #333;font-size:10px;font-weight:700;padding:0 3px;overflow:hidden;white-space:nowrap;scrollbar-width:none;background:#fff;color:#b71932}
+body.desk #halfChase{margin:2px 1px 0;border:1px solid #8e8b84;font-size:12px;padding:1px 5px;line-height:18px;flex:1 1 0;min-width:0}#hintRow{display:flex;gap:2px}#hintRow #winHint{flex:1 1 0;min-width:0}
 body.desk #winHint{margin:2px 1px 0;border:1px solid #8e8b84;font-size:12px;padding:1px 5px;line-height:18px}
 body.desk #dkSnd label{display:flex;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;white-space:nowrap}
 body.desk #dkSnd label input{width:13px;height:13px;margin:0}
@@ -597,6 +598,7 @@ body.desk #top .betrow .mot2.mx{background:#1558bb;color:#e2a93e;border-color:#e
   </div>
   <div class="entry"><button id="entryBtn">买点 ▾</button><button id="roadBtn">三珠路</button><div id="entryCap" class="idle">等待信号</div><span id="entryTier"></span><button id="moreBtn" aria-expanded="false">更多 ▸</button></div>
   <div id="winHint" class="idle" title="点一下看胜进提示的规则">胜进提示：等待</div>
+  <div id="halfChase" class="idle" title="点一下设置半追（起步加码、封顶、清零）">半追：等待</div>
   <div class="chips" id="chips" hidden></div>
   <div class="grid">
     <div class="c tap" data-open="cur-dyn"><div class="t">平均负 ▸</div><div class="v" id="g-avg">—</div></div>
@@ -844,6 +846,39 @@ function winHintRender(rows) {
   el.innerHTML = '<span class="wl">胜进提示：</span>' + esc(winHintText); el.classList.toggle('idle', !seq.length);
 }
 $('winHint').onclick = () => winGuide();
+// ---------- 301：半追（只提示，不改下一注和任何计算）----------
+// 起步＝平均负(整十)＋起步加码；每口超过平均负的部分输了记进“要追”，赢了从“要追”里扣；下一注＝起步＋要追的一半（整十），最高封顶；
+// 追平回起步；要追超过小回合码洞＝码洞用光，停止追、回到起步。平均负跟本回合，码洞跟小回合。
+const HC_KEY = 'zdz81858-halfchase-' + MODE;
+let HC = (() => { try { return Object.assign({ add: 20, cap: 200, from: 0 }, JSON.parse(localStorage.getItem(HC_KEY) || '{}')); } catch { return { add: 20, cap: 200, from: 0 }; } })();
+let hcRows = [];
+function hcNums() {
+  const A = Number(view && view.current.average_exact) || 0; const a10 = Math.round(A / 10) * 10;
+  const ch = Number(String(codeHolePresent(ses.engine.smallRound(), srBase(), DIRECTION)[0]).replace(/[^0-9.\-]/g, '')) || 0;
+  return { A, base: a10 + Number(HC.add || 0), cap: Number(HC.cap || 0) || Infinity, hole: Math.max(0, ch) };
+}
+function hcNext(debt, n) { if (debt <= 0) return Math.min(n.base, n.cap); return Math.min(n.cap, Math.round((n.base + debt / 2) / 10) * 10); }
+function hcStep(debt, bet, res, n) { const over = Math.max(0, bet - n.A); if (res === 'P') debt += over; else if (res === 'B') debt = Math.max(0, debt - over); if (debt > n.hole) debt = 0; return debt; }   // 要追超过码洞（或没有码洞）→ 停止追
+function halfChaseRender(rows) {
+  const el = $('halfChase'); if (!el) return; hcRows = rows || [];
+  const n = hcNums(); if (!n.A) { el.innerHTML = '<span class="wl">半追：</span>还没有平均负'; el.classList.add('idle'); return; }
+  const own = MODE === 'P' ? 'P' : 'B', opp = own === 'B' ? 'P' : 'B';
+  let debt = 0;
+  for (const r of hcRows.slice(-300)) { if (Number(r.id) < HC.from) continue; const bet = Number(r.bet) / 100; if (!(bet > 1)) continue; const res = r.result === own ? 'B' : r.result === opp ? 'P' : ''; if (!res) continue; debt = hcStep(debt, bet, res, n); }
+  const x = hcNext(debt, n), xl = hcNext(hcStep(debt, x, 'P', n), n), xw = hcNext(hcStep(debt, x, 'B', n), n);
+  el.innerHTML = mirrorText(`<span class="wl">半追：</span>本口 ${x}｜输→${xl}｜赢→${xw}` + (debt > 0 ? `<span style="color:#586474;font-weight:600">（要追 ${Math.round(debt)}）</span>` : ''), DIRECTION);
+  el.classList.remove('idle');
+}
+$('halfChase').onclick = async () => {
+  const n = hcNums();
+  const r = await ask('半追（只提示，不改下一注）', [{ label: '起步加码（平均负整十再加）', value: String(HC.add) }, { label: '封顶', value: String(HC.cap) }], [['保存', 'ok'], ['从下一口重新算（清零）', 'z'], ['关闭', '']],
+    `<div style="text-align:left;line-height:1.7">平均负 <b>${Math.round(n.A)}</b>，起步 <b>${n.base}</b>，小回合码洞 <b>${n.hole}</b><br>规则：每口超过平均负的部分，输了记进“要追”，赢了从“要追”里扣回；下一注＝起步＋要追的一半（凑整十），最高到封顶；追平回到起步；要追超过码洞＝码洞用光，停止追，回到起步。</div>`);
+  if (!r || !r.action) return;
+  if (r.action === 'z') HC.from = hcRows.length ? Number(hcRows[hcRows.length - 1].id) + 1 : 0;
+  else { const a = Number(r.values && r.values[0]), c = Number(r.values && r.values[1]); if (Number.isFinite(a) && a >= 0) HC.add = a; if (Number.isFinite(c) && c > 0) HC.cap = c; }
+  try { localStorage.setItem(HC_KEY, JSON.stringify(HC)); } catch {}
+  halfChaseRender(hcRows); toast(r.action === 'z' ? '半追已清零，从下一口开始算' : '半追设置已保存');
+};
 async function winGuide() {   // 294：胜进提示的使用方法和原理收在可展开的框里（点标题才展开）
   const D = (t, body, open) => `<details${open ? ' open' : ''} style="text-align:left;margin:6px 0;border:1px solid #d9c27a;border-radius:4px;background:#fffdf3"><summary style="cursor:pointer;font-weight:900;padding:4px 8px;color:#7a5a00">${t}</summary><div style="padding:2px 10px 8px;line-height:1.7">${body}</div></details>`;
   const use = `① 每记一口，提示框会自动换成现在该怎么打，只是参考，<b>不会改下一注、买点和任何统计</b>。<br>
@@ -901,7 +936,7 @@ if (DESK) {
   for (const id of ['entryBtn', 'roadBtn']) $(id).classList.add('dkb');
   $('dkBuy').append($('entryBtn'), $('roadBtn'), $('entryTier')); $('dkAmtC').append(amt);   // 234：照电脑版522 十二格分析栏
   const strip = $('dkStrip'), mk = (id, t, label) => { const b = document.createElement('button'); b.className = 'dkb'; b.id = id; b.textContent = t; b.setAttribute('aria-label', label); return b; };
-  strip.firstElementChild.append(mk('dkCapL', '‹', '买点明细往左'), mk('dkCapR', '›', '买点明细往右'), mk('dkCapD', '▾', '买点明细逐条')); strip.append($('entryCap')); $('dkAn').querySelector('.dkcells').after($('winHint'));
+  strip.firstElementChild.append(mk('dkCapL', '‹', '买点明细往左'), mk('dkCapR', '›', '买点明细往右'), mk('dkCapD', '▾', '买点明细逐条')); strip.append($('entryCap')); $('dkAn').querySelector('.dkcells').after($('winHint')); { const hr = document.createElement('div'); hr.id = 'hintRow'; $('winHint').before(hr); hr.append($('winHint'), $('halfChase')); }   // 301：电脑上胜进提示和半追并排一行
   const sndLabel = $('snd').closest('label'); sndLabel.lastChild.textContent = '买点提示音'; $('dkSnd').append(sndLabel);
   if (DIRECTION === 'P') $('d-diffT').textContent = '赢输差 / 胜率';
   $('thSide').textContent = MODE === 'U' ? '赢/输' : DIRECTION === 'P' ? '记号' : '庄闲';
@@ -1057,7 +1092,7 @@ function render() {
   view = ses.view(); idleObserve();
   const v = view, s = v.state, cur = v.current;
   ses.engine.strengthMode = typeof ST !== 'undefined' && ST.mode === '85' ? '85版' : '86版';
-  if (!skipEntry) { entryFill(v.entry); chimeCheck(s.S); } skipEntry = false; winHintRender(v.rows);   // 记 0.2 不刷新买点（与电脑版相同）
+  if (!skipEntry) { entryFill(v.entry); chimeCheck(s.S); } skipEntry = false; winHintRender(v.rows); halfChaseRender(v.rows);   // 301：半追；记 0.2 不刷新买点（与电脑版相同）
   if (typeof stMain === 'function') { stMain(ses.engine.strengthView()); dkStrength(); holeRender(); stDraw(); rdDraw(); grDraw(); clDraw(); saDraw(); rcDraw(); }
   const b9 = book.b9[book.b9.length - 1]; $('startStake').textContent = money(b9.stake);
   $('g-avg').textContent = cur.average === null ? '—' : String(cur.average);
