@@ -526,6 +526,8 @@ body.desk .dkcells .dkc{min-height:42px}
 body.desk .dkcells .dkstrip{min-height:34px}
 body.desk .dc{--dg:clamp(17px,4.6vw,22px);height:calc(var(--dg)*2.5);margin:1px 2px}   /* 319：九格再加大半格 */
 body.desk.dkbig .dc{--dg:clamp(18px,5vw,24px)}
+/* 337：手动填写框左边的“负号”键 */
+#dlgbody .sgnrow{display:flex;gap:6px;align-items:stretch}#dlgbody .sgnrow input{flex:1;min-width:0}#dlgbody .sgnb{flex:none;min-width:84px;font-size:18px;font-weight:700;color:#1558bb;border:1px solid #858585;background:#f4f4f4;border-radius:6px;padding:0 10px}
 /* 336：盈亏整理表头——上面一行“盈亏整理”四个字，下面一行三个箭头（都靠右对齐），右边一个大“＋”占满上下两行，手指好点 */
 body.desk #tbl th.org{padding:2px 3px 2px 2px}
 body.desk #thDk .orgwrap{display:flex;align-items:stretch;justify-content:flex-end;gap:3px}
@@ -533,7 +535,7 @@ body.desk #thDk .orgl{display:flex;flex-direction:column;align-items:flex-end;ju
 body.desk #thDk .orgt{white-space:nowrap;cursor:pointer;line-height:1.1}
 body.desk #thDk .orgh{display:flex;gap:2px;margin:0}
 body.desk #thDk .orgh b{width:20px;height:18px;line-height:16px;font-size:13px}
-body.desk #thDk .orgplus{display:flex;align-items:center;justify-content:center;min-width:32px;font-size:24px;font-weight:700;color:#c92336;border:1px solid #858585;background:#f4f4f4;cursor:pointer;border-radius:3px}
+body.desk #thDk .orgplus{display:flex;align-items:center;justify-content:center;min-width:32px;font-size:24px;font-weight:700;color:#111;border:1px solid #c9a24a;background:#f0c66e;cursor:pointer;border-radius:4px}
 /* 320：盈亏整理的 × 点击范围加大，手机上一点就删；码洞 / 均洞 那一列拉长 */
 body.desk .dc{gap:2px;padding:0 3px}body.desk #rows td.org .orgx{right:0;top:0;height:100%;display:flex;align-items:center;padding:0 7px;font-size:14px}
 body.desk .dkgrid{grid-template-columns:1fr 1fr 1fr}   /* 323：三列一样宽 */   /* 321：中间一列小一点，码洞 / 均洞 够显示三四位数 */
@@ -787,11 +789,12 @@ function ask(title, fields, buttons = [['取消', ''], ['确定', 'ok', 'primary
       : f.type === 'email' ? `<input id="f${i}" type="email" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(f.value ?? '')}">`
       : f.type === 'password' ? `<input id="f${i}" type="password" autocomplete="current-password" autocapitalize="off" value="${esc(f.value ?? '')}">`
       : f.type === 'text' ? `<input id="f${i}" type="text" inputmode="text" value="${esc(f.value ?? '')}">`
+      : f.type === 'signed' ? `<span class="sgnrow"><button type="button" class="sgnb" data-for="f${i}">－ 负号</button><input id="f${i}" inputmode="decimal" value="${esc(f.value ?? '')}"></span>`   // 337：手机数字键盘没有减号，旁边加一个“负号”键
       : `<input id="f${i}" inputmode="decimal" value="${esc(f.value ?? '')}">`}</label>`).join('');   // 267：邮箱、密码、名字、文字用字母键盘，金额仍用数字键盘
     $('dlgbtns').innerHTML = buttons.map(([t, v, cls]) => `<button value="${v}" class="${cls || ''}">${esc(t)}</button>`).join('');
     d.onclose = () => { setTimeout(() => { if (!d.open && ZPOP.isOpen('dlg')) ZPOP.w.dlg.close(); }, 400); dlgDone(); };
     const dlgDone = () => resolve(d.returnValue.startsWith('side:') ? { side: d.returnValue.slice(5) } : d.returnValue ? { action: d.returnValue, values: fields.map((_, i) => $('f' + i).value.trim()) } : null);
-    d.returnValue = ''; dlgPop(); if (pick) $('dlgbody').querySelectorAll('[data-side]').forEach((b) => { b.onclick = (e) => { e.preventDefault(); d.close('side:' + b.dataset.side); }; }); d.showModal(); const first = $('f0'); if (first) { first.focus(); first.select?.(); }
+    d.returnValue = ''; $('dlgbody').querySelectorAll('.sgnb').forEach((b) => { b.onclick = (e) => { e.preventDefault(); const inp = $(b.dataset.for), v = inp.value.trim(); inp.value = v.startsWith('-') ? v.slice(1) : '-' + v; inp.focus(); }; }); dlgPop(); if (pick) $('dlgbody').querySelectorAll('[data-side]').forEach((b) => { b.onclick = (e) => { e.preventDefault(); d.close('side:' + b.dataset.side); }; }); d.showModal(); const first = $('f0'); if (first) { first.focus(); first.select?.(); }
   });
 }
 
@@ -1160,7 +1163,7 @@ function orgAddManual(raw) {   // 327：手动填写一笔进盈亏整理（只�
   if (!/^[0-9]{1,12}(?:\.[0-9]{0,2})?$/.test(t) || !(Number(t) > 0)) throw Error('请输入金额：赢填 500，输填 -500');
   const st = orgState(); orgSave({ manual: [...st.manual, { id: 'm' + Date.now().toString(36), c: view.state.S, v: t, w: !neg }] }, '已加入盈亏整理：' + (neg ? '输 ' : '赢 ') + t);
 }
-async function orgAskManual() { const r = await ask('盈亏整理 · 手动填写', [{ label: '金额（赢填 500，输填 -500）', value: '' }]); if (r) orgAddManual(r.values[0]); }
+async function orgAskManual() { const r = await ask('盈亏整理 · 手动填写', [{ label: '金额（赢填 500；输先点“负号”再填，变成 -500）', value: '', type: 'signed' }]); if (r) orgAddManual(r.values[0]); }
 function orgDismiss(eid) { const st = orgState(); orgSave({ hidden: [...new Set([...st.hidden, String(eid)])] }, '已自动删除'); }   // 320：点 × 直接删除，不确认（盈亏整理只作参照，不联动数据）
 function orgEdit(eid, raw) {
   const st = orgState(), cur = ORG.lay.entries.find(([r]) => r === String(eid)); if (!cur) return; let v = orgParse(raw).abs(); let sign = cur[1].sign();
