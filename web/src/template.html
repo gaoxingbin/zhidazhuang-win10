@@ -2106,7 +2106,7 @@ function selBetween(a, b) { const lo = Math.min(a, b), hi = Math.max(a, b); SEL.
 $('rangeStats').onclick = () => { selMode(!SEL.on); if (SEL.on) toast('点一口开始，再点一口选中一段；电脑上可拖选、右键'); };
 $('selExit').onclick = () => selMode(false);
 $('selStat').onclick = () => { if (!SEL.ids.size) return toast('请先在B/P表中选择至少一口'); selMenu(); };
-$('selDel').onclick = guard(async () => { if (!SEL.ids.size) return toast('请先选择需要删除的记录'); await deleteRows(selRows(), '删除'); });
+$('selDel').onclick = guard(async () => { if (!SEL.ids.size) return toast('请先选择需要删除的记录'); await quickDelete(selRows()); });
 $('selRange').onclick = guard(async () => {
   const r = await ask('按口号选区间', [{ label: '起口（全局口数）', value: String(selRows()[0]?.count || 1) }, { label: '末口', value: String(view.state.S) }]); if (!r) return;
   const a = Number(r.values[0]), b = Number(r.values[1]); if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || b < 1 || a > view.state.S || b > view.state.S) throw Error('口号须在 1～' + view.state.S + ' 之间');
@@ -2144,7 +2144,19 @@ $('rows').addEventListener('pointerdown', (ev) => { if ((!SEL.on && !DESK) || ev
   if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; SEL.drag = { start: r.count, moved: false }; });
 $('rows').addEventListener('pointerover', (ev) => { if (!SEL.drag) return; const r = rowOf(ev); if (!r || r.count === SEL.drag.start && !SEL.drag.moved) return; SEL.drag.moved = true; if (!SEL.on) selMode(true); selBetween(SEL.drag.start, r.count); SEL.anchor = null; selPaint(); });
 window.addEventListener('pointerup', () => { if (SEL.drag && SEL.drag.moved) SEL.justDragged = true; SEL.drag = null; });
-$('rows').addEventListener('contextmenu', (ev) => { const r = rowOf(ev); if (!r) return; ev.preventDefault(); if (!SEL.on) selMode(true); if (!SEL.ids.has(r.id)) { SEL.ids = new Set([r.id]); SEL.anchor = r.count; } selPaint(); selMenu(); });
+$('rows').addEventListener('contextmenu', (ev) => { const r = rowOf(ev); if (!r) return; ev.preventDefault(); if (!SEL.on) selMode(true); if (!SEL.ids.has(r.id)) { SEL.ids = new Set([r.id]); SEL.anchor = r.count; } selPaint(); quickMenu(); });   // 334：右键/长按直接出“删除N口”
+async function quickMenu() {   // 334：简化——删除放第一位，点了直接删（先进回收站，可恢复），不再多一张确认表
+  const rs = selRows().sort((a, b) => a.count - b.count); if (!rs.length) return;
+  const r = await ask(rs.length === 1 ? '第' + rs[0].count + '口' : '已选 ' + rs.length + ' 口（第' + rs[0].count + '～' + rs[rs.length - 1].count + '口）', [], [['取消', ''], ['区间统计', 'stat'], ...(rs.length === 1 ? [['修改', 'edit']] : []), ['删除 ' + rs.length + ' 口', 'del', 'danger']]);
+  if (!r || !r.action) return; if (r.action === 'stat') return selMenu(); if (r.action === 'edit') return guard(() => editRow(rs[0].id))(); await guard(() => quickDelete(rs))();
+}
+async function quickDelete(rs) { if (VIEW_ONLY) throw Error('只看模式：不能修改或删除'); if (!rs.length) throw Error('请先选择需要删除的记录'); await apply(act('deleteIds', rs.map((x) => x.id), '删除'), '已删除' + rs.length + '口（在回收站可恢复），后面的口号和数字已重算'); selMode(false); }
+if (PHONE) {   // 334：手机在已选中的口上按住往上/往下拉，经过的口一起选中（这时不滚动表格）
+  let dg = null;
+  $('rows').addEventListener('touchstart', (e) => { dg = null; if (e.touches.length !== 1) return; const tr = e.target.closest('#rows tr[data-id]'); if (!tr || e.target.closest('td.org') || !SEL.ids.has(Number(tr.dataset.id))) return; const a = [...SEL.ids].map((i) => view.rows.find((r) => r.id === i)?.count).filter((x) => x != null); dg = { start: Math.min(...a), end: Math.max(...a), from: Number(tr.dataset.c), moved: false }; }, { passive: true });
+  $('rows').addEventListener('touchmove', (e) => { if (!dg) return; e.preventDefault(); const t = e.touches[0], el = document.elementFromPoint(t.clientX, t.clientY), tr = el && el.closest('#rows tr[data-id]'); if (!tr) return; const c = Number(tr.dataset.c); if (c === dg.from && !dg.moved) return; dg.moved = true; if (c >= dg.from) selBetween(dg.start, c); else selBetween(c, dg.end); SEL.anchor = null; selPaint(); }, { passive: false });
+  $('rows').addEventListener('touchend', () => { if (dg && dg.moved) SEL.justDragged = true; dg = null; });
+}
 if (PHONE) {   // 280：手机长按一口（约半秒）= 电脑右键：弹出“区间统计 / 修改 / 删除所选记录”；长按盈亏整理格 = 盈亏整理菜单。长按不再选中文字
   let lp = null, lpFired = 0;
   const cancel = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
@@ -2193,15 +2205,17 @@ async function editRow(id) {
 }
 $('rows').onclick = guard(async (ev) => {
   const tr = ev.target.closest('#rows tr[data-id]'); if (!tr) return; const id = Number(tr.dataset.id), count = Number(tr.dataset.c);
-  if (SEL.on) {
-    if (SEL.justDragged) { SEL.justDragged = false; return; }
-    if (ev.ctrlKey || ev.metaKey) { if (SEL.ids.has(id)) SEL.ids.delete(id); else SEL.ids.add(id); SEL.anchor = count; }
-    else if (SEL.anchor !== null && (ev.shiftKey || SEL.ids.size === 1)) { selBetween(SEL.anchor, count); SEL.anchor = null; }
-    else { SEL.ids = new Set([id]); SEL.anchor = count; }
-    selPaint(); return;
-  }
-  if (!ev.target.closest('td[data-id]')) return;
-  await editRow(id);
+  if (ev.target.closest('td.org')) return;   // 盈亏整理格有自己的功能
+  if (ev.target.closest('td[data-id]') && !SEL.on) return editRow(id);   // 手机排法的“···”修改格照旧
+  if (SEL.justDragged) { SEL.justDragged = false; return; }
+  // 334：不用先进“选择”——点一口就选中；再点另一口，中间一段全选；再点已选的那一口就取消。长按（电脑右键）出删除
+  if (!SEL.on) selMode(true);
+  if (ev.ctrlKey || ev.metaKey) { if (SEL.ids.has(id)) SEL.ids.delete(id); else SEL.ids.add(id); SEL.anchor = count; }
+  else if (SEL.ids.size === 1 && SEL.ids.has(id)) { selMode(false); return; }
+  else if (SEL.anchor !== null && (ev.shiftKey || SEL.ids.size === 1)) { selBetween(SEL.anchor, count); SEL.anchor = null; }
+  else { SEL.ids = new Set([id]); SEL.anchor = count; }
+  if (!SEL.ids.size) { selMode(false); return; }
+  selPaint();
 });
 // 按口号更正（电脑版：输入全局口数 → 正确结果 B/P → 正确注额，留空保留原注额）
 async function correctByCount() {
