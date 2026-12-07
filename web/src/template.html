@@ -1047,8 +1047,11 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   $('shrink').onclick = () => { DKBIG = !DKBIG; $('shrink').textContent = DKBIG ? '常规字号' : '放大字号'; document.body.classList.toggle('dkbig', DKBIG); dkFit(); fillBlank(); };
   $('dkSmall').onclick = () => { if (!popOpen('sr')) openSmall(); }; $('dkRestart').onclick = () => OPS.srRestart(); $('dkCurF').onclick = () => { if (!popOpen('cur')) openSheet('cur'); }; $('dkHisF').onclick = () => openSheet('his');
   const tg = $('dkTarget'); tg.value = localStorage.getItem(DK_TARGET) || ''; tg.oninput = () => { tg.value = tg.value.replace(/[^0-9.]/g, ''); localStorage.setItem(DK_TARGET, tg.value); };   // 电脑版：目标只作提醒，不进账本
-  const goalSave = () => { const v = $('dkGoal').value.trim(); if (!v || v === whole(book.goal)) { $('dkGoal').value = whole(book.goal); return; } guard(async () => { try { await apply(act('setGoal', 'current', v), '本回合预盈已改为 ' + v); } finally { $('dkGoal').value = whole(book.goal); } })(); };
-  $('dkGoal').value = whole(book.goal); $('dkGoal').onkeydown = (e) => { if (e.key === 'Enter') $('dkGoal').blur(); }; $('dkGoal').onblur = goalSave;   // 233：预盈框，回车或离开时保存（电脑版 current.goal）
+  // 339：预盈框可以清空——清空后框里不显示数字（只是不显示；里面存的预盈和所有计算都不动），再填数字就恢复显示
+  const GH_KEY = 'zdz81858-goal-hide-' + MODE, goalHidden = () => { try { return localStorage.getItem(GH_KEY) === '1'; } catch { return false; } }, goalHide = (on) => { try { localStorage.setItem(GH_KEY, on ? '1' : '0'); } catch {} };
+  const goalShow = () => (goalHidden() ? '' : whole(book.goal)); window.goalShow = goalShow;
+  const goalSave = () => { const v = $('dkGoal').value.trim(); if (!v) { goalHide(true); $('dkGoal').value = ''; return; } goalHide(false); if (v === whole(book.goal)) { $('dkGoal').value = whole(book.goal); return; } guard(async () => { try { await apply(act('setGoal', 'current', v), '本回合预盈已改为 ' + v); } finally { $('dkGoal').value = goalShow(); } })(); };
+  $('dkGoal').value = goalShow(); $('dkGoal').onkeydown = (e) => { if (e.key === 'Enter') $('dkGoal').blur(); }; $('dkGoal').onblur = goalSave;   // 233：预盈框，回车或离开时保存（电脑版 current.goal）
   $('dkPlus').onclick = (e) => { e.stopPropagation(); OPS.add(); };
   const vmenu = async () => { const r = await ask('虚拟追加', [], [['＋/− 追加', 'p'], ['修改本回合虚拟追加（合计）', 'c'], ['修改手动追加', 'm'], ['修改自动追加', 'a'], ['关闭', '']]); if (r?.action === 'p') OPS.add(); else if (r?.action === 'c') OPS.vcomb(); else if (r?.action === 'm') OPS.vtotal(); else if (r?.action === 'a') OPS.auto(); };   // 310   // 电脑版522：虚拟追加 ＋ ▸
   $('dkVMenu').onclick = (e) => { e.stopPropagation(); vmenu(); }; $('d-virt').onclick = () => vmenu();   // 310：点虚拟追加的数字＝打开修改菜单
@@ -1207,7 +1210,7 @@ function render() {
   $('g-vp').textContent = W(v.virtual.combined_profit);
   $('g-count').textContent = s.S;
   $('g-tiers').textContent = cur.dynamic.length ? cur.dynamic.slice(0, 3).join('/') : '—';
-  dkGridFill(v); $('g-virt').textContent = W(v.virtual.combined_added); if (document.activeElement !== $('dkGoal')) $('dkGoal').value = whole(book.goal);
+  dkGridFill(v); $('g-virt').textContent = W(v.virtual.combined_added); if (document.activeElement !== $('dkGoal')) $('dkGoal').value = window.goalShow ? window.goalShow() : whole(book.goal);
   const wins = DIRECTION === 'P' ? s.G - s.H : s.H, losses = s.G - wins;
   $('g-wl').textContent = wins + '/' + losses;
   const own = DIRECTION === 'P' ? -s.F : s.F;
