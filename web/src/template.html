@@ -1411,7 +1411,7 @@ async function apply(result, msg = '') {
 // 操作攒到约1500条时打包进历史分段（每段2500口），只写有变化的分段，保证在 Firebase 免费额度内。
 const TEST_COMPACT = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('compact')) || 0 : 0;   // 只在本机测试时用
 const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', addRebate: '返水转出', updateRebate: '返水转出', deleteRebate: '返水转出', setRecoveryRate: '回归统计每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAssetPeak: '最大动用资产', setVirtualAssets: '做盘虚拟资产', setFunds: '本回合账户资产', setSmallRoundInitial: '小回合启动真实账户资产', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额', restoreEdits: '恢复改过的数据', setHistVirtual: '历史虚拟追加', setSmallRoundStats: '小回合数据' };
-const NOTE_LABEL = { discipline: '定盘令条文（旧）', discipline265: '定盘令条文', srClose: '小回合收盘', borrowed: '已借', holeBase: '码洞基础注码' };
+const NOTE_LABEL = { discipline: '定盘令条文（旧）', discipline265: '定盘令条文', srClose: '小回合收盘', srLast: '上小回合', borrowed: '已借', holeBase: '码洞基础注码' };
 const fnv = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const opKey = (o) => String(o.atMs).padStart(15, '0') + '|' + o.id;
 const SYNC = SHARED ? { fb: null, uid: null, dev: null, base: null, gen: 0, order: [], ops: new Map(), head: null, status: 'red', pending: 0, seq: 0, mine: new Map(), compacting: false, ready: false } : null;
@@ -2274,7 +2274,7 @@ const OPS = {
     const res = await ask('修改小回合数据', [{ label: '累计盈利', value: money(r.cumulative_profit || 0n) }, { label: (dir ? '闲' : '庄') + '（口数）', value: String(dir ? r.player : r.banker) }, { label: (dir ? '庄' : '闲') + '（口数）', value: String(dir ? r.banker : r.player) }, { label: '实际盈亏', value: money(r.net) }], [['取消', ''], ['保存', 'ok', 'primary']],
       '<p class="sync" style="text-align:left">有效口数、胜率、盈亏口数、平均盈亏、累计盈亏跟着自动重算；启动/当前真实账户资产点后面的 ▸ 修改。重启小回合后修改清零。小回合只做参考，不参与本回合、历史计算。</p>');
     if (!res) return; const [cum, own, oth, net] = res.values; await apply(act('setSmallRoundStats', { cumulative: cum, banker: dir ? oth : own, player: dir ? own : oth, net }), '小回合数据已修改'); }),
-  srRestart: guard(async () => { const r = await ask('重启小回合？', [], [['取消', ''], ['重启', 'ok', 'danger']], '<p>从当前口起重新统计小回合；当前回合及资金账本不变。上一小回合的实际盈亏加进累计盈利。</p>'); if (r) { await apply(act('restartSmallRound'), '小回合已重启；当前回合及资金账本不变。'); const sr = ses.engine.smallRound(); if (DESK && sr.active) orgMarkRound(sr.start_count); fillCur(); } }),
+  srRestart: guard(async () => { const r = await ask('重启小回合？', [], [['取消', ''], ['重启', 'ok', 'danger']], '<p>从当前口起重新统计小回合；当前回合及资金账本不变。上一小回合的实际盈亏加进累计盈利。</p>'); if (r) { srLastKeep('restart'); await apply(act('restartSmallRound'), '小回合已重启；当前回合及资金账本不变；上小回合已自动记录。'); const sr = ses.engine.smallRound(); if (DESK && sr.active) orgMarkRound(sr.start_count); fillCur(); } }),
   srClear: guard(async () => { const r = await ask('清空累计盈利？', [], [['取消', ''], ['清空', 'ok', 'danger']]); if (r) { await apply(act('clearSmallRoundProfit'), '累计盈利已清空'); fillCur(); } }),
   srBase: guard(async () => { const r = await ask('小回合码洞基础码', [{ label: '基础码（空=不填）', value: srBase() }]); if (!r) return; const raw = r.values[0]; if (raw !== '' && !(/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) && Number(raw) > 0)) throw Error('请输入有效的基础码'); act('setNotes', { smallRoundHoleBase: raw }); save(); fillCur(); }),
   csv: guard(async () => { saveFile(`${BOOK_NAME}历史-${new Date().toISOString().slice(0, 10)}.csv`, exportHistoryCsv(book), 'text/csv'); }),
@@ -2497,17 +2497,26 @@ function srcSummary(rows, i) {   // 自动收盘总结：看口数（胜率）�
   out.push(`收盘时小回合累计${srcWind(r.wind)}，码洞${r.hole}，平均码洞${r.avgHole}，总收益${shownYuan(BigInt(r.net))}。`);
   return out.join('');
 }
-function srcLast() {   // 286：最近一次小回合收盘（上小回合）
-  const rows = srcRows(), r = rows[rows.length - 1]; if (!r) return null; const w = r.wind, n = BigInt(r.net);
+function srLastKeep(source) {   // 315：重启前自动记下当前小回合（小回合启动且有效口数大于0才记）
+  const snap = srcSnap(new Date()); if (!snap.active || !(snap.hands > 0)) return;
+  act('setNotes', { srLast: { ...snap, source } });
+}
+function srcLastRow() {   // 315：上小回合 = 收盘记录里口数>0的最后一条，和重启自动记录比，取较新的
+  const rows = srcRows().filter((x) => (Number(x.hands) || 0) > 0), c = rows[rows.length - 1] || null, k = book.notes?.srLast || null;
+  if (!c) return k; if (!k) return c;
+  return String(k.closed_at || '') > String(c.closed_at || '') ? k : c;
+}
+function srcLast() {   // 286：最近一次小回合收盘（上小回合）；315：改用 srcLastRow()
+  const r = srcLastRow(); if (!r) return null; const w = r.wind, n = BigInt(r.net);
   return { windHtml: `<span style="color:${w > 0 ? '#bd1935' : w < 0 ? '#1767aa' : '#111'}">${w > 0 ? '+' + w : w}</span>`, avg: r.avgHole, netHtml: srcLastNet() };
 }
 function srcLastText() {   // 283：上回合（最近一次收盘）胜负口数：上风用正号，下风用负号；旁边是那次收盘时的平均码洞
-  const rows = srcRows(), r = rows[rows.length - 1]; if (!r) return '— / —';
+  const r = srcLastRow(); if (!r) return '— / —';
   const w = r.wind, col = w > 0 ? '#bd1935' : w < 0 ? '#1767aa' : '#222';
   return `<span style="color:${col}">${w > 0 ? '+' + w : w}</span> / ${esc(r.avgHole)}`;
 }
 function srcLastNet() {   // 284：上回合（最近一次小回合收盘）的总盈亏：赢红色、输蓝色
-  const rows = srcRows(), r = rows[rows.length - 1]; if (!r) return '—';
+  const r = srcLastRow(); if (!r) return '—';
   const n = BigInt(r.net); return `<span style="color:${n > 0n ? '#bd1935' : n < 0n ? '#1767aa' : '#222'}">${n > 0n ? '赢 ' + shownYuan(n) : n < 0n ? '输 ' + shownYuan(-n) : '持平 0'}</span>`;
 }
 async function srcOpen() {
