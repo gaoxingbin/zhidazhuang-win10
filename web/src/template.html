@@ -1202,6 +1202,21 @@ function stakeCents() { try { return cents($('stake').value || '0'); } catch { r
 // 234：电脑版522 主界面 3×3 灰格。左列本回合：平均负 = 资金回合真实净盈亏 ÷ |本方口数−对方口数|（整数四舍五入）、盈亏口数、虚拟追加；
 // 中右两列小回合：累计盈利、有效口数、庄闲差/胜率、实际盈亏、平均盈亏、码洞/平均码洞（电脑版 desktop_layout 522 / current_round_average_display）
 const wholeText = (t) => (/^-?\d+(\.\d{1,2})?$/.test(String(t)) ? whole(cents(String(t))) : String(t));   // 电脑版 display_rounding.whole
+// 347：预赢 / 预输＝下一注赢了或输了以后，平均负变成多少（只是预览，不入账）。
+// 本回合：本回合平均负 =（开始资产 − 现在资产）÷ 下风口数（同主界面平均负）；小回合：小回合实际盈亏 ÷ 盈亏口数（同小回合平均盈亏）。庄赢按 95% 算。
+function predPay(stake) { return $('dir').value === '庄' ? (stake * 95n + 50n) / 100n : stake; }
+function predCur(stake) {
+  if (stake === null || stake <= 0n) return ['—', '—'];
+  const a = ses.engine.assetStats().current, mine = DIRECTION === 'P' ? a.player : a.banker, other = DIRECTION === 'P' ? a.banker : a.player, L = a.initial - a.account_assets, D = other - mine;
+  const f = (l, d) => (d ? whole(new Q(l < 0n ? -l : l, BigInt(Math.abs(d))).roundTo(0)) : '—');
+  return [f(L - predPay(stake), D - 1), f(L + stake, D + 1)];
+}
+function predSmall(stake) {
+  const r = ses.engine.smallRound(); if (stake === null || stake <= 0n || !r.active) return ['—', '—'];
+  const mk = DIRECTION === 'P' ? 'player' : 'banker', ok = DIRECTION === 'P' ? 'banker' : 'player';
+  const w = assetDisplay({ ...r, net: r.net + predPay(stake), [mk]: r[mk] + 1 }, DIRECTION, true), l = assetDisplay({ ...r, net: r.net - stake, [ok]: r[ok] + 1 }, DIRECTION, true);
+  return [wholeText(w.average), wholeText(l.average)];
+}
 function dkGridFill(v) {
   if (!DESK) return; const a = ses.engine.assetStats().current, mine = DIRECTION === 'P' ? a.player : a.banker, other = DIRECTION === 'P' ? a.banker : a.player, n = mine - other, prof = a.account_assets - a.initial;   // 255：（现在账户资产 − 本资金回合开始资产）÷ 下风口数
   $('d-avg').textContent = n ? whole(new Q(prof < 0n ? -prof : prof, BigInt(Math.abs(n))).roundTo(0)) : '—';
@@ -1213,7 +1228,7 @@ function dkGridFill(v) {
     $('d-rahole').textContent = wholeText(codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION)[0]);
     const sk = stakeCents();
     if (sk === null || sk <= 0n) { $('d-pwin').textContent = '—'; $('d-plose').textContent = '—'; }
-    else { const p = preview(v.strategy, sk, $('dir').value); $('d-pwin').textContent = wholeText(W(v.strategy.I + p.B9)); $('d-plose').textContent = wholeText(W(v.strategy.I - sk)); }
+    else { const [pw, pl] = predCur(sk); $('d-pwin').textContent = pw; $('d-plose').textContent = pl; }
   }
   const r = ses.engine.smallRound(), d = assetDisplay(r, DIRECTION, true);
   $('d-cum').textContent = whole(r.cumulative_profit || 0n); $('d-hands').textContent = d.hands;
@@ -1248,8 +1263,9 @@ function render() {
   if (stake === null || stake <= 0n) { $('g-win').innerHTML = '—<small>均—</small>'; $('g-lose').innerHTML = '—<small>均—</small>'; }
   else {
     const p = preview(v.strategy, stake, side);
-    $('g-win').innerHTML = esc(W(v.strategy.I + p.B9)) + '<small>均' + esc(Qt(p.B5)) + '</small>';
-    $('g-lose').innerHTML = esc(W(v.strategy.I - stake)) + '<small>均' + esc(Qt(p.B6)) + '</small>';
+    const [pw, pl] = predCur(stake);   // 347：预赢 / 预输＝赢或输以后的本回合平均负；小字是赢后 / 输后的本回合盈亏
+    $('g-win').innerHTML = esc(pw) + '<small>盈' + esc(W(v.strategy.I + p.B9)) + '</small>';
+    $('g-lose').innerHTML = esc(pl) + '<small>盈' + esc(W(v.strategy.I - stake)) + '</small>';
   }
   if (!$('chips').hidden) renderChips();
   if (BV.n && BV.key !== book.store.length + ':' + book.store.lastId()) BV.n = null;   // 有新记录或改动就回到最新
@@ -1344,7 +1360,7 @@ function fillCur() {
   <div class="agt" style="margin-top:6px">动态注码</div><div class="tiers">${cur.dynamic.length ? cur.dynamic.map((t, i) => `<div>${(13 + i) / 10}倍<b>${t}</b></div>`).join('') : '<div style="grid-column:1/-1">处于下风、且有追加目标时显示</div>'}</div>
   <div class="ops"><button data-op="avghis">均负历史</button><button data-op="combo">下一注▸注码组合</button>${DESK ? '<button data-op="rcurve">本回合曲线 ▸</button>' : ''}</div>
   <div class="agt" style="margin-top:10px">按口数回收（下风满20口后）</div><div class="tiers">${cur.count_dynamic.map((r) => `<div>回收${r.rate}%<b>${r.stake === null ? '—' : esc(whole(cents(r.stake)))}</b></div>`).join('')}</div>
-  ${agrp('下注核心参考（' + side + '，注额 ' + ($('stake').value || '0') + '）', '', p ? [acell('预赢', `<span style="color:#bd1935">${esc(W(v.strategy.I + p.B9))}</span>`), acell('赢后平均', esc(Qt(p.B5))), acell('预输', `<span style="color:#1558bb">${esc(W(v.strategy.I - stake))}</span>`), acell('输后平均', esc(Qt(p.B6)))] : [acell('预赢 / 预输', '请在下一注里填注额', 'w')])}
+  ${(() => { const pc = predCur(stake); return agrp('下注核心参考（' + side + '，注额 ' + ($('stake').value || '0') + '）', '', p ? [acell('预赢（赢后平均负）', `<span style="color:#bd1935">${esc(pc[0])}</span>`), acell('赢后盈亏', esc(W(v.strategy.I + p.B9))), acell('预输（输后平均负）', `<span style="color:#1558bb">${esc(pc[1])}</span>`), acell('输后盈亏', esc(W(v.strategy.I - stake)))] : [acell('预赢 / 预输', '请在下一注里填注额', 'w')]); })()}
   ${agrp('虚拟追加', '', [acell('本回合虚拟追加', esc(W(v.virtual.combined_added)), 'w'), acell('自动追加', esc(W(v.virtual.auto_added))), acell('手动追加', esc(W(v.virtual.manual_added))), acell('虚拟利润自动追加', cur.auto_enabled ? '开启' : '关闭'), acell('B9比例追加', esc(cur.b9.enabled ? '开（起始注 ' + money(cur.b9.stake) + '）' : '关')), acell('本回合预盈', esc(whole(book.goal))), acell('历史预盈', esc(whole(book.goalHis ?? book.goal)))], 'cur-virtual')}
   <div class="ops"><button data-op="add">＋/− 手动虚拟追加</button><button data-op="vcomb">修改本回合虚拟追加（合计）</button><button data-op="vtotal">修改手动追加（可加可减）</button><button data-op="auto">修改自动追加</button><button data-op="b9">B9比例追加</button></div>
   ${agrp('返水资金转出', 'c1', [acell('转出总金额', esc(rebateMoney((book.rebates || []).reduce((t, r) => t + r.cents, 0n))))], 'cur-rebate')}
@@ -2970,7 +2986,7 @@ function srSection() {   // 286：做成格子，同类放一组；“累计盈�
   ${agrp('资产', '', [acell('启动资产', esc(d.initial) + (r.active ? ' <button class="srtri" data-op="srInit" title="修改启动真实账户资产">▸</button>' : '')), acell('当前资产', esc(d.account_assets) + ' <button class="srtri" data-op="setfunds" title="修改当前真实账户资产">▸</button>'), acell('实际盈亏', cv(d.net)), acell('累计盈利', esc(money(r.cumulative_profit || 0n)))])}
   ${agrp('口数', '', [acell('有效口数', esc(d.hands)), acell('庄 / 闲', esc(d.bp)), acell('胜率', esc(d.rate)), acell('盈亏口数', cv(d.net_hands))])}
   ${agrp('码洞', 'c3', [acell('码洞', `<span style="color:${hc}">${esc(ht)}</span>`), acell('均洞', `<span style="color:${hac}">${esc(ha)}</span>`), acell('平均盈亏', cv(d.average))])}
-  ${agrp('预赢 / 预输（按下一注）', 'c1', [acell('按小回合实际盈亏', srIf), acell('按码洞' + (srBase() ? '' : '（基础码' + holeBase() + '）'), `<span style="color:#bd1935">${esc(pw[0])}</span> / <span style="color:#1558bb">${esc(pl[0])}</span>`)])}
+  ${agrp('预赢 / 预输（按下一注）', 'c1', [acell('赢后 / 输后小回合平均负', (() => { const q = predSmall(stakeCents()); return `<span style="color:#bd1935">${esc(q[0])}</span> / <span style="color:#1558bb">${esc(q[1])}</span>`; })()), acell('赢后 / 输后小回合实际盈亏', srIf), acell('赢后 / 输后码洞' + (srBase() ? '' : '（基础码' + holeBase() + '）'), `<span style="color:#bd1935">${esc(pw[0])}</span> / <span style="color:#1558bb">${esc(pl[0])}</span>`)])}
   ${agrp('抽水（本时段）', 'c1', [acell('口数 ｜ 抽水 ｜ 口均', `${cm.count}口 ｜ $${cm.amount} ｜ $${cm.average}`)])}
   <p class="sync" style="text-align:left">${esc(detail)}</p>
   <div class="ops"><button data-op="srEdit">修改小回合数据</button><button data-op="srRestart">重启小回合</button><button data-op="srClear">清空累计盈利</button><button data-op="srBase">小回合基础码 ${esc(srBase() || '未设')}</button></div>`;
