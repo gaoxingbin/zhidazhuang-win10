@@ -810,7 +810,7 @@ function entryFill(a) {
   $('entryTier').textContent = a.stake && a.quotes.length ? '胜进' + (a.tier + 1) + '档' : '';
   entryCaption();
 }
-function stake244(a) { const v = stake244raw(a), f = avgFloor(), rows = view ? view.rows : [], last = rows.length ? rows[rows.length - 1] : null;
+function stake244(a) { if (MODE !== 'U' && manualStake() && !a.breakthrough && (a.allCover || a.quotes.length || a.selected)) return ''; const v = stake244raw(a), f = avgFloor(), rows = view ? view.rows : [], last = rows.length ? rows[rows.length - 1] : null;
   const noSig = a.allCover ? (!a.breakthrough && coverNoSig(a)) : (!a.quotes.length && !a.breakthrough && !a.selected && last && last.result === 'B');
   if (noSig || MODE === 'U') return v; return v !== '' && f && Number(v) < f ? String(f) : v; }   // 310/311：下一注不低于本回合平均负；只有无信号买庄按小回合平均负
 function stake244raw(a) {   // 259：下一注只按两条自动填，其他一律不填
@@ -823,8 +823,11 @@ function stake244raw(a) {   // 259：下一注只按两条自动填，其他一�
 }
 const CC_KEY = 'zdz81858-cover-combo2-' + MODE; let coverCombo = (() => { try { return localStorage.getItem(CC_KEY) !== '0'; } catch { return true; } })();   // 299：全买点接注码组合；338：默认开（换了新记录名，记在本机）
 // 338：全买点接注码组合打开时——第一口永远只打本回合平均负；平均负输了还是平均负；平均负（或上一口）赢了，下一口胜进才打注码组合合计。关着就一直只打平均负。
+// 342：接注码组合时，连赢两口以后（第三注起）出现买点，下一注框空白、不提示金额，由自己手填；输了回到平均负
+function winStreak() { const rows = view ? view.rows : []; let n = 0; for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if ((r.result !== 'B' && r.result !== 'P') || Number(r.bet) === 20) continue; if (r.result === 'B') n++; else break; } return n; }
+const manualStake = () => !!(coverCombo && winStreak() >= 2);
 function lastWon() { const rows = view ? view.rows : [], l = rows.length ? rows[rows.length - 1] : null; return !!(l && l.result === 'B'); }
-function allCoverAmt() { if (coverCombo && lastWon()) { const t = view && view.entry && view.entry.combo ? view.entry.combo.total : '—'; const r = t && t !== '—' ? roundTen(t) : '—'; return r === '—' || r === '0' ? '' : r; }   // 299：打开时＝注码组合合计四舍五入到整十
+function allCoverAmt() { if (manualStake()) return ''; if (coverCombo && lastWon()) { const t = view && view.entry && view.entry.combo ? view.entry.combo.total : '—'; const r = t && t !== '—' ? roundTen(t) : '—'; return r === '—' || r === '0' ? '' : r; }   // 299：打开时＝注码组合合计四舍五入到整十
   const a = view && view.current.average_exact; if (!a) return ''; const t = roundTen(a); return t === '—' || t === '0' ? '' : t; }   // 297：全覆盖买点金额＝平均负四舍五入到整十（94→90，95→100）
 const TREND_MODELS = ['打不同', '二加一', '拍拍连'];   // 296：全覆盖买点后面显示的走势模型
 function avgFloor() { const a = view && view.current.average_exact; if (!a) return 0; const t = Number(roundTen(a)); return Number.isFinite(t) ? t : 0; }   // 310：下一注最低＝本回合平均负（整十）
@@ -839,7 +842,7 @@ function entryCaption() {
   else if (advice.allCover && coverNoSig(advice)) b = mirrorText('全买点｜无信号买庄 ' + (smallAmt() || '未设注码'), DIRECTION);   // 298：庄后没有走势模型：写明无信号买庄，金额用小回合平均
   else if (advice.allCover) {   // 295：全覆盖买点排第一；296：后面只显示走势模型（打不同、二加一、拍拍庄），不显示三珠路、赌场图形等，只写名字不写金额
     const trend = advice.playerOn ? b : [...new Set(advice.quotes.map((q) => q && q.name).filter((n) => TREND_MODELS.includes(n)))].map((n) => n === '拍拍连' ? '拍拍庄' : n).join(' / ');
-    b = mirrorText('全买点 ' + (allCoverAmt() || '未设注码') + (trend ? (advice.playerOn ? ' / ' : '｜') + trend : ''), DIRECTION);
+    b = mirrorText('全买点 ' + (allCoverAmt() || (manualStake() ? '自己填注码' : '未设注码')) + (trend ? (advice.playerOn ? ' / ' : '｜') + trend : ''), DIRECTION);
   }
   cap.innerHTML = (b ? '<span class="eb">' + esc(b) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') + ((b || ns) && p ? '<span class="en">  ｜  </span>' : '') + (p ? '<span class="ep">' + esc(p) + '</span>' : '') || '等待信号';
   cap.classList.toggle('idle', !b && !p && !ns);
