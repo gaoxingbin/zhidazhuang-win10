@@ -526,6 +526,9 @@ body.desk .dkcells .dkc{min-height:42px}
 body.desk .dkcells .dkstrip{min-height:34px}
 body.desk .dc{--dg:clamp(17px,4.6vw,22px);height:calc(var(--dg)*2.5);margin:1px 2px}   /* 319：九格再加大半格 */
 body.desk.dkbig .dc{--dg:clamp(18px,5vw,24px)}
+/* 320：盈亏整理的 × 点击范围加大，手机上一点就删；码洞 / 均洞 那一列拉长 */
+body.desk #rows td.org .orgx{right:0;top:0;height:100%;display:flex;align-items:center;padding:0 7px;font-size:14px}
+body.desk .dkgrid{grid-template-columns:0.96fr 1.14fr 1.16fr}
 body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}body.desk.pop .pcB{border-left:3px solid #9aa4b2;padding-left:12px;position:sticky;top:0}
 #refreshBtn{flex:none;font:inherit;font-size:12px;font-weight:700;padding:0 8px;margin-left:4px;border:1px solid #c9a24a;border-radius:4px;background:#f0c66e;color:#111;cursor:pointer}
 .srtri{border:1px solid #c9d1db;background:#f4f6f9;border-radius:4px;padding:0 6px;margin-left:4px;font-size:12px;cursor:pointer;color:#555}
@@ -1032,7 +1035,6 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   $('dkCapL').onclick = () => { cap.scrollBy({ left: -cap.clientWidth }); setTimeout(capBtns, 300); }; $('dkCapR').onclick = () => { cap.scrollBy({ left: cap.clientWidth }); setTimeout(capBtns, 300); };
   $('dkCapD').onclick = () => cap.click(); cap.addEventListener('scroll', capBtns); dkInit.capBtns = capBtns;
 
-  $('stake').addEventListener('input', () => { if (document.activeElement !== amt) amt.value = $('stake').value; });
   $('rows').addEventListener('dblclick', (ev) => { const r = rowOf(ev); if (r && !VIEW_ONLY) editRow(r.id); });
 }
 function dkMini(id, vals, kind) {   // 电脑版 strength_panel 小图：最近32口
@@ -1099,7 +1101,7 @@ function orgSave(patch, msg) { const o = { ...orgState(), ...patch }; act('setNo
 function orgSetSort(mode) { ORG.sort = mode; ORG.natural = mode === 'normal'; ORG.key = ''; render(); }
 function orgRoundSort(count, mode) { const st = orgState(); let rm; if (ORG.sort === 'normal' && ORG.natural) rm = Object.fromEntries(Object.keys(st.roundModes).map((x) => [x, 'original'])); else rm = { ...st.roundModes }; rm[count] = mode === 'normal' ? 'original' : mode; ORG.sort = 'normal'; ORG.natural = false; orgSave({ roundModes: rm }); }
 function orgMarkRound(count) { const st = orgState(); if (count <= 0 || st.roundModes[count] !== undefined) return; orgSave({ roundModes: { ...st.roundModes, [count]: 'normal' } }); }
-function orgDismiss(eid) { const st = orgState(); orgSave({ hidden: [...new Set([...st.hidden, String(eid)])] }, '已从盈亏整理删除（B/P 原始记录不变）'); }
+function orgDismiss(eid) { const st = orgState(); orgSave({ hidden: [...new Set([...st.hidden, String(eid)])] }, '已自动删除'); }   // 320：点 × 直接删除，不确认（盈亏整理只作参照，不联动数据）
 function orgEdit(eid, raw) {
   const st = orgState(), cur = ORG.lay.entries.find(([r]) => r === String(eid)); if (!cur) return; let v = orgParse(raw).abs(); let sign = cur[1].sign();
   if (!sign) { const row = orgHistory().find((r) => String(r.id) === String(eid)); sign = row ? (row.profit < 0n ? -1 : row.profit > 0n ? 1 : 0) : 0; } if (sign < 0) v = v.neg();   // 只改大小，保留红赢蓝输
