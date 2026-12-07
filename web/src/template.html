@@ -82,7 +82,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .entry button{flex:none;font-weight:900;padding:3px 7px}
 #entryCap{flex:1;min-width:0;border:1px solid #9aa3ad;background:#fff;color:%%OWNCOLOR%%;font-weight:900;padding:3px 6px;white-space:nowrap;overflow-x:auto;min-height:20px}
 #entryCap.idle{color:#586474;font-weight:600}
-#winHint{padding:3px 6px;background:#fffbe9;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#bd1935;white-space:nowrap;overflow-x:auto;cursor:pointer}#winHint.idle{color:#586474;font-weight:600}#winHint .wl{color:#7a5a00}#halfChase{padding:3px 6px;background:#f3f8ff;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#1558bb;white-space:nowrap;overflow-x:auto;cursor:pointer}#halfChase.idle{color:#586474;font-weight:600}#halfChase .wl{color:#33507a}
+#winHint{padding:3px 6px;background:#fffbe9;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#bd1935;white-space:nowrap;overflow-x:auto;cursor:pointer}#winHint.idle{color:#586474;font-weight:600}#winHint .wl{color:#7a5a00}#halfChase{padding:3px 6px;background:#fffbe9;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#bd1935;white-space:nowrap;overflow-x:auto;cursor:pointer}#halfChase.idle{color:#586474;font-weight:600}#halfChase .wl{color:#7a5a00}
 #entryCap .eb{color:%%OWNCOLOR%%}#entryCap .ens{color:#bd1935}#entryCap .ep{color:%%OTHERCOLOR%%}#entryCap .en{color:#586474}#entryCap{cursor:pointer}
 #entryTier{flex:none;color:#586474;font-size:12px}
 .eset h4{margin:10px 0 4px;font-size:14px}.eset .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
@@ -287,7 +287,7 @@ body.desk #top .start{display:none}
 body.desk #top .betrow{background:none;border:0;padding:2px 2px;grid-template-columns:1fr auto 1fr}
 body.desk #top .betrow b{font-size:13px;font-weight:700}
 body.desk #top #stake{width:64px;min-width:0;flex:none;height:24px;min-height:0;font-size:14px;font-weight:700;border:1px solid #888;border-radius:0;padding:0;background:#fff}
-body.desk #top #dir{width:46px;max-width:none;height:24px;min-height:0;font-size:13px;font-weight:700;border:1px solid #888;border-radius:0;padding:0 2px;background:#fff}
+body.desk #top #dir{width:60px;max-width:none;height:24px;min-height:0;font-size:13px;font-weight:700;border:1px solid #888;border-radius:0;padding:0 2px;background:#fff}
 body.desk #top .betrow .mid{gap:3px;grid-template-columns:auto auto}
 body.desk #top .rec{background:#f4f4f4;border:1px solid var(--dk-line);border-radius:2px;min-height:0;height:26px;padding:0 6px;font-size:15px;font-weight:700}
 body.desk #top .rec.w{color:#c92336}body.desk #top .rec.l{color:#1558bb}
@@ -373,7 +373,7 @@ body.desk .dknote{white-space:nowrap;flex:none}
 body.desk.dksm #top .rec{font-size:12px;height:22px;padding:0 4px}
 body.desk.dksm #top .betrow b{font-size:11px}
 body.desk.dksm #top #stake,body.desk.dksm #dkGoal{height:21px;font-size:12px;width:52px}
-body.desk.dksm #top #dir{height:21px;font-size:12px;width:40px}
+body.desk.dksm #top #dir{height:21px;font-size:12px;width:56px}
 body.desk.dksm .dksr{font-size:14px}
 body.desk.dksm #dkTarget{height:21px;width:56px}
 body.desk.dksm #top .bar button{font-size:11px;height:21px}
@@ -598,7 +598,7 @@ body.desk #top .betrow .mot2.mx{background:#1558bb;color:#e2a93e;border-color:#e
   </div>
   <div class="entry"><button id="entryBtn">买点 ▾</button><button id="roadBtn">三珠路</button><div id="entryCap" class="idle">等待信号</div><span id="entryTier"></span><button id="moreBtn" aria-expanded="false">更多 ▸</button></div>
   <div id="winHint" class="idle" title="点一下看胜进提示的规则">胜进提示：等待</div>
-  <div id="halfChase" class="idle" title="点一下设置半追（起步加码、封顶、清零）">半追：等待</div>
+  <div id="halfChase" class="idle" title="点一下设置胜进注码（码洞、追回比例、封顶、胜进加码、清零）">胜进注码：等待</div>
   <div class="chips" id="chips" hidden></div>
   <div class="grid">
     <div class="c tap" data-open="cur-dyn"><div class="t">平均负 ▸</div><div class="v" id="g-avg">—</div></div>
@@ -873,7 +873,7 @@ function hcStep(st, bet, res, n) {
 }
 function halfChaseRender(rows) {
   const el = $('halfChase'); if (!el) return; hcRows = rows || [];
-  const n = hcNums(); if (!n.A) { el.innerHTML = '<span class="wl">半追：</span>还没有平均负'; el.classList.add('idle'); return; }
+  const n = hcNums(); if (!n.A) { el.innerHTML = '<span class="wl">胜进注码：</span>还没有平均负'; el.classList.add('idle'); return; }
   const own = MODE === 'P' ? 'P' : 'B', opp = own === 'B' ? 'P' : 'B';
   // 303：只有胜进口才追——平时打平均负；胜进提示“可加/胜进”的那一口，按“要追”算胜进注；要追只记胜进口多输的部分
   let st = { debt: 0, k: 0 }, seq = '';
@@ -884,25 +884,30 @@ function halfChaseRender(rows) {
     st = hcStep(st, bet, r.result === own ? 'B' : 'P', n);
   }
   const pushNow = seq.length ? wbHint(seq, own).push : false, x = hcNext(st, n), xl = hcNext(hcStep(st, x, 'P', n), n), xw = hcNext(hcStep(st, x, 'B', n), n);
-  const tail = st.debt > 0 ? `<span style="color:#586474;font-weight:600">（要追 ${Math.round(st.debt)}，${HC.src === 'R' ? '本回合' : '小回合'}码洞 ${Math.round(n.hole)}）</span>` : '';
-  el.innerHTML = mirrorText(pushNow ? `<span class="wl">半追：</span>胜进口打 ${x}｜输→下次胜进 ${xl}｜赢→下次胜进 ${xw}` + tail
-    : `<span class="wl">半追：</span>平注 ${Math.min(n.base, n.cap)}｜下次胜进打 ${x}` + tail, DIRECTION);
+  const tail = st.debt > 0 ? `<span style="color:#586474;font-weight:600">（待追回 ${Math.round(st.debt)}，${HC.src === 'R' ? '本回合' : '小回合'}码洞 ${Math.round(n.hole)}）</span>` : '';
+  el.innerHTML = mirrorText(pushNow ? `<span class="wl">胜进注码：</span>胜进口打 ${x}｜输→下次胜进 ${xl}｜赢→下次胜进 ${xw}` + tail
+    : `<span class="wl">胜进注码：</span>平注 ${Math.min(n.base, n.cap)}｜下次胜进打 ${x}` + tail, DIRECTION);
   el.classList.remove('idle');
 }
 $('halfChase').onclick = async () => {
   const n = hcNums();
-  const r = await ask('半追（只提示，不改下一注）', [
+  const r = await ask('胜进注码（只提示，不改下一注）', [
     { label: '码洞用哪个', type: 'select', value: HC.src, options: [['S', '小回合码洞'], ['R', '本回合码洞']] },
     { label: '追回比例（输10口，用几口赢回来）', type: 'select', value: String(Number(HC.ratio) || 0.9), options: [0.9, 0.8, 0.7, 0.6].map((x) => [String(x), '输10口，用' + Math.round(x * 10) + '口赢回']) },
     { label: '封顶', value: String(HC.cap) }, { label: '起步加码（平均负整十再加，0＝就打平均负）', value: String(HC.add) }, { label: '胜进加码（空着＝用平均码洞 ' + Math.round(n.avgHole) + '；想少加就填，比如 20、30）', value: HC.win == null ? '' : String(HC.win) }],
     [['保存', 'ok'], ['从下一口重新算（清零）', 'z'], ['关闭', '']],
     `<div style="text-align:left;line-height:1.7">本回合平均负 <b>${Math.round(n.A)}</b>，底注 <b>${n.base}</b>，${HC.src === 'R' ? '本回合' : '小回合'}码洞 <b>${Math.round(n.hole)}</b>，平均码洞 <b>${Math.round(n.avgHole)}</b>（平均负＋平均码洞＝${Math.round(n.A + n.avgHole)}，可参考着填封顶）<br>
-    <b>半追是什么</b>：平时只打平均负（平注）；胜进提示出“第二口可加”或“第三口胜进”的那一口，才在平注上加“胜进加码”去打（胜进口）。胜进口输了，多输的部分记进“要追”，下次胜进口再加一点慢慢追回来。<br>胜进口＝平注＋胜进加码＋要追÷(输的口数×追回比例，至少分两次)，凑整十。胜进加码空着就用平均码洞；你填了（比如20、30）就用你填的。<br>    规则：胜进口超过平均负的部分，输了记进“要追”，赢了从“要追”扣回；追的这一段输了 k 口，就按 k×追回比例 口赢回来（比例0.9＝输10口用9口赢回，口数越多照同样比例）：胜进注＝底注＋胜进加码＋要追÷(k×比例)，凑整十，最高到封顶；追平回到底注；要追超过码洞＝码洞用光，停止追、回到底注。多输的都由码洞垫着，本回合平均负不会被抬高。</div>`);
+    <b>胜进注码怎么用</b>：<br>① 平时只打平均负（平注），这一行显示“平注 多少｜下次胜进打 多少”。<br>
+② 胜进提示出“第二口可加”或“第三口胜进”的那一口，就是胜进口，这一行变成“胜进口打 多少｜输→下次胜进 多少｜赢→下次胜进 多少”。<br>
+③ 胜进口＝平注＋胜进加码。胜进加码空着就用平均码洞；你填了（比如20、30）就用你填的。<br>
+④ 胜进口输了：比平注多下的那部分，记成“待追回”。之后每次胜进口再多加一点，把待追回慢慢赢回来；赢一口就从待追回里扣掉。待追回扣完了，胜进口就回到平注＋胜进加码。<br>
+⑤ 多加多少：待追回 ÷（输了几口 × 追回比例）。比例0.9就是输10口用9口赢回来，0.8就是用8口……至少分两次追，凑整十，不超过封顶。<br>
+⑥ 待追回比码洞还多＝码洞用光了，就不追了，回到平注＋胜进加码。追的钱都是码洞垫的，本回合平均负不会被抬高。</div>`);
   if (!r || !r.action) return;
   if (r.action === 'z') HC.from = hcRows.length ? Number(hcRows[hcRows.length - 1].id) + 1 : 0;
   else { const v = r.values || []; if (v[0] === 'S' || v[0] === 'R') HC.src = v[0]; { const q = Number(v[1]); if (q >= 0.6 && q <= 0.9) HC.ratio = q; } const c = Number(v[2]), a = Number(v[3]), w = v[4] === '' ? NaN : Number(v[4]); if (Number.isFinite(c) && c > 0) HC.cap = c; if (Number.isFinite(a) && a >= 0) HC.add = a; HC.win = v[4] === '' ? '' : (Number.isFinite(w) && w >= 0 ? w : HC.win); }
   try { localStorage.setItem(HC_KEY, JSON.stringify(HC)); } catch {}
-  halfChaseRender(hcRows); toast(r.action === 'z' ? '半追已清零，从下一口开始算' : '半追设置已保存');
+  halfChaseRender(hcRows); toast(r.action === 'z' ? '胜进注码已清零，从下一口开始算' : '胜进注码设置已保存');
 };
 async function winGuide() {   // 294：胜进提示的使用方法和原理收在可展开的框里（点标题才展开）
   const D = (t, body, open) => `<details${open ? ' open' : ''} style="text-align:left;margin:6px 0;border:1px solid #d9c27a;border-radius:4px;background:#fffdf3"><summary style="cursor:pointer;font-weight:900;padding:4px 8px;color:#7a5a00">${t}</summary><div style="padding:2px 10px 8px;line-height:1.7">${body}</div></details>`;
@@ -1230,7 +1235,7 @@ function fillCur() {
   <div class="agt" style="margin-top:10px">按口数回收（下风满20口后）</div><div class="tiers">${cur.count_dynamic.map((r) => `<div>回收${r.rate}%<b>${r.stake === null ? '—' : esc(whole(cents(r.stake)))}</b></div>`).join('')}</div>
   ${agrp('下注核心参考（' + side + '，注额 ' + ($('stake').value || '0') + '）', '', p ? [acell('假如赢', `<span style="color:#bd1935">${esc(W(v.strategy.I + p.B9))}</span>`), acell('赢后平均', esc(Qt(p.B5))), acell('假如输', `<span style="color:#1558bb">${esc(W(v.strategy.I - stake))}</span>`), acell('输后平均', esc(Qt(p.B6)))] : [acell('假如赢 / 假如输', '请在下一注里填注额', 'w')])}
   ${agrp('虚拟追加', '', [acell('本回合虚拟追加', esc(W(v.virtual.combined_added)), 'w'), acell('自动追加', esc(W(v.virtual.auto_added))), acell('手动追加', esc(W(v.virtual.manual_added))), acell('虚拟利润自动追加', cur.auto_enabled ? '开启' : '关闭'), acell('B9比例追加', esc(cur.b9.enabled ? '开（起始注 ' + money(cur.b9.stake) + '）' : '关')), acell('本回合预盈', esc(whole(book.goal))), acell('历史预盈', esc(whole(book.goalHis ?? book.goal)))], 'cur-virtual')}
-  <div class="ops"><button data-op="add">＋/− 手动虚拟追加</button><button data-op="b9">B9比例追加</button></div>
+  <div class="ops"><button data-op="add">＋/− 手动虚拟追加</button><button data-op="vtotal">修改手动追加（可加可减）</button><button data-op="auto">修改自动追加</button><button data-op="b9">B9比例追加</button></div>
   ${agrp('返水资金转出', 'c1', [acell('转出总金额', esc(rebateMoney((book.rebates || []).reduce((t, r) => t + r.cents, 0n))))], 'cur-rebate')}
   <div class="atabw" style="margin-top:3px"><table class="atab"><thead><tr><th>记录时间</th><th>转出金额</th><th>操作</th></tr></thead><tbody>${(book.rebates || []).slice().sort((a, b) => b.id - a.id).map((r) => `<tr><td>${esc(rebateTime(r.t))}</td><td>${esc(rebateMoney(r.cents))}</td><td><button data-rbe="${r.id}">修改</button> <button data-rbd="${r.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="3" style="text-align:center;font-weight:400;color:#666">还没有返水转出记录</td></tr>'}</tbody></table></div>
   <div class="ops"><button data-op="rebadd">新增转出</button></div>
