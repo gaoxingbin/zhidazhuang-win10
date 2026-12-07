@@ -846,36 +846,51 @@ function winHintRender(rows) {
   el.innerHTML = '<span class="wl">胜进提示：</span>' + esc(winHintText); el.classList.toggle('idle', !seq.length);
 }
 $('winHint').onclick = () => winGuide();
-// ---------- 301：半追（只提示，不改下一注和任何计算）----------
-// 起步＝平均负(整十)＋起步加码；每口超过平均负的部分输了记进“要追”，赢了从“要追”里扣；下一注＝起步＋要追的一半（整十），最高封顶；
-// 追平回起步；要追超过小回合码洞＝码洞用光，停止追、回到起步。平均负跟本回合，码洞跟小回合。
+// ---------- 301/302：半追（只提示，不改下一注和任何计算）----------
+// 底注＝本回合平均负（整十）＋起步加码；每口超过平均负的部分：输了记进“要追”、赢了从“要追”扣回；
+// 302：码洞可选小回合或本回合；追回速度可选少一口/少一点五口/少两口——追的口数里输了 k 口，就按 k−少 口赢回，
+// 下一注＝底注＋要追÷(k−少)（凑整十），最高到封顶；追平回底注；要追超过所选码洞＝码洞用光，停止追、回到底注（多输的都由码洞垫，平均负不抬高）。
 const HC_KEY = 'zdz81858-halfchase-' + MODE;
-let HC = (() => { try { return Object.assign({ add: 20, cap: 200, from: 0 }, JSON.parse(localStorage.getItem(HC_KEY) || '{}')); } catch { return { add: 20, cap: 200, from: 0 }; } })();
+let HC = (() => { try { return Object.assign({ add: 0, cap: 200, from: 0, src: 'S', less: 1 }, JSON.parse(localStorage.getItem(HC_KEY) || '{}')); } catch { return { add: 0, cap: 200, from: 0, src: 'S', less: 1 }; } })();
 let hcRows = [];
+const hcNum = (t) => Number(String(t).replace(/[^0-9.\-]/g, '')) || 0;
 function hcNums() {
   const A = Number(view && view.current.average_exact) || 0; const a10 = Math.round(A / 10) * 10;
-  const ch = Number(String(codeHolePresent(ses.engine.smallRound(), srBase(), DIRECTION)[0]).replace(/[^0-9.\-]/g, '')) || 0;
-  return { A, base: a10 + Number(HC.add || 0), cap: Number(HC.cap || 0) || Infinity, hole: Math.max(0, ch) };
+  let hole, avgHole;
+  if (HC.src === 'R') { const st = ses.engine.assetStats().current; hole = hcNum(codeHolePresent({ ...st, active: st.hands > 0 }, holeBase(), DIRECTION)[0]); avgHole = hcNum(codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION)[0]); }
+  else { const r = ses.engine.smallRound(); hole = hcNum(codeHolePresent(r, srBase(), DIRECTION)[0]); avgHole = hcNum(codeHoleAverage(r, srBase(), DIRECTION)[0]); }
+  return { A, base: a10 + Number(HC.add || 0), cap: Number(HC.cap || 0) || Infinity, hole: Math.max(0, hole), avgHole: Math.max(0, avgHole), less: Number(HC.less) || 1 };
 }
-function hcNext(debt, n) { if (debt <= 0) return Math.min(n.base, n.cap); return Math.min(n.cap, Math.round((n.base + debt / 2) / 10) * 10); }
-function hcStep(debt, bet, res, n) { const over = Math.max(0, bet - n.A); if (res === 'P') debt += over; else if (res === 'B') debt = Math.max(0, debt - over); if (debt > n.hole) debt = 0; return debt; }   // 要追超过码洞（或没有码洞）→ 停止追
+function hcNext(st, n) { if (st.debt <= 0) return Math.min(n.base, n.cap); return Math.min(n.cap, Math.max(n.base, Math.round((n.base + st.debt / Math.max(1, st.k - n.less)) / 10) * 10)); }
+function hcStep(st, bet, res, n) {
+  let { debt, k } = st; const over = Math.max(0, bet - n.A);
+  if (res === 'P') { if (over > 0 || debt > 0) { debt += over; k++; } }
+  else if (res === 'B') { debt = Math.max(0, debt - over); k = Math.max(0, k - 1); }
+  if (debt <= 0 || debt > n.hole) { debt = 0; k = 0; }   // 追平，或码洞用光 → 回到底注
+  return { debt, k };
+}
 function halfChaseRender(rows) {
   const el = $('halfChase'); if (!el) return; hcRows = rows || [];
   const n = hcNums(); if (!n.A) { el.innerHTML = '<span class="wl">半追：</span>还没有平均负'; el.classList.add('idle'); return; }
   const own = MODE === 'P' ? 'P' : 'B', opp = own === 'B' ? 'P' : 'B';
-  let debt = 0;
-  for (const r of hcRows.slice(-300)) { if (Number(r.id) < HC.from) continue; const bet = Number(r.bet) / 100; if (!(bet > 1)) continue; const res = r.result === own ? 'B' : r.result === opp ? 'P' : ''; if (!res) continue; debt = hcStep(debt, bet, res, n); }
-  const x = hcNext(debt, n), xl = hcNext(hcStep(debt, x, 'P', n), n), xw = hcNext(hcStep(debt, x, 'B', n), n);
-  el.innerHTML = mirrorText(`<span class="wl">半追：</span>本口 ${x}｜输→${xl}｜赢→${xw}` + (debt > 0 ? `<span style="color:#586474;font-weight:600">（要追 ${Math.round(debt)}）</span>` : ''), DIRECTION);
+  let st = { debt: 0, k: 0 };
+  for (const r of hcRows.slice(-300)) { if (Number(r.id) < HC.from) continue; const bet = Number(r.bet) / 100; if (!(bet > 1)) continue; const res = r.result === own ? 'B' : r.result === opp ? 'P' : ''; if (!res) continue; st = hcStep(st, bet, res, n); }
+  const x = hcNext(st, n), xl = hcNext(hcStep(st, x, 'P', n), n), xw = hcNext(hcStep(st, x, 'B', n), n);
+  el.innerHTML = mirrorText(`<span class="wl">半追：</span>本口 ${x}｜输→${xl}｜赢→${xw}` + (st.debt > 0 ? `<span style="color:#586474;font-weight:600">（要追 ${Math.round(st.debt)}，${HC.src === 'R' ? '本回合' : '小回合'}码洞 ${Math.round(n.hole)}）</span>` : ''), DIRECTION);
   el.classList.remove('idle');
 }
 $('halfChase').onclick = async () => {
   const n = hcNums();
-  const r = await ask('半追（只提示，不改下一注）', [{ label: '起步加码（平均负整十再加）', value: String(HC.add) }, { label: '封顶', value: String(HC.cap) }], [['保存', 'ok'], ['从下一口重新算（清零）', 'z'], ['关闭', '']],
-    `<div style="text-align:left;line-height:1.7">平均负 <b>${Math.round(n.A)}</b>，起步 <b>${n.base}</b>，小回合码洞 <b>${n.hole}</b><br>规则：每口超过平均负的部分，输了记进“要追”，赢了从“要追”里扣回；下一注＝起步＋要追的一半（凑整十），最高到封顶；追平回到起步；要追超过码洞＝码洞用光，停止追，回到起步。</div>`);
+  const r = await ask('半追（只提示，不改下一注）', [
+    { label: '码洞用哪个', type: 'select', value: HC.src, options: [['S', '小回合码洞'], ['R', '本回合码洞']] },
+    { label: '追回速度（输了几口，就少几口赢回来）', type: 'select', value: String(HC.less), options: [['1', '少一口（输10口，赢9口追回）'], ['1.5', '少一点五口（输10口，赢8.5口追回）'], ['2', '少两口（输10口，赢8口追回）']] },
+    { label: '封顶', value: String(HC.cap) }, { label: '起步加码（平均负整十再加，0＝就打平均负）', value: String(HC.add) }],
+    [['保存', 'ok'], ['从下一口重新算（清零）', 'z'], ['关闭', '']],
+    `<div style="text-align:left;line-height:1.7">本回合平均负 <b>${Math.round(n.A)}</b>，底注 <b>${n.base}</b>，${HC.src === 'R' ? '本回合' : '小回合'}码洞 <b>${Math.round(n.hole)}</b>，平均码洞 <b>${Math.round(n.avgHole)}</b>（平均负＋平均码洞＝${Math.round(n.A + n.avgHole)}，可参考着填封顶）<br>
+    规则：每口超过平均负的部分，输了记进“要追”，赢了从“要追”扣回；追的这一段输了 k 口，就按 k 减“少几口”赢回来：下一注＝底注＋要追÷(k−少几口)，凑整十，最高到封顶；追平回到底注；要追超过码洞＝码洞用光，停止追、回到底注。多输的都由码洞垫着，本回合平均负不会被抬高。</div>`);
   if (!r || !r.action) return;
   if (r.action === 'z') HC.from = hcRows.length ? Number(hcRows[hcRows.length - 1].id) + 1 : 0;
-  else { const a = Number(r.values && r.values[0]), c = Number(r.values && r.values[1]); if (Number.isFinite(a) && a >= 0) HC.add = a; if (Number.isFinite(c) && c > 0) HC.cap = c; }
+  else { const v = r.values || []; if (v[0] === 'S' || v[0] === 'R') HC.src = v[0]; if (['1', '1.5', '2'].includes(v[1])) HC.less = Number(v[1]); const c = Number(v[2]), a = Number(v[3]); if (Number.isFinite(c) && c > 0) HC.cap = c; if (Number.isFinite(a) && a >= 0) HC.add = a; }
   try { localStorage.setItem(HC_KEY, JSON.stringify(HC)); } catch {}
   halfChaseRender(hcRows); toast(r.action === 'z' ? '半追已清零，从下一口开始算' : '半追设置已保存');
 };
