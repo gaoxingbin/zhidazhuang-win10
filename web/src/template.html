@@ -1119,23 +1119,22 @@ function dkStrength() {   // 强弱方框、LSI60、CHOP、翻牌率（与电脑
 }
 // 盈亏整理列（电脑版 pnl_organizer 默认显示：本口盈亏绝对值，0.1 及以下不列，整列靠最新一口往下排）
 const ORG = { sort: 'normal', natural: false, sel: [], key: '', lay: null, hist: null, histKey: '' };   // 235：盈亏整理（电脑版 pnl_organizer）；排序方式只在本次打开有效，删除/改金额/顺序/分段存进账本备注
-const orgState = () => { const o = book.notes?.organizer327 || {};   // 327：盈亏整理数据重新开始（旧的 organizer 不再读取，等于全部清掉）
-  return { hidden: o.hidden || [], order: o.order || [], overrides: o.overrides || {}, roundModes: o.roundModes || {}, manual: o.manual || [], from: book.notes?.organizer327 ? (o.from ?? 0) : Infinity }; };   // 328：from = 从第几口之后开始整理（之前的全部清空）
+const orgState = () => { const o = book.notes?.organizer329 || {};   // 329：盈亏整理再次全部清空重新开始（旧的 organizer327 不再读取）
+  return { hidden: o.hidden || [], order: o.order || [], overrides: o.overrides || {}, roundModes: o.roundModes || {}, manual: o.manual || [], from: book.notes?.organizer329 ? (o.from ?? 0) : Infinity }; };   // 328：from = 从第几口之后开始整理（之前的全部清空）
 const orgCustom = (st) => ORG.sort !== 'normal' || st.hidden.length || st.order.length || Object.keys(st.overrides).length || Object.keys(st.roundModes).length;
 function orgHistory() {   // 全部有效口（电脑版 organizer_history）
   const k = [book.store.length, book.store.lastId(), String(view.state.L), view.state.S, ses.engine.pos, JSON.stringify(orgState().manual), orgState().from].join(':'); if (ORG.histKey === k) return ORG.hist;
-  // 327：盈亏整理只列每个回合「第一口」输的那一口。第一口赢 → 跟着打，直到输一口，这个回合结束，期间全部不列；
-  // 第一口输 → 列出来，下一口又是新的第一口。0.1/0.2 观察口、和局不算打下去的口，不影响回合。
-  const out = [], all = []; let first = true; const man = orgState().manual.slice().sort((a, b) => a.c - b.c); let mi = 0;
+  // 329：每一口赢、每一口输都自动记进盈亏整理（0.1/0.2 观察口、和局不列），再由 orgPair 自动修数（赢≥输的配对一起删掉）。
+  const out = [], all = []; const man = orgState().manual.slice().sort((a, b) => a.c - b.c); let mi = 0;
   const addMan = (upTo) => { while (mi < man.length && man[mi].c <= upTo) { const m = man[mi++]; out.push({ id: m.id, count: m.c, profit: -BigInt(Math.round(Math.abs(Number(m.v)) * 100)) }); } };
   const from = orgState().from; eachState(book, (s, valid, ev) => { if (!valid) return; addMan(s.S - 1); all.push(ev.id); if (s.S <= from) return; const bet = ev.b > 0n ? ev.b : -ev.b; if (bet <= 20n || !s.D) return;
-    if (first) { if (s.D < 0n) out.push({ id: ev.id, count: s.S, profit: s.D }); else first = false; } else if (s.D < 0n) first = true; });
+    out.push({ id: ev.id, count: s.S, profit: s.D }); });
   addMan(Infinity);   // 327：手动填写的输额，排在填写时那一口之后
   out.all = all; ORG.hist = out; ORG.histKey = k; return out;
 }
 function dkOrganizer(rows) {
-  if (!book.notes?.organizer327 && ORG.initFor !== book) { ORG.initFor = book; const bk = book; setTimeout(() => { if (book === bk && !book.notes?.organizer327) orgSave({ from: view.state.S, manual: [] }); }, 0); }   // 328：盈亏整理清空成空白，从下一口重新开始
-  const st = orgState(), src = orgHistory(), key = JSON.stringify([st, ORG.sort, ORG.natural]) + (src === rows ? 'r' + rows.length + ':' + (rows[rows.length - 1]?.id ?? 0) : ORG.histKey);
+  if (!book.notes?.organizer329 && ORG.initFor !== book) { ORG.initFor = book; const bk = book; setTimeout(() => { if (book === bk && !book.notes?.organizer329) orgSave({ from: view.state.S, manual: [] }); }, 0); }   // 329：盈亏整理以前的数据全部清空，从下一口重新开始
+  const st0 = orgState(), src0 = orgHistory(), st = { ...st0, hidden: [...st0.hidden, ...orgPair(src0, st0.hidden, st0.overrides)] }, src = src0, key = JSON.stringify([st, ORG.sort, ORG.natural]) + (src === rows ? 'r' + rows.length + ':' + (rows[rows.length - 1]?.id ?? 0) : ORG.histKey);
   if (ORG.key !== key || !ORG.lay) { ORG.lay = orgLayout(src, st, ORG.sort, ORG.natural); ORG.key = key; }
   // 327：整理出来的数字照旧靠最新一口往下排（对齐表格最下面），不跟着原来那一口的位置
   const slots = [...ORG.lay.cells.keys()], all = src.all || [], tgt = all.slice(Math.max(0, all.length - slots.length)), off = slots.length - tgt.length, map = new Map();
@@ -1143,7 +1142,7 @@ function dkOrganizer(rows) {
   const out = new Map(); for (const [sid, [eid, amt]] of ORG.lay.cells) if (map.has(sid)) out.set(Number(map.get(sid)), { eid, amt });
   out.dividers = new Map([...ORG.lay.dividers].filter(([sid]) => map.has(sid)).map(([sid, d]) => [String(map.get(sid)), d])); return out;
 }
-function orgSave(patch, msg) { const o = { ...orgState(), ...patch }; act('setNotes', { organizer327: o }); save(); ORG.key = ''; render(); if (msg) toast(msg); }
+function orgSave(patch, msg) { const o = { ...orgState(), ...patch }; act('setNotes', { organizer329: o }); save(); ORG.key = ''; render(); if (msg) toast(msg); }
 function orgSetSort(mode) { ORG.sort = mode; ORG.natural = mode === 'normal'; ORG.key = ''; render(); }
 function orgRoundSort(count, mode) { const st = orgState(); let rm; if (ORG.sort === 'normal' && ORG.natural) rm = Object.fromEntries(Object.keys(st.roundModes).map((x) => [x, 'original'])); else rm = { ...st.roundModes }; rm[count] = mode === 'normal' ? 'original' : mode; ORG.sort = 'normal'; ORG.natural = false; orgSave({ roundModes: rm }); }
 function orgMarkRound(count) { const st = orgState(); if (count <= 0 || st.roundModes[count] !== undefined) return; orgSave({ roundModes: { ...st.roundModes, [count]: 'normal' } }); }
@@ -1468,7 +1467,7 @@ async function apply(result, msg = '') {
 // 操作攒到约1500条时打包进历史分段（每段2500口），只写有变化的分段，保证在 Firebase 免费额度内。
 const TEST_COMPACT = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('compact')) || 0 : 0;   // 只在本机测试时用
 const SH_KEY = CACHE + '/shared', DEV_KEY = 'zdz81858-device', SETTINGS_OPS = { setTiers: '四档注码', setClockRate: '每小时口数', addRebate: '返水转出', updateRebate: '返水转出', deleteRebate: '返水转出', setRecoveryRate: '回归统计每小时口数', finishClock: '结束计时回合', setWageRate: '时薪口速', setEntry: '买点设置', setStartStake: '起始注', setReserve: '可动用注码总资产', setInitial: '初始资金', setAssetPeak: '最大动用资产', setVirtualAssets: '做盘虚拟资产', setFunds: '本回合账户资产', setSmallRoundInitial: '小回合启动真实账户资产', setAutoTarget: '自动虚拟追加', setAutoEnabled: '虚拟利润自动追加', setCombo: '注码组合', setGoal: '预盈', setB9: 'B9比例追加', reviseVirtual: '单笔虚拟追加', removeVirtual: '删除虚拟追加', setVirtualTotal: '手动虚拟追加总额', restoreEdits: '恢复改过的数据', setHistVirtual: '历史虚拟追加', setSmallRoundStats: '小回合数据' };
-const NOTE_LABEL = { discipline: '定盘令条文（旧）', discipline265: '定盘令条文', srClose: '小回合收盘', srLast: '上小回合', srHist: '历史小回合', borrowed: '已借', holeBase: '码洞基础注码', organizer327: '盈亏整理' };
+const NOTE_LABEL = { discipline: '定盘令条文（旧）', discipline265: '定盘令条文', srClose: '小回合收盘', srLast: '上小回合', srHist: '历史小回合', borrowed: '已借', holeBase: '码洞基础注码', organizer329: '盈亏整理' };
 const fnv = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const opKey = (o) => String(o.atMs).padStart(15, '0') + '|' + o.id;
 const SYNC = SHARED ? { fb: null, uid: null, dev: null, base: null, gen: 0, order: [], ops: new Map(), head: null, status: 'red', pending: 0, seq: 0, mine: new Map(), compacting: false, ready: false } : null;
