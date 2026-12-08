@@ -625,6 +625,22 @@ body.desk #top .betrow .mot2{display:block;pointer-events:none;user-select:none;
 body.desk #top .betrow .mot2.mz{background:#c92336}
 body.desk #top .betrow .mot2.mx{background:#1558bb;color:#e2a93e;border-color:#e2a93e}
 @media (max-width:620px){body.desk #top .betrow .mot2{font-size:10px;line-height:12px;letter-spacing:0;padding:0 4px}}
+/* 353：电脑网页版——灰色功能区（红线以上）最多占窗口 35%，B/P 表占 65% 以上；九格字恢复正常大小、格子收紧（手机版不动）。放不下的下面几排在灰区里上下滑 */
+html:not(.phone) body.desk:not(.pop) #top{max-height:35vh!important;overflow-y:auto!important;flex:none}
+html:not(.phone) body.desk:not(.pop).rulesOn #top{max-height:80vh!important}
+html:not(.phone) body.desk:not(.pop) #bottom{flex:1;min-height:0}
+html:not(.phone) body.desk:not(.pop) .dc{--dg:14px;height:calc(var(--dg)*2.45);padding:0 4px;margin:1px 2px}
+html:not(.phone) body.desk:not(.pop).dkbig .dc{--dg:16px}
+html:not(.phone) body.desk:not(.pop) .dc.dc2{gap:0}
+html:not(.phone) body.desk:not(.pop) .dc.dc2 .r,html:not(.phone) body.desk:not(.pop) .dc.dc2 .t,html:not(.phone) body.desk:not(.pop) .dc.dc2 .v{line-height:1.1}
+html:not(.phone) body.desk:not(.pop) .dkgrid .dkcol > .dc:nth-child(3){height:calc(var(--dg)*2.45)}
+html:not(.phone) body.desk:not(.pop) .dkgrid:has(.r.hp:not(:empty)) .dkcol > .dc:nth-child(3){height:calc(var(--dg)*4.6)}
+html:not(.phone) body.desk:not(.pop) #top{--dg0:15px}
+html:not(.phone) body.desk:not(.pop) #top .betrow{padding:1px 2px;min-height:calc(var(--dg0)*1.6 + 2px)}
+html:not(.phone) body.desk:not(.pop) #top #stake{height:calc(var(--dg0)*1.6);font-size:var(--dg0)}
+html:not(.phone) body.desk:not(.pop) .dkcells .dkstrip #entryCap{font-size:15px;min-height:22px;line-height:20px}
+html:not(.phone) body.desk:not(.pop) .dkcells .dkstrip{min-height:26px;padding:1px 4px}
+html:not(.phone) body.desk:not(.pop) .dkcells .dkc{min-height:30px}
 </style>
 </head>
 <body>
