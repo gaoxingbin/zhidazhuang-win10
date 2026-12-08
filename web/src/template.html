@@ -1245,7 +1245,7 @@ function dkAlignBet() {   // 326：记录庄/闲对齐定盘令，招财进宝�
 }
 function dkGeom() { const sw = screen.availWidth, sh = screen.availHeight, l = screen.availLeft || 0, t = screen.availTop || 0, w = Math.max(340, Math.round(sw / 3)), h = Math.max(500, sh - 12); return { w, h, x: l + Math.max(0, sw - w - 8), y: t + 6 }; }
 // 360：电脑网页版退回九格（同 353 排法），356–359 的十二格不用了
-queueMicrotask(() => { if (!(DESK && !PHONE)) return;   // 363：电脑网页版——实际盈亏、平均盈亏合成一格（同庄闲差/胜率）；空出来的格放小回合预赢/预输（按下一注算小回合平均负，同本回合预赢/预输）
+queueMicrotask(() => { if (!DESK) return;   // 365：手机版也一样（格子数不变，布局不动）；363：电脑网页版——实际盈亏、平均盈亏合成一格（同庄闲差/胜率）；空出来的格放小回合预赢/预输（按下一注算小回合平均负，同本回合预赢/预输）
   const col = document.querySelectorAll('#dkGrid > .dkcol')[2]; if (!col) return; const [, c1, c2] = col.querySelectorAll(':scope > .dc'); if (!c1 || !c2) return;
   const r1 = document.createElement('div'), r2 = document.createElement('div'); r1.className = r2.className = 'r'; r1.append(...c1.childNodes); r2.append(...c2.childNodes);
   c1.className = 'dc dc2'; c1.append(r1, r2);
