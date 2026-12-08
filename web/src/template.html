@@ -1210,6 +1210,13 @@ function dkAlignBet() {   // 326：记录庄/闲对齐定盘令，招财进宝�
 }
 function dkGeom() { const sw = screen.availWidth, sh = screen.availHeight, l = screen.availLeft || 0, t = screen.availTop || 0, w = Math.max(340, Math.round(sw / 3)), h = Math.max(500, sh - 12); return { w, h, x: l + Math.max(0, sw - w - 8), y: t + 6 }; }
 // 360：电脑网页版退回九格（同 353 排法），356–359 的十二格不用了
+queueMicrotask(() => { if (!(DESK && !PHONE)) return;   // 363：电脑网页版——实际盈亏、平均盈亏合成一格（同庄闲差/胜率）；空出来的格放小回合预赢/预输（按下一注算小回合平均负，同本回合预赢/预输）
+  const col = document.querySelectorAll('#dkGrid > .dkcol')[2]; if (!col) return; const [, c1, c2] = col.querySelectorAll(':scope > .dc'); if (!c1 || !c2) return;
+  const r1 = document.createElement('div'), r2 = document.createElement('div'); r1.className = r2.className = 'r'; r1.append(...c1.childNodes); r2.append(...c2.childNodes);
+  c1.className = 'dc dc2'; c1.append(r1, r2);
+  c2.className = 'dc dc2'; c2.innerHTML = '<div class="r"><b class="t">预赢</b><span class="v" id="d-spwin" style="color:#bd1935">—</span></div><div class="r"><b class="t">预输</b><span class="v" id="d-splose" style="color:#1558bb">—</span></div>';
+  try { render(); } catch {}
+});
 if (DESK) {
   document.body.classList.add('desk'); const top = $('top'); top.classList.remove('small');
   top.querySelector('.modes').appendChild(top.querySelector('.books'));
@@ -1416,6 +1423,7 @@ function dkGridFill(v) {
   const r = ses.engine.smallRound(), d = assetDisplay(r, DIRECTION, true);
   $('d-cum').textContent = whole(r.cumulative_profit || 0n); $('d-hands').textContent = d.hands;
   $('d-diff').textContent = d.net_hands; $('d-rate').textContent = d.rate; $('d-snet').textContent = wholeText(d.net); $('d-savg').textContent = wholeText(d.average);
+  if ($('d-spwin')) { const q = predSmall(stakeCents()); $('d-spwin').textContent = q[0]; $('d-splose').textContent = q[1]; }   // 363
   $('d-hole').textContent = hs(codeHolePresent(r, srBase(), DIRECTION)[0]); $('d-ahole').textContent = hs(codeHoleAverage(r, srBase(), DIRECTION)[0]);
   $('d-sprev').innerHTML = r.active ? holePrevText(r, srBase()) : document.body.classList.contains('dk12') ? '<div class="hr"><b class="t">预赢码洞</b><span class="v">—</span></div><div class="hr"><b class="t">预输码洞</b><span class="v">—</span></div>' : '';
 }
