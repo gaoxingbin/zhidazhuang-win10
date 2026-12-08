@@ -241,7 +241,7 @@ dialog input,dialog select{width:100%;font-size:18px;padding:9px;border:1px soli
 .dlgbtn button{font:inherit;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--cellb);background:#f6f7f9}
 .primary{background:var(--blue)!important;color:#fff;border:0!important}
 .danger{background:#9b1c1c!important;color:#fff;border:0!important}
-.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#111;color:#fff;padding:9px 14px;border-radius:9px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
+.toast{position:fixed;top:60px;right:6px;background:rgba(17,17,17,.88);color:#fff;padding:3px 9px;border-radius:6px;font-size:13px;line-height:1.35;opacity:0;transition:opacity .2s;pointer-events:none;z-index:61;max-width:240px}   /* 366：弹出字幕做短做小，跟指标提醒一样放在表头右上角，不挡下面的操作 */
 .toast.on{opacity:1}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e9c46a;outline-offset:1px}
 
@@ -471,7 +471,8 @@ body.desk .orgdv b,body.desk .orgh b{display:inline-block;width:15px;height:15px
 body.desk .orgdv b.W,body.desk .orgh b.W{color:#c92336}body.desk .orgdv b.L,body.desk .orgh b.L{color:#1558bb}
 body.desk .orgh{display:inline-flex;gap:1px;margin-right:4px;vertical-align:middle}
 #thDk .orgh{display:none}body.desk #thDk .orgh{display:inline-flex}
-#alWin{position:fixed;bottom:12px;right:12px;z-index:60;background:#fff;border:1px solid #9ca3af;box-shadow:0 4px 14px #0003;padding:6px 0 8px;font-size:14px;min-width:270px}#alWin .alt{font-weight:700;padding:2px 12px 4px;border-bottom:1px solid #e5e7eb}#alWin .alr{display:flex;padding:3px 12px}#alWin .alr span:first-child{width:7.5em}#alWin .alr span:last-child{color:#64748b}#alWin button{display:block;margin:8px auto 0;padding:3px 16px}
+/* 366：指标切换提醒做短做小，只列有变化的那几项；放在 B/P 表表头（红线）下面的右上角——盈亏整理/回合号/结算类型那一块，不再挡右下角的操作 */
+#alWin{position:fixed;top:60px;right:6px;z-index:60;background:rgba(255,255,255,.96);border:1px solid #c0c4cc;border-radius:6px;box-shadow:0 2px 8px #0002;padding:1px 0 3px;font-size:13px;line-height:1.35;max-width:230px}#alWin .alt{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;font-weight:700;color:#374151;padding:0 2px 1px 7px;border-bottom:1px solid #eceff3}#alWin .alr{display:flex;gap:6px;padding:1px 7px;white-space:nowrap}#alWin .alr span:first-child{color:#475569}#alWin .alr span:last-child{font-weight:700}#alWin #alOk{border:0;background:none;font-size:16px;line-height:1;padding:1px 5px;color:#64748b;cursor:pointer;margin:0}
 body.desk #dkStrMenu.warn{background:#fde7c8;color:#b45309;font-weight:700}
 .kl#kl .kh b{margin-right:auto}
 #kl .kms{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;padding:4px 6px;background:#f4f5f7;color:#111;font-weight:700;font-size:14px}
@@ -937,7 +938,7 @@ html:not(.phone) body.desk:not(.pop) .dkcells .dkc:not(.dkstrip):not(.dkrow){pad
   <div class="sabody" id="saBody"></div></div>
 <dialog id="dlg"><form method="dialog"><h3 id="dlgtitle" style="margin:0 0 6px"></h3><div id="dlgbody"></div><div class="dlgbtn" id="dlgbtns"></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
-<div id="alWin" hidden role="status"><div class="alt">指标切换提醒</div><div id="alRows"></div><button id="alOk">知道了</button></div>
+<div id="alWin" hidden role="status"><div class="alt">指标提醒<button id="alOk" title="知道了" aria-label="知道了">×</button></div><div id="alRows"></div></div>
 <input type="file" id="importfile" accept=".json,.zip,.sqlite,.db,.csv,application/json,application/zip,text/csv" hidden>
 
 <script type="module">
@@ -954,7 +955,14 @@ let book = newBook(MODE), ses = new Session(book), view = null, db = null, uid =
 const W = (c) => (c === null || c === undefined || c === '' ? '—' : typeof c === 'string' ? c : whole(c));
 const Qt = (q) => (q instanceof Q ? whole(q.roundTo(2)) : (q === '' || q == null ? '—' : String(q)));
 const sym = (a) => (DIRECTION === 'P' ? (a === 'B' ? 'P' : 'B') : a);   // 只打闲：B=闲赢，P=庄输（与电脑版一致）
-function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
+function popPos() {   // 366：弹出字幕/指标提醒的位置——B/P 表表头（红线）下面、右上角（盈亏整理·回合号·结算类型那一块）
+  const th = [...document.querySelectorAll('#tbl thead')].find((x) => x.offsetParent !== null), r = th && th.getBoundingClientRect();
+  const top = r && r.bottom > 0 && r.bottom < innerHeight - 60 ? Math.round(r.bottom + 3) : 60, right = r && r.right > 0 ? Math.max(4, Math.round(innerWidth - r.right + 4)) : 6;
+  const w = $('alWin'); if (w) { w.style.top = top + 'px'; w.style.right = right + 'px'; }
+  const el = $('toast'); if (el) { el.style.top = (w && !w.hidden ? top + w.offsetHeight + 4 : top) + 'px'; el.style.right = right + 'px'; }
+}
+addEventListener('resize', () => popPos());
+function toast(t) { const el = $('toast'); el.textContent = t; popPos(); el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
 
 function ask(title, fields, buttons = [['取消', ''], ['确定', 'ok', 'primary']], html = '', pick = false) {
   return new Promise((resolve) => {
@@ -1302,7 +1310,7 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
     else if (r.action === 'cyc') { stOpen(); if (!ST.cyc) $('stCyc').click(); }
     else if (r.action === 'help') ask('翻牌率使用说明', [], [['知道了', '']], '<p>翻牌率用于描述近期牌路的长短结构，庄闲强弱用于描述近期庄闲方向。两者可以结合观察，但不能保证预测下一口结果。</p><p>翻牌率仅作为独立观察指标，不参与任何自动下注计算。</p>');
   };
-  $('alOk').onclick = () => { $('alWin').hidden = true; };
+  $('alOk').onclick = () => { $('alWin').hidden = true; popPos(); };
   $('dkDesc').onclick = () => { const on = $('dkDescs').hidden; $('dkDescs').hidden = !on; $('dkDesc').textContent = on ? '▾' : '▸'; $('dkDesc').setAttribute('aria-expanded', on); dkStrength(); fillBlank(); };
   const note = $('dkNote'); note.value = localStorage.getItem(DK_NOTE) || ''; note.oninput = () => localStorage.setItem(DK_NOTE, note.value); note.onchange = () => uiPush();   // 电脑版 grey_manual_notes：只备注，不碰下注和账本
   $('dkQOk').onclick = () => {   // 电脑版 add_quick_results：赢或输只填一个框
@@ -1344,8 +1352,10 @@ function alUpdate(sv, sig) {
   const ev = AL.t.update({ count: sv.count, rh: sv.rh, tail: sv.tail }, ST.mode, states, [AL.on.lo, AL.on.up]);
   if (AL.on.ind && ev.length) {
     try { chime(); } catch {}
-    const w = $('alWin'); if (w.hidden) { $('alRows').innerHTML = ALERT_NAMES.map((n) => `<div class="alr"><span>${esc(M(n))}</span><span>—</span></div>`).join(''); w.hidden = false; }
-    for (const [i, msg, st] of ev) { const c = $('alRows').children[i].lastChild; c.textContent = M(msg); c.style.color = st === 1 ? '#b3233c' : '#1558bb'; }
+    const w = $('alWin'); if (w.hidden) { $('alRows').innerHTML = ''; w.hidden = false; }   // 366：只列有变化的项目，短一点
+    for (const [i, msg, st] of ev) { let row = $('alRows').querySelector(`[data-i="${i}"]`); if (!row) { row = document.createElement('div'); row.className = 'alr'; row.dataset.i = i; row.innerHTML = `<span>${esc(M(ALERT_NAMES[i]))}</span><span></span>`; $('alRows').append(row); }
+      const c = row.lastChild; c.textContent = M(msg); c.style.color = st === 1 ? '#b3233c' : '#1558bb'; }
+    popPos();
   }
   AL.warn = fusionWatch(sv).map(M); const b = $('dkStrMenu'); b.textContent = AL.warn.length ? '!' : '▾'; b.classList.toggle('warn', !!AL.warn.length);
 }
@@ -1471,10 +1481,10 @@ function dkGridFill(v) {
 // 340：共享账本里，这些界面设置存进账本，所有设备一模一样（谁改了，其他设备马上跟着变；我的账本仍只存本机）：
 // 全买点接注码组合、预盈框清空、半追设置、各项提醒开关、小回合目标、注码手写备注。
 // 提示音、只看模式、K线画线和窗格大小是每台设备自己的，不同步。账本里还没有这份设置时，各台设备先用自己本机的。
-function uiNow() { return { cc: coverCombo, gh: goalHidden(), hc: { ...HC }, al: { ...AL.on }, tg: $('dkTarget') ? $('dkTarget').value : '', nt: $('dkNote') ? $('dkNote').value : '' }; }
+function uiNow() { return { cc: coverCombo, gh: goalHidden(), hc: { ...HC }, al: { ...AL.on }, a366: 1, tg: $('dkTarget') ? $('dkTarget').value : '', nt: $('dkNote') ? $('dkNote').value : '' }; }
 function uiPush(over = {}) { if (!SYNC || VIEW_ONLY || !SYNC.ready) return; try { act('setNotes', { ui: { ...uiNow(), ...over } }); save(); } catch (e) { console.warn(e); } }
 function uiPull() { if (!SYNC || !book || !book.notes || !book.notes.ui) return; const u = book.notes.ui;
-  if ('cc' in u) coverCombo = !!u.cc; if (u.hc) Object.assign(HC, u.hc); if (u.al) Object.assign(AL.on, u.al);
+  if ('cc' in u) coverCombo = !!u.cc; if (u.hc) Object.assign(HC, u.hc); if (u.al && u.a366) Object.assign(AL.on, u.al); else if (u.al && !uiPull.mig) { uiPull.mig = true; setTimeout(() => uiPush(), 0); }   // 366：账本里 366 以前存的开关不算，提醒先全部打开，再写回账本
   const tg = $('dkTarget'), nt = $('dkNote'); if (tg && document.activeElement !== tg && 'tg' in u) tg.value = u.tg; if (nt && document.activeElement !== nt && 'nt' in u) nt.value = u.nt; }
 function render() {
   view = ses.view(); idleObserve(); uiPull();
@@ -2841,11 +2851,14 @@ function rcDraw() {
 }
 $('rcClose').onclick = () => $('rcv').classList.remove('on');
 $('tRound').onclick = () => { $('rcv').classList.add('on'); rcDraw(); };
-// 216：买点提示音开关（默认关，记在本机）；每录新的一口出现买点时响一声
-const SND_KEY = 'zdz81858-entry-sound-' + MODE; $('snd').checked = localStorage.getItem(SND_KEY) === '1';
+// 216：买点提示音开关（记在本机）；每录新的一口出现买点时响一声。366：默认开
+const SND_KEY = 'zdz81858-entry-sound-' + MODE;
+// 366：所有带声音的提醒（买点提示音、指标切换、布林线下轨超卖、布林线上轨突破、胜进语音）升级后统一打开一次；以后手动关掉的照样记住
+if (localStorage.getItem('zdz81858-sound-on-366-' + MODE) !== '1') { localStorage.setItem(SND_KEY, '1'); Object.assign(AL.on, { ind: true, lo: true, up: true, win: true }); localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); localStorage.setItem('zdz81858-sound-on-366-' + MODE, '1'); }
+$('snd').checked = localStorage.getItem(SND_KEY) !== '0';
 $('snd').onchange = () => { localStorage.setItem(SND_KEY, $('snd').checked ? '1' : '0'); if ($('snd').checked) chime(); };
 let chimeCount = null, audioCtx = null;
-function chime() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.2, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.26); } catch {} }
+function chime() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.2, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.26); } catch {} }
 function chimeCheck(count) { const prev = chimeCount; chimeCount = count; if (prev === null || count <= prev) return; if (!$('snd').checked) return;
   if (advice && advice.allCover) return coverSpeak();   // 297：全买点挂在“买点提示音”开关上：响一声并用语音读出全买点和走势模型
   if (!$('entryCap').classList.contains('idle')) chime(); }
