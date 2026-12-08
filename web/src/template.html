@@ -738,6 +738,28 @@ html:not(.phone) body.desk:not(.pop) .dk12 .dc{--dg:12px}
 html:not(.phone) body.desk:not(.pop) .dkbig .dk12 .dc,html:not(.phone) body.desk:not(.pop) .dk12 .dc:is(body.dkbig *){--dg:14px}
 html:not(.phone) body.desk:not(.pop) .dk12 .dc .t,html:not(.phone) body.desk:not(.pop) .dk12 .dc .v,html:not(.phone) body.desk:not(.pop) .dk12 .dkpv .r.hp .hr .t,html:not(.phone) body.desk:not(.pop) .dk12 .dkpv .r.hp .hr .v{font-size:var(--dg)}
 html:not(.phone) body.desk:not(.pop) .dk12 .dc .t .dkbase{font-size:.75em}
+/* 360：九格（353 排法）字缩小到 12px（放大字号 14px），灰色功能区最多占 40% */
+html:not(.phone) body.desk:not(.pop) #top{max-height:40vh!important}
+html:not(.phone) body.desk:not(.pop) .dc{--dg:12px}
+body.dkbig .dc{--dg:14px}
+html:not(.phone) body.desk:not(.pop) .dc .t,html:not(.phone) body.desk:not(.pop) .dc .v{font-size:var(--dg)}
+html:not(.phone) body.desk:not(.pop) .dc .t .dkbase{font-size:.75em}
+html:not(.phone) body.desk:not(.pop) .dc,html:not(.phone) body.desk:not(.pop) .dkgrid .dkcol > .dc:nth-child(3){height:calc(var(--dg)*2.6)}
+html:not(.phone) body.desk:not(.pop) .dkgrid:has(.r.hp:not(:empty)) .dkcol > .dc:nth-child(3){height:calc(var(--dg)*4.9)}
+html:not(.phone) body.desk:not(.pop) .dc.dc2 .r.hp .hr .t,html:not(.phone) body.desk:not(.pop) .dc.dc2 .r.hp .hr .v{font-size:var(--dg)}
+html:not(.phone) body.desk:not(.pop) .dc,html:not(.phone) body.desk:not(.pop) .dkgrid .dkcol > .dc:nth-child(3){height:calc(var(--dg)*2.4)}
+html:not(.phone) body.desk:not(.pop) .dkgrid:has(.r.hp:not(:empty)) .dkcol > .dc:nth-child(3){height:calc(var(--dg)*4.6)}
+html:not(.phone) body.desk:not(.pop) .dc.dc2 .r,html:not(.phone) body.desk:not(.pop) .dc.dc2 .t,html:not(.phone) body.desk:not(.pop) .dc.dc2 .v,html:not(.phone) body.desk:not(.pop) .dc.dc2 .r.hp .hr{line-height:1.08}
+html:not(.phone) body.desk:not(.pop) .dkcells .dkstrip{min-height:22px}
+html:not(.phone) body.desk:not(.pop) .dkcells .dkstrip .dkl .dkb{height:17px;line-height:15px}
+html:not(.phone) body.desk:not(.pop) .dkcells .dkstrip #entryCap{font-size:13px;min-height:18px;line-height:16px}
+html:not(.phone) body.desk:not(.pop) .dkcells .dkl{height:14px}
+html:not(.phone) body.desk:not(.pop) .dkcells .dkl .dkb,html:not(.phone) body.desk:not(.pop) .dkcells .dkbox{height:13px;line-height:11px}
+html:not(.phone) body.desk:not(.pop) .dkg{height:12px}
+html:not(.phone) body.desk:not(.pop) .dkflip{max-height:26px;line-height:12px}
+html:not(.phone) body.desk:not(.pop) #dkK{height:20px}
+html:not(.phone) body.desk:not(.pop) #top .modes a,html:not(.phone) body.desk:not(.pop) #top .modes button,html:not(.phone) body.desk:not(.pop) #refreshBtn{line-height:15px}
+html:not(.phone) body.desk:not(.pop) #dkFlip{height:auto!important;min-height:0!important;max-height:28px!important;line-height:13px!important;padding-top:0!important;padding-bottom:0!important}
 </style>
 </head>
 <body>
@@ -1157,18 +1179,7 @@ function dkAlignBet() {   // 326：记录庄/闲对齐定盘令，招财进宝�
   $('stake').style.width = Math.max(48, Math.min(140, room - cap.offsetWidth - (tg ? tg.offsetWidth : 0) - 10)) + 'px';
 }
 function dkGeom() { const sw = screen.availWidth, sh = screen.availHeight, l = screen.availLeft || 0, t = screen.availTop || 0, w = Math.max(340, Math.round(sw / 3)), h = Math.max(500, sh - 12); return { w, h, x: l + Math.max(0, sw - w - 8), y: t + 6 }; }
-queueMicrotask(() => { if (!(DESK && !PHONE)) return;   // 356：电脑网页版灰色九格改成三行四格（十二格）：预赢码洞/预输码洞（本回合、小回合）各自单独一格，不再挤在码洞格里
-  const g = $('dkGrid'), cols = [...g.querySelectorAll(':scope > .dkcol')], [A, B, C] = cols.map((c) => [...c.querySelectorAll(':scope > .dc')]);
-  const mkc = (id, hp) => { const d = document.createElement('div'); d.className = 'dc dc2 dkpv'; d.id = id; if (hp) d.append(hp); return d; };
-  const RP = mkc('dkRPrevC', $('d-rprev')), SP = mkc('dkSPrevC', $('d-sprev')), E = mkc('dkEmptyC'); E.classList.add('dkempty');
-  const E2 = mkc('dkEmptyC2'); E2.classList.add('dkempty');
-  const SN = mkc('dkSNetC'); for (const c of [C[1], C[2]]) { const r = document.createElement('div'); r.className = 'r'; r.append(...c.childNodes); SN.append(r); }   // 357：实际盈亏、平均盈亏（都是小回合）合成一格
-  const hid = cols[0].querySelector(':scope > span[hidden]');
-  g.classList.add('dk12'); document.body.classList.add('dk12');
-  // 357：红线左边本回合、右边小回合
-  g.replaceChildren(A[0], E, B[0], C[0], A[1], A[2], B[2], SN, E2, RP, SP, B[1]); if (hid) g.append(hid);
-  try { render(); } catch {}
-});
+// 360：电脑网页版退回九格（同 353 排法），356–359 的十二格不用了
 if (DESK) {
   document.body.classList.add('desk'); const top = $('top'); top.classList.remove('small');
   top.querySelector('.modes').appendChild(top.querySelector('.books'));
