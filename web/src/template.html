@@ -2863,7 +2863,7 @@ $('snd').onchange = () => { localStorage.setItem(SND_KEY, $('snd').checked ? '1'
 let chimeCount = null, audioCtx = null;
 function chime() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.2, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.26); } catch {} }
 function chimeCheck(count) { const prev = chimeCount; chimeCount = count; if (prev === null || count <= prev) return; if (!$('snd').checked) return;
-  if (advice && advice.allCover && advice.xpatStrong) return;   // 367：庄强里的闲拍拍连只拿来判断，不响
+  if (advice && advice.allCover && advice.xpat && !advice.xpatBuy) return;   // 367/368：闲拍拍连没成买点（庄强、上一组闲只有两颗、不在闲强）只显示红字拿来判断，不响；只有蓝字买闲才响
   if (advice && advice.allCover) return coverSpeak();   // 297：全买点挂在“买点提示音”开关上：响一声并用语音读出全买点和走势模型
   if (!$('entryCap').classList.contains('idle')) chime(); }
 function coverSpeak() { try { chime(); } catch {}
