@@ -726,6 +726,10 @@ html:not(.phone) body.desk:not(.pop) .dk12 .dkpv .r.hp .hr .t,html:not(.phone) b
 html:not(.phone) body.desk:not(.pop) .dk12 .dkbl{border-right:3px solid #777;margin-right:3px}
 html:not(.phone) body.desk:not(.pop) .dk12 .dkempty{background:transparent;border-color:transparent}
 html:not(.phone) body.desk:not(.pop) .dk12 .dc .t,html:not(.phone) body.desk:not(.pop) .dk12 .dc .v{font-size:min(var(--dg),12.5cqi)}
+/* 357：十二格中间一条红色隔离线：左边本回合，右边小回合 */
+html:not(.phone) body.desk:not(.pop) .dkgrid.dk12{position:relative}
+html:not(.phone) body.desk:not(.pop) .dkgrid.dk12::after{content:'';position:absolute;top:0;bottom:0;left:calc(50% - 1.5px);width:3px;background:#c8323f;pointer-events:none}
+html:not(.phone) body.desk:not(.pop) .dk12 .dkbl{border-right:1px solid #8e8b84;margin-right:2px}
 </style>
 </head>
 <body>
@@ -1149,10 +1153,12 @@ queueMicrotask(() => { if (!(DESK && !PHONE)) return;   // 356：电脑网页版
   const g = $('dkGrid'), cols = [...g.querySelectorAll(':scope > .dkcol')], [A, B, C] = cols.map((c) => [...c.querySelectorAll(':scope > .dc')]);
   const mkc = (id, hp) => { const d = document.createElement('div'); d.className = 'dc dc2 dkpv'; d.id = id; if (hp) d.append(hp); return d; };
   const RP = mkc('dkRPrevC', $('d-rprev')), SP = mkc('dkSPrevC', $('d-sprev')), E = mkc('dkEmptyC'); E.classList.add('dkempty');
-  RP.classList.add('dkbl'); A[1].classList.add('dkbl');
+  const E2 = mkc('dkEmptyC2'); E2.classList.add('dkempty');
+  const SN = mkc('dkSNetC'); for (const c of [C[1], C[2]]) { const r = document.createElement('div'); r.className = 'r'; r.append(...c.childNodes); SN.append(r); }   // 357：实际盈亏、平均盈亏（都是小回合）合成一格
   const hid = cols[0].querySelector(':scope > span[hidden]');
   g.classList.add('dk12'); document.body.classList.add('dk12');
-  g.replaceChildren(A[0], A[1], B[0], C[0], A[2], RP, B[1], C[1], E, C[2], B[2], SP); if (hid) g.append(hid);
+  // 357：红线左边本回合、右边小回合
+  g.replaceChildren(A[0], E, B[0], C[0], A[1], A[2], B[2], SN, E2, RP, SP, B[1]); if (hid) g.append(hid);
   try { render(); } catch {}
 });
 if (DESK) {
