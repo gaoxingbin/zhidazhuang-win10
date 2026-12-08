@@ -1058,7 +1058,7 @@ if (DESK) {
   {   // 235：定盘令两侧放功能按钮（左：本回合功能、小回合 / 结束、重启；右：历史回合功能、放大字号 / 目标），省掉一整行，B/P 表多几排
     const pl = top.querySelector('.plaque'), mkc = (c) => { const d = document.createElement('div'); d.className = c; return d; }, L = mkc('pls pll'), R = mkc('pls plr'), C = mkc('plc');
     const r = () => mkc('plr2'), l1 = r(), l2 = r(), r1 = r(), r2 = r(); L.append(l1, l2); R.append(r1, r2);
-    l1.append($('dkCurF'), $('dkSmall')); r1.append($('dkHisF'), $('shrink')); r2.append($('ended'), $('dkRestart')); $('dkHidden').append($('dkTarget').closest('.dkt'));   // 324：去掉目标，结束、重启放到右边原来目标那一行
+    l1.append($('dkCurF'), $('dkSmall')); r1.append($('dkHisF'), $('shrink')); r2.append($('dkRestart'), $('ended')); $('dkHidden').append($('dkTarget').closest('.dkt'));   // 324：去掉目标，结束、重启放到右边原来目标那一行；352：重启在里面，结束靠边框
     C.append(pl.querySelector('.name'), $('plaqueArt')); pl.prepend(L, C, R); $('dkSR').remove();
   }
   if (MODE === 'B') { $('btnWin').textContent = '记录庄 B'; $('btnLose').textContent = '记录闲 P'; }   // 电脑版只打庄：记录庄B / 记录闲P
