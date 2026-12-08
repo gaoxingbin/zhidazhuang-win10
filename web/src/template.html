@@ -718,6 +718,14 @@ html:not(.phone) body.desk:not(.pop) #thDk .orgl{gap:0}
 html:not(.phone) body.desk:not(.pop) #thDk .orgt{font-size:11px;line-height:12px}
 html:not(.phone) body.desk:not(.pop) #thDk .orgh b{width:17px;height:13px;line-height:11px;font-size:11px}
 html:not(.phone) body.desk:not(.pop) #thDk .orgplus{min-width:26px;font-size:19px}
+/* 356：灰色九格改成三行四格（十二格）：左上 2×2 是本回合（平均负/盈亏口数、预赢/预输、码洞/均洞、预赢码洞/预输码洞），其余是小回合 */
+html:not(.phone) body.desk:not(.pop) .dkgrid.dk12{grid-template-columns:repeat(4,minmax(0,1fr))}
+html:not(.phone) body.desk:not(.pop) .dk12 .dc,html:not(.phone) body.desk:not(.pop) .dk12 .dc:nth-child(n){height:calc(var(--dg)*2.3)!important}
+html:not(.phone) body.desk:not(.pop) .dk12 .dkpv .r.hp{display:flex;flex-direction:column;justify-content:center;width:100%}
+html:not(.phone) body.desk:not(.pop) .dk12 .dkpv .r.hp .hr .t,html:not(.phone) body.desk:not(.pop) .dk12 .dkpv .r.hp .hr .v{font-size:var(--dg);line-height:1.1}
+html:not(.phone) body.desk:not(.pop) .dk12 .dkbl{border-right:3px solid #777;margin-right:3px}
+html:not(.phone) body.desk:not(.pop) .dk12 .dkempty{background:transparent;border-color:transparent}
+html:not(.phone) body.desk:not(.pop) .dk12 .dc .t,html:not(.phone) body.desk:not(.pop) .dk12 .dc .v{font-size:min(var(--dg),12.5cqi)}
 </style>
 </head>
 <body>
@@ -1137,6 +1145,16 @@ function dkAlignBet() {   // 326：记录庄/闲对齐定盘令，招财进宝�
   $('stake').style.width = Math.max(48, Math.min(140, room - cap.offsetWidth - (tg ? tg.offsetWidth : 0) - 10)) + 'px';
 }
 function dkGeom() { const sw = screen.availWidth, sh = screen.availHeight, l = screen.availLeft || 0, t = screen.availTop || 0, w = Math.max(340, Math.round(sw / 3)), h = Math.max(500, sh - 12); return { w, h, x: l + Math.max(0, sw - w - 8), y: t + 6 }; }
+queueMicrotask(() => { if (!(DESK && !PHONE)) return;   // 356：电脑网页版灰色九格改成三行四格（十二格）：预赢码洞/预输码洞（本回合、小回合）各自单独一格，不再挤在码洞格里
+  const g = $('dkGrid'), cols = [...g.querySelectorAll(':scope > .dkcol')], [A, B, C] = cols.map((c) => [...c.querySelectorAll(':scope > .dc')]);
+  const mkc = (id, hp) => { const d = document.createElement('div'); d.className = 'dc dc2 dkpv'; d.id = id; if (hp) d.append(hp); return d; };
+  const RP = mkc('dkRPrevC', $('d-rprev')), SP = mkc('dkSPrevC', $('d-sprev')), E = mkc('dkEmptyC'); E.classList.add('dkempty');
+  RP.classList.add('dkbl'); A[1].classList.add('dkbl');
+  const hid = cols[0].querySelector(':scope > span[hidden]');
+  g.classList.add('dk12'); document.body.classList.add('dk12');
+  g.replaceChildren(A[0], A[1], B[0], C[0], A[2], RP, B[1], C[1], E, C[2], B[2], SP); if (hid) g.append(hid);
+  try { render(); } catch {}
+});
 if (DESK) {
   document.body.classList.add('desk'); const top = $('top'); top.classList.remove('small');
   top.querySelector('.modes').appendChild(top.querySelector('.books'));
@@ -1312,7 +1330,7 @@ const wholeText = (t) => (/^-?\d+(\.\d{1,2})?$/.test(String(t)) ? whole(cents(St
 // 349：改回原来的正负号——上风时赢的钱也算码洞，显示正数（下一注58赢了 → 码洞55）；下风时剩下可输的钱显示负数（起码100，输58 → 码洞-42）；超过起码仍是负溢出。只改显示，公式不变
 function hs(t) { return wholeText(t); }
 // 348：码洞跟下一注联动——这一口赢了 / 输了以后码洞变成多少
-function holePrevText(stats, base) { const [w, l] = codeHolePreviews(stats, base, $('stake').value.trim(), DIRECTION); return w[0] === '—' && l[0] === '—' ? '' : `<div class="hr"><b class="t">预赢码洞</b><span class="v" style="color:#bd1935">${esc(hs(w[0]))}</span></div><div class="hr"><b class="t">预输码洞</b><span class="v" style="color:#1558bb">${esc(hs(l[0]))}</span></div>`; }   // 349：写明“预赢码洞 / 预输码洞”，跟平均负的预赢 / 预输分开；和码洞、均洞一样左名字右数字，上下对齐
+function holePrevText(stats, base) { const [w, l] = codeHolePreviews(stats, base, $('stake').value.trim(), DIRECTION); return w[0] === '—' && l[0] === '—' && !document.body.classList.contains('dk12') ? '' : `<div class="hr"><b class="t">预赢码洞</b><span class="v" style="color:#bd1935">${esc(hs(w[0]))}</span></div><div class="hr"><b class="t">预输码洞</b><span class="v" style="color:#1558bb">${esc(hs(l[0]))}</span></div>`; }   // 349：写明“预赢码洞 / 预输码洞”，跟平均负的预赢 / 预输分开；和码洞、均洞一样左名字右数字，上下对齐
 function predPay(stake) { return $('dir').value === '庄' ? (stake * 95n + 50n) / 100n : stake; }
 function predCur(stake) {
   if (stake === null || stake <= 0n) return ['—', '—'];
@@ -1344,7 +1362,7 @@ function dkGridFill(v) {
   $('d-cum').textContent = whole(r.cumulative_profit || 0n); $('d-hands').textContent = d.hands;
   $('d-diff').textContent = d.net_hands; $('d-rate').textContent = d.rate; $('d-snet').textContent = wholeText(d.net); $('d-savg').textContent = wholeText(d.average);
   $('d-hole').textContent = hs(codeHolePresent(r, srBase(), DIRECTION)[0]); $('d-ahole').textContent = hs(codeHoleAverage(r, srBase(), DIRECTION)[0]);
-  $('d-sprev').innerHTML = r.active ? holePrevText(r, srBase()) : '';
+  $('d-sprev').innerHTML = r.active ? holePrevText(r, srBase()) : document.body.classList.contains('dk12') ? '<div class="hr"><b class="t">预赢码洞</b><span class="v">—</span></div><div class="hr"><b class="t">预输码洞</b><span class="v">—</span></div>' : '';
 }
 // 340：共享账本里，这些界面设置存进账本，所有设备一模一样（谁改了，其他设备马上跟着变；我的账本仍只存本机）：
 // 全买点接注码组合、预盈框清空、半追设置、各项提醒开关、小回合目标、注码手写备注。
