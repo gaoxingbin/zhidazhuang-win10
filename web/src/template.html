@@ -993,7 +993,8 @@ function entryFill(a) {
   $('entryTier').textContent = a.stake && a.quotes.length ? '胜进' + (a.tier + 1) + '档' : '';
   entryCaption();
 }
-function stake244(a) { if (MODE !== 'U' && manualStake() && !a.breakthrough && (a.allCover || a.quotes.length || a.selected)) return ''; const v = stake244raw(a), f = avgFloor(), rows = view ? view.rows : [], last = rows.length ? rows[rows.length - 1] : null;
+function xpatAmt() { const a = view && view.current.average_exact; if (!a) return ''; const n = Number(a); if (!Number.isFinite(n) || n <= 0) return ''; const t = Math.round(n * 0.7 / 10) * 10; return t ? String(t) : ''; }   // 367：闲拍拍连买闲＝本回合平均负的七成，凑整十
+function stake244(a) { if (MODE !== 'U' && a.xpatBuy && !a.breakthrough) return xpatAmt(); if (MODE !== 'U' && manualStake() && !a.breakthrough && (a.allCover || a.quotes.length || a.selected)) return ''; const v = stake244raw(a), f = avgFloor(), rows = view ? view.rows : [], last = rows.length ? rows[rows.length - 1] : null;
   const noSig = a.allCover ? (!a.breakthrough && coverNoSig(a)) : (!a.quotes.length && !a.breakthrough && !a.selected && last && last.result === 'B');
   if (noSig || MODE === 'U') return v; return v !== '' && f && Number(v) < f ? String(f) : v; }   // 310/311：下一注不低于本回合平均负；只有无信号买庄按小回合平均负
 function stake244raw(a) {   // 259：下一注只按两条自动填，其他一律不填
@@ -1021,13 +1022,15 @@ const coverAmt = (a) => (coverNoSig(a) ? smallAmt() : allCoverAmt());
 function entryCaption() {
   if (!advice) return; const c = entryCaptions(advice, $('stake').value); let b = mirrorText(c.bank, DIRECTION), p = MODE === 'U' ? c.player.replaceAll('突破打单跳 买闲', '突破打闲').replaceAll('突破打单跳', '突破打闲') : mirrorText(c.player, DIRECTION), cap = $('entryCap');
   const ns = !b && !advice.allCover && advice.noSignal ? mirrorText(advice.noSignal, DIRECTION) : '';   // 238/239：无信号买庄（红字，只提示）；298：有全买点时并进全买点那一行
-  if (advice.allCover && advice.xpat) b = mirrorText('全买点｜闲拍拍连', DIRECTION);   // 318：闲拍拍连里只提示闲拍拍连，不提示注码，组合不断一直提示
+  if (advice.allCover && advice.xpatBuy) b = mirrorText('全买点｜闲拍拍连 买闲 ' + (xpatAmt() || '未设注码'), DIRECTION);   // 367：闲强＋上一组闲≥3颗 → 买闲，平均负七成
+  else if (advice.allCover && advice.xpatStrong) b = mirrorText('全买点｜闲拍拍连（庄强）', DIRECTION);   // 367：庄强里只提示、注明庄强，不给金额
+  else if (advice.allCover && advice.xpat) b = mirrorText('全买点｜闲拍拍连', DIRECTION);   // 318：闲拍拍连里只提示闲拍拍连，不提示注码，组合不断一直提示
   else if (advice.allCover && coverNoSig(advice)) b = mirrorText('全买点｜无信号买庄 ' + (smallAmt() || '未设注码'), DIRECTION);   // 298：庄后没有走势模型：写明无信号买庄，金额用小回合平均
   else if (advice.allCover) {   // 295：全覆盖买点排第一；296：后面只显示走势模型（打不同、二加一、拍拍庄），不显示三珠路、赌场图形等，只写名字不写金额
     const trend = advice.playerOn ? b : [...new Set(advice.quotes.map((q) => q && q.name).filter((n) => TREND_MODELS.includes(n)))].map((n) => n === '拍拍连' ? '拍拍庄' : n).join(' / ');
     b = mirrorText('全买点 ' + (allCoverAmt() || (manualStake() ? '自己填注码' : '未设注码')) + (trend ? (advice.playerOn ? ' / ' : '｜') + trend : ''), DIRECTION);
   }
-  cap.innerHTML = (b ? '<span class="eb">' + esc(b) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') + ((b || ns) && p ? '<span class="en">  ｜  </span>' : '') + (p ? '<span class="ep">' + esc(p) + '</span>' : '') || '等待信号';
+  cap.innerHTML = (b ? '<span class="' + (advice.allCover && advice.xpatBuy ? 'ep' : 'eb') + '">' + esc(b) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') + ((b || ns) && p ? '<span class="en">  ｜  </span>' : '') + (p ? '<span class="ep">' + esc(p) + '</span>' : '') || '等待信号';
   cap.classList.toggle('idle', !b && !p && !ns);
 }
 // 351：限注——灰色区下面“限注”栏（原“注码”备注栏）里填的数，取最大的一个当下一注上限；超过就不让输入、不让记录，并提示
@@ -1038,7 +1041,7 @@ $('stake').addEventListener('input', () => { const c = overCap($('stake').value)
 $('stake').addEventListener('input', entryCaption);
 $('entryCap').onclick = () => {   // 买点明细：逐条编号
   if (!advice || !advice.details.length) return toast('当前没有成立的买点');
-  const side = (x) => mirrorText(x, DIRECTION), rows = advice.details.map(([sd, n, amt, prog], i) => (n === '全买点' && (advice.xpat ? (n = '全买点（' + mirrorText('闲拍拍连', DIRECTION) + '）', amt = '不提示注码') : (amt = coverAmt(advice), coverNoSig(advice) && (n = '全买点（无信号买庄）'))), 0) || `<div class="kv"><span style="color:${side(sd) === '庄' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(sd))}  ${esc(side(PAIRNAME(n)))}</span><b>${esc(amt || '未设注码')}${prog ? '（自动胜进）' : ''}</b></div>`).join('');
+  const side = (x) => mirrorText(x, DIRECTION), rows = advice.details.map(([sd, n, amt, prog], i) => (n === '全买点' && (advice.xpatBuy ? (sd = '闲', n = '闲拍拍连', amt = xpatAmt()) : advice.xpat ? (n = '全买点（' + mirrorText(advice.xpatStrong ? '闲拍拍连（庄强）' : '闲拍拍连', DIRECTION) + '）', amt = '不提示注码') : (amt = coverAmt(advice), coverNoSig(advice) && (n = '全买点（无信号买庄）'))), 0) || `<div class="kv"><span style="color:${side(sd) === '庄' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(sd))}  ${esc(side(PAIRNAME(n)))}</span><b>${esc(amt || '未设注码')}${prog ? '（自动胜进）' : ''}</b></div>`).join('');
   ask('买点明细 ' + advice.details.length + '项' + (new Set(advice.details.map((x) => x[0])).size > 1 ? '｜' + side('庄闲冲突') : ''), [], [['关闭', '']], rows);
 };
 
@@ -2860,6 +2863,7 @@ $('snd').onchange = () => { localStorage.setItem(SND_KEY, $('snd').checked ? '1'
 let chimeCount = null, audioCtx = null;
 function chime() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.2, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.26); } catch {} }
 function chimeCheck(count) { const prev = chimeCount; chimeCount = count; if (prev === null || count <= prev) return; if (!$('snd').checked) return;
+  if (advice && advice.allCover && advice.xpatStrong) return;   // 367：庄强里的闲拍拍连只拿来判断，不响
   if (advice && advice.allCover) return coverSpeak();   // 297：全买点挂在“买点提示音”开关上：响一声并用语音读出全买点和走势模型
   if (!$('entryCap').classList.contains('idle')) chime(); }
 function coverSpeak() { try { chime(); } catch {}
