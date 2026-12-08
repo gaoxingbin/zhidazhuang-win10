@@ -534,8 +534,10 @@ body.desk .dc.dc2 .t,body.desk .dc.dc2 .v{line-height:1.15}
 body.desk .dc:not(.dc2){padding:0 6px}
 body.desk .dc{height:calc(var(--dg)*3.1)}
 body.desk .dc.dc2{gap:1px}
-body.desk .dc.dc2 .r.hp{justify-content:flex-end;font-size:calc(var(--dg)*.66);font-weight:700;color:#7a4b00;line-height:1.1;white-space:nowrap;overflow:hidden}
+body.desk .dc.dc2 .r.hp{flex-direction:column;align-items:stretch;gap:1px;white-space:nowrap;overflow:hidden}
+body.desk .dc.dc2 .r.hp .hr{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;line-height:1.15}
 body.desk .dc.dc2 .r.hp:empty{display:none}
+body.desk .dkgrid .dkcol > .dc:nth-child(3){height:calc(var(--dg)*5.2)}   /* 349：最下面一排（码洞、均洞、预赢码洞、预输码洞四行）高一点，三列仍然对齐 */
 body.desk .dc .t .dkbase{font-size:.62em;font-weight:400;color:#666;margin-left:2px}
 /* 337：手动填写框左边的“负号”键 */
 #dlgbody .sgnrow{display:flex;gap:6px;align-items:stretch}#dlgbody .sgnrow input{flex:1;min-width:0}#dlgbody .sgnb{flex:none;min-width:84px;font-size:18px;font-weight:700;color:#1558bb;border:1px solid #858585;background:#f4f4f4;border-radius:6px;padding:0 10px}
@@ -674,19 +676,19 @@ body.desk #top .betrow .mot2.mx{background:#1558bb;color:#e2a93e;border-color:#e
   <div class="dk dkgrid" id="dkGrid">
     <div class="dkcol dkcol0">
       <div class="dc dc2 tap" data-open="cur-dyn"><div class="r"><b class="t">平均负</b><span class="v" id="d-avg">—</span></div><div class="r"><b class="t">盈亏口数</b><span class="v" id="d-net">—</span></div></div>
-      <div class="dc dc2 tap" id="dkRHole" title="点一下修改本回合码洞起码"><div class="r"><b class="t">码洞 <small class="dkbase" id="d-rbase"></small></b><span class="v" id="d-rhole">—</span></div><div class="r"><b class="t">均洞</b><span class="v" id="d-rahole">—</span></div><div class="r hp" id="d-rprev"></div></div>
       <div class="dc dc2"><div class="r"><b class="t">预赢</b><span class="v" id="d-pwin" style="color:#bd1935">—</span></div><div class="r"><b class="t">预输</b><span class="v" id="d-plose" style="color:#1558bb">—</span></div></div>
+      <div class="dc dc2 tap" id="dkRHole" title="点一下修改本回合码洞起码"><div class="r"><b class="t">码洞 <small class="dkbase" id="d-rbase"></small></b><span class="v" id="d-rhole">—</span></div><div class="r"><b class="t">均洞</b><span class="v" id="d-rahole">—</span></div><div class="r hp" id="d-rprev"></div></div>
       <span hidden><button id="dkPlus"></button><button id="dkVMenu"></button><span id="d-virt"></span></span>
     </div>
     <div class="dkcol">
       <div class="dc"><b class="t">累计盈利</b><span class="v" id="d-cum">0</span></div>
       <div class="dc dc2"><div class="r"><b class="t"><span id="d-diffT">庄闲差</span><button class="dkplus" id="dkWind" hidden aria-label="本回合庄闲差统计">▸</button></b><span class="v" id="d-diff">0</span></div><div class="r"><b class="t">胜率</b><span class="v" id="d-rate">—</span></div></div>
-      <div class="dc"><b class="t">平均盈亏</b><span class="v" id="d-savg">0</span></div>
+      <div class="dc dc2 tap" id="dkSHole" title="点一下修改小回合码洞起码"><div class="r"><b class="t">码洞 <small class="dkbase" id="d-sbase"></small></b><span class="v" id="d-hole">—</span></div><div class="r"><b class="t">均洞</b><span class="v" id="d-ahole">—</span></div><div class="r hp" id="d-sprev"></div></div>
     </div>
     <div class="dkcol">
       <div class="dc"><b class="t">有效口数</b><span class="v" id="d-hands">0</span></div>
       <div class="dc"><b class="t">实际盈亏</b><span class="v" id="d-snet">0</span></div>
-      <div class="dc dc2 tap" id="dkSHole" title="点一下修改小回合码洞起码"><div class="r"><b class="t">码洞 <small class="dkbase" id="d-sbase"></small></b><span class="v" id="d-hole">—</span></div><div class="r"><b class="t">均洞</b><span class="v" id="d-ahole">—</span></div><div class="r hp" id="d-sprev"></div></div>
+      <div class="dc"><b class="t">平均盈亏</b><span class="v" id="d-savg">0</span></div>
     </div>
   </div>
   <div class="dk dkan" id="dkAn">
@@ -1212,7 +1214,7 @@ const wholeText = (t) => (/^-?\d+(\.\d{1,2})?$/.test(String(t)) ? whole(cents(St
 // 349：改回原来的正负号——上风时赢的钱也算码洞，显示正数（下一注58赢了 → 码洞55）；下风时剩下可输的钱显示负数（起码100，输58 → 码洞-42）；超过起码仍是负溢出。只改显示，公式不变
 function hs(t) { return wholeText(t); }
 // 348：码洞跟下一注联动——这一口赢了 / 输了以后码洞变成多少
-function holePrevText(stats, base) { const [w, l] = codeHolePreviews(stats, base, $('stake').value.trim(), DIRECTION); return w[0] === '—' && l[0] === '—' ? '' : '赢' + hs(w[0]) + '　输' + hs(l[0]); }
+function holePrevText(stats, base) { const [w, l] = codeHolePreviews(stats, base, $('stake').value.trim(), DIRECTION); return w[0] === '—' && l[0] === '—' ? '' : `<div class="hr"><b class="t">预赢码洞</b><span class="v" style="color:#bd1935">${esc(hs(w[0]))}</span></div><div class="hr"><b class="t">预输码洞</b><span class="v" style="color:#1558bb">${esc(hs(l[0]))}</span></div>`; }   // 349：写明“预赢码洞 / 预输码洞”，跟平均负的预赢 / 预输分开；和码洞、均洞一样左名字右数字，上下对齐
 function predPay(stake) { return $('dir').value === '庄' ? (stake * 95n + 50n) / 100n : stake; }
 function predCur(stake) {
   if (stake === null || stake <= 0n) return ['—', '—'];
@@ -1235,7 +1237,7 @@ function dkGridFill(v) {
     const st = ses.engine.assetStats().current; $('d-rbase').textContent = '起' + holeBase(); $('d-sbase').textContent = srBase() ? '起' + srBase() : '';
     $('d-rhole').textContent = hs(codeHolePresent({ ...st, active: st.hands > 0 }, holeBase(), DIRECTION)[0]);
     $('d-rahole').textContent = hs(codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION)[0]);
-    $('d-rprev').textContent = holePrevText(st, holeBase());
+    $('d-rprev').innerHTML = holePrevText(st, holeBase());
     const sk = stakeCents();
     if (sk === null || sk <= 0n) { $('d-pwin').textContent = '—'; $('d-plose').textContent = '—'; }
     else { const [pw, pl] = predCur(sk); $('d-pwin').textContent = pw; $('d-plose').textContent = pl; }
@@ -1244,7 +1246,7 @@ function dkGridFill(v) {
   $('d-cum').textContent = whole(r.cumulative_profit || 0n); $('d-hands').textContent = d.hands;
   $('d-diff').textContent = d.net_hands; $('d-rate').textContent = d.rate; $('d-snet').textContent = wholeText(d.net); $('d-savg').textContent = wholeText(d.average);
   $('d-hole').textContent = hs(codeHolePresent(r, srBase(), DIRECTION)[0]); $('d-ahole').textContent = hs(codeHoleAverage(r, srBase(), DIRECTION)[0]);
-  $('d-sprev').textContent = r.active ? holePrevText(r, srBase()) : '';
+  $('d-sprev').innerHTML = r.active ? holePrevText(r, srBase()) : '';
 }
 // 340：共享账本里，这些界面设置存进账本，所有设备一模一样（谁改了，其他设备马上跟着变；我的账本仍只存本机）：
 // 全买点接注码组合、预盈框清空、半追设置、各项提醒开关、小回合目标、注码手写备注。
@@ -2976,7 +2978,7 @@ function holeRender() {
   const [t, col] = codeHolePresent(src, holeBase(), DIRECTION), [a, acol] = codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION);
   const [pw, pl] = codeHolePreviews(st, holeBase(), $('stake').value.trim(), DIRECTION);
   $('quicksum').innerHTML = ($('quickbox').open ? '▾' : '▸') + ` 快速盈亏 · 码洞 <b style="color:${col}">${esc(hs(t))}</b>`;
-  $('holeLine').innerHTML = `码洞 <b style="color:${col}">${esc(hs(t))}</b>　均洞 <b style="color:${acol}">${esc(hs(a))}</b>　赢后码洞 <b style="color:#bd1935">${esc(hs(pw[0]))}</b>　输后码洞 <b style="color:#1558bb">${esc(hs(pl[0]))}</b>`;
+  $('holeLine').innerHTML = `码洞 <b style="color:${col}">${esc(hs(t))}</b>　均洞 <b style="color:${acol}">${esc(hs(a))}</b>　预赢码洞 <b style="color:#bd1935">${esc(hs(pw[0]))}</b>　预输码洞 <b style="color:#1558bb">${esc(hs(pl[0]))}</b>`;
 }
 $('quickbox').ontoggle = holeRender;
 $('holeBase').value = holeBase();
@@ -2997,7 +2999,7 @@ function srSection() {   // 286：做成格子，同类放一组；“累计盈�
   ${agrp('资产', '', [acell('启动资产', esc(d.initial) + (r.active ? ' <button class="srtri" data-op="srInit" title="修改启动真实账户资产">▸</button>' : '')), acell('当前资产', esc(d.account_assets) + ' <button class="srtri" data-op="setfunds" title="修改当前真实账户资产">▸</button>'), acell('实际盈亏', cv(d.net)), acell('累计盈利', esc(money(r.cumulative_profit || 0n)))])}
   ${agrp('口数', '', [acell('有效口数', esc(d.hands)), acell('庄 / 闲', esc(d.bp)), acell('胜率', esc(d.rate)), acell('盈亏口数', cv(d.net_hands))])}
   ${agrp('码洞', 'c3', [acell('码洞', `<span style="color:${hc}">${esc(ht)}</span>`), acell('均洞', `<span style="color:${hac}">${esc(ha)}</span>`), acell('平均盈亏', cv(d.average))])}
-  ${agrp('预赢 / 预输（按下一注）', 'c1', [acell('赢后 / 输后小回合平均负', (() => { const q = predSmall(stakeCents()); return `<span style="color:#bd1935">${esc(q[0])}</span> / <span style="color:#1558bb">${esc(q[1])}</span>`; })()), acell('赢后 / 输后小回合实际盈亏', srIf), acell('赢后 / 输后码洞' + (srBase() ? '' : '（基础码' + holeBase() + '）'), `<span style="color:#bd1935">${esc(hs(pw[0]))}</span> / <span style="color:#1558bb">${esc(hs(pl[0]))}</span>`)])}
+  ${agrp('预赢 / 预输（按下一注）', 'c1', [acell('赢后 / 输后小回合平均负', (() => { const q = predSmall(stakeCents()); return `<span style="color:#bd1935">${esc(q[0])}</span> / <span style="color:#1558bb">${esc(q[1])}</span>`; })()), acell('赢后 / 输后小回合实际盈亏', srIf), acell('预赢 / 预输码洞' + (srBase() ? '' : '（基础码' + holeBase() + '）'), `<span style="color:#bd1935">${esc(hs(pw[0]))}</span> / <span style="color:#1558bb">${esc(hs(pl[0]))}</span>`)])}
   ${agrp('抽水（本时段）', 'c1', [acell('口数 ｜ 抽水 ｜ 口均', `${cm.count}口 ｜ $${cm.amount} ｜ $${cm.average}`)])}
   <p class="sync" style="text-align:left">${esc(detail)}</p>
   <div class="ops"><button data-op="srEdit">修改小回合数据</button><button data-op="srRestart">重启小回合</button><button data-op="srClear">清空累计盈利</button><button data-op="srBase">小回合基础码 ${esc(srBase() || '未设')}</button></div>`;
