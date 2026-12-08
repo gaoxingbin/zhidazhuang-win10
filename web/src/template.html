@@ -82,7 +82,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .entry button{flex:none;font-weight:900;padding:3px 7px}
 #entryCap{flex:1;min-width:0;border:1px solid #9aa3ad;background:#fff;color:%%OWNCOLOR%%;font-weight:900;padding:3px 6px;white-space:nowrap;overflow-x:auto;min-height:20px}
 #entryCap.idle{color:#586474;font-weight:600}
-#winHint{padding:3px 6px;background:#fffbe9;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#bd1935;white-space:nowrap;overflow-x:auto;cursor:pointer}#winHint.idle{color:#586474;font-weight:600}#winHint .wl{color:#7a5a00}#halfChase{padding:3px 6px;background:#fffbe9;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#bd1935;white-space:nowrap;overflow-x:auto;cursor:pointer}#halfChase.idle{color:#586474;font-weight:600}#halfChase .wl{color:#7a5a00}
+#winHint{padding:3px 6px;background:#fffbe9;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#bd1935;white-space:nowrap;overflow-x:auto;cursor:pointer}#winHint.idle{color:#586474;font-weight:600}#winHint .wl{color:#7a5a00}#winHint .bo{color:#fff;background:#7b2fbf;border-radius:4px;padding:0 4px;margin-right:4px;font-weight:900}#winHint .bo.bol{background:#1558bb}#halfChase{padding:3px 6px;background:#fffbe9;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#bd1935;white-space:nowrap;overflow-x:auto;cursor:pointer}#halfChase.idle{color:#586474;font-weight:600}#halfChase .wl{color:#7a5a00}
 #entryCap .eb{color:%%OWNCOLOR%%}#entryCap .ens{color:#bd1935}#entryCap .ep{color:%%OTHERCOLOR%%}#entryCap .en{color:#586474}#entryCap{cursor:pointer}
 #entryTier{flex:none;color:#586474;font-size:12px}
 .eset h4{margin:10px 0 4px;font-size:14px}.eset .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
@@ -154,6 +154,7 @@ body.viewonly .rec,body.viewonly #tUndo,body.viewonly #qWin,body.viewonly #qLose
 body.viewonly #stake{background:#eef0f3}
 #lightBox{position:fixed;right:6px;bottom:6px;z-index:9;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.92);border:1px solid #c9ccd3;border-radius:12px;padding:2px 8px 2px 4px;font-size:11px;color:#475569}
 #lightBox.off{display:none}
+body.selmode #lightBox{bottom:auto;top:50%;right:6px}   /* 364：选口删除栏出现时，“已同步”移到右边中间的空白处，不挡删除/退出按钮 */
 .light{width:11px;height:11px;border-radius:50%;background:#94a3b8;display:inline-block}.light.green{background:#16a34a}.light.orange{background:#f59e0b}.light.red{background:#dc2626}
 td small.who{display:block;font-size:10px;color:#64748b;font-weight:400;line-height:1}
 .tip{display:none;background:#fff3c4;color:#5b4300;font-size:13px;padding:6px 10px;border-bottom:1px solid #e6c97a}
@@ -905,7 +906,7 @@ html:not(.phone) body.desk:not(.pop) .dkcells .dkc:not(.dkstrip):not(.dkrow){pad
       <label><input type="checkbox" data-ko="frame">中轨参考框（青虚线.25/.75，灰实线.50）</label>
       <div class="krow">方向启动：横盘口数 <select id="kSide"><option>3</option><option>4</option><option selected>5</option></select></div>
       <div class="krow">LSI 周期 ▾ <select id="kLsiP"><option>120</option><option>60</option></select></div>
-      <button id="kBollHelp">▸ 布林线使用说明</button><div class="khelp" id="kBollBox" hidden>深红色↑：双六成庄强＋K线沿上轨，或下轨反弹两口并转为庄强。<br>深绿色↓：双六成闲强＋K线沿下轨，或上轨回落两口并转为闲强。<br>沿轨：最近5口至少3口接近对应轨道；反转追溯最多20口。<br>中轨反复震荡、指标方向相反时不出箭头。<br>只有当根K线结束才确认，只作观察，不自动下注；百家乐历史走势不保证下一口结果。<br>方向启动：先连续3/4/5口 %B 在0.25～0.75，本口 &gt;0.75 红色◆向上启动，&lt;0.25 蓝色◆向下启动。<br>方向信号只画红/蓝菱形，不画上下文字；原庄闲箭头保留。<br>B138青色虚线框：上限%B=0.75、灰色实线中线0.50、下限0.25；灰线随布林带移动，显示横盘K线在框内的位置。<br>只有越界且满足横盘口数才画菱形；不再叠加重复箭头。<br>布林线上下轨与中轨已加粗，信号仅供观察。这是横盘脱离标记，不是后续趋势保证。</div>
+      <button id="kBollHelp">▸ 布林线使用说明</button><div class="khelp" id="kBollBox" hidden>深红色↑：双六成庄强＋K线沿上轨，或下轨反弹两口并转为庄强。<br>深绿色↓：双六成闲强＋K线沿下轨，或上轨回落两口并转为闲强。<br>沿轨：最近5口至少3口接近对应轨道；反转追溯最多20口。<br>中轨反复震荡、指标方向相反时不出箭头。<br>只有当根K线结束才确认，只作观察，不自动下注；百家乐历史走势不保证下一口结果。<br>方向启动：先连续3/4/5口 %B 在0.25～0.75，本口 &gt;0.75 红色◆向上启动，&lt;0.25 蓝色◆向下启动。<br>方向信号只画红/蓝菱形，不画上下文字；原庄闲箭头保留。<br>B138青色虚线框：上限%B=0.75、灰色实线中线0.50、下限0.25；灰线随布林带移动，显示横盘K线在框内的位置。<br>只有越界且满足横盘口数才画菱形；不再叠加重复箭头。<br>布林线上下轨与中轨已加粗，信号仅供观察。这是横盘脱离标记，不是后续趋势保证。<br>364 超卖计数：紫色▲＝K线碰到/跌破下轨（超卖），下一口买庄；输了标蓝字“输1、输2…”（次数累加），赢了标红字“✓归零”，重新开始数。主界面胜进提示前面同时显示，跟“布林线下轨超卖提醒”开关走。</div>
       <button id="kHideAll">关闭全部指标</button></div>
     <hr><button data-kz="0.7">放大 +</button><button data-kz="1.4">缩小 -</button><button id="kLatest">回到最新</button><button id="kCursor">隐藏十字光标</button><button id="kRangeB">区间统计：选两根K线</button><button id="kRangeC">清除区间统计</button><button id="kRefresh">刷新庄闲历史</button>
     <p class="khint">滚轮缩放｜右键拖动平移（手机：手指左右拖动）<br>选“查看/移动”可拖动线条<br>右键取消当前画线<br>每110有效口 = 1小时<br>和牌不产生K线<br>↑放大 ↓缩小｜←左移 →右移<br>Ctrl+←/→逐口选择｜Home/End跳首尾<br>轻点白线隐藏，双击K线恢复｜双击放大/还原副图</p>
@@ -1062,8 +1063,13 @@ function wbHint(seq, own) {   // seq：只含 'B'/'P' 的结果串（最后一�
   return { text: '长庄' + cur + '连，顺势跟', push: false };
 }
 let winHintText = '', winHintLen = null;
-function winSpeak(t) {   // 294：胜进语音提示（先响一声，再用手机/电脑自带的中文语音读出来；不支持语音的只响一声）
-  try { chime(); } catch {}
+function winChime() {   // 364：胜进提示专用声音——三声往上走的“叮-叮-叮”（三角波），跟其他提示的单声“嘀”不一样，一听就知道是胜进
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t0 = audioCtx.currentTime; [[660, 0], [880, 0.16], [1320, 0.32]].forEach(([f, d]) => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.32, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + d + (d > 0.3 ? 0.45 : 0.15)); o.connect(g).connect(audioCtx.destination); o.start(t0 + d); o.stop(t0 + d + 0.5); }); } catch {}
+}
+function winSpeak(t) {   // 294：胜进语音提示（先响胜进专用声音，再用手机/电脑自带的中文语音读出来；不支持语音的只响声音）
+  try { winChime(); } catch {}
   toast('胜进提示：' + t);
   try { const sy = window.speechSynthesis; if (!sy) return; sy.cancel(); const u = new SpeechSynthesisUtterance('胜进提示，' + t.replaceAll('｜', '，')); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 350); } catch {}
 }
@@ -1078,7 +1084,36 @@ function winHintRender(rows) {
   winHintText = mirrorText(t, DIRECTION);
   const grew = winHintLen !== null && seq.length > winHintLen; winHintLen = seq.length;   // 294：刚记一口、出现“可加/胜进”时语音读出来
   if (grew && h.push && AL.on.win) winSpeak(winHintText);
-  el.innerHTML = '<span class="wl">胜进提示：</span><span class="wt">' + esc(winHintText) + '</span>'; el.classList.toggle('idle', !seq.length);
+  el.innerHTML = boHint() + '<span class="wl">胜进提示：</span><span class="wt">' + esc(winHintText) + '</span>'; el.classList.toggle('idle', !seq.length);
+}
+// ---------- 364：布林线超卖计数提示（只提示，不改任何计算、买点和下一注；跟“布林线下轨超卖提醒”开关走）----------
+// 超卖（K线收盘 ≤ 布林线下轨）→ 下一口买庄：输了提示“超卖第N次未成功”，次数累加；赢了（反弹）提示“反弹成功，归零”，重新开始数。
+const BO = { key: '', t: null, n: null };
+function boTrack() {
+  const key = [book.store.length, book.store.lastId(), view.state.S, String(view.state.L)].join(':');
+  if (BO.key !== key) { BO.t = oversoldTrack(klineSymbols(book)); BO.key = key; }
+  return BO.t;
+}
+function boSay(t) {   // 晚一点再响，不盖掉同一口的胜进提示；语音排在后面读，不打断
+  setTimeout(() => { try { chime(); } catch {} toast(t);
+    try { const sy = window.speechSynthesis; if (!sy) return; const u = new SpeechSynthesisUtterance(t.replaceAll('｜', '，')); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; sy.speak(u); } catch {} }, 1500);
+}
+function boHint() {
+  if (!AL.on.lo) { BO.n = null; return ''; }
+  let t; try { t = boTrack(); } catch (e) { console.warn(e); return ''; }
+  const buy = mirrorText('买庄', DIRECTION);
+  if (BO.n !== null && t.n === BO.n + 1) {   // 刚记了一口：这一口正好是超卖后的那一口
+    const m = t.marks.get(t.n - 1); let msg = '';
+    if (m !== undefined) msg = m ? `布林线超卖：${buy}第${m}次未成功` : '布林线超卖：反弹成功，归零';
+    if (t.now) msg += (msg ? '｜' : '布林线超卖：') + `下一口${buy}` + (t.count ? `（已输${t.count}次）` : '');
+    if (msg) boSay(msg);
+  }
+  BO.n = t.n;
+  let txt = '';
+  if (t.now) txt = `超卖${buy}` + (t.count ? `·已输${t.count}次` : '');
+  else if (t.count) txt = `超卖输${t.count}次·待反弹`;
+  else if (t.lastOk && t.lastIdx === t.n - 1) txt = '超卖反弹·归零';
+  return txt ? `<span class="bo${t.count ? ' bol' : ''}">${esc(txt)}</span>` : '';
 }
 $('winHint').onclick = () => winGuide();
 // ---------- 301/302：半追（只提示，不改下一注和任何计算）----------
@@ -1331,7 +1366,7 @@ function dkStrength() {   // 强弱方框、LSI60、CHOP、翻牌率（与电脑
   if (dkInit.capBtns) dkInit.capBtns(); 
 }
 // 盈亏整理列（电脑版 pnl_organizer 默认显示：本口盈亏绝对值，0.1 及以下不列，整列靠最新一口往下排）
-const ORG = { sort: 'normal', natural: false, sel: [], key: '', lay: null, hist: null, histKey: '' };   // 235：盈亏整理（电脑版 pnl_organizer）；排序方式只在本次打开有效，删除/改金额/顺序/分段存进账本备注
+const ORG = { sort: 'normal', natural: false, sel: [], key: '', lay: null, hist: null, histKey: '', pend: new Map() };   // 235：盈亏整理（电脑版 pnl_organizer）；排序方式只在本次打开有效，删除/改金额/顺序/分段存进账本备注
 const orgState = () => { const o = book.notes?.organizer329 || {};   // 329：盈亏整理再次全部清空重新开始（旧的 organizer327 不再读取）
   return { hidden: o.hidden || [], order: o.order || [], overrides: o.overrides || {}, roundModes: o.roundModes || {}, manual: o.manual || [], from: book.notes?.organizer329 ? (o.from ?? 0) : Infinity, fromId: o.fromId }; };   // 335：fromId = 起点前最后一口的固定编号（删口、口号重排都不影响）   // 328：from = 从第几口之后开始整理（之前的全部清空）
 const orgCustom = (st) => ORG.sort !== 'normal' || st.hidden.length || st.order.length || Object.keys(st.overrides).length || Object.keys(st.roundModes).length;
@@ -1348,7 +1383,8 @@ function orgHistory() {   // 全部有效口（电脑版 organizer_history）
 function dkOrganizer(rows) {
   if (!book.notes?.organizer329 && ORG.initFor !== book && (!SYNC || SYNC.ready) && !VIEW_ONLY) { ORG.initFor = book; const bk = book; setTimeout(() => { if (book !== bk || book.notes?.organizer329) return; try { orgSave({ from: view.state.S, fromId: book.store.lastId(), manual: [] }); } catch { ORG.initFor = null; } }, 0); }   // 329：盈亏整理以前的数据全部清空，从下一口重新开始；333：共享账本连上之后才写，写不成下次再试（以前写不成就一直空白）
   if (book.notes?.organizer329 && book.notes.organizer329.fromId == null && ORG.migFor !== book && (!SYNC || SYNC.ready) && !VIEW_ONLY) { ORG.migFor = book; const bk = book; setTimeout(() => { if (book !== bk) return; const f = orgState().from, row = view.rows.find((r) => r.count === f); try { orgSave({ fromId: row ? row.id : f >= view.state.S ? book.store.lastId() : 0 }); } catch { ORG.migFor = null; } }, 0); }   // 335：旧的口号起点换成固定编号
-  const st0 = orgState(), src0 = orgHistory(), pr = orgPair(src0, st0.hidden, st0.overrides), st = { ...st0, hidden: [...st0.hidden, ...pr.paired], overrides: { ...st0.overrides, ...pr.adj } }, src = src0, key = JSON.stringify([st, ORG.sort, ORG.natural]) + (src === rows ? 'r' + rows.length + ':' + (rows[rows.length - 1]?.id ?? 0) : ORG.histKey);
+  const stR = orgState(), nowMs = Date.now(); for (const [k, t] of ORG.pend) if (nowMs - t > 120000) ORG.pend.delete(k);   // 364：刚删的两分钟内一直当作已删（等同步确认）
+  const st0 = ORG.pend.size ? { ...stR, hidden: [...new Set([...stR.hidden, ...ORG.pend.keys()])] } : stR, src0 = orgHistory(), pr = orgPair(src0, st0.hidden, st0.overrides), st = { ...st0, hidden: [...st0.hidden, ...pr.paired], overrides: { ...st0.overrides, ...pr.adj } }, src = src0, key = JSON.stringify([st, ORG.sort, ORG.natural]) + (src === rows ? 'r' + rows.length + ':' + (rows[rows.length - 1]?.id ?? 0) : ORG.histKey);
   if (ORG.key !== key || !ORG.lay) { ORG.lay = orgLayout(src, st, ORG.sort, ORG.natural); ORG.key = key; }
   // 327：整理出来的数字照旧靠最新一口往下排（对齐表格最下面），不跟着原来那一口的位置
   const slots = [...ORG.lay.cells.keys()], all = src.all || [], tgt = all.slice(Math.max(0, all.length - slots.length)), off = slots.length - tgt.length, map = new Map();
@@ -1366,7 +1402,12 @@ function orgAddManual(raw) {   // 327：手动填写一笔进盈亏整理（只�
   const st = orgState(); orgSave({ manual: [...st.manual, { id: 'm' + Date.now().toString(36), c: view.state.S, v: t, w: !neg }] }, '已加入盈亏整理：' + (neg ? '输 ' : '赢 ') + t);
 }
 async function orgAskManual() { const r = await ask('盈亏整理 · 手动填写', [{ label: '金额（赢填 500；输先点“负号”再填，变成 -500）', value: '', type: 'signed' }]); if (r) orgAddManual(r.values[0]); }
-function orgDismiss(eid) { const st = orgState(); orgSave({ hidden: [...new Set([...st.hidden, String(eid)])] }, '已自动删除'); }   // 320：点 × 直接删除，不确认（盈亏整理只作参照，不联动数据）
+function orgDismiss(eid) {   // 364：点 × 先在屏幕上马上消失，再在后台存进账本；共享账本同步重算的那几秒也不会再跳出来
+  const id = String(eid); ORG.pend.set(id, Date.now());
+  for (const td of document.querySelectorAll('td[data-eid]')) if (td.dataset.eid === id) td.innerHTML = '';
+  toast('已自动删除');
+  setTimeout(() => { try { const st = orgState(); if (!st.hidden.includes(id)) orgSave({ hidden: [...new Set([...st.hidden, id])] }); } catch (e) { ORG.pend.delete(id); ORG.key = ''; toast(e.message || String(e)); render(); } }, 0);
+}   // 320：点 × 直接删除，不确认（盈亏整理只作参照，不联动数据）
 function orgEdit(eid, raw) {
   const st = orgState(), cur = ORG.lay.entries.find(([r]) => r === String(eid)); if (!cur) return; let v = orgParse(raw).abs(); let sign = cur[1].sign();
   if (!sign) { const row = orgHistory().find((r) => String(r.id) === String(eid)); sign = row ? (row.profit < 0n ? -1 : row.profit > 0n ? 1 : 0) : 0; } if (sign < 0) v = v.neg();   // 只改大小，保留红赢蓝输
@@ -2131,6 +2172,10 @@ function klPaint() {
     const ma = KMA_HOURS.map((h, j) => [h, h * 110, KMA_COLORS[j]]).filter(([, p]) => o.ma[p]); for (const [, p, col] of ma) plot(k.ma[p], col, 1.25);
     if (o.boll) {
       plot(k.bbUp, '#2f86d0', 2.8); plot(k.bbMid, '#8a5ad6', 3.2); plot(k.bbLow, '#2f86d0', 2.8);
+      { const ot = k.ot || (k.ot = oversoldTrack(k.symbols));   // 364：布林线超卖标志——超卖K线下面紫色▲；下一口买庄输了标“输1/输2…”，赢了标“✓归零”
+        for (let i = first; i < last; i++) { const x = kx(i), yl = ky(k.lows[i]);
+          if (ot.os[i] && yl + 9 <= bottom) txt('▲', x, yl + 8, '#7b2fbf', 'center', 'middle', 'bold 10px');
+          if (ot.marks.has(i)) { const m = ot.marks.get(i), y = yl + (ot.os[i] ? 20 : 9); if (y <= bottom) txt(m ? '输' + m : '✓归零', x, y, m ? '#1558bb' : '#c92336', 'center', 'middle', 'bold 11px'); } } }
       if (o.frame) { const tr = { upper: [], middle: [], lower: [] }, latest = {}; const flush = (key) => { if (tr[key].length >= 2) lineP(tr[key], key === 'middle' ? '#7a6a90' : '#0a8f9c', key === 'middle' ? 1.9 : 2.6, key === 'middle' ? [] : [5, 4]); tr[key] = []; };
         for (let i = first; i < last; i++) { const lo = k.bbLow[i], up = k.bbUp[i], ok = Number.isFinite(lo) && Number.isFinite(up) && up > lo, w = up - lo, v = { lower: lo + 0.25 * w, middle: lo + 0.5 * w, upper: lo + 0.75 * w };
           for (const key of ['upper', 'middle', 'lower']) if (ok) { tr[key].push([kx(i), ky(v[key])]); latest[key] = v[key]; } else flush(key); }

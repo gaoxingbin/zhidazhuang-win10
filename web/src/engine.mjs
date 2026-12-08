@@ -1696,6 +1696,19 @@ export function bollingerZone(tail) {   // 与K线图同样的20个收盘价、�
   let sum = 0, sq = 0; for (const v of closes) { sum += v; sq += v * v; } const average = sum / 20, deviation = Math.sqrt(Math.max(0, sq / 20 - average * average));
   if (close <= average - 2 * deviation) return -1; return close > average + 2 * deviation ? 1 : 0;
 }
+// 364：布林线超卖计数（与K线图同样的 BOLL(20,2)：收盘价 ≤ 下轨 = 超卖）。只提示，不进任何计算。
+// 超卖那一口之后的下一口买庄：输（出闲）= 超卖未成功，次数＋1；赢（出庄）= 反弹成功，次数归零。symbols 用 klineSymbols（0.2 不算一口）。
+export function oversoldTrack(symbols) {
+  const n = symbols.length, os = new Uint8Array(n), marks = new Map(), closes = new Float64Array(n); let close = 0, bs = 0, bq = 0;
+  for (let i = 0; i < n; i++) {
+    close += symbols[i] === 'B' ? 1 : -1; closes[i] = close;
+    if (i >= 20) { const o = closes[i - 20]; bs -= o; bq -= o * o; } bs += close; bq += close * close;
+    if (i >= 19) { const m = bs / 20, sg = Math.sqrt(Math.max(0, bq / 20 - m * m)); if (close <= m - 2 * sg + 1e-9) os[i] = 1; }
+  }
+  let count = 0, lastIdx = -1, lastOk = false;
+  for (let i = 1; i < n; i++) { if (!os[i - 1]) continue; lastIdx = i; if (symbols[i] === 'B') { count = 0; lastOk = true; marks.set(i, 0); } else { count++; lastOk = false; marks.set(i, count); } }
+  return { n, os, marks, count, now: n > 0 && !!os[n - 1], lastIdx, lastOk };
+}
 export const ALERT_NAMES = ['庄闲强弱', 'LSI60', 'CHOP', '翻牌率', '布林线下轨', '布林线上轨'];
 const ALERT_LABELS = [['庄强', '闲强'], ['偏庄', '偏闲'], ['长路', '短路'], ['长路', '短路']], BOLL_NOTICES = ['下轨超卖', '强势突破上轨'];
 export class TransitionTracker {   // road 用 (口数, 滚动校验, 最后21口) 代替整条字符串，判断规则相同
