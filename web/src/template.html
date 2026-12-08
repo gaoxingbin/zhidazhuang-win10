@@ -730,6 +730,9 @@ html:not(.phone) body.desk:not(.pop) .dk12 .dc .t,html:not(.phone) body.desk:not
 html:not(.phone) body.desk:not(.pop) .dkgrid.dk12{position:relative}
 html:not(.phone) body.desk:not(.pop) .dkgrid.dk12::after{content:'';position:absolute;top:0;bottom:0;left:calc(50% - 1.5px);width:3px;background:#c8323f;pointer-events:none}
 html:not(.phone) body.desk:not(.pop) .dk12 .dkbl{border-right:1px solid #8e8b84;margin-right:2px}
+/* 358：十二格每格加高，两行字上下留空，不挤 */
+html:not(.phone) body.desk:not(.pop) .dk12 .dc,html:not(.phone) body.desk:not(.pop) .dk12 .dc:nth-child(n){height:calc(var(--dg)*2.75)!important}
+html:not(.phone) body.desk:not(.pop) .dk12 .dc.dc2{gap:2px}
 </style>
 </head>
 <body>
