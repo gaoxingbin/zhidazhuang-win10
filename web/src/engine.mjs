@@ -1168,9 +1168,9 @@ export function entryAdvice221(raw, road, S0, basis, strengthView = null, streng
   if (!filtered) { for (const n of EIGHT_NAMES) { const act = FOUR_NAMES.includes(n) ? bank.active && bank.models.includes(n) : GRAPH_NAMES.includes(n) ? bank.graph_models.includes(n) : false; if (act && en(n)) names.push(n); }
     if (S.casinoEnabled) CASINO_PATTERNS.B.forEach((q, i) => { if (bank.casino_rolling_matches.some((m) => m[1] === q)) names.push('庄图形' + (i + 1)); });
     if (boll && boll.direction === 'B') names.push('布林线买点'); names = [...new Set(names)]; if (single) names.push(SINGLE_NAME); }
-  // 367：闲拍拍连并进强弱——庄强只提示（注明庄强、不给金额）；闲强且上一组闲≥3颗 → 买闲，金额＝本回合平均负×0.7（整十）
   const xpat = !!(allCover && raw.xpat_on), sSig = strengthView && strengthView.count === raw.count && raw.count >= 20 ? (strengthMode === '85版' ? strengthView.fusion_signal : strengthView.double_signal) : 0;
-  const xpatStrong = xpat && sSig === 1, xpatBuy = xpat && !xpatStrong && sSig === -1 && !!raw.xpat_buy ? { amount: ((x) => (x && x !== '0' ? x : ''))(ratioAmount(average, 70)) } : null;
+  // 368：去掉庄强/闲强条件——只看上一组闲：≥3颗 → 买闲（蓝字、响、平均负七成）；两颗 → 只显示红字、不响
+  const xpatStrong = false, xpatBuy = xpat && !!raw.xpat_buy ? { amount: ((x) => (x && x !== '0' ? x : ''))(ratioAmount(average, 70)) } : null;
   return { selected, quotes, players, breakthrough, manualChoice, details, allCover, xpat, xpatStrong, xpatBuy, sig, count: raw.count, names, playerOn, noSignal, votes: strengthView && strengthView.count === raw.count ? conflictVotes(strengthView, strengthMode) : null,
     source: selected && EIGHT_NAMES.includes(selected.name) ? selected.name : '', direction: breakthrough || xpatBuy ? 'P' : 'B', tier: raw.tier_index, stake: raw.stake,
     avgFill: ((x) => (x && x !== '0' ? x : ''))(ratioAmount(average, 100)) };   // 236：下一注联动金额（注码组合合计，默认就是平均负）四舍五入到整十
