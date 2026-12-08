@@ -700,7 +700,7 @@ body.desk #top .betrow .mot2.mx{background:#1558bb;color:#e2a93e;border-color:#e
         <div class="dkl"><canvas class="dkg dkwide" id="dkChopG" width="42" height="16"></canvas><button class="dkb dkn" id="dkDesc" aria-expanded="false">▸</button></div></div>
       <div class="dkc dkmid"><span class="dkflip" id="dkFlip">翻牌率：等待</span></div>
       <div class="dkc dkmid"><button class="dkb dkfull" id="dkK">百家乐K线图</button></div>
-      <div class="dkc dkrow dknoteC"><b class="dknote">注码</b><input id="dkNote" autocomplete="off" aria-label="注码手写备注（只备注，不入账）"></div>
+      <div class="dkc dkrow dknoteC"><b class="dknote">限注</b><input id="dkNote" autocomplete="off" placeholder="最高注额，如 10 20 80" aria-label="限注：填几个数，最大的那个就是下一注的上限"></div>
       <div class="dkc dkrow"><label class="dkq w">赢：<input id="dkQW" inputmode="decimal" autocomplete="off"></label></div>
       <div class="dkc dkrow"><label class="dkq l">输：<input id="dkQL" inputmode="decimal" autocomplete="off"></label><button class="dkb" id="dkQOk">确定</button></div>
     </div>
@@ -818,7 +818,7 @@ let follow = new BetFollower(), advice = null, skipEntry = false;
 function entryFill(a) {
   advice = a;
   // 259：每出新的一口：出现买点 → 平均负；没有买点、刚记的是庄 → 小回合平均码洞；其他不填。同一口里你自己改的金额不动。
-  if (a.count !== follow.hand) { follow.hand = a.count; const v = stake244(a); if ($('stake').value !== v) $('stake').value = v; }
+  if (a.count !== follow.hand) { follow.hand = a.count; let v = stake244(a); { const c = overCap(v); if (c !== null) { v = String(c); toast('建议注额超过限注，按限注 ' + c + ' 填'); } } if ($('stake').value !== v) $('stake').value = v; capLast = v; }
   $('dir').value = a.direction === 'P' ? OTHER : OWN;
   if (MODE === 'U' && pick) $('dir').value = pick === 'B' ? '庄' : '闲';   // 随机打：预览方向跟随机结果
   $('entryTier').textContent = a.stake && a.quotes.length ? '胜进' + (a.tier + 1) + '档' : '';
@@ -861,6 +861,11 @@ function entryCaption() {
   cap.innerHTML = (b ? '<span class="eb">' + esc(b) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') + ((b || ns) && p ? '<span class="en">  ｜  </span>' : '') + (p ? '<span class="ep">' + esc(p) + '</span>' : '') || '等待信号';
   cap.classList.toggle('idle', !b && !p && !ns);
 }
+// 351：限注——灰色区下面“限注”栏（原“注码”备注栏）里填的数，取最大的一个当下一注上限；超过就不让输入、不让记录，并提示
+function limitCap() { const t = ($('dkNote') ? $('dkNote').value : localStorage.getItem(DK_NOTE)) || ''; let m = null; for (const x of t.match(/\d+(?:\.\d+)?/g) || []) { const n = Number(x); if (n > 0 && (m === null || n > m)) m = n; } return m; }
+function overCap(v) { const c = limitCap(), n = Number(String(v).trim()); return c !== null && String(v).trim() !== '' && isFinite(n) && n > c ? c : null; }
+let capLast = '';
+$('stake').addEventListener('input', () => { const c = overCap($('stake').value); if (c !== null) { $('stake').value = capLast; toast('限注：最高只能打 ' + c); } else capLast = $('stake').value; });
 $('stake').addEventListener('input', entryCaption);
 $('entryCap').onclick = () => {   // 买点明细：逐条编号
   if (!advice || !advice.details.length) return toast('当前没有成立的买点');
@@ -1791,6 +1796,7 @@ function backupReminder() { const last = Number(localStorage.getItem(BACKUP_KEY)
 const guard = (fn) => async (...a) => { if (busy) return toast('正在计算，请稍等'); try { await fn(...a); } catch (e) { toast(e.message || String(e)); } };
 async function rec(side) {
   const stake = $('stake').value.trim() || '0';
+  { const c = overCap(stake); if (c !== null) { toast('限注：最高只能打 ' + c + '，这口没有记录'); return; } }   // 351
   let bet = 'B';
   if (MODE === 'U' && side === WIN && pick) bet = pick;   // 261：点过“随机”就按随机的庄闲记，不用再选
   else if (MODE === 'U' && side === WIN) {   // 庄闲通用：赢了再选这口押的是庄还是闲
@@ -1824,7 +1830,7 @@ if (MODE === 'U') {
 }
 $('stake').oninput = () => render(); $('dir').onchange = () => render();
 $('tChips').onclick = () => { $('chips').hidden = !$('chips').hidden; if (!$('chips').hidden) renderChips(); };
-$('chips').onclick = (e) => { const v = e.target.dataset?.v; if (v) { $('stake').value = v; render(); } };
+$('chips').onclick = (e) => { const v = e.target.dataset?.v; if (v) { const c = overCap(v); if (c !== null) { toast('限注：最高只能打 ' + c); return; } $('stake').value = v; capLast = v; render(); } };
 function showZoom() { $('shrink').textContent = $('top').classList.contains('small') ? '放大30%' : '恢复25%'; }
 $('shrink').onclick = () => { $('top').classList.toggle('small'); showZoom(); fillBlank(); };
 $('moreBtn').onclick = () => { const on = $('top').classList.toggle('more'); $('moreBtn').textContent = on ? '收起 ▾' : '更多 ▸'; $('moreBtn').setAttribute('aria-expanded', on); fillBlank(); };
