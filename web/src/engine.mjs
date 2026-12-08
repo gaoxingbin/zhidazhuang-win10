@@ -807,10 +807,11 @@ export function defaultEntrySettings() {
 const decOk = (raw, positive) => { const s = String(raw ?? '').trim(); if (!/^\d+(\.\d+)?$|^\d*\.\d+$/.test(s)) return null; const v = Number(s); return positive ? (v > 0 ? v : null) : v; };
 
 class PatternModels {   // pattern_entry_121.PatternModelTracker
-  constructor() { Object.assign(this, { symbol: null, length: 0, pat_multi: 0, pat_armed: false, ppr: 0, ppready: false, ppactive: false, player_phase: 0, player_armed: false, player_overlap: false, single_phase: 0, single_armed: false, single_overlap: false, xmulti: 0, xarmed: false, xon: false, xlast: 0, uref: null, uk: 0, puref: null, puk: 0 }); }
+  constructor() { Object.assign(this, { symbol: null, length: 0, pat_multi: 0, pat_armed: false, ppr: 0, ppready: false, ppactive: false, player_phase: 0, player_armed: false, player_overlap: false, single_phase: 0, single_armed: false, single_overlap: false, xmulti: 0, xarmed: false, xon: false, xlast: 0, uref: null, uk: 0, puref: null, puk: 0, bk: 0, bact: false, bsingle: false, pk: 0, pact: false, psingle: false }); }
   _close(symbol, length) {
     if (symbol === 'B') {
       if (length === 1) this.uk++; else { this.uref = this.uk; this.uk = 0; }   // 371：上一列单庄数
+      if (length === 1) { this.bact = false; this.bk = 0; this.bsingle = true; } else { this.bk++; if (!this.bact && length >= 3 && (this.bk >= 2 || this.bsingle)) this.bact = true; }   // 372：拍拍庄（同闲拍拍连）
       if (this.single_phase === 0 && length === 1) { this.single_phase = 1; this.single_overlap = false; }
       else if (this.single_phase === 1 && length >= 2) { this.single_phase = 2; this.single_overlap = false; }
       else if (this.single_phase === 2 && length === 1) { this.single_armed = true; this.single_phase = 1; this.single_overlap = true; }
@@ -819,6 +820,8 @@ class PatternModels {   // pattern_entry_121.PatternModelTracker
       if (length >= 2) this.pat_multi++; else { this.pat_armed = this.pat_multi >= 2; this.pat_multi = 0; }
     } else {
       if (length === 1) this.puk++; else { this.puref = this.puk; this.puk = 0; }   // 371：上一列单闲数
+      // 372：闲拍拍连——连两组闲≥2颗、最后一组≥3颗＝成形（第一买点）；单闲断后再出一组≥3颗闲＝第二买点；成形后不出单闲，每组闲不管几颗都买；出单闲结束
+      if (length === 1) { this.pact = false; this.pk = 0; this.psingle = true; } else { this.pk++; if (!this.pact && length >= 3 && (this.pk >= 2 || this.psingle)) this.pact = true; }
       this.xlast = length;   // 367：记住上一组闲的颗数（闲拍拍连买点要求上一组闲≥3颗）
       if (length >= 2) this.xmulti++; else { this.xarmed = this.xmulti >= 2; this.xmulti = 0; this.xon = false; }   // 318：闲拍拍连＝拍拍庄镜像（单闲后出庄＝旧模型结束、组合断了）
       if (this.ppactive) { if (length === 1) { this.ppactive = false; this.ppready = false; this.ppr = 0; } }
@@ -835,13 +838,14 @@ class PatternModels {   // pattern_entry_121.PatternModelTracker
   }
   consume(symbol) { if (this.symbol === symbol) this.length++; else { if (this.symbol !== null) this._close(this.symbol, this.length); this.symbol = symbol; this.length = 1; } if (this.xpat()) this.xon = true; }
   pUnit(k) { return this.symbol === 'P' && this.puref === k && this.puk === 0; }   // 371：闲方上一列单闲数＝k，这一列还没出单闲
-  xpat() { return this.pUnit(0) && this.length === 1; }
-  xpat_buy() { return this.pUnit(0) && this.length === 1 && this.xlast >= 3; }
+  xpatOn() { return this.symbol === 'P' && (this.pact || this.pk >= 2); }   // 372：闲拍拍连显示（没成买点＝红字名字）
+  xpat() { return this.xpatOn() && this.length === 1; }
+  xpat_buy() { return this.symbol === 'P' && this.length === 1 && this.pact; }   // 372：成形后每组闲出第一颗都买闲
   unitModel() { return this.symbol === 'B' && this.length === 1 && this.uref !== null && this.uref <= 2 && this.uk === this.uref ? this.uref : -1; }   // 371：照抄紧挨的上一列——单庄数 0 拍拍连 / 1 打不同 / 2 二加一
-  pat() { return this.unitModel() === 0; }
+  pat() { return this.symbol === 'B' && this.length === 1 && this.bact; }   // 372：拍拍庄两个买点，同闲拍拍连
   single_pat() { return this.single_armed && this.single_phase === 2 && this.symbol === 'B' && this.length === 1; }
   player_turn() { return this.pUnit(1) && this.length === 1; }
-  player_pat() { return this.pUnit(0) && this.length === 1; }
+  player_pat() { return this.xpat_buy(); }
 }
 
 // 电脑版 boll_entry_161：庄闲各三条布林线买点（20口，±2倍标准差），只读已出的牌
@@ -906,7 +910,7 @@ export class EntryTracker {   // four_entry_120.FourEntryTracker，只保留206�
       reverse_single_signal: this.single_count >= 4 && !!last && last[0] === 'B' && last[1] === 1,
       reverse_double_signal: this.double_ready && !!last && last[0] === 'B' && last[1] === 2,
       casino_all: ['B', 'P'].flatMap((sd) => CASINO_PATTERNS[sd].filter((p) => t8.endsWith(p)).map((p) => [sd, p])),
-      boll_entry_161: this.boll.signal, player_pat_signal: this.pm.player_pat(), xpat_on: this.pm.pUnit(0), xpat_buy: this.pm.xpat_buy(), player_indicator_signals: playerBuySignals(this.ptail) };
+      boll_entry_161: this.boll.signal, player_pat_signal: this.pm.player_pat(), xpat_on: this.pm.xpatOn(), xpat_buy: this.pm.xpat_buy(), player_indicator_signals: playerBuySignals(this.ptail) };
   }
   consume(outcome, actualStake, source) {   // source: null=旧记录（不知来源）
     const pending = this.state();
