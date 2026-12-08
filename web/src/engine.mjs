@@ -515,7 +515,8 @@ export class Engine {
     const S = this.book.entry || defaultEntrySettings(), dir = this.book.direction === 'P' ? 'P' : 'B', sr = this.smallRound();
     const combo = comboSettings(this.book.combo241), items = comboValues(cur, sr, this.book.notes?.smallRoundHoleBase ?? '', combo.increment, dir, combo);
     const basis = linkBasis(cur, settings221(S), comboTotal(items, combo.checks));
-    return { ...entryAdvice221(this.entry.state(), this.entry.roadSymbols(), S, basis, this.strength.view(), this.strengthMode || '86版', { dir, sr }), combo: { items, total: comboTotal(items, combo.checks), settings: combo } };
+    const aw = this.assetStats().current, dw = Math.max(0, (dir === 'P' ? aw.banker - aw.player : aw.player - aw.banker));   // 369：本回合下风口数（同主界面平均负）
+    return { ...entryAdvice221(this.entry.state(), this.entry.roadSymbols(), S, basis, this.strength.view(), this.strengthMode || '86版', { dir, sr, dw }), combo: { items, total: comboTotal(items, combo.checks), settings: combo } };
   }
   // 233：资金回合最大平均负“看到过的值”另存（电脑版 money_average_observed）：已结束的资金回合保留当时看到的峰值，
   // 以后改历史、改虚拟追加、重算都不回头改；进行中的回合按这次重算的值记下，结束时与记下的值取大。
@@ -1168,10 +1169,12 @@ export function entryAdvice221(raw, road, S0, basis, strengthView = null, streng
   if (!filtered) { for (const n of EIGHT_NAMES) { const act = FOUR_NAMES.includes(n) ? bank.active && bank.models.includes(n) : GRAPH_NAMES.includes(n) ? bank.graph_models.includes(n) : false; if (act && en(n)) names.push(n); }
     if (S.casinoEnabled) CASINO_PATTERNS.B.forEach((q, i) => { if (bank.casino_rolling_matches.some((m) => m[1] === q)) names.push('庄图形' + (i + 1)); });
     if (boll && boll.direction === 'B') names.push('布林线买点'); names = [...new Set(names)]; if (single) names.push(SINGLE_NAME); }
-  // 367：闲拍拍连并进强弱——庄强只提示（注明庄强、不给金额）；闲强且上一组闲≥3颗 → 买闲，金额＝本回合平均负×0.7（整十）
   const xpat = !!(allCover && raw.xpat_on), sSig = strengthView && strengthView.count === raw.count && raw.count >= 20 ? (strengthMode === '85版' ? strengthView.fusion_signal : strengthView.double_signal) : 0;
-  const xpatStrong = xpat && sSig === 1, xpatBuy = xpat && !xpatStrong && sSig === -1 && !!raw.xpat_buy ? { amount: ((x) => (x && x !== '0' ? x : ''))(ratioAmount(average, 70)) } : null;
-  return { selected, quotes, players, breakthrough, manualChoice, details, allCover, xpat, xpatStrong, xpatBuy, sig, count: raw.count, names, playerOn, noSignal, votes: strengthView && strengthView.count === raw.count ? conflictVotes(strengthView, strengthMode) : null,
+  // 368：去掉庄强/闲强条件——只看上一组闲：≥3颗 → 买闲（蓝字、响、平均负七成）；两颗 → 只显示红字、不响
+  // 369：下风不足 8 口照常提示买闲，另加一行提醒——打七成输了平均负会多涨（超过一成），打不打自己决定
+  const XPAT_MIN_DW = 8, xpatShort = !!(xpat && raw.xpat_buy && ctx && ctx.dw != null && ctx.dw < XPAT_MIN_DW);
+  const xpatStrong = false, xpatBuy = xpat && !!raw.xpat_buy ? { amount: ((x) => (x && x !== '0' ? x : ''))(ratioAmount(average, 70)) } : null;
+  return { selected, quotes, players, breakthrough, manualChoice, details, allCover, xpat, xpatStrong, xpatShort, xpatBuy, sig, count: raw.count, names, playerOn, noSignal, votes: strengthView && strengthView.count === raw.count ? conflictVotes(strengthView, strengthMode) : null,
     source: selected && EIGHT_NAMES.includes(selected.name) ? selected.name : '', direction: breakthrough || xpatBuy ? 'P' : 'B', tier: raw.tier_index, stake: raw.stake,
     avgFill: ((x) => (x && x !== '0' ? x : ''))(ratioAmount(average, 100)) };   // 236：下一注联动金额（注码组合合计，默认就是平均负）四舍五入到整十
 }

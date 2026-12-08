@@ -1022,7 +1022,7 @@ const coverAmt = (a) => (coverNoSig(a) ? smallAmt() : allCoverAmt());
 function entryCaption() {
   if (!advice) return; const c = entryCaptions(advice, $('stake').value); let b = mirrorText(c.bank, DIRECTION), p = MODE === 'U' ? c.player.replaceAll('突破打单跳 买闲', '突破打闲').replaceAll('突破打单跳', '突破打闲') : mirrorText(c.player, DIRECTION), cap = $('entryCap');
   const ns = !b && !advice.allCover && advice.noSignal ? mirrorText(advice.noSignal, DIRECTION) : '';   // 238/239：无信号买庄（红字，只提示）；298：有全买点时并进全买点那一行
-  if (advice.allCover && advice.xpatBuy) b = mirrorText('全买点｜闲拍拍连 买闲 ' + (xpatAmt() || '未设注码'), DIRECTION);   // 367：闲强＋上一组闲≥3颗 → 买闲，平均负七成
+  if (advice.allCover && advice.xpatBuy) b = mirrorText('全买点｜闲拍拍连 买闲 ' + (xpatAmt() || '未设注码') + (advice.xpatShort ? '（下风不足8口）' : ''), DIRECTION);   // 369：下风不足8口加一行提醒   // 367：闲强＋上一组闲≥3颗 → 买闲，平均负七成
   else if (advice.allCover && advice.xpatStrong) b = mirrorText('全买点｜闲拍拍连（庄强）', DIRECTION);   // 367：庄强里只提示、注明庄强，不给金额
   else if (advice.allCover && advice.xpat) b = mirrorText('全买点｜闲拍拍连', DIRECTION);   // 318：闲拍拍连里只提示闲拍拍连，不提示注码，组合不断一直提示
   else if (advice.allCover && coverNoSig(advice)) b = mirrorText('全买点｜无信号买庄 ' + (smallAmt() || '未设注码'), DIRECTION);   // 298：庄后没有走势模型：写明无信号买庄，金额用小回合平均
@@ -1041,7 +1041,7 @@ $('stake').addEventListener('input', () => { const c = overCap($('stake').value)
 $('stake').addEventListener('input', entryCaption);
 $('entryCap').onclick = () => {   // 买点明细：逐条编号
   if (!advice || !advice.details.length) return toast('当前没有成立的买点');
-  const side = (x) => mirrorText(x, DIRECTION), rows = advice.details.map(([sd, n, amt, prog], i) => (n === '全买点' && (advice.xpatBuy ? (sd = '闲', n = '闲拍拍连', amt = xpatAmt()) : advice.xpat ? (n = '全买点（' + mirrorText(advice.xpatStrong ? '闲拍拍连（庄强）' : '闲拍拍连', DIRECTION) + '）', amt = '不提示注码') : (amt = coverAmt(advice), coverNoSig(advice) && (n = '全买点（无信号买庄）'))), 0) || `<div class="kv"><span style="color:${side(sd) === '庄' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(sd))}  ${esc(side(PAIRNAME(n)))}</span><b>${esc(amt || '未设注码')}${prog ? '（自动胜进）' : ''}</b></div>`).join('');
+  let side = (x) => mirrorText(x, DIRECTION), rows = advice.details.map(([sd, n, amt, prog], i) => (n === '全买点' && (advice.xpatBuy ? (sd = '闲', n = '闲拍拍连', amt = xpatAmt()) : advice.xpat ? (n = '全买点（' + mirrorText(advice.xpatStrong ? '闲拍拍连（庄强）' : '闲拍拍连', DIRECTION) + '）', amt = '不提示注码') : (amt = coverAmt(advice), coverNoSig(advice) && (n = '全买点（无信号买庄）'))), 0) || `<div class="kv"><span style="color:${side(sd) === '庄' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(sd))}  ${esc(side(PAIRNAME(n)))}</span><b>${esc(amt || '未设注码')}${prog ? '（自动胜进）' : ''}</b></div>`).join(''); if (advice.allCover && advice.xpatBuy && advice.xpatShort) rows = `<div class="kv"><span style="color:#bd1935">下风不足8口，输了平均负会涨</span></div>` + rows;   // 369
   ask('买点明细 ' + advice.details.length + '项' + (new Set(advice.details.map((x) => x[0])).size > 1 ? '｜' + side('庄闲冲突') : ''), [], [['关闭', '']], rows);
 };
 
@@ -2863,7 +2863,7 @@ $('snd').onchange = () => { localStorage.setItem(SND_KEY, $('snd').checked ? '1'
 let chimeCount = null, audioCtx = null;
 function chime() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.2, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.26); } catch {} }
 function chimeCheck(count) { const prev = chimeCount; chimeCount = count; if (prev === null || count <= prev) return; if (!$('snd').checked) return;
-  if (advice && advice.allCover && advice.xpatStrong) return;   // 367：庄强里的闲拍拍连只拿来判断，不响
+  if (advice && advice.allCover && advice.xpat && !advice.xpatBuy) return;   // 367/368：闲拍拍连没成买点（庄强、上一组闲只有两颗、不在闲强）只显示红字拿来判断，不响；只有蓝字买闲才响
   if (advice && advice.allCover) return coverSpeak();   // 297：全买点挂在“买点提示音”开关上：响一声并用语音读出全买点和走势模型
   if (!$('entryCap').classList.contains('idle')) chime(); }
 function coverSpeak() { try { chime(); } catch {}
