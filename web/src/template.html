@@ -760,6 +760,22 @@ html:not(.phone) body.desk:not(.pop) .dkflip{max-height:26px;line-height:12px}
 html:not(.phone) body.desk:not(.pop) #dkK{height:20px}
 html:not(.phone) body.desk:not(.pop) #top .modes a,html:not(.phone) body.desk:not(.pop) #top .modes button,html:not(.phone) body.desk:not(.pop) #refreshBtn{line-height:15px}
 html:not(.phone) body.desk:not(.pop) #dkFlip{height:auto!important;min-height:0!important;max-height:28px!important;line-height:13px!important;padding-top:0!important;padding-bottom:0!important}
+/* 361：灰色功能区最多占 42%，九格松一点；记录庄/闲、招财进宝/金玉永藏排开不挡字 */
+html:not(.phone) body.desk:not(.pop) #top{max-height:42vh!important}
+html:not(.phone) body.desk:not(.pop) .dc,html:not(.phone) body.desk:not(.pop) .dkgrid .dkcol > .dc:nth-child(3){height:calc(var(--dg)*2.6)}
+html:not(.phone) body.desk:not(.pop) .dkgrid:has(.r.hp:not(:empty)) .dkcol > .dc:nth-child(3){height:calc(var(--dg)*5)}
+html:not(.phone) body.desk:not(.pop) .dc.dc2 .r,html:not(.phone) body.desk:not(.pop) .dc.dc2 .t,html:not(.phone) body.desk:not(.pop) .dc.dc2 .v,html:not(.phone) body.desk:not(.pop) .dc.dc2 .r.hp .hr{line-height:1.15}
+html:not(.phone) body.desk:not(.pop) #top .betrow .mid#manualKeys{gap:0 2px}
+html:not(.phone) body.desk:not(.pop) #top .betrow .mid#manualKeys .rec{padding:0 6px;font-size:13px}
+html:not(.phone) body.desk:not(.pop) #top .betrow .mid#manualKeys .mot2{font-size:10px;padding:0 2px}
+/* 361：金蟾、貔貅放大一点、清楚一点（定盘令不变大） */
+html:not(.phone) body.desk:not(.pop) #top .plaque .art{height:30px;align-items:center}
+html:not(.phone) body.desk:not(.pop) #top .plaque .art .ling{height:22px!important;width:auto}
+html:not(.phone) body.desk:not(.pop) #top .plaque .art .dragon,html:not(.phone) body.desk:not(.pop) #top .plaque .art .tiger{height:100%!important;width:auto;image-rendering:-webkit-optimize-contrast;filter:contrast(1.15) saturate(1.15)}
+html:not(.phone) body.desk:not(.pop) .dkgrid:has(.r.hp:not(:empty)) .dkcol > .dc:nth-child(3){height:calc(var(--dg)*4.65)}
+html:not(.phone) body.desk:not(.pop) .dc.dc2 .r.hp .hr{line-height:1.08}
+html:not(.phone) body.desk:not(.pop) .dkgrid:has(.r.hp:not(:empty)) .dkcol > .dc:nth-child(3){height:calc(var(--dg)*4.85)}
+html:not(.phone) body.desk:not(.pop) #top{max-height:42.5vh!important}
 </style>
 </head>
 <body>
@@ -1173,6 +1189,11 @@ function dkAlignBet() {   // 326：记录庄/闲对齐定盘令，招财进宝�
   if (!DESK) return; const row = document.querySelector('#top .betrow'), art = $('plaqueArt'); if (!row || !art) return;
   const d = art.querySelector('.dragon'), l = art.querySelector('.ling'), t = art.querySelector('.tiger'); if (!d || !l || !t) return;
   const R0 = row.getBoundingClientRect(), A = art.getBoundingClientRect(), D = d.getBoundingClientRect(), L = l.getBoundingClientRect(), T = t.getBoundingClientRect(); if (!A.width) return;
+  if (!PHONE) {   // 361：电脑网页版——招财进宝、记录庄、记录闲、金玉永藏各按自己的字宽排开，不互相挡；整组对准定盘令中间，下一注框让开
+    const mid = $('manualKeys'); mid.style.width = 'auto'; mid.style.gridTemplateColumns = 'auto auto auto auto';
+    const W = mid.offsetWidth, cx = L.left + L.width / 2 - R0.left, left = Math.max(0, cx - W / 2); mid.style.left = left + 'px';
+    const cap = $('stakeCap'), tg = $('dirTog'); $('stake').style.width = Math.max(40, Math.min(140, left - 6 - cap.offsetWidth - (tg ? tg.offsetWidth : 0) - 10)) + 'px'; return;
+  }
   const mid = $('manualKeys'); mid.style.left = (A.left - R0.left) + 'px'; mid.style.width = A.width + 'px';
   mid.style.gridTemplateColumns = `${L.left - A.left}px ${(L.width) / 2}px ${(L.width) / 2}px ${A.right - L.right}px`;
   const mz = mid.querySelector('.mz'), room = A.left - R0.left - (mz ? Math.max(0, mz.offsetWidth - D.width) / 2 : 0) - 6, cap = $('stakeCap'), tg = $('dirTog');
