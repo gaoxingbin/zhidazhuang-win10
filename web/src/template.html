@@ -733,6 +733,11 @@ html:not(.phone) body.desk:not(.pop) .dk12 .dkbl{border-right:1px solid #8e8b84;
 /* 358：十二格每格加高，两行字上下留空，不挤 */
 html:not(.phone) body.desk:not(.pop) .dk12 .dc,html:not(.phone) body.desk:not(.pop) .dk12 .dc:nth-child(n){height:calc(var(--dg)*2.75)!important}
 html:not(.phone) body.desk:not(.pop) .dk12 .dc.dc2{gap:2px}
+/* 359：十二格字缩小（14→12px，放大字号时 16→14px），格子跟着矮一点，排法不变 */
+html:not(.phone) body.desk:not(.pop) .dk12 .dc{--dg:12px}
+html:not(.phone) body.desk:not(.pop) .dkbig .dk12 .dc,html:not(.phone) body.desk:not(.pop) .dk12 .dc:is(body.dkbig *){--dg:14px}
+html:not(.phone) body.desk:not(.pop) .dk12 .dc .t,html:not(.phone) body.desk:not(.pop) .dk12 .dc .v,html:not(.phone) body.desk:not(.pop) .dk12 .dkpv .r.hp .hr .t,html:not(.phone) body.desk:not(.pop) .dk12 .dkpv .r.hp .hr .v{font-size:var(--dg)}
+html:not(.phone) body.desk:not(.pop) .dk12 .dc .t .dkbase{font-size:.75em}
 </style>
 </head>
 <body>
