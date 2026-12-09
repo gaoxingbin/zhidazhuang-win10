@@ -933,6 +933,15 @@ body.desk .dkxw .xin{border-left:1px solid #3f3f3f;padding-left:4px!important}
 html:not(.phone) body.desk:not(.pop) #manualKeys > *{white-space:nowrap;box-sizing:border-box}
 html:not(.phone) body.desk:not(.pop) #manualKeys .rec{padding:0 5px!important;font-size:clamp(11px,2.2vw,14px)!important}
 html:not(.phone) body.desk:not(.pop) #manualKeys .mot2{font-size:clamp(10px,1.7vw,12px)!important;padding:0 2px!important}
+/* 387：打闲里改叫“预赢 / 预输”（同本回合、小回合）；电脑版第二行加高，打闲格三行排：上面标题，下面预赢、预输，字完整显示（B/P 区往下让一点） */
+html:not(.phone) body.desk:not(.pop) .dkcells > .dkverd,html:not(.phone) body.desk:not(.pop) .dkcells > .dkqbox,html:not(.phone) body.desk:not(.pop) .dkcells > .dkxw{height:46px;min-height:46px!important}
+html:not(.phone) body.desk:not(.pop) .dkxw .xin{flex-direction:column!important;align-items:stretch;justify-content:center;gap:2px}
+html:not(.phone) body.desk:not(.pop) .dkxw .xin .xt{text-align:center}
+html:not(.phone) body.desk:not(.pop) .dkxw .xin .dkq.x{width:100%;flex:none}
+html:not(.phone) body.desk:not(.pop) .dkxw .xp{display:flex!important;flex-direction:column;justify-content:center}
+html:not(.phone) body.desk:not(.pop) .dkxw .xp .xt2{writing-mode:horizontal-tb;display:block;text-align:center;font-size:11px;line-height:13px;letter-spacing:0}
+html:not(.phone) body.desk:not(.pop) .dkxw .xp .r{line-height:14px;font-size:12px}
+html:not(.phone) body.desk:not(.pop) .dkxw .xp .r .v{font-size:13px}
 </style>
 </head>
 <body>
@@ -1006,8 +1015,8 @@ html:not(.phone) body.desk:not(.pop) #manualKeys .mot2{font-size:clamp(10px,1.7v
       <div class="dkc dkrow dknoteC dknote3"><b class="dknote vlab"><span>限</span><span>注</span></b><input id="dkNote" autocomplete="off" placeholder="如 10 20 80" aria-label="限注：填几个数，最大的那个就是下一注的上限"></div>
       <div class="dkc dkqbox"><div class="dkrow"><label class="dkq w">赢<input id="dkQW" inputmode="decimal" autocomplete="off"></label><label class="dkq l">输<input id="dkQL" inputmode="decimal" autocomplete="off"></label><button class="dkb" id="dkQOk">确定</button></div></div>
       <div class="dkc dkxw"><div class="xin"><span class="xt" id="dkXT0">打闲</span><label class="dkq x" id="dkXL"><input id="dkX" inputmode="decimal" autocomplete="off" placeholder="金额" aria-label="打闲金额：只看假如赢、假如输，不记账"></label></div>
-        <div class="xp"><div class="xt2" id="dkXT1"><span>本</span><span>回</span><span>合</span></div><div class="r"><b>假如赢</b><span class="v w" id="dkXCw">—</span></div><div class="r"><b>假如输</b><span class="v l" id="dkXCl">—</span></div></div>
-        <div class="xp"><div class="xt2" id="dkXT2"><span>小</span><span>回</span><span>合</span></div><div class="r"><b>假如赢</b><span class="v w" id="dkXSw">—</span></div><div class="r"><b>假如输</b><span class="v l" id="dkXSl">—</span></div></div></div>
+        <div class="xp"><div class="xt2" id="dkXT1">本回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXCw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXCl">—</span></div></div>
+        <div class="xp"><div class="xt2" id="dkXT2">小回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXSw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXSl">—</span></div></div></div>
     </div>
     <div class="dkind" id="dkInd" hidden>
       <div class="dkc"><div class="dkl"><button class="dkb" id="dkStr">强弱图</button><span class="dkbox" id="dkSig"></span><button class="dkb dkn" id="dkStrMenu">▾</button></div>
