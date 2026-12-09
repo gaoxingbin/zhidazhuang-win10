@@ -994,6 +994,12 @@ body.desk .dkxw > .xp + .xp{border-left:1px solid #3f3f3f!important}
 body.desk .dkxw .xp .xt2,html:not(.phone) body.desk:not(.pop) .dkxw .xp .xt2{text-align:left!important;align-self:stretch!important;font-size:10px!important;line-height:13px!important;height:13px;white-space:nowrap}
 body.desk .dkxw .xp .r,html:not(.phone) body.desk:not(.pop) .dkxw .xp .r{height:15px;line-height:15px!important;white-space:nowrap;overflow:hidden}
 body.desk .dkxw .xp .r .v{white-space:nowrap;font-size:12px!important}
+/* 392：综合判断两行——第1行 方向·哪边长路/短路/横盘震荡，第2行 中期庄长路/中期闲长路（LSI60 有趋势才显示） */
+body.desk .dkverd b{display:flex!important;flex-direction:column;justify-content:center;align-items:center;white-space:nowrap}
+body.desk .dkverd b i{font-style:normal}
+body.desk .dkverd b .vsep{color:#8e8b84;margin:0 3px}
+body.desk .dkverd b .vflat{background:#fff3c4;border-radius:3px;padding:0 3px}
+body.desk .dkverd b .vl2{font-size:12px;line-height:13px;font-weight:800}
 </style>
 </head>
 <body>
@@ -1722,14 +1728,35 @@ function dirCaption(from, to, d, title, d0) {
   el.style.top = top + 'px'; el.style.right = (r && r.right > 0 ? Math.max(4, Math.round(innerWidth - r.right + 4)) : 6) + 'px';
   el.classList.add('on'); clearTimeout(dirCaption.t); dirCaption.t = setTimeout(() => el.classList.remove('on'), 5000);
 }
-function dkVerdict(sv, sig) {   // 374：主界面只显示一个结论——庄强长路/庄强短路/庄强（红）、闲强长路/闲强短路/闲强（蓝）、方向不明长路/方向不明短路/方向不明（黄）
+// 392：长路、短路要讲明是哪一边——看最近20口（不算和）每一组连庄、连闲的平均长度：
+//   长路 → 平均组长更长的那边：庄长路（红）／闲长路（蓝），一样长写 庄闲长路；
+//   短路 → 平均组长更短的那边：庄短路（红）／闲短路（蓝），一样短写 庄闲短路；
+//   不长不短（CHOP、翻牌率没有一致说长或短）→ 横盘震荡（黄，加粗强调）。
+//   中期：LSI60 有趋势（偏庄／偏闲）时，下面再加一行 中期庄长路（红）／中期闲长路（蓝）；LSI60 中性或不满60口就不显示。
+function roadSide(tail) {
+  const t = String(tail || '').replace(/[^BP]/g, '').slice(-20), g = { B: [], P: [] };
+  for (const m of t.match(/B+|P+/g) || []) g[m[0]].push(m.length);
+  const av = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0), b = av(g.B), p = av(g.P);
+  return Math.abs(b - p) < 0.05 ? 0 : b > p ? 1 : -1;   // 1＝庄的组更长，-1＝闲的组更长
+}
+function verdictRoad(sv, v) {
+  const RED = '#bd1935', BLUE = '#1558bb', AMB = '#b7791f', lg = roadSide(sv.tail);
+  let road, rc, code;
+  if (v.shape === 1) { road = lg === 1 ? '庄长路' : lg === -1 ? '闲长路' : '庄闲长路'; rc = lg === 1 ? RED : lg === -1 ? BLUE : AMB; code = 10 + lg; }
+  else if (v.shape === -1) { const sd = -lg; road = sd === 1 ? '庄短路' : sd === -1 ? '闲短路' : '庄闲短路'; rc = sd === 1 ? RED : sd === -1 ? BLUE : AMB; code = -10 + sd; }
+  else { road = '横盘震荡'; rc = AMB; code = 0; }
+  const lsi = sv.count >= 60 ? sv.lsi60_state : 0, mid = lsi === 1 ? '中期庄长路' : lsi === -1 ? '中期闲长路' : '';
+  return { road: M(road), rc, code, mid: mid ? M(mid) : '', mc: lsi === 1 ? RED : BLUE };
+}
+function dkVerdict(sv, sig) {   // 374/392：方向（庄强／闲强／方向不明）＋ 哪边长路、哪边短路、横盘震荡；LSI60 有趋势再加一行中期
   const box = $('dkVerd'); if (!box) return; const v = verdictOf(sv, sig), bar = $('dkVBar'), t = $('dkVTxt');
   const RED = '#bd1935', BLUE = '#1558bb', AMB = '#b7791f', GRAY = '#94a3b8';
   if (!v) { t.textContent = `等待 ${sv ? Math.min(sv.count, 20) : 0}/20`; t.style.color = GRAY; bar.style.background = GRAY; verdictTurn(sv, 0); return; }
-  const dName = v.dir === 1 ? M('庄强') : v.dir === -1 ? M('闲强') : '方向不明', sName = v.shape === 1 ? '长路' : v.shape === -1 ? '短路' : '';
-  const col = v.dir === 1 ? RED : v.dir === -1 ? BLUE : AMB;
-  t.textContent = dName + sName; t.style.color = col; bar.style.background = col;
-  verdictTurn(sv, v.dir, dName + sName, v.shape);
+  const dName = v.dir === 1 ? M('庄强') : v.dir === -1 ? M('闲强') : '方向不明', col = v.dir === 1 ? RED : v.dir === -1 ? BLUE : AMB, r = verdictRoad(sv, v);
+  t.style.color = col; bar.style.background = col;
+  t.innerHTML = `<span class="vl1"><i style="color:${col}">${esc(dName)}</i><i class="vsep">·</i><i class="vroad${r.code ? '' : ' vflat'}" style="color:${r.rc}">${esc(r.road)}</i></span>` + (r.mid ? `<span class="vl2" style="color:${r.mc}">${esc(r.mid)}</span>` : '');
+  box.title = `综合判断：${dName}，${r.road}${r.mid ? '，' + r.mid : ''}（只描述已开出的牌，不是预测）`;
+  verdictTurn(sv, v.dir, dName + r.road, r.code);
 }
 // 373：打闲假如赢 / 假如输——在只打庄里打一口闲（只看，不记账）。本回合、小回合各算各的，不混。
 // 打闲输＝开庄：输的钱加上去，下风口数少一口（例：输1000、下风10口，打闲100输了 → 1100 ÷ 9 ≈ 122）；打闲赢＝开闲：输的钱减掉，下风口数多一口。
