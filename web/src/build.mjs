@@ -2,7 +2,7 @@
 // 用法：node web/src/build.mjs   → 输出到 web/dist/
 import fs from 'fs';
 const here = (p) => new URL(p, import.meta.url);
-export const VERSION = '383';
+export const VERSION = '384';
 const engine = fs.readFileSync(here('./engine.mjs'), 'utf8').replace(/^export /gm, '');
 const tpl = fs.readFileSync(here('./template.html'), 'utf8');
 const b64 = (f) => fs.readFileSync(here(f)).toString('base64');
@@ -44,10 +44,16 @@ fs.copyFileSync(new URL('./firebase-config.json', import.meta.url), new URL('fir
 await build({ entryPoints: [new URL('./importer.mjs', import.meta.url).pathname], bundle: true, format: 'esm', minify: true, outfile: new URL('importer.js', out).pathname, logLevel: 'error', external: ['fs', 'path', 'crypto'] });
 fs.copyFileSync(new URL('../node_modules/sql.js/dist/sql-wasm.wasm', import.meta.url), new URL('sql-wasm.wasm', out));
 const files = ['./', 'index.html', ...pages, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'sync.js', 'firebase-config.json', 'importer.js', 'sql-wasm.wasm'];
+fs.writeFileSync(new URL('version.json', out), JSON.stringify({ v: VERSION }));   // 384：页面用它判断有没有新版本（不缓存）
+// 384：离线缓存改成——页面（html）先上网拿最新的，断网才用缓存；安装新版时绕过浏览器缓存下载（以前可能把旧页面又存成新版本，导致刷新还是旧版）
 fs.writeFileSync(new URL('sw.js', out), `const CACHE='zdz81858-web-${VERSION}';const FILES=${JSON.stringify(files)};
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});\nself.addEventListener('message',e=>{if(e.data==='skipWaiting')self.skipWaiting()});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>fetch(f,{cache:'reload'}).then(r=>{if(r.ok)return c.put(f,r)}).catch(()=>{})))))});
+self.addEventListener('message',e=>{if(e.data==='skipWaiting')self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.open(CACHE).then(c=>c.match(e.request,{ignoreSearch:true}).then(hit=>{const net=fetch(e.request).then(r=>{if(r.ok&&new URL(e.request.url).origin===location.origin)c.put(e.request,r.clone());return r}).catch(()=>hit);return hit||net})))});
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;if(u.pathname.endsWith('version.json'))return;
+const page=e.request.mode==='navigate'||u.pathname.endsWith('.html')||u.pathname.endsWith('/');
+if(page){e.respondWith(fetch(e.request,{cache:'no-store'}).then(r=>{if(r.ok){const k=r.clone();caches.open(CACHE).then(c=>c.put(e.request,k))}return r}).catch(()=>caches.open(CACHE).then(c=>c.match(e.request,{ignoreSearch:true})).then(h=>h||caches.match('index.html'))));return}
+e.respondWith(caches.open(CACHE).then(c=>c.match(e.request,{ignoreSearch:true}).then(hit=>{const net=fetch(e.request).then(r=>{if(r.ok)c.put(e.request,r.clone());return r}).catch(()=>hit);return hit||net})))});
 `);
 for (const f of ['icon-192.png', 'icon-512.png']) fs.copyFileSync(new URL('./' + f, import.meta.url), new URL(f, out));
 console.log('dist ready:', files.join(' '));
