@@ -961,6 +961,22 @@ html:not(.phone) body.desk:not(.pop) .dkxw .xin{flex-direction:row!important;ali
 html:not(.phone) body.desk:not(.pop) .dkxw .xin .dkq.x{flex:1!important;width:auto!important}
 html:not(.phone) body.desk:not(.pop) .dkxw .xp .xt2{align-self:stretch!important;text-align:left!important;font-size:10px!important;line-height:12px!important}
 html:not(.phone) body.desk:not(.pop) .dkxw .xp .r{line-height:14px!important}
+/* 389：电脑网页版灰色功能区限高放宽到 50%，最下面打闲那一行完整显示，不用往下滚 */
+html:not(.phone) body.desk:not(.pop) #top{max-height:50vh!important}
+/* 389：金额框里面左边加一个小小的“闲”字（只打闲模式里是“庄”），外面的小圆点去掉 */
+body.desk .dkxw .xdot{display:none!important}
+body.desk .dkxw .dkq.x .xs{flex:none;font-size:10px;line-height:10px;font-weight:800;color:#1558bb;padding:0 2px 0 1px;border-right:1px solid #c7c3ba;margin-right:2px;writing-mode:horizontal-tb}
+/* 389：金额框往左挪、做大（赢输那块缩一点），里面的“闲”字放大一点不挡金额 */
+body.desk .dkcells{grid-template-columns:repeat(24,minmax(0,1fr))!important}
+body.desk .dkcells .dkstrip,body.desk .dkcells .dkverd{grid-column:1/9!important}
+body.desk .dkcells #hintRow{grid-column:9/17!important}
+body.desk .dkcells .dknote3{grid-column:17/25!important}
+body.desk .dkcells .dkqbox{grid-column:9/14!important}
+body.desk .dkcells .dkxw{grid-column:14/25!important}
+body.desk .dkxw .xin{flex:1.35 1 0!important}
+html:not(.phone) body.desk:not(.pop) .dkxw .xin .dkq.x{height:26px!important}
+body.desk .dkxw .dkq.x .xs{font-size:12px!important;line-height:12px!important;padding:0 3px 0 2px!important}
+body.desk .dkxw .dkq.x input{min-width:0;font-size:13px}
 </style>
 </head>
 <body>
@@ -1033,7 +1049,7 @@ html:not(.phone) body.desk:not(.pop) .dkxw .xp .r{line-height:14px!important}
       <div class="dkc dkverd" id="dkVerd" title="374：强弱图、LSI60、CHOP、翻牌率四个指标合在一起的判断；点 ▸ 看五个指标（含百家乐K线图）"><div class="vbar" id="dkVBar"></div><b id="dkVTxt">等待</b><button class="dkb dkn" id="dkVTog" aria-expanded="false" aria-label="展开五个指标">▸</button></div>
       <div class="dkc dkrow dknoteC dknote3"><b class="dknote vlab"><span>限</span><span>注</span></b><input id="dkNote" autocomplete="off" placeholder="如 10 20 80" aria-label="限注：填几个数，最大的那个就是下一注的上限"></div>
       <div class="dkc dkqbox"><div class="dkrow"><label class="dkq w">赢<input id="dkQW" inputmode="decimal" autocomplete="off"></label><label class="dkq l">输<input id="dkQL" inputmode="decimal" autocomplete="off"></label><button class="dkb" id="dkQOk">确定</button></div></div>
-      <div class="dkc dkxw"><div class="xin"><button class="xdot" id="dkXT0" title="打闲" aria-label="打闲（点一下看说明）">●</button><span class="xt" id="dkXT0n" hidden>打闲</span><label class="dkq x" id="dkXL"><input id="dkX" inputmode="decimal" autocomplete="off" placeholder="金额" aria-label="打闲金额：只看假如赢、假如输，不记账"></label></div>
+      <div class="dkc dkxw"><div class="xin"><button class="xdot" id="dkXT0" title="打闲" aria-label="打闲（点一下看说明）">●</button><span class="xt" id="dkXT0n" hidden>打闲</span><label class="dkq x" id="dkXL"><span class="xs" id="dkXS">闲</span><input id="dkX" inputmode="decimal" autocomplete="off" placeholder="金额" aria-label="打闲金额：只看假如赢、假如输，不记账"></label></div>
         <div class="xp"><div class="xt2" id="dkXT1">本回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXCw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXCl">—</span></div></div>
         <div class="xp"><div class="xt2" id="dkXT2">小回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXSw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXSl">—</span></div></div></div>
     </div>
@@ -1510,7 +1526,7 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   };
   $('dkK').onclick = klOpen;
   $('dkX').oninput = dkXianFill; $('dkX').onkeydown = (e) => { if (e.key === 'Enter') dkXianFill(); };   // 373：打闲金额一边打一边算
-  $('dkXT0').title = mirrorText('打闲', DIRECTION); $('dkXT0').onclick = () => toast(mirrorText('打闲：这里填一口打闲的金额，只看本回合、小回合的预赢 / 预输，不记账', DIRECTION));   // 388：打闲两个字收成小圆点
+  $('dkXT0').title = mirrorText('打闲', DIRECTION); $('dkXS').textContent = mirrorText('闲', DIRECTION); if (DIRECTION === 'P') $('dkXS').style.color = '#bd1935'; $('dkXT0').onclick = () => toast(mirrorText('打闲：这里填一口打闲的金额，只看本回合、小回合的预赢 / 预输，不记账', DIRECTION));   // 388：打闲两个字收成小圆点
   $('dkVTog').onclick = () => { const on = $('dkInd').hidden; $('dkInd').hidden = !on; if (!on) $('dkDescs').hidden = true, $('dkDesc').textContent = '▸'; $('dkVTog').textContent = on ? '▾' : '▸'; $('dkVTog').setAttribute('aria-expanded', on); dkStrength(); fillBlank(); };   // 374：五个指标收在隐藏框里
   const cap = $('entryCap'), capBtns = () => { $('dkCapL').disabled = cap.scrollLeft <= 1; $('dkCapR').disabled = cap.scrollLeft + cap.clientWidth >= cap.scrollWidth - 1; };
   $('dkCapL').onclick = () => { cap.scrollBy({ left: -cap.clientWidth }); setTimeout(capBtns, 300); }; $('dkCapR').onclick = () => { cap.scrollBy({ left: cap.clientWidth }); setTimeout(capBtns, 300); };
@@ -3567,7 +3583,8 @@ $('devName').onclick = guard(async () => { const r = await ask('设备名', [{ l
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   $('refreshBtn').onclick = () => window.hardRefresh();
   navigator.serviceWorker.getRegistration().then((reg) => { if (!reg) return;
-    const show = () => { if (reg.waiting && navigator.serviceWorker.controller) $('updateTip').classList.add('on'); };
+    // 389：页面本身已是最新（先上网拿页面），后台缓存程序在排队就直接让它接班，不再显示“有新版本”；只有网上版本号比这里新才提示（见 autoNew）
+    const show = () => { if (reg.waiting) { try { reg.waiting.postMessage('skipWaiting'); } catch {} } };
     show(); reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed') show(); }); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); addEventListener('focus', () => reg.update().catch(() => {}));
     setInterval(() => reg.update().catch(() => {}), 5 * 60000);   // 236：每5分钟、窗口获得焦点时都检查新版本
@@ -3578,8 +3595,10 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   // 384：打开页面、回到窗口时查一下网上的版本号；比这里新就自动清旧缓存、重新打开一次（每个版本只自动一次，免得来回刷）
   async function latestVer() { try { const j = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); return j && j.v ? 'v' + j.v : null; } catch { return null; } }
   async function clearOld(reg) { try { await reg?.update(); } catch {} try { if (reg?.waiting) reg.waiting.postMessage('skipWaiting'); } catch {} try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch {} }
-  window.hardRefresh = async (reg) => { toast('正在刷新……'); reg = reg || (await navigator.serviceWorker.getRegistration()); const v = await latestVer(); if (v && v !== $('verTag').textContent) { updating = true; await clearOld(reg); } setTimeout(() => location.reload(), 300); };
-  const autoNew = async () => { const v = await latestVer(); if (!v || v === $('verTag').textContent) return; const k = 'zdz81858-auto-up-' + v; if (sessionStorage.getItem(k)) { $('updateTip').classList.add('on'); return; } sessionStorage.setItem(k, '1'); toast('发现新版本 ' + v + '，正在更新……'); await clearOld(await navigator.serviceWorker.getRegistration()); setTimeout(() => location.reload(), 500); };
+  // 389：打开最新页面时网址带上版本号（?v=389），浏览器只能去网上拿，不会拿到旧页面；以后升级全自动，不用再按 Ctrl+Shift+R
+  const goVer = (v) => { const u = new URL(location.href); u.searchParams.set('v', String(v || '').replace(/^v/, '') || Date.now()); location.replace(u.toString()); };
+  window.hardRefresh = async (reg) => { toast('正在刷新……'); reg = reg || (await navigator.serviceWorker.getRegistration()); const v = await latestVer(); updating = true; await clearOld(reg); setTimeout(() => goVer(v), 300); };
+  const autoNew = async () => { const v = await latestVer(); if (!v || v === $('verTag').textContent) { $('updateTip').classList.remove('on'); return; } const k = 'zdz81858-auto-up-' + v; if (sessionStorage.getItem(k)) { $('updateTip').classList.add('on'); return; } sessionStorage.setItem(k, '1'); toast('发现新版本 ' + v + '，正在自动更新……'); updating = true; await clearOld(await navigator.serviceWorker.getRegistration()); setTimeout(() => goVer(v), 500); };
   setTimeout(autoNew, 2500); document.addEventListener('visibilitychange', () => { if (!document.hidden) autoNew(); });
   let updating = false, reloading = false;   // 只在点了“更新”后才重新打开页面（第一次打开时缓存接管页面不算）
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating && !reloading) { reloading = true; location.reload(); } });
