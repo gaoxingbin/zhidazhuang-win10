@@ -82,7 +82,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .entry button{flex:none;font-weight:900;padding:3px 7px}
 #entryCap{flex:1;min-width:0;border:1px solid #9aa3ad;background:#fff;color:%%OWNCOLOR%%;font-weight:900;padding:3px 6px;white-space:nowrap;overflow-x:auto;min-height:20px}
 #entryCap.idle{color:#586474;font-weight:600}
-#winHint{padding:3px 6px;background:#fffbe9;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#bd1935;white-space:nowrap;overflow-x:auto;cursor:pointer}#winHint.idle{color:#586474;font-weight:600}#winHint .wl{color:#7a5a00}#winHint .bo{color:#fff;background:#7b2fbf;border-radius:4px;padding:0 4px;margin-right:4px;font-weight:900}#winHint .bo.bol{background:#1558bb}#halfChase{padding:3px 6px;background:#fffbe9;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#bd1935;white-space:nowrap;overflow-x:auto;cursor:pointer}#halfChase.idle{color:#586474;font-weight:600}#halfChase .wl{color:#7a5a00}
+#winHint{padding:3px 6px;background:#fffbe9;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#bd1935;white-space:nowrap;overflow-x:auto;cursor:pointer}#winHint.idle{color:#586474;font-weight:600}#winHint .wl{color:#7a5a00}#winHint .bo{color:#fff;background:#7b2fbf;border-radius:4px;padding:0 4px;margin-right:4px;font-weight:900}#winHint .bo.bol{background:#1558bb}#winHint .mmb{flex:none;margin-left:4px;color:#7a5a00;font-weight:900;cursor:pointer;padding:0 2px}#halfChase{padding:3px 6px;background:#fffbe9;border-bottom:1px solid var(--cellb);font-size:13px;font-weight:900;color:#bd1935;white-space:nowrap;overflow-x:auto;cursor:pointer}#halfChase.idle{color:#586474;font-weight:600}#halfChase .wl{color:#7a5a00}
 #entryCap .eb{color:%%OWNCOLOR%%}#entryCap .ens{color:#bd1935}#entryCap .ep{color:%%OTHERCOLOR%%}#entryCap .en{color:#586474}#entryCap{cursor:pointer}
 #entryTier{flex:none;color:#586474;font-size:12px}
 .eset h4{margin:10px 0 4px;font-size:14px}.eset .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
@@ -1034,7 +1034,7 @@ body.desk .dkverd b .vl2{font-size:12px;line-height:13px;font-weight:800}
     <div class="right"><span class="dk dkgoal"><b>预盈：</b><input id="dkGoal" inputmode="decimal" autocomplete="off" aria-label="预盈"></span><select id="dir" aria-label="预览方向"><option>%%SIDE%%</option><option>%%OTHER%%</option></select><button id="rndMode" hidden aria-label="随机打庄或打闲">随机</button></div>
   </div>
   <div class="entry"><button id="entryBtn">买点 ▾</button><button id="roadBtn">三珠路</button><div id="entryCap" class="idle">等待信号</div><span id="entryTier"></span><button id="moreBtn" aria-expanded="false">更多 ▸</button></div>
-  <div id="winHint" class="idle" title="点一下看庄路模仿明细">庄路模仿：等待</div>
+  <div id="winHint" class="idle" title="点一下看胜进提示的规则">胜进提示：等待</div>
   <div id="halfChase" class="idle" title="点一下设置胜进注码（码洞、追回比例、封顶、胜进加码、清零）">胜进注码：等待</div>
   <div class="chips" id="chips" hidden></div>
   <div class="grid">
@@ -1301,7 +1301,7 @@ function winSpeak(t) {   // 294：胜进语音提示（先响胜进专用声音�
   toast('胜进提示：' + t);
   try { const sy = window.speechSynthesis; if (!sy) return; sy.cancel(); const u = new SpeechSynthesisUtterance('胜进提示，' + t.replaceAll('｜', '，')); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 350); } catch {}
 }
-// ---------- 393：庄路模仿（取代主界面的胜进提示；只提示，不改任何计算、买点和下一注）----------
+// ---------- 393/394：庄路模仿（394 起收进胜进提示后面的 ▸ 里，不出声；只提示，不改任何计算、买点和下一注）----------
 // 只看现在的排路最像在模仿哪一种：单跳（单庄）、两连庄、三连庄（三连封顶，再长也算三连）；不预测下一口输赢。
 // 一律从最新一口往回数：最近20口＝最新一口往回20口，最近30口同理；越靠近现在的庄段分量越重（每往前一段打八折）。
 // 排路打底：最近20口×40%＋最近30口×20%＋最近三组庄段×25%＋上一组庄段×15%；再用突破打单跳、五个指标（强弱图、LSI60、CHOP、翻牌率、胜进）和延续率加减分。
@@ -1346,24 +1346,29 @@ function mmText(r) {
   if (d === 2 && cur === 2) return head + '｜下一口走第三个庄';
   return head + '｜' + (d === 1 ? '两连' : '三连') + '到位';
 }
-let winHintText = '', winHintLen = null, mmLast = null, mmSaid = '';
-function mmSpeak(t) {   // 393：庄路模仿语音（先响专用的“叮-叮-叮”，再读出来；跟“庄路模仿语音提醒”开关走）
-  try { winChime(); } catch {}
-  toast('庄路模仿：' + t);
-  try { const sy = window.speechSynthesis; if (!sy) return; sy.cancel(); const u = new SpeechSynthesisUtterance('庄路模仿，' + t.replaceAll('｜', '，').replace('·强', '，强')); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 350); } catch {}
-}
-function winHintRender(rows) {
-  const el = $('winHint'); if (!el) return;
+let winHintText = '', winHintLen = null;
+let mmLast = null;
+function mmRender(rows) {   // 394：庄路模仿收进 ▸ 隐藏框——每口照样算好，不显示在主界面、不出声，点 ▸ 才看
   const own = MODE === 'P' ? 'P' : 'B';
   const seq = (rows || []).filter((r) => (r.result === 'B' || r.result === 'P') && Number(r.bet) !== 20).slice(-300).map((r) => r.result).join('');
   let sv = null, sig = 0; try { sv = ses.engine.strengthView(); sig = sv.count >= 20 ? (ST.mode === '86' ? sv.double_signal : sv.fusion_signal) : 0; } catch {}
-  const r = mmScore(seq, own, { sv, sig, breakSingle: !!(advice && advice.breakthrough) }); mmLast = r;
-  winHintText = mirrorText(mmText(r), DIRECTION);
-  let lastId = null; for (let k = (rows || []).length - 1; k >= 0; k--) { const x = rows[k]; if ((x.result === 'B' || x.result === 'P') && Number(x.bet) !== 20) { lastId = Number(x.id); break; } }
-  const grew = winHintLen !== null && lastId !== null && lastId > winHintLen; winHintLen = lastId;
-  const act = r.dom >= 0 && /下一口走第|下一个庄走/.test(winHintText);   // 只在提示下一口怎么走、而且跟上次读的不一样时才读，不重复
-  if (!act) mmSaid = ''; else if (grew && AL.on.win && winHintText !== mmSaid) { mmSaid = winHintText; mmSpeak(winHintText); }
-  el.innerHTML = boHint() + '<span class="wl"><span>庄路</span><span>模仿</span></span><span class="wt">' + esc(winHintText) + '</span>'; el.classList.toggle('idle', !seq.length || r.dom < 0);
+  try { mmLast = mmScore(seq, own, { sv, sig, breakSingle: !!(advice && advice.breakthrough) }); mmLast.text = mirrorText(mmText(mmLast), DIRECTION); } catch (e) { console.warn(e); }
+}
+function winHintRender(rows) {
+  mmRender(rows);
+  const el = $('winHint'); if (!el) return;
+  const own = MODE === 'P' ? 'P' : 'B';
+  const seq = (rows || []).filter((r) => (r.result === 'B' || r.result === 'P') && Number(r.bet) !== 20).slice(-300).map((r) => r.result).join('');
+  // 连续两次胜进都没赢：往回看最近的胜进提示
+  let fails = 0;
+  for (let j = seq.length - 1; j >= 1 && seq.length - j <= 120; j--) { const h = wbHint(seq.slice(0, j), own); if (!h.push) continue; if (seq[j] === own) break; fails++; if (fails >= 2) break; }
+  const h = wbHint(seq, own); let t = h.text; if (fails >= 2 && h.push) t = '降回基础注｜' + t; else if (fails >= 2) t = '连续两次胜进没赢，降回基础注｜' + t;
+  winHintText = mirrorText(t, DIRECTION);
+  // 391：原来按 seq.length 判断“刚记了一口”，但 seq 最多取最近 300 口，超过 300 口后长度不再变，胜进语音就再也不响；改成看最后一口的编号有没有变大
+  let lastId = null; for (let k = (rows || []).length - 1; k >= 0; k--) { const r = rows[k]; if ((r.result === 'B' || r.result === 'P') && Number(r.bet) !== 20) { lastId = Number(r.id); break; } }
+  const grew = winHintLen !== null && lastId !== null && lastId > winHintLen; winHintLen = lastId;   // 294：刚记一口、出现“可加/胜进”时语音读出来
+  if (grew && h.push && AL.on.win) winSpeak(winHintText);
+  el.innerHTML = boHint() + '<span class="wl"><span>胜进</span><span>提示</span></span><span class="wt">' + esc(winHintText) + '</span><span class="mmb" title="庄路模仿（点开看）">▸</span>'; el.classList.toggle('idle', !seq.length);
 }
 // ---------- 364：布林线超卖计数提示（只提示，不改任何计算、买点和下一注；跟“布林线下轨超卖提醒”开关走）----------
 // 超卖（K线收盘 ≤ 布林线下轨）→ 下一口买庄：输了提示“超卖第N次未成功”，次数累加；赢了（反弹）提示“反弹成功，归零”，重新开始数。
@@ -1394,7 +1399,7 @@ function boHint() {
   else if (t.lastOk && t.lastIdx === t.n - 1) txt = '超卖反弹·归零';
   return txt ? `<span class="bo${t.count ? ' bol' : ''}">${esc(txt)}</span>` : '';
 }
-$('winHint').onclick = () => winGuide();
+$('winHint').onclick = (e) => (e.target.closest && e.target.closest('.mmb') ? mmGuide() : winGuide());   // 394：点 ▸ 看庄路模仿
 // ---------- 301/302：半追（只提示，不改下一注和任何计算）----------
 // 底注＝本回合平均负（整十）＋起步加码；每口超过平均负的部分：输了记进“要追”、赢了从“要追”扣回；
 // 302：码洞可选小回合或本回合；追回速度可选少一口/少一点五口/少两口——追的口数里输了 k 口，就按 k−少 口赢回，
@@ -1460,9 +1465,26 @@ $('halfChase').onclick = async () => {
   try { localStorage.setItem(HC_KEY, JSON.stringify(HC)); } catch {} uiPush();
   halfChaseRender(hcRows); toast(r.action === 'z' ? '胜进注码已清零，从下一口开始算' : '胜进注码设置已保存');
 };
-async function winGuide() {   // 393：庄路模仿明细（点主界面那一格打开）
+async function winGuide() {   // 294：胜进提示的使用方法和原理收在可展开的框里（点标题才展开）
+  const D = (t, body, open) => `<details${open ? ' open' : ''} style="text-align:left;margin:6px 0;border:1px solid #d9c27a;border-radius:4px;background:#fffdf3"><summary style="cursor:pointer;font-weight:900;padding:4px 8px;color:#7a5a00">${t}</summary><div style="padding:2px 10px 8px;line-height:1.7">${body}</div></details>`;
+  const use = `① 每记一口，提示框会自动换成现在该怎么打，只是参考，<b>不会改下一注、买点和任何统计</b>。<br>
+② 看到 <b>“打两连庄，第二口可加”</b>：这口出了第一个庄，下一口可以比基础注多下一点（加多少按你的胜进金额）。<br>
+③ 看到 <b>“打三连庄，第三口胜进”</b>：已经两连庄，下一口可以胜进；看到 “两连到位，第三口平注或不打” 就收手，平注或者先不下。<br>
+④ 看到 <b>“单跳多，只平注”</b>、“单庄多，平注”、“庄的样本还少，平注”：只下基础注，不加。<br>
+⑤ 看到 <b>“降回基础注”</b>：最近连续两次胜进都没赢，先回到基础注，等下一个信号。<br>
+⑥ 出现“可加 / 胜进”时会 <b>响一声并用语音读出来</b>；不想听，点下面「关掉胜进语音提醒」（电脑上「庄闲强弱 ▾」菜单里也能开关）。`;
+  const why = `<b>核心想法</b>：赢钱靠码差——赢的口注码大、输的口注码小。胜进就是只在“庄比较会连”的时候，把加码放在连庄的第二、三口；不连的时候只平注，输也输小注。<br>
+<b>① 看庄会不会连</b>：往回数最近五段庄（只打闲时数闲）。多数能走到两连以上 → 出第一个庄时提示第二口可加；多数一出就断 → 只平注。<br>
+<b>② 看能不能到三连</b>：已经两连时，比较最近五段里“三连以上”和“刚好两连就断”哪个多。三连以上多，再看庄问路——假设下一口再出庄，大眼仔、小路、蟑螂路三条下三路会出什么颜色，至少两条红（路子有规律、会延续）→ 第三口胜进；否则两连到位就收。<br>
+<b>③ 单跳多不加</b>：最近14口里换边的次数占七成以上，说明在单跳，不管庄出没出，只平注。<br>
+<b>④ 连输保护</b>：最近连续两次“可加/胜进”的那一口都没出庄，就提示降回基础注，避免越加越亏。<br>
+<b>⑤ 只算正式记录</b>：0.2 的口不算，和局不算；只打闲时，上面所有“庄”都换成“闲”。`;
+  const r = await ask('胜进提示（只提示，不改计算和下一注）', [], [[(AL.on.win ? '关掉' : '打开') + '胜进语音提醒', 'v'], ['关闭', '']], mirrorText(`<div class="kv"><span>现在</span><b>${esc(winHintText || '等待')}</b></div>` + D('使用方法（点开）', use) + D('运作原理：什么时候提示加码（点开）', why), DIRECTION));
+  if (r && r.action === 'v') { AL.on.win = !AL.on.win; localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); uiPush(); toast('胜进语音提醒已' + (AL.on.win ? '打开' : '关掉')); if (AL.on.win) winSpeak('语音已打开'); }
+}
+async function mmGuide() {   // 394：庄路模仿明细（点胜进提示后面的 ▸ 打开；不出声）
   const r = mmLast, f = (x) => (x == null ? '—' : Math.round(x)), D = (t, body) => `<details style="text-align:left;margin:6px 0;border:1px solid #d9c27a;border-radius:4px;background:#fffdf3"><summary style="cursor:pointer;font-weight:900;padding:4px 8px;color:#7a5a00">${t}</summary><div style="padding:2px 10px 8px;line-height:1.7">${body}</div></details>`;
-  let rows = `<div class="kv"><span>现在</span><b>${esc(winHintText || '等待')}</b></div>`;
+  let rows = `<div class="kv"><span>现在</span><b>${esc((r && r.text) || '等待')}</b></div>`;
   if (r && r.ready) {
     rows += `<div class="kv"><span>当前主导模型</span><b>${r.dom >= 0 ? MM_NAMES[r.dom] : '无（混合图形）'}</b></div><div class="kv"><span>主导强度</span><b>${r.level === '强' ? '强主导' : r.level ? '普通主导' : '无明显主导'}（领先第二名 ${f(r.lead)} 分）</b></div>`;
     rows += MM_NAMES.map((nm, c) => `<div class="kv"><span>${nm}综合指数</span><b style="color:${c === r.dom ? '#bd1935' : '#374151'}">${f(r.sc[c])}</b></div>`).join('');
@@ -1476,11 +1498,10 @@ async function winGuide() {   // 393：庄路模仿明细（点主界面那一�
 ④ 排路打底：最近20口×40%＋最近30口×20%＋最近三组庄段×25%＋上一组庄段×15%。<br>
 ⑤ 加减分：突破打单跳成立 单跳+15；强弱图庄强 三连+5、闲强 单跳+5；LSI60偏庄 两连+5、偏闲 单跳+5；CHOP集中 三连+5、曲折 单跳+5；翻牌率长路 三连+5、短路 单跳+5；胜进看两连/三连/单跳 对应+5；延续率六成以上 对应+5。<br>
 ⑥ 最高分≥60且领先第二名≥15＝强主导；≥45且领先≥10＝普通主导；都不到＝混合图形，无明显主导。<br>
-⑦ 闲后提示“下一个庄走单跳/两个庄/三个庄”；出庄后提示“下一口走第二个庄/第三个庄”，到位就停。<br>
+⑦ 收在胜进提示后面的 ▸ 里，平时不显示、不出声；闲后提示“下一个庄走单跳/两个庄/三个庄”；出庄后提示“下一口走第二个庄/第三个庄”，到位就停。<br>
 ⑧ 和局、0.2 的口不算。只打闲时，上面所有“庄”都换成“闲”。<br>
 本指标反映历史图形的相似性，不代表下一口实际胜率。`;
-  const res = await ask('庄路模仿（只提示，不改计算和下一注）', [], [[(AL.on.win ? '关掉' : '打开') + '庄路模仿语音提醒', 'v'], ['关闭', '']], mirrorText(rows + D('使用方法和公式（点开）', use), DIRECTION));
-  if (res && res.action === 'v') { AL.on.win = !AL.on.win; localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); uiPush(); toast('庄路模仿语音提醒已' + (AL.on.win ? '打开' : '关掉')); if (AL.on.win) mmSpeak('语音已打开'); }
+  await ask('庄路模仿（只看整体走势，不出声，不改计算和下一注）', [], [['关闭', '']], mirrorText(rows + D('使用方法和公式（点开）', use), DIRECTION));
 }
 const PAIRNAME = (n) => String(n).replaceAll('庄图形2', '庄庄闲闲买点').replaceAll('闲图形2', '庄庄闲闲买点');
 
@@ -1581,11 +1602,12 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   $('dkStrMenu').onclick = async () => {
     const ck = (on) => (on ? '☑ ' : '☐ ');
     const r = await ask('庄闲强弱', [], [['86版主强弱' + (ST.mode === '86' ? ' ✓' : ''), '86'], ['85版融合' + (ST.mode === '85' ? ' ✓' : ''), '85'], ['庄闲强弱统计 ▸', 'cyc'], ['翻牌率使用说明', 'help'],
-      [ck($('snd').checked) + '买点到达提示音', 'snd'], ['买点语音（逐个开关） ▸', 'ev'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.win) + '庄路模仿语音提醒', 'win'], [ck(AL.on.dir) + '庄闲强转向语音提醒', 'dir'], [ck(AL.on.shape) + '长路短路转换语音提醒', 'shape'], ['庄路模仿使用说明', 'winhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
+      [ck($('snd').checked) + '买点到达提示音', 'snd'], ['买点语音（逐个开关） ▸', 'ev'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.win) + '胜进语音提醒', 'win'], [ck(AL.on.dir) + '庄闲强转向语音提醒', 'dir'], [ck(AL.on.shape) + '长路短路转换语音提醒', 'shape'], ['胜进提示使用说明', 'winhelp'], ['庄路模仿 ▸', 'mmhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
       AL.warn.length ? '' : '<p style="color:#94a3b8">连错提醒（无）</p>');
     if (!r) return; if (r.action === '86' || r.action === '85') { ST.mode = r.action; render(); }
     else if (r.action === 'snd') { $('snd').checked = !$('snd').checked; $('snd').onchange(); }
     else if (r.action === 'winhelp') winGuide();
+    else if (r.action === 'mmhelp') mmGuide();
     else if (r.action === 'ev') entryVoiceMenu();
     else if (['ind', 'lo', 'up', 'win', 'dir', 'shape'].includes(r.action)) { AL.on[r.action] = !AL.on[r.action]; localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); uiPush(); }
     else if (r.action === 'warn') ask('庄闲强弱连错提醒', [], [['知道了', '']], AL.warn.map((m) => `<p>${esc(m)}</p>`).join(''));
