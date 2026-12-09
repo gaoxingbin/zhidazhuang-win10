@@ -886,6 +886,12 @@ body.desk .dkcells .dkqbox .dkq{font-size:12px}
 body.desk .dkxw > div + div{border-left:1px solid #8e8b84!important}
 body.desk .dkxw .xt,body.desk .dkxw .xt2{color:#111!important}
 body.desk .dkcells .dkb{background:var(--dk-btn)!important;border:1px solid #8e8b84!important;color:#111}
+/* 378：庄闲强转向字幕（屏幕中间，5秒后自动消失，点一下也可关） */
+#dirCap{position:fixed;z-index:9999;background:#fff;border:2px solid #8e8b84;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:10px 22px;display:none;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+#dirCap.on{display:flex}
+#dirCap b{font-size:15px;color:#374151}
+#dirCap span{font-size:26px;font-weight:900;color:#111;white-space:nowrap}
+#dirCap i{font-style:normal}
 </style>
 </head>
 <body>
@@ -1407,12 +1413,12 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   $('dkStrMenu').onclick = async () => {
     const ck = (on) => (on ? '☑ ' : '☐ ');
     const r = await ask('庄闲强弱', [], [['86版主强弱' + (ST.mode === '86' ? ' ✓' : ''), '86'], ['85版融合' + (ST.mode === '85' ? ' ✓' : ''), '85'], ['庄闲强弱统计 ▸', 'cyc'], ['翻牌率使用说明', 'help'],
-      [ck($('snd').checked) + '买点到达提示音', 'snd'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.win) + '胜进语音提醒', 'win'], ['胜进提示使用说明', 'winhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
+      [ck($('snd').checked) + '买点到达提示音', 'snd'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.win) + '胜进语音提醒', 'win'], [ck(AL.on.dir) + '庄闲强转向语音提醒', 'dir'], ['胜进提示使用说明', 'winhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
       AL.warn.length ? '' : '<p style="color:#94a3b8">连错提醒（无）</p>');
     if (!r) return; if (r.action === '86' || r.action === '85') { ST.mode = r.action; render(); }
     else if (r.action === 'snd') { $('snd').checked = !$('snd').checked; $('snd').onchange(); }
     else if (r.action === 'winhelp') winGuide();
-    else if (['ind', 'lo', 'up', 'win'].includes(r.action)) { AL.on[r.action] = !AL.on[r.action]; localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); uiPush(); }
+    else if (['ind', 'lo', 'up', 'win', 'dir'].includes(r.action)) { AL.on[r.action] = !AL.on[r.action]; localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); uiPush(); }
     else if (r.action === 'warn') ask('庄闲强弱连错提醒', [], [['知道了', '']], AL.warn.map((m) => `<p>${esc(m)}</p>`).join(''));
     else if (r.action === 'cyc') { stOpen(); if (!ST.cyc) $('stCyc').click(); }
     else if (r.action === 'help') ask('翻牌率使用说明', [], [['知道了', '']], '<p>翻牌率用于描述近期牌路的长短结构，庄闲强弱用于描述近期庄闲方向。两者可以结合观察，但不能保证预测下一口结果。</p><p>翻牌率仅作为独立观察指标，不参与任何自动下注计算。</p>');
@@ -1457,7 +1463,7 @@ function dkMini(id, vals, kind) {   // 电脑版 strength_panel 小图：最近3
   }
 }
 // 235：电脑版 indicator_alerts_205 指标切换提醒（不挡操作的小窗，右上角）＋ 85融合连错提醒（强弱 ▾ 变成 !）
-const AL_KEY = 'zdz81858-alerts-' + MODE, AL = { t: new TransitionTracker(), on: { ind: true, lo: true, up: true, win: true, ...JSON.parse(localStorage.getItem(AL_KEY) || '{}') }, warn: [] };
+const AL_KEY = 'zdz81858-alerts-' + MODE, AL = { t: new TransitionTracker(), on: { ind: true, lo: true, up: true, win: true, dir: true, ...JSON.parse(localStorage.getItem(AL_KEY) || '{}') }, warn: [] };
 function alUpdate(sv, sig) {
   const ch = sv.chop, fl = sv.flip, states = [sv.count >= 20 ? sig : 0, sv.count >= 60 ? sv.lsi60_state : 0, Number.isNaN(ch) ? 0 : ch < 30 ? 1 : ch > 45 ? -1 : 0, fl ? (fl.shape === '长路' ? 1 : fl.shape === '短路' ? -1 : 0) : 0];
   const ev = AL.t.update({ count: sv.count, rh: sv.rh, tail: sv.tail }, ST.mode, states, [AL.on.lo, AL.on.up]);
@@ -1579,13 +1585,36 @@ function verdictOf(sv, sig) {
   const pick = (a, b) => ((a === 1 || b === 1) && a !== -1 && b !== -1 ? 1 : (a === -1 || b === -1) && a !== 1 && b !== 1 ? -1 : 0);
   return { dir: pick(sig || 0, lsi), shape: pick(cv, fv), votes: [sig || 0, lsi, cv, fv] };
 }
+// 378：综合判断转向提醒——庄强转闲强、闲强转庄强（中间隔着方向不明也算）的那一口：响一声、语音读出来、弹出字幕。
+// 只在新记一口时提醒（打开页面、撤销、导入不响）；开关在强弱图 ▾ 菜单「庄闲强转向语音提醒」，默认打开。
+const VD = { n: null, last: 0 };
+function verdictTurn(sv, d) {
+  const n = sv ? sv.count : 0, fresh = VD.n !== null && n === VD.n + 1;
+  if (d && fresh && VD.last && d !== VD.last && AL.on.dir) {
+    const from = M(VD.last === 1 ? '庄强' : '闲强'), to = M(d === 1 ? '庄强' : '闲强'), msg = from + '转' + to;
+    try { chime(); } catch {}
+    dirCaption(from, to, d);
+    try { const sy = window.speechSynthesis; if (sy) { const u = new SpeechSynthesisUtterance('注意，' + msg); u.lang = 'zh-CN'; u.rate = 1; const vv = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (vv) u.voice = vv; setTimeout(() => sy.speak(u), 400); } } catch {}
+  }
+  if (n < 20) VD.last = 0; else if (d) VD.last = d;
+  VD.n = n;
+}
+function dirCaption(from, to, d) {
+  let el = $('dirCap'); if (!el) { el = document.createElement('div'); el.id = 'dirCap'; document.body.appendChild(el); el.onclick = () => el.classList.remove('on'); }
+  el.innerHTML = `<b>方向转换</b><span><i style="color:${d === 1 ? '#1558bb' : '#bd1935'}">${esc(from)}</i> → <i style="color:${d === 1 ? '#bd1935' : '#1558bb'}">${esc(to)}</i></span>`;
+  const th = [...document.querySelectorAll('#tbl thead')].find((x) => x.offsetParent !== null), r = th && th.getBoundingClientRect(), w = $('alWin');   // 跟其他弹出字幕一样：B/P 表表头下面、右上角
+  let top = r && r.bottom > 0 && r.bottom < innerHeight - 60 ? Math.round(r.bottom + 3) : 60; if (w && !w.hidden) top += w.offsetHeight + 4;
+  el.style.top = top + 'px'; el.style.right = (r && r.right > 0 ? Math.max(4, Math.round(innerWidth - r.right + 4)) : 6) + 'px';
+  el.classList.add('on'); clearTimeout(dirCaption.t); dirCaption.t = setTimeout(() => el.classList.remove('on'), 5000);
+}
 function dkVerdict(sv, sig) {   // 374：主界面只显示一个结论——庄强长路/庄强短路/庄强（红）、闲强长路/闲强短路/闲强（蓝）、方向不明长路/方向不明短路/方向不明（黄）
   const box = $('dkVerd'); if (!box) return; const v = verdictOf(sv, sig), bar = $('dkVBar'), t = $('dkVTxt');
   const RED = '#bd1935', BLUE = '#1558bb', AMB = '#b7791f', GRAY = '#94a3b8';
-  if (!v) { t.textContent = `等待 ${sv ? Math.min(sv.count, 20) : 0}/20`; t.style.color = GRAY; bar.style.background = GRAY; return; }
+  if (!v) { t.textContent = `等待 ${sv ? Math.min(sv.count, 20) : 0}/20`; t.style.color = GRAY; bar.style.background = GRAY; verdictTurn(sv, 0); return; }
   const dName = v.dir === 1 ? M('庄强') : v.dir === -1 ? M('闲强') : '方向不明', sName = v.shape === 1 ? '长路' : v.shape === -1 ? '短路' : '';
   const col = v.dir === 1 ? RED : v.dir === -1 ? BLUE : AMB;
   t.textContent = dName + sName; t.style.color = col; bar.style.background = col;
+  verdictTurn(sv, v.dir);
 }
 // 373：打闲假如赢 / 假如输——在只打庄里打一口闲（只看，不记账）。本回合、小回合各算各的，不混。
 // 打闲输＝开庄：输的钱加上去，下风口数少一口（例：输1000、下风10口，打闲100输了 → 1100 ÷ 9 ≈ 122）；打闲赢＝开闲：输的钱减掉，下风口数多一口。
