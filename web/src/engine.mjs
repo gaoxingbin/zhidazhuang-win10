@@ -811,7 +811,7 @@ class PatternModels {   // pattern_entry_121.PatternModelTracker
   _close(symbol, length) {
     if (symbol === 'B') {
       if (length === 1) this.uk++; else { this.uref = this.uk; this.uk = 0; }   // 371：上一列单庄数
-      if (length === 1) { this.bact = false; this.bk = 0; this.bsingle = true; } else { this.bk++; if (!this.bact && length >= 3 && (this.bk >= 2 || this.bsingle)) this.bact = true; }   // 372：拍拍庄（同闲拍拍连）
+      if (length === 1) { this.bsingle = !!this.bact; this.bact = false; this.bk = 0; } else { this.bk++; if (!this.bact && length >= 3 && (this.bk >= 2 || this.bsingle)) this.bact = true; }   // 372：拍拍庄（同闲拍拍连）；386：单颗断开后一组≥3颗重新进入，只限前面真的成过拍拍庄、刚被单颗断开；没成过的，要连两组≥2颗才算
       if (this.single_phase === 0 && length === 1) { this.single_phase = 1; this.single_overlap = false; }
       else if (this.single_phase === 1 && length >= 2) { this.single_phase = 2; this.single_overlap = false; }
       else if (this.single_phase === 2 && length === 1) { this.single_armed = true; this.single_phase = 1; this.single_overlap = true; }
@@ -821,7 +821,8 @@ class PatternModels {   // pattern_entry_121.PatternModelTracker
     } else {
       if (length === 1) this.puk++; else { this.puref = this.puk; this.puk = 0; }   // 371：上一列单闲数
       // 372：闲拍拍连——连两组闲≥2颗、最后一组≥3颗＝成形（第一买点）；单闲断后再出一组≥3颗闲＝第二买点；成形后不出单闲，每组闲不管几颗都买；出单闲结束
-      if (length === 1) { this.pact = false; this.pk = 0; this.psingle = true; } else { this.pk++; if (!this.pact && length >= 3 && (this.pk >= 2 || this.psingle)) this.pact = true; }
+      if (length === 1) { this.psingle = !!this.pact; this.pact = false; this.pk = 0; }   // 386：同拍拍庄
+       else { this.pk++; if (!this.pact && length >= 3 && (this.pk >= 2 || this.psingle)) this.pact = true; }
       this.xlast = length;   // 367：记住上一组闲的颗数（闲拍拍连买点要求上一组闲≥3颗）
       if (length >= 2) this.xmulti++; else { this.xarmed = this.xmulti >= 2; this.xmulti = 0; this.xon = false; }   // 318：闲拍拍连＝拍拍庄镜像（单闲后出庄＝旧模型结束、组合断了）
       if (this.ppactive) { if (length === 1) { this.ppactive = false; this.ppready = false; this.ppr = 0; } }
