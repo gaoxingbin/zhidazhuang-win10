@@ -787,6 +787,26 @@ html:not(.phone) body.desk:not(.pop) .dkg{height:17px}
 html:not(.phone) body.desk:not(.pop) #dkFlip{font-size:12.5px!important;line-height:16px!important;max-height:36px!important}
 html:not(.phone) body.desk:not(.pop) #dkK{height:26px;font-size:13px}
 html:not(.phone) body.desk:not(.pop) .dkcells .dkc:not(.dkstrip):not(.dkrow){padding-top:1px;padding-bottom:1px}
+/* 373：下面分析区排成四列等宽、等高的格子（跟上面九宫格一样整齐）：
+   第1行 综合判断(占两格)｜强弱图·LSI60｜CHOP；第2行 翻牌率｜百家乐K线图｜限注｜打闲金额；第3行 赢｜输·确定｜打闲·本回合｜打闲·小回合 */
+body.desk .dkcells{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+body.desk .dkcells .dknoteC{grid-column:auto!important}
+body.desk .dkcells .dkverd{grid-column:span 2;flex-direction:row!important;align-items:center;gap:5px;padding:2px 5px!important}
+body.desk .dkverd .vbar{width:9px;align-self:stretch;border-radius:2px;background:#cbd5e1;flex:none}
+body.desk .dkverd .vtx{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.15}
+body.desk .dkverd .vtx b{font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#64748b}
+body.desk .dkverd .vtx small{font-size:11px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.desk .dkverd .vdots{display:grid;grid-template-columns:repeat(2,auto);gap:2px 3px;flex:none}
+body.desk .dkverd .vdots span{font-size:10px;font-weight:700;color:#fff;border-radius:3px;padding:0 3px;line-height:14px;text-align:center;min-width:26px}
+body.desk .dkcells .dkq.x{color:#6b21a8;border-color:#6b21a8;white-space:nowrap}body.desk .dkcells .dkq.x span{white-space:nowrap}
+body.desk .dkcells .dkxr{gap:0!important;padding:1px 4px!important;justify-content:center}
+body.desk .dkxr .xt{font-size:11px;font-weight:800;color:#6b21a8;line-height:13px;white-space:nowrap;overflow:hidden}
+body.desk .dkxr .r{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;line-height:13px;gap:3px}
+body.desk .dkxr .r b{font-weight:700;color:#374151;white-space:nowrap}
+body.desk .dkxr .r .v{font-weight:800;font-size:12.5px}
+body.desk .dkxr .v.w{color:#bd1935}body.desk .dkxr .v.l{color:#1558bb}
+html:not(.phone) body.desk:not(.pop) .dkcells .dkc{min-height:30px}
+html:not(.phone) body.desk:not(.pop) .dkcells .dkrow{min-height:24px}
 </style>
 </head>
 <body>
@@ -856,15 +876,19 @@ html:not(.phone) body.desk:not(.pop) .dkcells .dkc:not(.dkstrip):not(.dkrow){pad
   <div class="dk dkan" id="dkAn">
     <div class="dkcells">
       <div class="dkc dkstrip" id="dkStrip"><div class="dkl"><b>买点明细</b></div></div>
+      <div class="dkc dkverd" id="dkVerd" title="373：强弱图、LSI60、CHOP、翻牌率四个指标合在一起的判断（不含K线图）"><div class="vbar" id="dkVBar"></div><div class="vtx"><b id="dkVTxt">等待</b><small id="dkVSub">满20口后开始判断</small></div><div class="vdots" id="dkVDots"></div></div>
       <div class="dkc"><div class="dkl"><button class="dkb" id="dkStr">强弱图</button><span class="dkbox" id="dkSig"></span><button class="dkb dkn" id="dkStrMenu">▾</button></div>
         <div class="dkl"><i>LSI60</i><span class="dkbox" id="dkLsi">—</span><canvas class="dkg" id="dkLsiG" width="42" height="16"></canvas></div></div>
       <div class="dkc"><div class="dkl"><i>CHOP</i><span class="dkbox dkwide" id="dkChop">—</span></div>
         <div class="dkl"><canvas class="dkg dkwide" id="dkChopG" width="42" height="16"></canvas><button class="dkb dkn" id="dkDesc" aria-expanded="false">▸</button></div></div>
       <div class="dkc dkmid"><span class="dkflip" id="dkFlip">翻牌率：等待</span></div>
       <div class="dkc dkmid"><button class="dkb dkfull" id="dkK">百家乐K线图</button></div>
-      <div class="dkc dkrow dknoteC"><b class="dknote">限注</b><input id="dkNote" autocomplete="off" placeholder="最高注额，如 10 20 80" aria-label="限注：填几个数，最大的那个就是下一注的上限"></div>
+      <div class="dkc dkrow dknoteC"><b class="dknote">限注</b><input id="dkNote" autocomplete="off" placeholder="如 10 20 80" aria-label="限注：填几个数，最大的那个就是下一注的上限"></div>
+      <div class="dkc dkrow"><label class="dkq x" id="dkXL"><span id="dkXName">打闲</span>：<input id="dkX" inputmode="decimal" autocomplete="off" aria-label="打闲金额：只看假如赢、假如输，不记账"></label></div>
       <div class="dkc dkrow"><label class="dkq w">赢：<input id="dkQW" inputmode="decimal" autocomplete="off"></label></div>
       <div class="dkc dkrow"><label class="dkq l">输：<input id="dkQL" inputmode="decimal" autocomplete="off"></label><button class="dkb" id="dkQOk">确定</button></div>
+      <div class="dkc dkxr"><div class="xt" id="dkXT1">打闲·本回合</div><div class="r"><b>假如赢</b><span class="v w" id="dkXCw">—</span></div><div class="r"><b>假如输</b><span class="v l" id="dkXCl">—</span></div></div>
+      <div class="dkc dkxr"><div class="xt" id="dkXT2">打闲·小回合</div><div class="r"><b>假如赢</b><span class="v w" id="dkXSw">—</span></div><div class="r"><b>假如输</b><span class="v l" id="dkXSl">—</span></div></div>
     </div>
     <div class="dkdescs" id="dkDescs" hidden></div>
   </div>
@@ -1318,11 +1342,14 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   const note = $('dkNote'); note.value = localStorage.getItem(DK_NOTE) || ''; note.oninput = () => localStorage.setItem(DK_NOTE, note.value); note.onchange = () => uiPush();   // 电脑版 grey_manual_notes：只备注，不碰下注和账本
   $('dkQOk').onclick = () => {   // 电脑版 add_quick_results：赢或输只填一个框
     const vals = [['W', $('dkQW').value.trim()], ['L', $('dkQL').value.trim()]].filter((x) => x[1]);
+    if (!vals.length && $('dkX').value.trim()) { dkXianFill(); return; }   // 373：只填了打闲金额 → 只刷新打闲假如赢/假如输，不记账
     if (vals.length !== 1) return toast('请只在赢或输其中一框填写金额');
     if (!/^[0-9]+(?:\.[0-9]{1,2})?$/.test(vals[0][1])) return toast('请输入非负金额，最多两位小数');
     $('qamt').value = vals[0][1]; $(vals[0][0] === 'W' ? 'qWin' : 'qLose').click(); $('dkQW').value = $('dkQL').value = '';
   };
   $('dkK').onclick = klOpen;
+  $('dkX').oninput = dkXianFill; $('dkX').onkeydown = (e) => { if (e.key === 'Enter') dkXianFill(); };   // 373：打闲金额一边打一边算
+  { const o = mirrorText('打闲', DIRECTION); $('dkXName').textContent = o; $('dkXT1').textContent = o + '·本回合'; $('dkXT2').textContent = o + '·小回合'; }
   const cap = $('entryCap'), capBtns = () => { $('dkCapL').disabled = cap.scrollLeft <= 1; $('dkCapR').disabled = cap.scrollLeft + cap.clientWidth >= cap.scrollWidth - 1; };
   $('dkCapL').onclick = () => { cap.scrollBy({ left: -cap.clientWidth }); setTimeout(capBtns, 300); }; $('dkCapR').onclick = () => { cap.scrollBy({ left: cap.clientWidth }); setTimeout(capBtns, 300); };
   $('dkCapD').onclick = () => cap.click(); cap.addEventListener('scroll', capBtns); dkInit.capBtns = capBtns;
@@ -1370,6 +1397,7 @@ function dkStrength() {   // 强弱方框、LSI60、CHOP、翻牌率（与电脑
   if (Number.isNaN(ch)) cb.textContent = Math.min(sv.count, 20) + '/20'; else cb.textContent = String(Math.floor(ch + 0.5)) + '：' + (ch < 30 ? '集中，偏长路' : ch <= 45 ? '拉锯，不长不短' : '不集中，偏短路'); cb.style.color = chCol;   // 325：数值后面加冒号和文字说明
   const fl = sv.flip, fb = $('dkFlip'); fb.textContent = fl ? `翻牌率：${fl.percent}%｜${fl.shape}` : '翻牌率：等待'; fb.style.color = fl ? (fl.shape === '短路' ? IND.blue : fl.shape === '混合' ? '#8a6100' : IND.red) : '#64748b';   // 235：翻牌率黄字加深，看得清
   dkMini('dkLsiG', sv.mini, 'lsi'); dkMini('dkChopG', sv.mini, 'chop');
+  dkVerdict(sv, sig);   // 373：四个指标合成一个判断
   if (!$('dkDescs').hidden) {   // 电脑版 IndicatorDescriptions
     const lab = Number.isNaN(ch) ? '待满20口' : ch < 30 ? '集中' : ch <= 45 ? '一般' : '曲折', desc = { 集中: '集中，偏长路', 一般: '拉锯，不长不短', 曲折: '不集中，偏短路' }[lab] || lab;
     const lsi = (p, v, st) => (sv.count < p ? [`LSI${p}：${sv.count}/${p}`, '#374151'] : [`LSI${p}：${M({ 1: '偏庄', '-1': '偏闲', 0: '中性' }[st])}`, { 1: IND.red, '-1': IND.blue, 0: IND.yellow }[st]]);
@@ -1460,6 +1488,49 @@ function predSmall(stake) {
   const w = assetDisplay({ ...r, net: r.net + predPay(stake), [mk]: r[mk] + 1 }, DIRECTION, true), l = assetDisplay({ ...r, net: r.net - stake, [ok]: r[ok] + 1 }, DIRECTION, true);
   return [wholeText(w.average), wholeText(l.average)];
 }
+// 373：综合判断——强弱图（86/85，跟强弱图按钮同一个）、LSI60 管方向（庄多还是闲多）；CHOP、翻牌率管形态（长路还是短路）。不含百家乐K线图。
+// 方向：有一个说庄、没有一个说闲 → 庄强（红）；反过来 → 闲强（蓝）；一个说庄一个说闲，或者都中性 → 方向不明（黄）。
+// 形态：有一个说长路、没有一个说短路 → 长路；反过来 → 短路；一个长一个短，或者都在中间 → 拉锯。只是描述已开出的牌，不是预测。
+function verdictOf(sv, sig) {
+  if (!sv || sv.count < 20) return null;
+  const lsi = sv.count >= 60 ? sv.lsi60_state : 0, ch = sv.chop, fl = sv.flip;
+  const cv = Number.isNaN(ch) ? 0 : ch < 30 ? 1 : ch <= 45 ? 0 : -1, fv = !fl ? 0 : fl.shape === '长路' ? 1 : fl.shape === '短路' ? -1 : 0;
+  const pick = (a, b) => ((a === 1 || b === 1) && a !== -1 && b !== -1 ? 1 : (a === -1 || b === -1) && a !== 1 && b !== 1 ? -1 : 0);
+  return { dir: pick(sig || 0, lsi), shape: pick(cv, fv), votes: [sig || 0, lsi, cv, fv] };
+}
+function dkVerdict(sv, sig) {
+  const box = $('dkVerd'); if (!box) return; const v = verdictOf(sv, sig), bar = $('dkVBar'), t = $('dkVTxt'), sub = $('dkVSub'), dots = $('dkVDots');
+  const RED = '#bd1935', BLUE = '#1558bb', AMB = '#b7791f', GRAY = '#94a3b8';
+  if (!v) { t.textContent = '等待'; t.style.color = GRAY; bar.style.background = GRAY; sub.textContent = `满20口后开始判断（${sv ? Math.min(sv.count, 20) : 0}/20）`; dots.innerHTML = ''; return; }
+  const dName = v.dir === 1 ? M('庄强') : v.dir === -1 ? M('闲强') : '方向不明', sName = v.shape === 1 ? '长路' : v.shape === -1 ? '短路' : '拉锯';
+  const col = v.dir === 1 ? RED : v.dir === -1 ? BLUE : AMB;
+  t.textContent = dName + '·' + sName; t.style.color = col; bar.style.background = col;
+  sub.textContent = (v.dir === 1 ? M('最近庄多') : v.dir === -1 ? M('最近闲多') : '庄闲差不多或指标意见不一') + '，' + (v.shape === 1 ? '路集中、连得长' : v.shape === -1 ? '路不集中、换手快' : '不长不短、来回拉');
+  const dc = (x) => (x === 1 ? RED : x === -1 ? BLUE : AMB), sc = (x) => (x === 1 ? '#7c2d12' : x === -1 ? '#0e7490' : AMB);
+  const [a, b, c, d] = v.votes, tip = (x, y, z) => (x === 1 ? y : x === -1 ? z : '中');
+  dots.innerHTML = [['强弱', dc(a), tip(a, M('庄'), M('闲'))], ['LSI', dc(b), tip(b, M('庄'), M('闲'))], ['CHOP', sc(c), tip(c, '长', '短')], ['翻牌', sc(d), tip(d, '长', '短')]]
+    .map(([n, cl, w]) => `<span style="background:${cl}" title="${n}">${n}${w}</span>`).join('');
+}
+// 373：打闲假如赢 / 假如输——在只打庄里打一口闲（只看，不记账）。本回合、小回合各算各的，不混。
+// 打闲输＝开庄：输的钱加上去，下风口数少一口（例：输1000、下风10口，打闲100输了 → 1100 ÷ 9 ≈ 122）；打闲赢＝开闲：输的钱减掉，下风口数多一口。
+// 只打闲模式里反过来就是“打庄”，庄赢按 95% 算。
+function oppPay(stake) { return DIRECTION === 'P' ? (stake * 95n + 50n) / 100n : stake; }
+function oppCur(stake) {
+  if (stake === null || stake <= 0n) return ['—', '—'];
+  const a = ses.engine.assetStats().current, mine = DIRECTION === 'P' ? a.player : a.banker, other = DIRECTION === 'P' ? a.banker : a.player, L = a.initial - a.account_assets, D = other - mine;
+  const f = (l, d) => (d ? whole(new Q(l < 0n ? -l : l, BigInt(Math.abs(d))).roundTo(0)) : '—');
+  return [f(L - oppPay(stake), D + 1), f(L + stake, D - 1)];
+}
+function oppSmall(stake) {
+  const r = ses.engine.smallRound(); if (stake === null || stake <= 0n || !r.active) return ['—', '—'];
+  const mk = DIRECTION === 'P' ? 'player' : 'banker', ok = DIRECTION === 'P' ? 'banker' : 'player';
+  const w = assetDisplay({ ...r, net: r.net + oppPay(stake), [ok]: r[ok] + 1 }, DIRECTION, true), l = assetDisplay({ ...r, net: r.net - stake, [mk]: r[mk] + 1 }, DIRECTION, true);
+  return [wholeText(w.average), wholeText(l.average)];
+}
+function dkXianFill() {
+  if (!DESK || !$('dkX')) return; let st = null; const raw = $('dkX').value.trim(); if (raw) { try { st = cents(raw); } catch { st = null; } }
+  const c = oppCur(st), m = oppSmall(st); $('dkXCw').textContent = c[0]; $('dkXCl').textContent = c[1]; $('dkXSw').textContent = m[0]; $('dkXSl').textContent = m[1];
+}
 function dkGridFill(v) {
   if (!DESK) return; const a = ses.engine.assetStats().current, mine = DIRECTION === 'P' ? a.player : a.banker, other = DIRECTION === 'P' ? a.banker : a.player, n = mine - other, prof = a.account_assets - a.initial;   // 255：（现在账户资产 − 本资金回合开始资产）÷ 下风口数
   $('d-avg').textContent = n ? whole(new Q(prof < 0n ? -prof : prof, BigInt(Math.abs(n))).roundTo(0)) : '—';
@@ -1480,6 +1551,7 @@ function dkGridFill(v) {
   if ($('d-spwin')) { const q = predSmall(stakeCents()); $('d-spwin').textContent = q[0]; $('d-splose').textContent = q[1]; }   // 363
   $('d-hole').textContent = hs(codeHolePresent(r, srBase(), DIRECTION)[0]); $('d-ahole').textContent = hs(codeHoleAverage(r, srBase(), DIRECTION)[0]);
   $('d-sprev').innerHTML = r.active ? holePrevText(r, srBase()) : document.body.classList.contains('dk12') ? '<div class="hr"><b class="t">预赢码洞</b><span class="v">—</span></div><div class="hr"><b class="t">预输码洞</b><span class="v">—</span></div>' : '';
+  dkXianFill();   // 373
 }
 // 340：共享账本里，这些界面设置存进账本，所有设备一模一样（谁改了，其他设备马上跟着变；我的账本仍只存本机）：
 // 全买点接注码组合、预盈框清空、半追设置、各项提醒开关、小回合目标、注码手写备注。
