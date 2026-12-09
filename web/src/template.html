@@ -839,6 +839,53 @@ body.desk .dkqbox .dkq input{height:22px}
 /* 376：电脑版九宫格的字稍微放大一点（省出两行以后放得下）；手机版不动 */
 html:not(.phone) body.desk:not(.pop) .dkgrid .dc{--dg:13.5px}
 html:not(.phone) body.dkbig.desk:not(.pop) .dkgrid .dc{--dg:15.5px}
+/* 377：下面两行六格跟上面九宫格一模一样——三列等宽、跟九宫格的三列上下对齐，两行一样高；
+   底色、边框全部用九宫格同一种浅灰（只有分隔的红线不变），只有数字/结论用红（庄）蓝（闲）；
+   限注、买点明细、胜进提示的标题上下两行排；买点明细自动换行，不用的 ‹ › 收起来 */
+body.desk .dkcells{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;padding:0 1px!important}
+body.desk .dkcells > .dkc,body.desk .dkcells > #hintRow{margin:1px 2px;border:1px solid #8e8b84!important;background:var(--dk-bg)!important;box-sizing:border-box;min-width:0}
+body.desk .dkcells .dkstrip{grid-column:1!important;grid-row:1}
+body.desk .dkcells #hintRow{grid-column:2!important;grid-row:1;display:flex}
+body.desk .dkcells .dknote3{grid-column:3!important;grid-row:1}
+body.desk .dkcells .dkverd{grid-column:1!important;grid-row:2}
+body.desk .dkcells .dkqbox{grid-column:2!important;grid-row:2}
+body.desk .dkcells .dkxw{grid-column:3!important;grid-row:2}
+body.desk .dkcells .dkind{grid-column:1/-1!important;grid-row:3;grid-template-columns:repeat(4,minmax(0,1fr))}
+body.desk .dkcells .dkind > .dkc{background:var(--dk-bg)!important;border:1px solid #8e8b84!important}
+body.desk .dkcols0{}
+body.desk .dkcells > .dkc:nth-child(n){min-height:0}
+html:not(.phone) body.desk:not(.pop) .dkcells > .dkc,html:not(.phone) body.desk:not(.pop) .dkcells > #hintRow{height:40px;min-height:40px!important}
+html.phone body.desk .dkcells > .dkc,html.phone body.desk .dkcells > #hintRow{height:48px;min-height:48px!important}
+body.desk .dkcells .dkc:first-child,body.desk .dkcells .dkverd{margin-right:5px}
+body.desk .dkcells .dkstrip{margin-right:5px}
+/* 标题上下排 */
+body.desk .dkcells .vlab{display:flex!important;flex-direction:column;align-items:center;justify-content:center;line-height:1.1!important;font-size:12px!important;font-weight:800;color:#111!important;flex:none;padding:0 2px!important;white-space:nowrap}
+body.desk .dkcells #hintRow #winHint{background:transparent!important;border:0!important;margin:0!important;gap:4px;height:100%;padding:0 3px!important;font-size:12px}
+body.desk .dkcells #hintRow #winHint .wl{display:flex;flex-direction:column;align-items:center;line-height:1.1;font-size:12px;font-weight:800;color:#111!important;flex:none}
+body.desk .dkcells #hintRow #winHint .wt{flex:1;min-width:0;overflow:hidden;line-height:1.15}
+body.desk .dkcells #hintRow #halfChase{display:none!important}
+/* 买点明细：去掉奶黄底和红框，文字自动换行，只留 ▾ */
+body.desk .dkcells .dkstrip{flex-direction:row!important;align-items:center;gap:3px!important;padding:1px 3px!important}
+body.desk .dkcells .dkstrip .dkl{height:auto!important;flex:none}
+body.desk .dkcells .dkstrip #entryCap{flex:1;min-width:0;height:auto!important;min-height:0!important;max-height:100%;border:0!important;background:transparent!important;white-space:normal!important;overflow:hidden;display:flex;align-items:center;font-size:13px!important;line-height:15px!important;padding:0 2px!important}
+body.desk .dkcells #dkCapL,body.desk .dkcells #dkCapR{display:none!important}
+body.desk .dkcells #dkCapD{height:22px!important;padding:0 4px!important}
+/* 限注：输入框拉宽 */
+body.desk .dkcells .dknote3{display:flex;flex-direction:row!important;align-items:center;gap:4px;padding:1px 4px!important}
+body.desk .dkcells .dknote3 #dkNote{flex:1;min-width:0;height:26px!important;font-size:13px;border:1px solid #8e8b84!important;background:#fff}
+/* 综合判断：去掉色条，只有字有颜色 */
+body.desk .dkverd .vbar{display:none!important}
+body.desk .dkverd b{font-size:18px!important}
+html.phone body.desk .dkverd b{font-size:20px!important}
+/* 赢 输 确定、打闲：框线和标题都用灰 */
+body.desk .dkcells .dkq,body.desk .dkcells .dkq.w,body.desk .dkcells .dkq.l,body.desk .dkcells .dkq.x{border:1px solid #8e8b84!important;color:#111!important;background:#fff}
+body.desk .dkcells .dkqbox{flex-direction:row!important;align-items:center;padding:1px 4px!important}
+body.desk .dkcells .dkqbox .dkrow{flex:1;gap:3px}
+body.desk .dkcells .dkqbox .dkq,body.desk .dkcells .dkqbox #dkQOk{height:26px!important}
+body.desk .dkcells .dkqbox .dkq{font-size:12px}
+body.desk .dkxw > div + div{border-left:1px solid #8e8b84!important}
+body.desk .dkxw .xt,body.desk .dkxw .xt2{color:#111!important}
+body.desk .dkcells .dkb{background:var(--dk-btn)!important;border:1px solid #8e8b84!important;color:#111}
 </style>
 </head>
 <body>
@@ -907,9 +954,9 @@ html:not(.phone) body.dkbig.desk:not(.pop) .dkgrid .dc{--dg:15.5px}
   </div>
   <div class="dk dkan" id="dkAn">
     <div class="dkcells">
-      <div class="dkc dkstrip" id="dkStrip"><div class="dkl"><b>买点明细</b></div></div>
+      <div class="dkc dkstrip" id="dkStrip"><div class="dkl"><b class="vlab"><span>买点</span><span>明细</span></b></div></div>
       <div class="dkc dkverd" id="dkVerd" title="374：强弱图、LSI60、CHOP、翻牌率四个指标合在一起的判断；点 ▸ 看五个指标（含百家乐K线图）"><div class="vbar" id="dkVBar"></div><b id="dkVTxt">等待</b><button class="dkb dkn" id="dkVTog" aria-expanded="false" aria-label="展开五个指标">▸</button></div>
-      <div class="dkc dkrow dknoteC dknote3"><b class="dknote">限注</b><input id="dkNote" autocomplete="off" placeholder="如 10 20 80" aria-label="限注：填几个数，最大的那个就是下一注的上限"></div>
+      <div class="dkc dkrow dknoteC dknote3"><b class="dknote vlab"><span>限</span><span>注</span></b><input id="dkNote" autocomplete="off" placeholder="如 10 20 80" aria-label="限注：填几个数，最大的那个就是下一注的上限"></div>
       <div class="dkc dkqbox"><div class="dkrow"><label class="dkq w">赢<input id="dkQW" inputmode="decimal" autocomplete="off"></label><label class="dkq l">输<input id="dkQL" inputmode="decimal" autocomplete="off"></label><button class="dkb" id="dkQOk">确定</button></div></div>
       <div class="dkc dkxw"><div class="xin"><span class="xt" id="dkXT0">打闲</span><label class="dkq x" id="dkXL"><input id="dkX" inputmode="decimal" autocomplete="off" placeholder="金额" aria-label="打闲金额：只看假如赢、假如输，不记账"></label></div>
         <div class="xp"><div class="xt2" id="dkXT1">本回合</div><div class="r"><b>假如赢</b><span class="v w" id="dkXCw">—</span></div><div class="r"><b>假如输</b><span class="v l" id="dkXCl">—</span></div></div>
@@ -1152,7 +1199,7 @@ function winHintRender(rows) {
   winHintText = mirrorText(t, DIRECTION);
   const grew = winHintLen !== null && seq.length > winHintLen; winHintLen = seq.length;   // 294：刚记一口、出现“可加/胜进”时语音读出来
   if (grew && h.push && AL.on.win) winSpeak(winHintText);
-  el.innerHTML = boHint() + '<span class="wl">胜进提示：</span><span class="wt">' + esc(winHintText) + '</span>'; el.classList.toggle('idle', !seq.length);
+  el.innerHTML = boHint() + '<span class="wl"><span>胜进</span><span>提示</span></span><span class="wt">' + esc(winHintText) + '</span>'; el.classList.toggle('idle', !seq.length);
 }
 // ---------- 364：布林线超卖计数提示（只提示，不改任何计算、买点和下一注；跟“布林线下轨超卖提醒”开关走）----------
 // 超卖（K线收盘 ≤ 布林线下轨）→ 下一口买庄：输了提示“超卖第N次未成功”，次数累加；赢了（反弹）提示“反弹成功，归零”，重新开始数。
