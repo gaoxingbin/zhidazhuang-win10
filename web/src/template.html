@@ -816,6 +816,13 @@ body.desk .dkcells .dkind{grid-column:1/-1;display:grid;grid-template-columns:re
 body.desk .dkcells .dkind[hidden]{display:none}
 html:not(.phone) body.desk:not(.pop) .dkcells .dkc{min-height:30px}
 html:not(.phone) body.desk:not(.pop) .dkcells #hintRow{grid-column:3/-1}
+/* 375：买点明细和胜进提示在手机、窄窗口也并排一行（左买点明细、右胜进提示），省一行 */
+body.desk .dkcells .dkstrip{grid-column:1/3!important}
+body.desk .dkcells #hintRow{grid-column:3/-1!important;align-self:stretch}
+body.desk .dkcells #hintRow #winHint{display:flex;align-items:center;white-space:normal;overflow:hidden;line-height:1.15;padding:0 4px;height:100%;box-sizing:border-box}
+html.phone body.desk .dkcells .dkstrip #entryCap{font-size:14px;min-height:24px;line-height:16px;white-space:normal!important;overflow:hidden;display:flex;align-items:center;padding:1px 4px}
+html.phone body.desk .dkcells .dkstrip .dkl b{font-size:11px}
+html.phone body.desk .dkcells #hintRow #winHint{font-size:11px}
 </style>
 </head>
 <body>
