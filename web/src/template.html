@@ -1305,7 +1305,9 @@ function winHintRender(rows) {
   for (let j = seq.length - 1; j >= 1 && seq.length - j <= 120; j--) { const h = wbHint(seq.slice(0, j), own); if (!h.push) continue; if (seq[j] === own) break; fails++; if (fails >= 2) break; }
   const h = wbHint(seq, own); let t = h.text; if (fails >= 2 && h.push) t = '降回基础注｜' + t; else if (fails >= 2) t = '连续两次胜进没赢，降回基础注｜' + t;
   winHintText = mirrorText(t, DIRECTION);
-  const grew = winHintLen !== null && seq.length > winHintLen; winHintLen = seq.length;   // 294：刚记一口、出现“可加/胜进”时语音读出来
+  // 391：原来按 seq.length 判断“刚记了一口”，但 seq 最多取最近 300 口，超过 300 口后长度不再变，胜进语音就再也不响；改成看最后一口的编号有没有变大
+  let lastId = null; for (let k = (rows || []).length - 1; k >= 0; k--) { const r = rows[k]; if ((r.result === 'B' || r.result === 'P') && Number(r.bet) !== 20) { lastId = Number(r.id); break; } }
+  const grew = winHintLen !== null && lastId !== null && lastId > winHintLen; winHintLen = lastId;   // 294：刚记一口、出现“可加/胜进”时语音读出来
   if (grew && h.push && AL.on.win) winSpeak(winHintText);
   el.innerHTML = boHint() + '<span class="wl"><span>胜进</span><span>提示</span></span><span class="wt">' + esc(winHintText) + '</span>'; el.classList.toggle('idle', !seq.length);
 }
