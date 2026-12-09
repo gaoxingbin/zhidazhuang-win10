@@ -2264,7 +2264,7 @@ if (MODE === 'U') {
     $('dir').value = pick === 'B' ? '庄' : '闲'; render(); rndShow(); toast('随机结果：' + (pick === 'B' ? '打庄' : '打闲') + '。对了点“记录赢 B”，错了点“记录输 P”');
   };
 }
-$('stake').oninput = () => render(); $('dir').onchange = () => render();
+let stakeT = 0; $('stake').oninput = () => { clearTimeout(stakeT); stakeT = setTimeout(render, 300); };   // 384：下一注打字时停 0.3 秒再重算（以前每按一个键都整页重算，很卡） $('dir').onchange = () => render();
 $('tChips').onclick = () => { $('chips').hidden = !$('chips').hidden; if (!$('chips').hidden) renderChips(); };
 $('chips').onclick = (e) => { const v = e.target.dataset?.v; if (v) { const c = overCap(v); if (c !== null) { toast('限注：最高只能打 ' + c); return; } $('stake').value = v; capLast = v; render(); } };
 function showZoom() { $('shrink').textContent = $('top').classList.contains('small') ? '放大30%' : '恢复25%'; }
@@ -3516,20 +3516,25 @@ $('logout').onclick = guard(async () => { if (await confirmShared('退出共享�
 $('devName').onclick = guard(async () => { const r = await ask('设备名', [{ label: '这台设备的名字', type: 'text', value: SYNC.dev.name }]); const v = r?.values[0]?.trim(); if (!v) return; SYNC.dev.name = v.slice(0, 20); localStorage.setItem(DEV_KEY, JSON.stringify(SYNC.dev)); $('devName').textContent = SYNC.dev.name; if (SYNC.uid) SYNC.fb.registerDevice(SYNC.uid, SYNC.dev.id, SYNC.dev.name); });
 // 发布新版后：提示“有新版本，点击更新”，数据在本机不会丢
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  $('refreshBtn').onclick = () => location.reload();
+  $('refreshBtn').onclick = () => window.hardRefresh();
   navigator.serviceWorker.getRegistration().then((reg) => { if (!reg) return;
     const show = () => { if (reg.waiting && navigator.serviceWorker.controller) $('updateTip').classList.add('on'); };
     show(); reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed') show(); }); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); addEventListener('focus', () => reg.update().catch(() => {}));
     setInterval(() => reg.update().catch(() => {}), 5 * 60000);   // 236：每5分钟、窗口获得焦点时都检查新版本
-    $('refreshBtn').onclick = async () => { toast('正在刷新……'); try { await reg.update(); } catch {} for (let i = 0; i < 20 && reg.installing; i++) await new Promise((r) => setTimeout(r, 300));   // 240：刷新＝有新版就升级，没有就重新打开页面
-      if (reg.waiting) { updating = true; reg.waiting.postMessage('skipWaiting'); setTimeout(() => location.reload(), 3000); } else location.reload(); };
+    $('refreshBtn').onclick = () => hardRefresh(reg);   // 384：刷新＝先查网上最新版本号，比这里新就清掉旧缓存再打开（不会再卡在旧版本）
     $('verTag').onclick = async () => { toast('正在检查更新……'); try { await reg.update(); } catch {} await new Promise((r) => setTimeout(r, 1500));   // 236：点版本号手动检查更新
       if (reg.waiting) { show(); $('updateNow').click(); } else if (reg.installing) toast('正在下载新版本，稍等几秒再点一次'); else toast('已经是最新版 ' + $('verTag').textContent); };
   });
+  // 384：打开页面、回到窗口时查一下网上的版本号；比这里新就自动清旧缓存、重新打开一次（每个版本只自动一次，免得来回刷）
+  async function latestVer() { try { const j = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); return j && j.v ? 'v' + j.v : null; } catch { return null; } }
+  async function clearOld(reg) { try { await reg?.update(); } catch {} try { if (reg?.waiting) reg.waiting.postMessage('skipWaiting'); } catch {} try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch {} }
+  window.hardRefresh = async (reg) => { toast('正在刷新……'); reg = reg || (await navigator.serviceWorker.getRegistration()); const v = await latestVer(); if (v && v !== $('verTag').textContent) { updating = true; await clearOld(reg); } setTimeout(() => location.reload(), 300); };
+  const autoNew = async () => { const v = await latestVer(); if (!v || v === $('verTag').textContent) return; const k = 'zdz81858-auto-up-' + v; if (sessionStorage.getItem(k)) { $('updateTip').classList.add('on'); return; } sessionStorage.setItem(k, '1'); toast('发现新版本 ' + v + '，正在更新……'); await clearOld(await navigator.serviceWorker.getRegistration()); setTimeout(() => location.reload(), 500); };
+  setTimeout(autoNew, 2500); document.addEventListener('visibilitychange', () => { if (!document.hidden) autoNew(); });
   let updating = false, reloading = false;   // 只在点了“更新”后才重新打开页面（第一次打开时缓存接管页面不算）
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating && !reloading) { reloading = true; location.reload(); } });
-  $('updateNow').onclick = async () => { updating = true; const reg = await navigator.serviceWorker.getRegistration(); if (reg?.waiting) reg.waiting.postMessage('skipWaiting'); else location.reload(); };
+  $('updateNow').onclick = () => hardRefresh();
 }
 dkInit();
 // 229：电脑上像电脑版一样开在屏幕右边、占三分之一（浏览器只允许调整自己开出来的小窗口或装到桌面的网页版）
