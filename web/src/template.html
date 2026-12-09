@@ -942,6 +942,25 @@ html:not(.phone) body.desk:not(.pop) .dkxw .xp{display:flex!important;flex-direc
 html:not(.phone) body.desk:not(.pop) .dkxw .xp .xt2{writing-mode:horizontal-tb;display:block;text-align:center;font-size:11px;line-height:13px;letter-spacing:0}
 html:not(.phone) body.desk:not(.pop) .dkxw .xp .r{line-height:14px;font-size:12px}
 html:not(.phone) body.desk:not(.pop) .dkxw .xp .r .v{font-size:13px}
+/* 388：第二行整理——金额框跟赢、输、确定排成同一行同样高；“打闲”收成小圆点；打闲和本回合之间不要竖线（本回合、小回合之间留着）；
+   本回合 / 小回合 标题小一点，跟下面预赢、预输左边对齐；格子按内容自动撑高，不会切掉字 */
+body.desk .dkcells > .dkverd,body.desk .dkcells > .dkqbox,body.desk .dkcells > .dkxw{height:auto!important;min-height:44px!important}
+body.desk .dkxw .xin{border-left:0!important;padding-left:0!important;flex:0.9 1 0!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:2px!important}
+body.desk .dkxw > div + div{border-left:0!important}
+body.desk .dkxw > .xp + .xp{border-left:1px solid #3f3f3f!important}
+body.desk .dkxw .xdot{flex:none;width:14px;height:14px;padding:0;border:0!important;background:transparent!important;color:#6b21a8;font-size:10px;line-height:14px;cursor:pointer}
+body.desk .dkxw .xin .dkq.x{flex:1!important;width:auto!important;height:24px!important}
+body.desk .dkxw .xin .dkq.x input{height:22px}
+body.desk .dkxw .xp{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;padding:0 4px!important;gap:0}
+body.desk .dkxw .xp .xt2{writing-mode:horizontal-tb!important;display:block!important;text-align:left!important;font-size:10px!important;line-height:12px!important;color:#374151!important;letter-spacing:0!important}
+body.desk .dkxw .xp .r{display:flex;justify-content:space-between;align-items:baseline;line-height:14px!important;font-size:12px!important}
+body.desk .dkxw .xp .r b{font-weight:700}
+body.desk .dkxw .xp .r .v{font-size:13px!important}
+body.desk .dkqbox .dkq,body.desk .dkqbox #dkQOk{height:24px!important}
+html:not(.phone) body.desk:not(.pop) .dkxw .xin{flex-direction:row!important;align-items:center!important;justify-content:flex-start!important}
+html:not(.phone) body.desk:not(.pop) .dkxw .xin .dkq.x{flex:1!important;width:auto!important}
+html:not(.phone) body.desk:not(.pop) .dkxw .xp .xt2{align-self:stretch!important;text-align:left!important;font-size:10px!important;line-height:12px!important}
+html:not(.phone) body.desk:not(.pop) .dkxw .xp .r{line-height:14px!important}
 </style>
 </head>
 <body>
@@ -1014,7 +1033,7 @@ html:not(.phone) body.desk:not(.pop) .dkxw .xp .r .v{font-size:13px}
       <div class="dkc dkverd" id="dkVerd" title="374：强弱图、LSI60、CHOP、翻牌率四个指标合在一起的判断；点 ▸ 看五个指标（含百家乐K线图）"><div class="vbar" id="dkVBar"></div><b id="dkVTxt">等待</b><button class="dkb dkn" id="dkVTog" aria-expanded="false" aria-label="展开五个指标">▸</button></div>
       <div class="dkc dkrow dknoteC dknote3"><b class="dknote vlab"><span>限</span><span>注</span></b><input id="dkNote" autocomplete="off" placeholder="如 10 20 80" aria-label="限注：填几个数，最大的那个就是下一注的上限"></div>
       <div class="dkc dkqbox"><div class="dkrow"><label class="dkq w">赢<input id="dkQW" inputmode="decimal" autocomplete="off"></label><label class="dkq l">输<input id="dkQL" inputmode="decimal" autocomplete="off"></label><button class="dkb" id="dkQOk">确定</button></div></div>
-      <div class="dkc dkxw"><div class="xin"><span class="xt" id="dkXT0">打闲</span><label class="dkq x" id="dkXL"><input id="dkX" inputmode="decimal" autocomplete="off" placeholder="金额" aria-label="打闲金额：只看假如赢、假如输，不记账"></label></div>
+      <div class="dkc dkxw"><div class="xin"><button class="xdot" id="dkXT0" title="打闲" aria-label="打闲（点一下看说明）">●</button><span class="xt" id="dkXT0n" hidden>打闲</span><label class="dkq x" id="dkXL"><input id="dkX" inputmode="decimal" autocomplete="off" placeholder="金额" aria-label="打闲金额：只看假如赢、假如输，不记账"></label></div>
         <div class="xp"><div class="xt2" id="dkXT1">本回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXCw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXCl">—</span></div></div>
         <div class="xp"><div class="xt2" id="dkXT2">小回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXSw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXSl">—</span></div></div></div>
     </div>
@@ -1491,7 +1510,7 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   };
   $('dkK').onclick = klOpen;
   $('dkX').oninput = dkXianFill; $('dkX').onkeydown = (e) => { if (e.key === 'Enter') dkXianFill(); };   // 373：打闲金额一边打一边算
-  $('dkXT0').textContent = mirrorText('打闲', DIRECTION);
+  $('dkXT0').title = mirrorText('打闲', DIRECTION); $('dkXT0').onclick = () => toast(mirrorText('打闲：这里填一口打闲的金额，只看本回合、小回合的预赢 / 预输，不记账', DIRECTION));   // 388：打闲两个字收成小圆点
   $('dkVTog').onclick = () => { const on = $('dkInd').hidden; $('dkInd').hidden = !on; if (!on) $('dkDescs').hidden = true, $('dkDesc').textContent = '▸'; $('dkVTog').textContent = on ? '▾' : '▸'; $('dkVTog').setAttribute('aria-expanded', on); dkStrength(); fillBlank(); };   // 374：五个指标收在隐藏框里
   const cap = $('entryCap'), capBtns = () => { $('dkCapL').disabled = cap.scrollLeft <= 1; $('dkCapR').disabled = cap.scrollLeft + cap.clientWidth >= cap.scrollWidth - 1; };
   $('dkCapL').onclick = () => { cap.scrollBy({ left: -cap.clientWidth }); setTimeout(capBtns, 300); }; $('dkCapR').onclick = () => { cap.scrollBy({ left: cap.clientWidth }); setTimeout(capBtns, 300); };
