@@ -1727,7 +1727,9 @@ export function oversoldTrack(symbols) {
   return { n, os, marks, count, now: n > 0 && !!os[n - 1], lastIdx, lastOk };
 }
 export const ALERT_NAMES = ['庄闲强弱', 'LSI60', 'CHOP', '翻牌率', '布林线下轨', '布林线上轨'];
-const ALERT_LABELS = [['庄强', '闲强'], ['偏庄', '偏闲'], ['长路', '短路'], ['长路', '短路']], BOLL_NOTICES = ['下轨超卖', '强势突破上轨'];
+const ALERT_LABELS = [['庄强', '闲强'], ['偏庄', '偏闲'], ['长路', '短路'], ['长路', '短路']], BOLL_NOTICES = ['下轨超卖', '强势突破上轨｜下一口买第二个庄'];
+// 393：布林线上轨强势突破只认闲后第一口庄（前面几口闲都可以，和局不算）；第二口、第三口及以上连庄才突破的一律过滤，不提示、不响
+export function upperFirstBanker(tail) { const t = String(tail || ''); return t.length >= 2 && t[t.length - 1] === 'B' && t[t.length - 2] === 'P'; }
 export class TransitionTracker {   // road 用 (口数, 滚动校验, 最后21口) 代替整条字符串，判断规则相同
   constructor() { this.road = null; this.mode = null; this.last = [0, 0, 0, 0]; this.zone = 0; }
   update(road, mode, states, boll = [false, false]) {
@@ -1737,7 +1739,7 @@ export class TransitionTracker {   // road 用 (口数, 滚动校验, 最后21�
     else if (same) return [];
     else {
       states.forEach((st, i) => { if (!st) return; const o = this.last[i]; if (o && o !== st) { const nm = ALERT_LABELS[i]; events.push([i, nm[o === 1 ? 0 : 1] + ' → ' + nm[st === 1 ? 0 : 1], st]); } this.last[i] = st; });
-      if (zone !== this.zone && zone) { const k = zone === -1 ? 0 : 1; if (boll[k] && road.tail.slice(-1) === (k === 0 ? 'P' : 'B')) events.push([4 + k, BOLL_NOTICES[k], zone]); }
+      if (zone !== this.zone && zone) { const k = zone === -1 ? 0 : 1; if (boll[k] && road.tail.slice(-1) === (k === 0 ? 'P' : 'B') && (k === 0 || upperFirstBanker(road.tail))) events.push([4 + k, BOLL_NOTICES[k], zone]); }
     }
     this.zone = zone; this.road = { count: road.count, rh: road.rh, tail: road.tail }; this.mode = mode; return events;
   }
