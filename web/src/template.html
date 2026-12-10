@@ -3291,7 +3291,8 @@ const EV_LIST = [['拍拍庄', '(?<!闲)拍拍连|拍拍庄', true], ['闲拍拍
 const evOn = (k, def) => (AL.on.ev && k in AL.on.ev ? !!AL.on.ev[k] : def);
 function entryVoice() {
   const text = mirrorText($('entryCap').textContent, DIRECTION), parts = text.split(/｜|\s\/\s|\s{2,}/).map((x) => x.trim()).filter(Boolean), say = [];
-  for (const part of parts) for (const [k, re, def] of EV_LIST) if (evOn(k, def) && new RegExp(mirrorText(re, DIRECTION)).test(part)) { say.push(part); break; }
+  const xRed = advice && advice.allCover && advice.xpat && !advice.xpatBuy;   // 399：闲拍拍连红字（没成买点）永远不读，只读同时出现的庄转闲等
+  for (const part of parts) { if (xRed && /拍拍连/.test(part)) continue; for (const [k, re, def] of EV_LIST) if (evOn(k, def) && new RegExp(mirrorText(re, DIRECTION)).test(part)) { say.push(part); break; } }
   if (!say.length) return; try { chime(); } catch {}
   try { const sy = window.speechSynthesis; if (!sy) return; const t = say.join('，').replace('未设注码', '').replace('自己填注码', '');
     const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 350); } catch {}
