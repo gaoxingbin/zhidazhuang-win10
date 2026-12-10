@@ -3282,7 +3282,7 @@ $('snd').onchange = () => { localStorage.setItem(SND_KEY, $('snd').checked ? '1'
 let chimeCount = null, audioCtx = null;
 function chime() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.2, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.26); } catch {} }
 function chimeCheck(count) { const prev = chimeCount; chimeCount = count; if (prev === null || count <= prev) return; if (!$('snd').checked) return;
-  if (advice && advice.allCover && advice.xpat && !advice.xpatBuy) return;   // 367/368：闲拍拍连没成买点（庄强、上一组闲只有两颗、不在闲强）只显示红字拿来判断，不响；只有蓝字买闲才响
+  if (advice && advice.allCover && advice.xpat && !advice.xpatBuy && !advice.players.some((x) => x[0] === '庄转闲')) return;   // 398：庄转闲成立时照样响   // 367/368：闲拍拍连没成买点（庄强、上一组闲只有两颗、不在闲强）只显示红字拿来判断，不响；只有蓝字买闲才响
   if ($('entryCap').classList.contains('idle')) return;
   entryVoice(); }   // 380：只有打开了语音的买点才响、才读（默认只开拍拍庄、闲拍拍连）
 // 380：买点语音逐个开关（“买点提示音”仍是总开关）。默认只开拍拍庄、闲拍拍连（381：加上突破打单跳/突破打闲；382：拍拍闲也开；395：庄庄闲闲也开；397：庄转闲也开），其他买点照样显示，只是不响不读。
