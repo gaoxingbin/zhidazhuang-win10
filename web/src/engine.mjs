@@ -897,6 +897,12 @@ export class EntryTracker {   // four_entry_120.FourEntryTracker，只保留206�
     this.pm = new PatternModels(); this.count = 0; this.tier = 0; this.tail8 = ''; this.page = '';
     this.single_count = 0; this.double_ready = false; this.boll = new BollEntry(); this.ptail = '';   // 221：突破打单跳、两庄打闲、布林线、闲方指标
   }
+  zzx() {   // 397：庄转闲——紧挨着的单庄、多庄、单庄、多庄（中间都隔着闲，中间换了别的走法就不算），刚出新的一个庄 → 下一口买闲（押这个庄是单庄）
+    const pg = this.page; if (!pg.endsWith('PB')) return false;
+    const g = []; let i = pg.length - 2;
+    while (i >= 0 && g.length < 4) { if (pg[i] === 'B') { let L = 0; while (i >= 0 && pg[i] === 'B') { L++; i--; } g.push(L); } else i--; }
+    return g.length === 4 && i >= 0 && g[0] >= 2 && g[1] === 1 && g[2] >= 2 && g[3] === 1;   // g 从新到旧：多、单、多、单；最旧的单庄前面必须看得到闲
+  }
   state() {   // = entry_rules_206.banker_state(FourEntryTracker.preview())
     const runs = this.runs, last = runs[runs.length - 1], tail = this.tail8, blocked = tail.endsWith('PPP');
     const models = [];
@@ -911,7 +917,7 @@ export class EntryTracker {   // four_entry_120.FourEntryTracker，只保留206�
       reverse_single_signal: this.single_count >= 4 && !!last && last[0] === 'B' && last[1] === 1,
       reverse_double_signal: this.double_ready && !!last && last[0] === 'B' && last[1] === 2,
       casino_all: ['B', 'P'].flatMap((sd) => CASINO_PATTERNS[sd].filter((p) => t8.endsWith(p)).map((p) => [sd, p])),
-      boll_entry_161: this.boll.signal, player_pat_signal: this.pm.player_pat(), xpat_on: this.pm.xpatOn(), xpat_buy: this.pm.xpat_buy(), player_indicator_signals: playerBuySignals(this.ptail) };
+      boll_entry_161: this.boll.signal, player_pat_signal: this.pm.player_pat(), xpat_on: this.pm.xpatOn(), xpat_buy: this.pm.xpat_buy(), player_indicator_signals: playerBuySignals(this.ptail), zzx_signal: this.zzx() };
   }
   consume(outcome, actualStake, source) {   // source: null=旧记录（不知来源）
     const pending = this.state();
@@ -1130,6 +1136,7 @@ export function entryAdvice221(raw, road, S0, basis, strengthView = null, streng
     const r = reverse('突破打单跳', 'reverse_single_signal'); if (r) players.push(r);
     if (S.casinoEnabled && raw.casino_all.some((m) => m[0] === 'P' && m[1] === 'PPBB')) players.push(['闲图形2', playerStake(average, manual['P:PPBB'] || uP)]);
   }
+  if (raw.zzx_signal && en('庄转闲')) players.push(['庄转闲', '']);   // 397：庄转闲买闲（不写金额；买闲总开关关着也照样提示，跟突破打单跳一样）
   let selected = ratioProposal(bank, graph, en, S.casinoAmount, S.casinoEnabled, manual, sourceBasis, percent);
   const linked = ratioAmount(sourceBasis, percent);
   let single = en(SINGLE_NAME) && /BPB{2,}P$/.test(road);

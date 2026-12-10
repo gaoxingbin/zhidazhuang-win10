@@ -1259,7 +1259,7 @@ $('stake').addEventListener('input', () => { const c = overCap($('stake').value)
 $('stake').addEventListener('input', entryCaption);
 $('entryCap').onclick = () => {   // 买点明细：逐条编号
   if (!advice || !advice.details.length) return toast('当前没有成立的买点');
-  let side = (x) => mirrorText(x, DIRECTION), rows = advice.details.map(([sd, n, amt, prog], i) => (n === '全买点' && (advice.xpatBuy ? (sd = '闲', n = '闲拍拍连', amt = xpatAmt()) : advice.xpat ? (n = '全买点（' + mirrorText(advice.xpatStrong ? '闲拍拍连（庄强）' : '闲拍拍连', DIRECTION) + '）', amt = '不提示注码') : (amt = coverAmt(advice), coverNoSig(advice) && (n = '全买点（无信号买庄）'))), 0) || `<div class="kv"><span style="color:${side(sd) === '庄' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(sd))}  ${esc(side(PAIRNAME(n)))}</span><b>${esc(amt || '未设注码')}${prog ? '（自动胜进）' : ''}</b></div>`).join(''); if (advice.allCover && advice.xpatBuy && advice.xpatShort) rows = `<div class="kv"><span style="color:#bd1935">下风不足8口，输了平均负会涨</span></div>` + rows;   // 369
+  let side = (x) => mirrorText(x, DIRECTION), rows = advice.details.map(([sd, n, amt, prog], i) => (n === '全买点' && (advice.xpatBuy ? (sd = '闲', n = '闲拍拍连', amt = xpatAmt()) : advice.xpat ? (n = '全买点（' + mirrorText(advice.xpatStrong ? '闲拍拍连（庄强）' : '闲拍拍连', DIRECTION) + '）', amt = '不提示注码') : (amt = coverAmt(advice), coverNoSig(advice) && (n = '全买点（无信号买庄）'))), 0) || `<div class="kv"><span style="color:${side(sd) === '庄' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(sd))}  ${esc(side(PAIRNAME(n)))}</span><b>${esc(amt || (n === '庄转闲' ? '不提示注码' : '未设注码'))}${prog ? '（自动胜进）' : ''}</b></div>`).join(''); if (advice.allCover && advice.xpatBuy && advice.xpatShort) rows = `<div class="kv"><span style="color:#bd1935">下风不足8口，输了平均负会涨</span></div>` + rows;   // 369
   ask('买点明细 ' + advice.details.length + '项' + (new Set(advice.details.map((x) => x[0])).size > 1 ? '｜' + side('庄闲冲突') : ''), [], [['关闭', '']], rows);
 };
 
@@ -3285,9 +3285,9 @@ function chimeCheck(count) { const prev = chimeCount; chimeCount = count; if (pr
   if (advice && advice.allCover && advice.xpat && !advice.xpatBuy) return;   // 367/368：闲拍拍连没成买点（庄强、上一组闲只有两颗、不在闲强）只显示红字拿来判断，不响；只有蓝字买闲才响
   if ($('entryCap').classList.contains('idle')) return;
   entryVoice(); }   // 380：只有打开了语音的买点才响、才读（默认只开拍拍庄、闲拍拍连）
-// 380：买点语音逐个开关（“买点提示音”仍是总开关）。默认只开拍拍庄、闲拍拍连（381：加上突破打单跳/突破打闲；382：拍拍闲也开；395：庄庄闲闲也开），其他买点照样显示，只是不响不读。
+// 380：买点语音逐个开关（“买点提示音”仍是总开关）。默认只开拍拍庄、闲拍拍连（381：加上突破打单跳/突破打闲；382：拍拍闲也开；395：庄庄闲闲也开；397：庄转闲也开），其他买点照样显示，只是不响不读。
 const EV_LIST = [['拍拍庄', '(?<!闲)拍拍连|拍拍庄', true], ['闲拍拍连', '闲拍拍连', true], ['全买点', '全买点', false], ['打不同', '打不同', false], ['二加一', '二加一(?!突破)', false],
-  ['无信号买庄', '无信号买庄', false], ['突破打闲', '突破打|二加一突破', true], ['闲转庄', '闲转庄', false], ['单闲买庄', '单闲买庄', false], ['三珠路', '三珠路', false], ['布林线买点', '布林线', false], ['庄庄闲闲', '庄庄闲闲', true], ['赌场图形', '图形|赌场', false], ['拍拍闲', '拍拍闲', true]];
+  ['无信号买庄', '无信号买庄', false], ['突破打闲', '突破打|二加一突破', true], ['闲转庄', '闲转庄', false], ['单闲买庄', '单闲买庄', false], ['三珠路', '三珠路', false], ['布林线买点', '布林线', false], ['庄庄闲闲', '庄庄闲闲', true], ['赌场图形', '图形|赌场', false], ['拍拍闲', '拍拍闲', true], ['庄转闲', '庄转闲', true]];
 const evOn = (k, def) => (AL.on.ev && k in AL.on.ev ? !!AL.on.ev[k] : def);
 function entryVoice() {
   const text = mirrorText($('entryCap').textContent, DIRECTION), parts = text.split(/｜|\s\/\s|\s{2,}/).map((x) => x.trim()).filter(Boolean), say = [];
