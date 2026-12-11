@@ -915,8 +915,9 @@ export class ComboTracker {
     if (!o) return { formal: [], nosig: false };
     const B = this.closed('B'), P = this.closed('P'), one = (x) => x === 1, multi = (x) => x >= 2;
     if (o.s === 'B' && o.L === 1) {
-      if (one(B[0]) && multi(B[1]) && one(B[2])) add('打不同', 'B');                    // 庄六式① 单庄接多庄成参照，再出单庄后，多庄组第一颗 → 买第二颗
-      if (one(B[0]) && one(B[1]) && multi(B[2])) add('二加一', 'B');                    // 庄六式② 两个单庄确认，第三组第一颗 → 买第二颗
+      const colEnd = (x) => x === undefined || multi(x);   // 401：一列＝几个单庄＋一组多庄；参照只认紧挨的上一列，上一列前面必须是另一列的多庄（或者路单开头）
+      if (one(B[0]) && multi(B[1]) && one(B[2]) && colEnd(B[3])) add('打不同', 'B');    // 庄六式① 上一列＝单庄＋多庄（参照），这一列出了单庄，多庄组第一颗 → 买第二颗
+      if (one(B[0]) && one(B[1]) && multi(B[2]) && one(B[3]) && one(B[4]) && colEnd(B[5])) add('二加一', 'B');   // 庄六式② 401：上一列＝单庄、单庄、多庄（参照），这一列又两个单庄，第三组第一颗 → 买第二颗
       if (multi(B[0]) && multi(B[1])) add('拍拍庄', 'B');                               // 庄六式③ 第一买点：连续两组以上多庄
       if (multi(B[0]) && one(B[1]) && multi(B[2]) && multi(B[3])) add('拍拍庄', 'B');   // 庄六式③ 第二买点：连续多庄被单庄打断后，紧跟一组新多庄
       if (one(B[0]) && one(B[1]) && one(B[2])) add('二加一突破打单跳', 'P');            // 买闲① 连续三个单庄确认，第四组第一颗 → 买闲
@@ -926,13 +927,14 @@ export class ComboTracker {
     if (o.s === 'P' && o.L === 1) {
       if (multi(P[0]) && one(P[1]) && multi(P[2]) && one(P[3])) add('闲转庄', 'B');     // 庄六式④ 庄转闲的镜像
       if (multi(B[0]) && one(P[0]) && multi(B[1])) add('单闲买庄', 'B');                // 第四章：多庄、单闲、多庄成立后，多庄结束出第一颗闲
-      if (playerOn && multi(P[0]) && multi(P[1])) add('拍拍闲', 'P');                   // 买闲③ 拍拍庄镜像，第一买点
-      if (playerOn && multi(P[0]) && one(P[1]) && multi(P[2]) && multi(P[3])) add('拍拍闲', 'P');   // 买闲③ 第二买点
+      if (multi(P[0]) && multi(P[1])) add('拍拍闲', 'P');                               // 买闲③ 拍拍庄镜像，第一买点（401：不受买闲总开关限制）
+      if (multi(P[0]) && one(P[1]) && multi(P[2]) && multi(P[3])) add('拍拍闲', 'P');   // 买闲③ 第二买点
     }
     if (o.s === 'P' && o.L === 2 && multi(B[0])) add('两闲买庄', 'B');                 // 庄六式⑤ 多庄后连续两颗闲，第二颗闲出现时
+    if (o.s === 'B' && o.L === 2 && multi(P[0])) add('两庄买闲', 'P');                 // 401：两闲买庄的镜像——多闲后连续两颗庄，第二颗庄出现时买闲（第三颗庄就退出）
     const t = this.tail.replaceAll('B', '庄').replaceAll('P', '闲');
     COMBO_CASINO_B.forEach((p, i) => { if (t.endsWith(p) && !(i === 1 && out.some((x) => x.name === '两闲买庄'))) add('赌场第' + '一二三四五'[i] + '式（' + p + '）', 'B'); });   // 庄庄闲闲与两闲买庄重叠时只算两闲买庄
-    if (playerOn) COMBO_CASINO_P.forEach((p, i) => { if (t.endsWith(p)) add('赌场买闲第' + '一二三四五'[i] + '式（' + p + '）', 'P'); });
+    if (playerOn) COMBO_CASINO_P.forEach((p, i) => { if (t.endsWith(p) && !(i === 1 && out.some((x) => x.name === '两庄买闲'))) add('赌场买闲第' + '一二三四五'[i] + '式（' + p + '）', 'P'); });   // 闲闲庄庄与两庄买闲重叠时只算两庄买闲
     const bb = this.boll();
     if (bb && o.s === 'B' && o.L === 1 && this.groups.length && bb.close > bb.up + 1e-9) add('布林线上轨突破', 'B');   // 第五章：闲后第一颗庄强势突破上轨，只管下一口
     if (bb && bb.close <= bb.low + 1e-9) add('布林线超跌反弹', 'B');                                                     // 第五章：在下轨或下轨以下持续提示，回到下轨以内就退出

@@ -591,6 +591,10 @@ body.desk .panel .ops button{min-height:38px;border:1px solid #9e9a91;border-rad
 body.desk .panel .ops button:active,body.desk .panel .ops button:hover{background:#dcdad5}
 .tiers{grid-template-columns:repeat(auto-fit,minmax(62px,1fr))}
 html.phone body.desk .sheet .panel{width:100%;left:0}
+/* 401：主界面左边没空间（窗口开得很大或靠左）时，本回合功能、小回合不再盖住主界面：同一页分栏，从左到右＝本回合、小回合、主界面 */
+body.desk.dockL{padding-left:var(--dockW,0px);box-sizing:border-box}
+body.desk.dockL .sheet.dk{background:transparent;pointer-events:none}
+body.desk.dockL .sheet.dk .panel{pointer-events:auto;right:auto;left:var(--pl,0px);width:var(--pw,480px);box-shadow:2px 0 8px rgba(0,0,0,.18)}
 body.desk .rv table,body.desk .cltab table{background:#e5e5e5;border-collapse:collapse}
 body.desk .rv td,body.desk .rv th,body.desk .cltab td,body.desk .cltab th{border:1px solid #8e8b84}
 body.desk .rv th,body.desk .cltab th{background:#d6d4cf;color:#2b2b2b;font-weight:700}
@@ -1207,11 +1211,13 @@ let follow = new BetFollower(), advice = null, skipEntry = false;
 const CMODE_KEY = 'zdz81858-combo400-' + MODE; let comboMode = (() => { try { return localStorage.getItem(CMODE_KEY) !== '0'; } catch { return true; } })();
 const cmOn = () => comboMode && MODE !== 'U';
 const floor5 = (x) => { const n = Math.floor(Number(x) / 5) * 5; return Number.isFinite(n) && n > 0 ? String(n) : ''; };   // 第七章④：一律向下取整到 5（93→90，96→95，99→95，100→100）
+const AVG4_KEY = 'zdz81858-avg4-' + MODE, avg4On = () => { try { return localStorage.getItem(AVG4_KEY) !== '0'; } catch { return true; } };   // 401：平均盈利／正溢出／负溢出显示开关（默认开）
 function avgInfo(a = ses.engine.assetStats().current, extra = null) {   // 第十章：平均负 / 平均盈利 / 正溢出 / 负溢出 / 口差为零
   const mine = DIRECTION === 'P' ? a.player : a.banker, other = DIRECTION === 'P' ? a.banker : a.player;
   let n = mine - other, prof = a.account_assets - a.initial; if (extra) { n += extra.dn; prof += extra.dp; }
   const abs = prof < 0n ? -prof : prof, yuan = (c, d = 1) => Number(c) / 100 / d, txt = (c, d = 1n) => whole(new Q(c, d).roundTo(0));
   if (!n) return { kind: '—', value: null, text: '—' };
+  if (!avg4On()) return { kind: n < 0 && prof <= 0n ? '平均负' : '旧', value: n < 0 && prof <= 0n ? yuan(abs, -n) : null, text: txt(abs, BigInt(Math.abs(n))) };   // 关掉：照旧只显示 金额÷口差
   if (n < 0 && prof <= 0n) return { kind: '平均负', value: yuan(abs, -n), text: txt(abs, BigInt(-n)) };
   if (n > 0 && prof >= 0n) return { kind: '平均盈利', value: yuan(abs, n), text: txt(abs, BigInt(n)) };
   if (n < 0) return { kind: '正溢出', value: yuan(abs), text: txt(abs) };   // 下风却赚钱：不除口数
@@ -1225,6 +1231,8 @@ function stakeCombo(a) {   // 第七章：正常买点第一注＝平均负；�
   if (cm.formal.length) {
     if (won && cm.prevKind === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); return t > 0 ? floor5(t) : ''; }
     if (won && cm.prevKind === 'nosig') return '';
+    const onlyP = !cm.formal.some((x) => x.side === 'B');   // 401：只有买闲、而且有拍拍闲 → 默认买平均负的一半
+    if (onlyP && cm.formal.some((x) => x.name === '拍拍闲')) return avg ? floor5(avg * 0.5) : '';
     return avg ? floor5(avg) : '';
   }
   if (cm.nosig) { if (won && cm.prevKind === 'nosig') return ''; return avg ? floor5(avg * 0.5) : ''; }
@@ -1233,19 +1241,20 @@ function stakeCombo(a) {   // 第七章：正常买点第一注＝平均负；�
 function cmCaption(a) {   // 第六章：主界面写具体买点名称，几个同时成立就并列，同名不重复
   const cm = a.cm, b = cm.formal.filter((x) => x.side === 'B').map((x) => x.name), p = cm.formal.filter((x) => x.side === 'P').map((x) => x.name), cap = $('entryCap');
   const bt = b.length ? mirrorText(b.join(' / ') + ' 买庄', DIRECTION) : '', pt = p.length ? mirrorText(p.join(' / ') + ' 买闲', DIRECTION) : '', ns = !b.length && !p.length && cm.nosig ? mirrorText(NO_SIGNAL_TXT, DIRECTION) : '';
-  cap.innerHTML = (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || '等待信号';
+  const cf = bt && pt ? mirrorText('庄闲冲突｜', DIRECTION) : '';   // 401：庄闲同时有买点，全部列出来，方向先按庄，自己判断
+  cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || '等待信号';
   cap.classList.toggle('idle', !bt && !pt && !ns);
 }
 const NO_SIGNAL_TXT = '无信号买庄';
 function cmGuide() {
   const t = `<div style="text-align:left;line-height:1.75">
-<b>庄六式（买庄）</b><br>① 打不同：单庄接多庄成参照，再出单庄后，多庄组第一颗庄 → 买第二颗。<br>② 二加一：两个单庄确认，第三组第一颗庄 → 买第二颗。<br>③ 拍拍庄：连续两组以上多庄，下一组第一颗庄 → 买第二颗；被单庄打断后紧跟一组新多庄，下一组第一颗庄 → 第二买点。<br>④ 闲转庄：单闲、多闲、单闲成立后再重复，最后一组第一颗闲 → 买庄。<br>⑤ 两闲买庄：多庄后连续两颗闲，第二颗闲出现 → 买庄（第三颗闲就退出）。<br>⑥ 单跳转连庄：单跳被两颗连庄打破，第二颗庄出现 → 买第三颗。<br>
-<b>买闲三式</b><br>① 二加一突破打单跳：连续三个单庄确认，第四组第一颗庄 → 买闲。<br>② 庄转闲：单庄、多庄、单庄成立后再重复，最后一组第一颗庄 → 买闲。<br>③ 拍拍闲：拍拍庄的镜像，两个买点，受买闲总开关控制。<br>
+<b>庄六式（买庄）</b><br>① 打不同：上一列是单庄、多庄（参照），这一列出了单庄，多庄组第一颗庄 → 买第二颗。<br>② 二加一：上一列是单庄、单庄、多庄（参照），这一列又两个单庄，第三组第一颗庄 → 买第二颗。<br>（所有模式都要有参照，只认紧挨的上一列；这一列跟上一列不一样就算换了模式，以这一列为新参照。）<br>③ 拍拍庄：连续两组以上多庄，下一组第一颗庄 → 买第二颗；被单庄打断后紧跟一组新多庄，下一组第一颗庄 → 第二买点。<br>④ 闲转庄：单闲、多闲、单闲成立后再重复，最后一组第一颗闲 → 买庄。<br>⑤ 两闲买庄：多庄后连续两颗闲，第二颗闲出现 → 买庄（第三颗闲就退出）。<br>⑥ 单跳转连庄：单跳被两颗连庄打破，第二颗庄出现 → 买第三颗。<br>
+<b>买闲三式</b><br>① 二加一突破打单跳：连续三个单庄确认，第四组第一颗庄 → 买闲。<br>② 庄转闲：单庄、多庄、单庄成立后再重复，最后一组第一颗庄 → 买闲。<br>③ 拍拍闲：拍拍庄的镜像，两个买点，直接打开；默认买平均负的一半。<br>④ 两庄买闲：两闲买庄的镜像——多闲后连续两颗庄，第二颗庄出现 → 买闲（第三颗庄就退出）。<br>
 <b>其他</b>：赌场图形十条（买闲五条受买闲总开关控制）；单闲买庄（多庄、单闲、多庄成立后，多庄结束出第一颗闲）；布林线上轨突破（闲后第一颗庄）、布林线超跌反弹（在下轨或以下一直提示，回到下轨以内退出）。连续三颗闲以后不提示买庄。<br>
 <b>无信号买庄</b>：出庄但没有正式买点时提示；这一组庄里正式买点已经出过就不再提示。<br>
 <b>注码</b>：正式买点第一注＝平均负；没赢之前一直平均负；赢了以后＝“下一口”组合资金。无信号买庄＝平均负一半，赢了下一口不自动填。没有有效平均负（溢出、口差为零）就空着自己填。全部向下取整到5。<br>
 <b>声音</b>：综合买点“咚—咚”再读名字；辅助功能（指标、庄路模仿、胜进等）“叮-叮-叮”。<br>
-同一口几个买点并列只是名称并列，注码只下一次。本模型反映历史图形，不代表下一口胜率。</div>`;
+同一口几个买点并列只是名称并列，注码只下一次；庄闲同时有买点会写“庄闲冲突”，方向先按庄，自己判断。本模型反映历史图形，不代表下一口胜率。</div>`;
   ask('81858综合图形模型说明', [], [['关闭', '']], mirrorText(t, DIRECTION));
 }
 function entryFill(a) {
@@ -1672,12 +1681,13 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   $('dkStrMenu').onclick = async () => {
     const ck = (on) => (on ? '☑ ' : '☐ ');
     const r = await ask('庄闲强弱', [], [['86版主强弱' + (ST.mode === '86' ? ' ✓' : ''), '86'], ['85版融合' + (ST.mode === '85' ? ' ✓' : ''), '85'], ['庄闲强弱统计 ▸', 'cyc'], ['翻牌率使用说明', 'help'],
-      [ck(cmOn()) + '81858综合买点模式（关掉＝用原来的买点）', 'cmode'], ['81858综合模型说明', 'cmhelp'], [ck($('snd').checked) + '综合买点提示音（咚—咚＋读买点名）', 'snd'], [ck(auxOn()) + '辅助功能提示音（叮-叮-叮：指标、庄路模仿、胜进等）', 'aux'], ['买点语音（逐个开关，只管原来的买点） ▸', 'ev'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.mm) + '庄路模仿语音提醒', 'mm'], [ck(AL.on.win) + '胜进语音提醒', 'win'], [ck(AL.on.dir) + '庄闲强转向语音提醒', 'dir'], [ck(AL.on.shape) + '长路短路转换语音提醒', 'shape'], ['胜进提示使用说明', 'winhelp'], ['庄路模仿 ▸', 'mmhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
+      [ck(cmOn()) + '81858综合买点模式（关掉＝用原来的买点）', 'cmode'], ['81858综合模型说明', 'cmhelp'], [ck(avg4On()) + '平均盈利／正溢出／负溢出显示', 'avg4'], [ck($('snd').checked) + '综合买点提示音（咚—咚＋读买点名）', 'snd'], [ck(auxOn()) + '辅助功能提示音（叮-叮-叮：指标、庄路模仿、胜进等）', 'aux'], ['买点语音（逐个开关，只管原来的买点） ▸', 'ev'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.mm) + '庄路模仿语音提醒', 'mm'], [ck(AL.on.win) + '胜进语音提醒', 'win'], [ck(AL.on.dir) + '庄闲强转向语音提醒', 'dir'], [ck(AL.on.shape) + '长路短路转换语音提醒', 'shape'], ['胜进提示使用说明', 'winhelp'], ['庄路模仿 ▸', 'mmhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
       AL.warn.length ? '' : '<p style="color:#94a3b8">连错提醒（无）</p>');
     if (!r) return; if (r.action === '86' || r.action === '85') { ST.mode = r.action; render(); }
     else if (r.action === 'snd') { $('snd').checked = !$('snd').checked; $('snd').onchange(); }
     else if (r.action === 'cmode') { comboMode = !comboMode; try { localStorage.setItem(CMODE_KEY, comboMode ? '1' : '0'); } catch {} follow.hand = null; render(); toast(comboMode ? '已打开81858综合买点模式' : '已回到原来的买点'); }
     else if (r.action === 'cmhelp') cmGuide();
+    else if (r.action === 'avg4') { try { localStorage.setItem(AVG4_KEY, avg4On() ? '0' : '1'); } catch {} render(); toast(avg4On() ? '已打开平均盈利／溢出显示' : '已关掉，照旧显示平均负'); }
     else if (r.action === 'aux') { AL.on.aux = !auxOn(); localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); uiPush(); if (auxOn()) auxSound(); }
     else if (r.action === 'winhelp') winGuide();
     else if (r.action === 'mmhelp') mmGuide();
@@ -1831,7 +1841,7 @@ function holePrevText(stats, base) { const [w, l] = codeHolePreviews(stats, base
 function predPay(stake) { return $('dir').value === '庄' ? (stake * 95n + 50n) / 100n : stake; }
 function predCur(stake) {
   if (stake === null || stake <= 0n) return ['—', '—'];
-  const a = ses.engine.assetStats().current, f = (ai) => (ai.kind === '平均负' || ai.kind === '—' ? ai.text : (ai.kind === '平均盈利' ? '盈' : ai.kind) + ai.text);   // 400：预赢/预输也按第十章四种情况显示
+  const a = ses.engine.assetStats().current, f = (ai) => (ai.kind === '平均负' || ai.kind === '—' || ai.kind === '旧' ? ai.text : (ai.kind === '平均盈利' ? '盈' : ai.kind) + ai.text);   // 400：预赢/预输也按第十章四种情况显示
   return [f(avgInfo(a, { dn: 1, dp: predPay(stake) })), f(avgInfo(a, { dn: -1, dp: -stake }))];
 }
 function predSmall(stake) {
@@ -1929,7 +1939,7 @@ function dkXianFill() {
 }
 function dkGridFill(v) {
   if (!DESK) return; const a = ses.engine.assetStats().current, mine = DIRECTION === 'P' ? a.player : a.banker, other = DIRECTION === 'P' ? a.banker : a.player, n = mine - other, prof = a.account_assets - a.initial;   // 255：（现在账户资产 − 本资金回合开始资产）÷ 下风口数
-  { const ai = avgInfo(a); $('d-avg').textContent = ai.text; if ($('d-avgT')) $('d-avgT').textContent = ai.kind === '—' ? '平均负' : ai.kind; $('d-avg').style.color = ai.kind === '正溢出' || ai.kind === '平均盈利' ? '#bd1935' : ai.kind === '负溢出' ? '#1558bb' : ''; }   // 400：第十章四种情况＋口差为零
+  { const ai = avgInfo(a); $('d-avg').textContent = ai.text; if ($('d-avgT')) $('d-avgT').textContent = ai.kind === '—' || ai.kind === '旧' ? '平均负' : ai.kind; $('d-avg').style.color = ai.kind === '正溢出' || ai.kind === '平均盈利' ? '#bd1935' : ai.kind === '负溢出' ? '#1558bb' : ''; }   // 400：第十章四种情况＋口差为零
   $('d-net').textContent = n ? (n > 0 ? '+' : '') + n : '0';
   $('d-virt').textContent = W(v.virtual.combined_added);
   {   // 344：左列本回合——码洞 / 均洞（本资金回合，同快速盈亏里的码洞）、预赢 / 预输（同本回合“下注核心参考”，按下一注）
@@ -1957,6 +1967,7 @@ function uiNow() { return { cc: coverCombo, gh: goalHidden(), hc: { ...HC }, al:
 function uiPush(over = {}) { if (!SYNC || VIEW_ONLY || !SYNC.ready) return; try { act('setNotes', { ui: { ...uiNow(), ...over } }); save(); } catch (e) { console.warn(e); } }
 function uiPull() { if (!SYNC || !book || !book.notes || !book.notes.ui) return; const u = book.notes.ui;
   if ('cc' in u) coverCombo = !!u.cc; if (u.hc) Object.assign(HC, u.hc); if (u.al && u.a366) Object.assign(AL.on, u.al); else if (u.al && !uiPull.mig) { uiPull.mig = true; setTimeout(() => uiPush(), 0); }   // 366：账本里 366 以前存的开关不算，提醒先全部打开，再写回账本
+  if (SYNC && SYNC.ready && !VIEW_ONLY && localStorage.getItem('zdz81858-voice-all-401s-' + MODE) !== '1') { try { localStorage.setItem('zdz81858-voice-all-401s-' + MODE, '1'); } catch {} Object.assign(AL.on, { aux: true, ind: true, lo: true, up: true, win: true, mm: true, dir: true, shape: true }); setTimeout(() => uiPush(), 0); }   // 401：共享账本里存的提醒开关也一次性全部打开、写回账本
   const tg = $('dkTarget'), nt = $('dkNote'); if (tg && document.activeElement !== tg && 'tg' in u) tg.value = u.tg; if (nt && document.activeElement !== nt && 'nt' in u) nt.value = u.nt; }
 function render() {
   view = ses.view(); idleObserve(); uiPull();
@@ -2132,8 +2143,20 @@ function popGeom(kind) {
   const L = screen.availLeft || 0, T = screen.availTop || 0, room = window.screenX - L, w = room >= 560 ? Math.floor(room / 2) : Math.max(340, Math.round(screen.availWidth / 3)), h = Math.max(420, Math.min(window.outerHeight || screen.availHeight, screen.availHeight - 12));
   const x = Math.max(L, window.screenX - w * (kind === 'sr' ? 1 : 2)); return { w, h, x, y: Math.max(T, window.screenY || T) };
 }
+// 401：主界面左边放不下独立小窗口、窗口又够宽 → 用同页分栏（dockMode），不开会盖住主界面的小窗口
+const dockMode = () => DESK && !PHONE && (window.screenX - (screen.availLeft || 0)) < 340 && window.innerWidth >= 900;
+function dockSync() {
+  const on = [['sheetCur', $('sheetCur')], ['sheetSmall', $('sheetSmall')]].filter(([, el]) => el && el.ownerDocument === document && el.classList.contains('on'));
+  const use = dockMode() && on.length > 0; document.body.classList.toggle('dockL', use);
+  for (const id of ['sheetCur', 'sheetSmall']) { const el = $(id); if (el) el.classList.toggle('dk', use && el.classList.contains('on')); }
+  if (!use) { document.body.style.removeProperty('--dockW'); return; }
+  const mainW = Math.max(520, Math.round(window.innerWidth / 3)), pw = Math.max(320, Math.min(560, Math.floor((window.innerWidth - mainW) / on.length)));
+  on.forEach(([, el], i) => { el.style.setProperty('--pw', pw + 'px'); el.style.setProperty('--pl', i * pw + 'px'); });   // 本回合在最左，小回合紧挨主界面
+  document.body.style.setProperty('--dockW', pw * on.length + 'px');
+}
+{ const mo = new MutationObserver(dockSync); for (const id of ['sheetCur', 'sheetSmall']) if ($(id)) mo.observe($(id), { attributes: true, attributeFilter: ['class'] }); addEventListener('resize', dockSync); }
 function popOpen(kind) {
-  if (!DESK || PHONE) return false; if (ZPOP.isOpen(kind)) { ZPOP.w[kind].focus(); if (kind === 'cur') fillCur(); else popRefresh(); return true; }
+  if (!DESK || PHONE) return false; if (dockMode() && !ZPOP.isOpen(kind)) return false; if (ZPOP.isOpen(kind)) { ZPOP.w[kind].focus(); if (kind === 'cur') fillCur(); else popRefresh(); return true; }
   const g = popGeom(kind), gw = kind === 'cur' && !ZPOP.isOpen('sr') ? g.w * 2 : g.w, opener = kind === 'ca' && ZPOP.isOpen('sr') ? ZPOP.w.sr : window, w = opener.open('', 'zdz81858-' + MODE + '-' + kind, `popup=yes,width=${gw},height=${g.h},left=${g.x},top=${g.y}`); if (!w) return false;
   const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${kind === 'sr' ? '小回合' : kind === 'ca' ? '本回合资产' : '本回合功能'} · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"></body></html>`); d.close();
   ZPOP.w[kind] = w;
@@ -2260,7 +2283,7 @@ function act(method, ...args) {   // 所有改动账本的操作都走这里
   const op = { id: SYNC.dev.id + '-' + Date.now().toString(36) + '-' + (SYNC.seq++).toString(36), dev: SYNC.dev.id, name: SYNC.dev.name, ct: Date.now(), m: method, a: enc(args), v: MY_VER };
   if (method === 'record') { const res = args[0]; for (const o of SYNC.ops.values()) if (o.dev !== SYNC.dev.id && o.m === 'record' && dec(o.a)[0] === res && Math.abs(o.ct - op.ct) < 8000) { toast('⚠ 可能重复记录：' + (o.name || '另一台设备') + ' 几秒内也记了 ' + sym(res)); break; } }
   const r = applyOp(op); op.atMs = Date.now() + 1e12; op.pending = true;   // 本机的新操作排在最后，确认后按服务器时间排
-  SYNC.ops.set(op.id, op); SYNC.order.push(op.id); SYNC.mine.set(op.id, op); SYNC.pending++; lightNow(); saveSH();
+  SYNC.ops.set(op.id, op); SYNC.order.push(op.id); SYNC.mine.set(op.id, op); SYNC.pending++; lightNow(); saveSHNow();
   SYNC.fb.writeOp(SYNC.uid, MODE, { id: op.id, dev: op.dev, name: op.name, ct: op.ct, m: op.m, a: op.a, v: op.v }).catch((e) => toast('上传失败，已存本机，联网后自动补传：' + (e.code || e.message)));
   return r;
 }
@@ -2277,7 +2300,9 @@ function healEdits() {   // 250：旧版本设备打包历史时会把“改过�
   if (!Object.keys(fix).length) return;
   try { apply(act('restoreEdits', fix), '旧版本设备把改过的数据冲掉了，已自动恢复；请把所有设备都点“刷新”升级'); } catch (e) { console.warn(e); }
 }
-function saveSH() { if (SYNC) try { localStorage.setItem(SH_KEY, JSON.stringify({ gen: SYNC.gen, order: SYNC.order.map((id) => SYNC.ops.get(id)).filter(Boolean) })); } catch {} }
+function saveSHNow() { clearTimeout(saveSH.t); saveSH.t = null; if (SYNC) try { localStorage.setItem(SH_KEY, JSON.stringify({ gen: SYNC.gen, order: SYNC.order.map((id) => SYNC.ops.get(id)).filter(Boolean) })); } catch {} }
+function saveSH() { if (!SYNC || saveSH.t) return; saveSH.t = setTimeout(saveSHNow, 1500); }   // 401：每次同步都整份写本机太慢——合并起来 1.5 秒写一次
+addEventListener('pagehide', () => { if (saveSH.t) saveSHNow(); });
 async function rebuildShared(list, label) {   // 顺序变了（几台设备同时记）：从打包的历史重新按顺序执行
   const b = deserialize(SYNC.base); book = b; ses = new Session(book); opDirty = false;
   SYNC.order = []; for (const op of list) { try { applyOp(op); } catch (e) { console.warn('跳过无法执行的操作', op, e); } SYNC.order.push(op.id); }
@@ -2304,7 +2329,7 @@ async function onOpsInner(list) {
     if (!fresh.length) { saveSH(); return; }
     let r = null, from = null;
     for (const o of list.slice(SYNC.order.length)) { try { const x = applyOp(o); if (x && x.rebuild) r = { rebuild: true }; if (x && x.from != null) from = from === null ? x.from : Math.min(from, x.from); } catch (e) { console.warn(e); } SYNC.order.push(o.id); if (o.dev !== SYNC.dev.id) remoteNotice(o); }
-    await apply(r ? { ...r, from } : { from }); saveSH(); return;
+    await apply(r ? { ...r, from } : { from }); saveSH(); maybeCompact(list); return;   // 401：正常同步时也打包（原来只在顺序变了才打包，操作越攒越多，越来越卡）
   }
   for (const o of fresh) if (o.dev !== SYNC.dev.id) remoteNotice(o);
   await rebuildShared(list.map((o) => SYNC.ops.get(o.id)));
@@ -2313,7 +2338,7 @@ async function onOpsInner(list) {
 async function maybeCompact(list) {
   const confirmed = list.filter((o) => !o.pending);
   if (OUTDATED || confirmed.some((o) => (o.v || 0) > MY_VER || typeof ses[o.m] !== 'function')) { markOutdated(); return; }   // 247：旧版本设备不打包，免得把新版本改过的数据（最大动用资产、做盘虚拟资产等）冲掉
-  if (SYNC.compacting || confirmed.length < (TEST_COMPACT || 1500) || SYNC.pending || !navigator.onLine) return;
+  if (SYNC.compacting || confirmed.length < (TEST_COMPACT || 300) || SYNC.pending || !navigator.onLine) return;
   SYNC.compacting = true;
   try {
     const n = chunkCount(book), chunks = [], hashes = [], changed = [];
@@ -2321,7 +2346,7 @@ async function maybeCompact(list) {
     const last = confirmed[confirmed.length - 1];
     const ok = await SYNC.fb.compact(SYNC.uid, MODE, SYNC.gen, { meta: JSON.stringify(metaOf(book)), chunks, hashes, changed, upToAt: last.at, upToId: last.id, ver: MY_VER });
     if (!ok) return;
-    SYNC.base = serialize(book); SYNC.gen++; SYNC.order = []; await idbRun((st) => st.put(SYNC.base, SH_KEY + '/base')); saveSH();
+    SYNC.base = serialize(book); SYNC.gen++; SYNC.order = []; await idbRun((st) => st.put(SYNC.base, SH_KEY + '/base')); saveSHNow();
     await SYNC.fb.deleteOps(SYNC.uid, MODE, confirmed.map((o) => o.id));
   } catch (e) { console.warn('打包失败，下次再试', e); } finally { SYNC.compacting = false; }
 }
@@ -3130,7 +3155,7 @@ const OPS = {
   _oldDownload: guard(async () => { const dl = await claude.use('downloads'); if (!dl) return toast('这里不能下载，请用“复制备份文字”'); try { await dl.save({ filename: `只打${OWN}81858手机版备份-${new Date().toISOString().slice(0, 10)}.json`, data: serialize(book) }); } catch { toast('下载被取消'); } }),
   stats: () => { $('sheetHis').classList.remove('on'); saOpen(); },
   graph: () => { $('sheetHis').classList.remove('on'); grOpen(); }, closelog: () => { $('sheetHis').classList.remove('on'); clOpen(); }, srclose: () => { $('sheetHis').classList.remove('on'); srcOpen(); },
-  caOpen: () => { if (ZPOP.isOpen('ca')) { ZPOP.w.ca.close(); return; } if (!popOpen('ca')) { if (DESK && !PHONE) toast('本回合资产窗口没打开：请允许本网站弹出窗口'); else openSheet('cur', 'cur-assets'); } popRefresh(); },   // 304：从小回合窗口点开时由小回合窗口自己开新窗口（不被拦截），开在小回合左边；电脑上不再盖住主界面
+  caOpen: () => { if (ZPOP.isOpen('ca')) { ZPOP.w.ca.close(); return; } if (!popOpen('ca')) { if (DESK && !PHONE && !dockMode()) toast('本回合资产窗口没打开：请允许本网站弹出窗口'); else openSheet('cur', 'cur-assets'); } popRefresh(); },   // 304：从小回合窗口点开时由小回合窗口自己开新窗口（不被拦截），开在小回合左边；电脑上不再盖住主界面
   srInit: guard(async () => { const r0 = ses.engine.smallRound(); const r = await ask('修改小回合启动真实账户资产', [{ label: '启动真实账户资产（元）', value: money(r0.initial) }], undefined, '<p class="sync" style="text-align:left">只改小回合的起点，之后的实际盈亏照常计算；不改变账户和历史记录。</p>'); if (r) await apply(act('setSmallRoundInitial', r.values[0]), '小回合启动资产已修改'); }),
   srEdit: guard(async () => { const r = ses.engine.smallRound(); if (!r.active) return toast('小回合未启动，请先重启小回合'); const dir = DIRECTION === 'P';
     const res = await ask('修改小回合数据', [{ label: '累计盈利', value: money(r.cumulative_profit || 0n) }, { label: (dir ? '闲' : '庄') + '（口数）', value: String(dir ? r.player : r.banker) }, { label: (dir ? '庄' : '闲') + '（口数）', value: String(dir ? r.banker : r.player) }, { label: '实际盈亏', value: money(r.net) }], [['取消', ''], ['保存', 'ok', 'primary']],
@@ -3336,6 +3361,8 @@ function chime() { try { audioCtx = audioCtx || new (window.AudioContext || wind
 // 400：第八章——整个系统只用两种声音：辅助功能（指标、庄路模仿、胜进、布林线提醒等）一种，三声往上走的“叮-叮-叮”；
 // 81858综合买点另一种，两声往下走的“咚—咚”（方波，低沉），再读出具体买点名称。两种都默认打开，各自可以关。
 const auxOn = () => AL.on.aux !== false;
+// 401：所有语音一次性全部打开（综合买点、辅助功能、指标、庄路模仿、胜进、布林线、转向），以后自己关的照样记住
+if (localStorage.getItem('zdz81858-voice-all-401-' + MODE) !== '1') { Object.assign(AL.on, { aux: true, ind: true, lo: true, up: true, win: true, mm: true, dir: true, shape: true }); try { localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); localStorage.setItem(SND_KEY, '1'); localStorage.setItem('zdz81858-voice-all-401-' + MODE, '1'); } catch {} $('snd').checked = true; }
 function auxSound() { winChime(); }
 function comboSound() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume();
   const t0 = audioCtx.currentTime; [[523, 0], [392, 0.26]].forEach(([f, d]) => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.12, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + d + 0.24); o.connect(g).connect(audioCtx.destination); o.start(t0 + d); o.stop(t0 + d + 0.25); }); } catch {} }
