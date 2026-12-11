@@ -899,7 +899,7 @@ export const COMBO_CASINO_B = ['闲庄闲', '庄庄闲闲', '闲庄庄庄闲', '
 export class ComboTracker {
   constructor() { this.groups = []; this.open = null; this.close = 0; this.win = []; this.count = 0; this.kinds = []; this.tail = ''; this.groupSig = false; }
   consume(sym) {   // sym：'B' 本方（只打庄＝庄）/ 'P' 对方
-    const before = this.signals(!!this.playerOn); this.kinds[this.count] = before.formal.length ? 'formal' : before.nosig ? 'nosig' : ''; this.names = this.names || []; this.names[this.count] = before.formal.map((x) => x.name).join(',');   // 412：记下每口当时的正式买点名字
+    const before = this.signals(!!this.playerOn); this.kinds[this.count] = before.formal.length ? 'formal' : before.nosig ? 'nosig' : ''; this.names = this.names || []; this.names[this.count] = before.formal.map((x) => x.name + '|' + x.side).join(',');   /* 420：名字|方向，给买点成绩单用 */   // 412：记下每口当时的正式买点名字
     if (this.kinds.length > 4000) { this.kinds = this.kinds.slice(-2000); this.names = (this.names || []).slice(-2000); this.kindBase = (this.kindBase || 0) + 2000; }
     if (this.open && this.open.s === sym) this.open.L++;
     else { if (this.open) { this.groups.push(this.open); if (this.groups.length > 60) this.groups.shift(); } this.open = { s: sym, L: 1 }; this.groupSig = false; }

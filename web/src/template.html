@@ -1262,7 +1262,7 @@ function xsScore(a) {   // 庄强长路+2、庄强+1、闲强−2、方向不明
   if (xsPP(a)) { s += 2; parts.push('拍拍庄+2'); } else if (a && a.cm && a.cm.formal.some((x) => x.side === 'B')) { s += 1; parts.push('有买点+1'); }   // 412：拍拍庄单独加2分
   return { s, parts };
 }
-function xsPP(a) { const nm = (x) => String(x || '').split(',').includes('拍拍庄'); if (a && a.cm) { winChain(a.cm); if (nm(winChain.start)) return true; return a.cm.formal.some((x) => x.name === '拍拍庄'); } return false; }   // 412：这一串连赢是从拍拍庄买点开始的（或这一口就是拍拍庄）
+function xsPP(a) { const nm = (x) => String(x || '').split(',').map((y) => y.split('|')[0]).includes('拍拍庄'); if (a && a.cm) { winChain(a.cm); if (nm(winChain.start)) return true; return a.cm.formal.some((x) => x.name === '拍拍庄'); } return false; }   // 412：这一串连赢是从拍拍庄买点开始的（或这一口就是拍拍庄）
 function xsPlan(a) {   // 返回 { amt, text } 或 null
   const st = a && a.combo && a.combo.settings; if (!st || !st.xsOn) return null;
   const add = Number(st.xsAdd) > 0 ? Number(st.xsAdd) : 0, L = xsLosses(); if (!L.length) return null;
@@ -1429,11 +1429,32 @@ function overCap(v) { const c = limitCap(), n = Number(String(v).trim()); return
 let capLast = '';
 $('stake').addEventListener('input', () => { const c = overCap($('stake').value); if (c !== null) { $('stake').value = capLast; toast('限注：最高只能打 ' + c); } else capLast = $('stake').value; });
 $('stake').addEventListener('input', entryCaption);
+// 420：买点成绩单——每个买点出现几次、准几次（开出来跟它说的方向一样）、实际下注几口、赢几口、一共赚亏多少；本回合、小回合各算各的
+function bpStats(scope) {
+  const E = ses.engine, cm = E && E.cm; if (!cm || !cm.names || !view) return null; const rows = view.rows, out = new Map();
+  let srStart = null; if (scope === 'sr') { try { const sr = E.smallRound(); if (!sr.active || sr.start_count == null) return null; srStart = sr.start_count; } catch { return null; } }
+  const rd = rows.length ? rows[rows.length - 1].round : null; let k = 0;
+  for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if (r.result !== 'B' && r.result !== 'P') continue; if (Math.abs(Number(r.bet)) === 20) continue;
+    const idx = cm.count - 1 - k++; if (scope === 'sr' ? r.count <= srStart : r.round !== rd) break; const nm = cm.nameAt ? cm.nameAt(idx) : ''; if (!nm) continue;
+    for (const it of nm.split(',')) { const [name, sd] = it.split('|'); if (!name) continue; const raw = DIRECTION === 'P' ? (sd === 'B' ? 'P' : 'B') : (sd || 'B');
+      const o = out.get(name) || { name, side: sd || 'B', n: 0, hit: 0, bn: 0, bw: 0, pnl: 0 }; o.n++; if (r.result === raw) o.hit++;
+      if (Math.abs(Number(r.bet)) > 20) { o.bn++; if (r.profit > 0n) o.bw++; o.pnl += Number(r.profit) / 100; } out.set(name, o); } }
+  return [...out.values()].sort((a, b) => b.n - a.n);
+}
+function bpTable(scope, title) {
+  const L = bpStats(scope); if (!L) return `<h4 style="margin:10px 0 4px;color:#6b21a8">${title}</h4><p style="color:#6b7280">${scope === 'sr' ? '小回合还没启动' : '没有数据'}</p>`;
+  if (!L.length) return `<h4 style="margin:10px 0 4px;color:#6b21a8">${title}</h4><p style="color:#6b7280">这段时间还没有出过买点</p>`;
+  const pc = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '—'), side = (x) => mirrorText(x, DIRECTION);
+  return `<h4 style="margin:10px 0 4px;color:#6b21a8">${title}</h4><table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="background:#eee"><th style="text-align:left">买点</th><th>出现</th><th>准</th><th>下注</th><th>赢</th><th style="text-align:right">盈亏</th></tr>` +
+    L.map((o) => `<tr style="border-top:1px solid #ddd"><td style="color:${o.side === 'B' ? '#bd1935' : '#1558bb'}">${esc(side(o.name))}</td><td style="text-align:center">${o.n}</td><td style="text-align:center;font-weight:700;color:${o.n >= 10 && o.hit / o.n >= 0.55 ? '#16803c' : o.n >= 10 && o.hit / o.n < 0.45 ? '#bd1935' : '#374151'}">${pc(o.hit, o.n)}</td><td style="text-align:center">${o.bn}</td><td style="text-align:center">${pc(o.bw, o.bn)}</td><td style="text-align:right;color:${o.pnl >= 0 ? '#bd1935' : '#1558bb'}">${o.pnl >= 0 ? '+' : ''}${Math.round(o.pnl)}</td></tr>`).join('') + '</table>';
+}
+function bpReport() { return '<div style="margin-top:10px;border-top:2px solid #6b21a8;padding-top:4px"><b style="color:#6b21a8">买点成绩单</b>' + bpTable('cur', '本回合') + bpTable('sr', '小回合') +
+  '<p style="font-size:12px;color:#6b7280;line-height:1.5;margin-top:6px">出现＝这个买点亮过几次；准＝亮了以后下一口开出来的跟它说的方向一样，占几成；下注＝那几口里真下了注的口数；赢＝下注那几口赢了几成；盈亏＝下注那几口一共赚亏多少。出现满10次以上，准55%以上标绿、45%以下标红；次数少的先别太当真。</p></div>'; }
 $('entryCap').onclick = () => {   // 买点明细：逐条编号
   if (cmOn() && advice && advice.cm) { const cm = advice.cm, side = (x) => mirrorText(x, DIRECTION), list = cm.formal.length ? cm.formal : cm.nosig ? [{ name: NO_SIGNAL_TXT, side: 'B' }] : [];
-    if (!list.length) return toast('当前没有成立的买点'); const amt = $('stake').value.trim();
-    return ask('81858综合买点 ' + list.length + '项' + (new Set(list.map((x) => x.side)).size > 1 ? '｜' + side('庄闲冲突') : ''), [], [['关闭', '']], list.map((x, i) => `<div class="kv"><span style="color:${x.side === 'B' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(x.side === 'B' ? '庄' : '闲'))}  ${esc(side(x.name))}</span><b>${esc(i ? '' : amt || '自己填')}</b></div>`).join('') + '<p style="color:#64748b;text-align:left">同一口几个买点并列只是名称并列，注码只下一次，不叠加。</p>'); }
-  if (!advice || !advice.details.length) return toast('当前没有成立的买点');
+    if (!list.length) return ask('买点成绩单', [], [['关闭', '']], '<p style="color:#6b7280">当前没有成立的买点。</p>' + bpReport()); const amt = $('stake').value.trim();   // 420
+    return ask('81858综合买点 ' + list.length + '项' + (new Set(list.map((x) => x.side)).size > 1 ? '｜' + side('庄闲冲突') : ''), [], [['关闭', '']], list.map((x, i) => `<div class="kv"><span style="color:${x.side === 'B' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(x.side === 'B' ? '庄' : '闲'))}  ${esc(side(x.name))}</span><b>${esc(i ? '' : amt || '自己填')}</b></div>`).join('') + '<p style="color:#64748b;text-align:left">同一口几个买点并列只是名称并列，注码只下一次，不叠加。</p>' + bpReport()); }   // 420：后面接买点成绩单
+  if (!advice || !advice.details.length) return ask('买点成绩单', [], [['关闭', '']], '<p style="color:#6b7280">当前没有成立的买点。</p>' + bpReport());   // 420
   let side = (x) => mirrorText(x, DIRECTION), rows = advice.details.map(([sd, n, amt, prog], i) => (n === '全买点' && (advice.xpatBuy ? (sd = '闲', n = '闲拍拍连', amt = xpatAmt()) : advice.xpat ? (n = '全买点（' + mirrorText(advice.xpatStrong ? '闲拍拍连（庄强）' : '闲拍拍连', DIRECTION) + '）', amt = '不提示注码') : (amt = coverAmt(advice), coverNoSig(advice) && (n = '全买点（无信号买庄）'))), 0) || `<div class="kv"><span style="color:${side(sd) === '庄' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(sd))}  ${esc(side(PAIRNAME(n)))}</span><b>${esc(amt || (n === '庄转闲' ? '不提示注码' : '未设注码'))}${prog ? '（自动胜进）' : ''}</b></div>`).join(''); if (advice.allCover && advice.xpatBuy && advice.xpatShort) rows = `<div class="kv"><span style="color:#bd1935">下风不足8口，输了平均负会涨</span></div>` + rows;   // 369
   ask('买点明细 ' + advice.details.length + '项' + (new Set(advice.details.map((x) => x[0])).size > 1 ? '｜' + side('庄闲冲突') : ''), [], [['关闭', '']], rows);
 };
