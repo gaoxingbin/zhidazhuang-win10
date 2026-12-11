@@ -1297,6 +1297,7 @@ function cmCaption(a) {   // 第六章：主界面写具体买点名称，几个
   const cf = bt && pt ? mirrorText('庄闲冲突｜', DIRECTION) : '';   // 401：庄闲同时有买点，全部列出来，方向先按庄，自己判断
   cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || (winChain(cm) === 'formal' ? '<span class="ens">' + esc(mirrorText(winChain.n === 1 && xsPlan(a) ? xsPlan(a).text : altOn(a) ? (winChain.n % 2 ? '交替锁利 第' + (winChain.n + 1) + '口打合计' : '交替锁利 第' + (winChain.n + 1) + '口减' + lockAmt(a)) : winChain.n === 2 && lockAmt(a) ? '第三口锁利 减' + lockAmt(a) : winChain.n >= 3 && stepAmt(a) ? '第' + (winChain.n + 1) + '口递增 加' + stepAmt(a) : '胜进跟庄 按注码组合', DIRECTION)) + '</span>' : '') || '等待信号';   // 404
   altAlert(cm);
+  if ((bt || pt || ns) && winChain(cm) === 'formal' && winChain.n === 1) { const xp = xsPlan(a); if (xp && xp.amt > 0) cap.insertAdjacentHTML('beforeend', '<span class="eb">' + esc(mirrorText('｜' + xp.text, DIRECTION)) + '</span>'); }   // 414：胜进口有买点时也写出消数（原来被买点名字挡住了）
   if (cm.alt && cm.alt.on) cap.insertAdjacentHTML('beforeend', '<span class="ens">' + esc(mirrorText('｜交替行情 ' + cm.alt.a + '↔' + cm.alt.b + '，下组可能' + cm.alt.next, DIRECTION)) + '</span>');   // 413：交替行情提示
   cap.classList.toggle('idle', !bt && !pt && !ns && winChain(cm) !== 'formal' && !(cm.alt && cm.alt.on));
 }
