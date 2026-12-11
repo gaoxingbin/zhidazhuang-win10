@@ -674,8 +674,8 @@ export class Session {
   setTiers(current, history) { for (const v of [...current, ...history]) cents(v); this.book.tiers = { current: current.map(String), history: history.map(String) }; return { from: null }; }
   setCombo(c) {   // 240 注码组合：勾选项与增量资金（只改联动注码，不动账本数字）
     const inc = String(c.increment ?? '').trim(); if (inc && !posQ(inc)) throw Error('增量资金请填正数，或留空清零');
-    const lk = String(c.lock ?? '').trim(); if (lk && !posQ(lk)) throw Error('锁利金额请填正数，或留空');
-    { const cs = comboSettings({ checks: c.checks, dynIndex: c.dynIndex, dynRate: c.dynRate, lockOn: c.lockOn, lock: lk }); this.book.combo241 = { checks: cs.checks, increment: inc, dynIndex: cs.dynIndex, dynRate: cs.dynRate, lockOn: cs.lockOn, lock: cs.lock }; } delete this.book.combo; return { rebuild: false, from: null };
+    const lk = String(c.lock ?? '').trim(); if (lk && !posQ(lk)) throw Error('锁利金额请填正数，或留空'); const sp = String(c.step ?? '').trim(); if (sp && !posQ(sp)) throw Error('递增金额请填正数，或留空');
+    { const cs = comboSettings({ checks: c.checks, dynIndex: c.dynIndex, dynRate: c.dynRate, lockOn: c.lockOn, lock: lk, stepOn: c.stepOn, step: sp }); this.book.combo241 = { checks: cs.checks, increment: inc, dynIndex: cs.dynIndex, dynRate: cs.dynRate, lockOn: cs.lockOn, lock: cs.lock, stepOn: cs.stepOn, step: cs.step }; } delete this.book.combo; return { rebuild: false, from: null };
   }
   setEntry(patch) {
     const e = { ...defaultEntrySettings(), ...(this.book.entry || {}) }, next = { ...e, ...patch, enabled: { ...e.enabled, ...(patch.enabled || {}) }, manual: { ...e.manual, ...(patch.manual || {}) }, graph: { ...e.graph, ...(patch.graph || {}) }, player: { ...(e.player || {}), ...(patch.player || {}) }, unified: patch.unified ? { ...patch.unified } : { ...(e.unified || {}) } };
@@ -1299,7 +1299,7 @@ const posQ = (v) => { if (v == null) return null; const q = v instanceof Q ? v :
 export function comboSettings(c) { const checks = { ...COMBO_CHECKS }; for (const k of Object.keys(COMBO_CHECKS)) if (c && c.checks && k in c.checks) checks[k] = !!c.checks[k];
   const di = Number(c && c.dynIndex), dr = Number(c && c.dynRate);   // 338：资金动态选第几档（0～12 ＝ 0.3～1.5 倍平均负）、注码动态选回收比例
   return { checks, increment: c && posQ(c.increment) ? String(c.increment).trim() : '', dynIndex: Number.isInteger(di) && di >= 0 && di <= 12 ? di : 0, dynRate: RATES.includes(dr) ? dr : 80,
-    lockOn: !!(c && c.lockOn), lock: c && posQ(c.lock) ? String(c.lock).trim() : '' }; }   // 405：第三口锁利（连赢两口后第三口＝组合合计减锁利金额）
+    lockOn: !!(c && c.lockOn), lock: c && posQ(c.lock) ? String(c.lock).trim() : '', stepOn: !!(c && c.stepOn), step: c && posQ(c.step) ? String(c.step).trim() : '' }; }   // 406：第四口起递增   // 405：第三口锁利（连赢两口后第三口＝组合合计减锁利金额）
 // 338：资金动态、注码动态这两项只加“比平均负多出的部分”——平均负已经单独算了，所以去掉前面的 1：
 // 资金动态 ＝ 平均负 ×（档位倍数 − 1），原来 ×1.3 的档变成 ×0.3；注码动态 ＝ 所选回收比例的注码 − 平均负（不够平均负就不加）。原来的动态注码表和公式不动。
 export function dynItems(cur, dynIndex, dynRate) {

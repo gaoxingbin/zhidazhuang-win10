@@ -1229,12 +1229,15 @@ function winChain(cm) {   // 404：最近连赢几口，连赢的第一口当时
   for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if ((r.result !== 'B' && r.result !== 'P') || Number(r.bet) === 20) continue; if (Number(r.bet) > 0 && r.profit > 0n) j++; else break; }
   winChain.n = j; return j ? (kinds[j - 1] || '') : '';
 }
+function stepAmt(a) { const st = a && a.combo && a.combo.settings; if (!st || !st.stepOn) return 0; const v = Number(st.step); return Number.isFinite(v) && v > 0 ? v : 0; }   // 406：第四口起每口递增金额（打勾才算）
 function lockAmt(a) { const st = a && a.combo && a.combo.settings; if (!st || !st.lockOn) return 0; const v = Number(st.lock); return Number.isFinite(v) && v > 0 ? v : 0; }   // 405：第三口锁利金额（打勾才算）
 function stakeCombo(a) {   // 第七章：正常买点第一注＝平均负；成功后胜进＝“下一口”组合资金；无信号买庄＝平均负一半，成功后不自动填；没有有效平均负就空着
   const cm = a.cm; if (!cm) return '';
   const ai = avgInfo(), avg = ai.kind === '平均负' && ai.value > 0 ? ai.value : null;
   const l = lastBetRow(), won = !!(l && Number(l.bet) > 0 && l.profit > 0n);
-  const ch = winChain(cm); if (ch === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); if (!(t > 0)) return ''; const v = Number(floor5(t)), lk = winChain.n === 2 ? lockAmt(a) : 0; if (!lk) return floor5(t); const r = v - lk; return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 405：连赢两口后的第三口＝组合合计减锁利；第四口起照常   // 404：从正式买点开始赢，连赢期间每一口都按注码组合合计打（这一口有没有买点都一样），输了才回到平均负
+  const ch = winChain(cm); if (ch === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); if (!(t > 0)) return ''; const v = Number(floor5(t)), n = winChain.n, st = stepAmt(a);
+    if (n >= 3 && st) { const b3 = v - lockAmt(a), r = b3 + (n - 2) * st; return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 406：第四口＝第三口＋递增，第五口＝第四口＋递增……输一口重新开始
+    const lk = n === 2 ? lockAmt(a) : 0; if (!lk) return floor5(t); const r = v - lk; return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 405：连赢两口后的第三口＝组合合计减锁利；没开递增时第四口起照常   // 404：从正式买点开始赢，连赢期间每一口都按注码组合合计打（这一口有没有买点都一样），输了才回到平均负
   if (cm.formal.length) {
     if (won && cm.prevKind === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); return t > 0 ? floor5(t) : ''; }
     if (won && cm.prevKind === 'nosig') return '';
@@ -1249,7 +1252,7 @@ function cmCaption(a) {   // 第六章：主界面写具体买点名称，几个
   const cm = a.cm, b = cm.formal.filter((x) => x.side === 'B').map((x) => x.name), p = cm.formal.filter((x) => x.side === 'P').map((x) => x.name), cap = $('entryCap');
   const bt = b.length ? mirrorText(b.join(' / ') + ' 买庄', DIRECTION) : '', pt = p.length ? mirrorText(p.join(' / ') + ' 买闲', DIRECTION) : '', ns = !b.length && !p.length && cm.nosig ? mirrorText(NO_SIGNAL_TXT, DIRECTION) : '';
   const cf = bt && pt ? mirrorText('庄闲冲突｜', DIRECTION) : '';   // 401：庄闲同时有买点，全部列出来，方向先按庄，自己判断
-  cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || (winChain(cm) === 'formal' ? '<span class="ens">' + esc(mirrorText(winChain.n === 2 && lockAmt(a) ? '第三口锁利 减' + lockAmt(a) : '胜进跟庄 按注码组合', DIRECTION)) + '</span>' : '') || '等待信号';   // 404
+  cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || (winChain(cm) === 'formal' ? '<span class="ens">' + esc(mirrorText(winChain.n === 2 && lockAmt(a) ? '第三口锁利 减' + lockAmt(a) : winChain.n >= 3 && stepAmt(a) ? '第' + (winChain.n + 1) + '口递增 加' + stepAmt(a) : '胜进跟庄 按注码组合', DIRECTION)) + '</span>' : '') || '等待信号';   // 404
   cap.classList.toggle('idle', !bt && !pt && !ns && winChain(cm) !== 'formal');
 }
 const NO_SIGNAL_TXT = '无信号买庄';
@@ -3222,8 +3225,9 @@ const openCombo = guard(async () => {
   const row = ([k, t]) => `<tr><td style="font-weight:700;padding:3px 0">${esc(t)}</td><td style="text-align:right;padding:3px 8px">${k === 'increment' ? `<input id="f0" inputmode="decimal" value="${esc(cm.settings.increment)}" style="width:76px;text-align:right"> <button type="button" id="cbClear">清零</button>` : `${pick(k)}<span id="cv_${k}" style="${box}">${esc(comboShow(items[k]))}</span>`}</td><td><label style="margin:0"><input type="checkbox" data-ck="${k}"${chk[k] ? ' checked' : ''}>开</label></td></tr>`;
   const html = `<label style="display:block;margin:0 0 6px;font-weight:700;color:#bd1935"><input type="checkbox" id="ccOn"${coverCombo ? ' checked' : ''}> 全买点接注码组合（关＝全买点只用平均负；开＝用下面合计）</label><table class="combo" style="width:100%;border-collapse:collapse"><tr style="color:#5d6472"><td>项目</td><td style="text-align:right;padding-right:8px">每口金额</td><td>开关</td></tr>${COMBO_ITEMS.map(row).join('')}
     <tr><td colspan="3"><hr style="border:0;border-top:1px solid #999"></td></tr><tr><td style="font-weight:700;padding:3px 0;color:#bd1935">第三口锁利</td><td style="text-align:right;padding:3px 8px">减 <input id="f1" inputmode="decimal" value="${esc(cm.settings.lock || '')}" style="width:76px;text-align:right"></td><td><label style="margin:0"><input type="checkbox" id="lkOn"${cm.settings.lockOn ? ' checked' : ''}>开</label></td></tr>
+    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">第四口起递增</td><td style="text-align:right;padding:3px 8px">加 <input id="f2" inputmode="decimal" value="${esc(cm.settings.step || '')}" style="width:76px;text-align:right"></td><td><label style="margin:0"><input type="checkbox" id="stOn"${cm.settings.stepOn ? ' checked' : ''}>开</label></td></tr>
     <tr><td colspan="3"><hr style="border:0;border-top:1px solid #999"></td></tr><tr><td colspan="2">合计（每口，四舍五入到整十）</td><td id="cbTotal" style="color:#bd1935;font-size:16px;font-weight:900">—</td></tr></table>
-    <p class="sync" style="text-align:left">平均负、平均码洞、手动/自动虚拟追加自动填（虚拟追加按下风口数分摊成每口）；<br>增量资金手动填。<br>资金动态、注码动态：选好档位，只加比平均负多出的部分（资金动态＝平均负×0.3起，注码动态＝所选注码减平均负），有手气时打勾，没有就不勾。<br>打开“全买点接注码组合”：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。关着就一直只打平均负。<br>第三口锁利（打勾才用）：连赢两口（两连庄）后的第三口＝合计减锁利金额，比如合计130、锁20 → 打110；第四口起恢复合计；输一口重新开始。</p>`;
+    <p class="sync" style="text-align:left">平均负、平均码洞、手动/自动虚拟追加自动填（虚拟追加按下风口数分摊成每口）；<br>增量资金手动填。<br>资金动态、注码动态：选好档位，只加比平均负多出的部分（资金动态＝平均负×0.3起，注码动态＝所选注码减平均负），有手气时打勾，没有就不勾。<br>打开“全买点接注码组合”：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。关着就一直只打平均负。<br>第三口锁利（打勾才用）：连赢两口（两连庄）后的第三口＝合计减锁利金额，比如合计130、锁20 → 打110；没开递增时第四口起恢复合计。<br>第四口起递增（打勾才用）：第四口＝第三口＋递增，第五口＝第四口＋递增，以此类推，比如第三口110、递增20 → 130、150、170……输一口重新开始。</p>`;
   const pr = ask('注码组合｜开着的项目相加＝下一注金额', [], [['取消', ''], ['保存', 'ok', 'primary']], html);
   const inc = $('f0'), okInc = () => { const v = inc.value.trim(); return v && /^\d+(\.\d+)?$/.test(v) && Number(v) > 0 ? v : ''; };
   const fdSel = $('selFd'), cdSel = $('selCd');
@@ -3234,7 +3238,7 @@ const openCombo = guard(async () => {
   const r = await pr; if (!r) return; const checks = {}, increment = inc.value.trim();
   coverCombo = $('ccOn').checked; try { localStorage.setItem(CC_KEY, coverCombo ? '1' : '0'); } catch {} uiPush();   // 299
   $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { checks[x.dataset.ck] = x.checked; });
-  follow.sig = null; await apply(act('setCombo', { checks, increment, dynIndex: Number(fdSel.value), dynRate: Number(cdSel.value), lockOn: $('lkOn').checked, lock: $('f1').value.trim() }), '注码组合已保存');
+  follow.sig = null; await apply(act('setCombo', { checks, increment, dynIndex: Number(fdSel.value), dynRate: Number(cdSel.value), lockOn: $('lkOn').checked, lock: $('f1').value.trim(), stepOn: $('stOn').checked, step: $('f2').value.trim() }), '注码组合已保存');
 });
 $('stakeCap').onclick = openCombo;
 $('startStake').onclick = OPS.start;
