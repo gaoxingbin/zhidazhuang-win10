@@ -1072,7 +1072,7 @@ body.desk .dkverd b .vl2{font-size:12px;line-height:13px;font-weight:800}
       <span hidden><button id="dkPlus"></button><button id="dkVMenu"></button><span id="d-virt"></span></span>
     </div>
     <div class="dkcol">
-      <div class="dc"><b class="t">累计盈利</b><span class="v" id="d-cum">0</span></div>
+      <div class="dc" id="dkCumCell"><b class="t">累计盈利</b><span class="v" id="d-cum">0</span></div>
       <div class="dc dc2"><div class="r"><b class="t"><span id="d-diffT">庄闲差</span><button class="dkplus" id="dkWind" hidden aria-label="本回合庄闲差统计">▸</button></b><span class="v" id="d-diff">0</span></div><div class="r"><b class="t">胜率</b><span class="v" id="d-rate">—</span></div></div>
       <div class="dc dc2 tap" id="dkSHole" title="点一下修改小回合码洞起码"><div class="r"><b class="t">码洞 <small class="dkbase" id="d-sbase"></small></b><span class="v" id="d-hole">—</span></div><div class="r"><b class="t">均洞</b><span class="v" id="d-ahole">—</span></div><div class="r hp" id="d-sprev"></div></div>
     </div>
@@ -1340,11 +1340,24 @@ function scStopped() {   // 连输两口停，停了以后出庄（开出一口�
     if (b > 20) { if (r.profit < 0n) { lost++; if (lost >= 2) return !sawB; continue; } return false; } if (lost === 0 && r.result === (DIRECTION === 'P' ? 'P' : 'B')) sawB = true; else if (lost === 0) continue; }
   return false;
 }
-function scoreStake(a) {
+const SC_MAX = 7;   // 满分：庄强长路2＋庄路模仿2＋拍拍庄2＋买点成绩好1
+function scTier() { if (/停/.test(SCR.why)) return ['停', '#1558bb']; if (SCR.small) return ['小注', '#1558bb']; if (/消数/.test(SCR.why) || /＋20/.test(SCR.why)) return ['大注', '#bd1935']; if (/组合/.test(SCR.why)) return ['加注', '#c2410c']; return ['平注', '#4b5563']; }
+function scShow() {   // 422：九宫格“累计盈利”那一格下面加一行——评分 几分/满分 · 平注/加注/大注/停
+  if (MODE !== 'S') return; const c = $('dkCumCell'); if (!c) return;
+  if (!$('d-score')) { c.className = 'dc dc2'; c.innerHTML = '<div class="r"><b class="t">累计盈利</b><span class="v" id="d-cum">' + esc($('d-cum') ? $('d-cum').textContent : '0') + '</span></div><div class="r" id="dkScoreRow" title="点一下看评分明细" style="cursor:pointer"><b class="t">评分</b><span class="v" id="d-score">—</span></div>'; $('dkScoreRow').onclick = () => ask('评分明细', [], [['关闭', '']], '<p><b>现在 ' + SCR.s + ' 分（满分 ' + SC_MAX + '）</b>：' + esc(SCR.parts.join('，') || '没有加减分') + '</p><p>下一注：' + esc(SCR.why) + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '</p><p style="font-size:13px;color:#4b5563;line-height:1.6">−2分以下（信号明显不好）打小注＝平均负六成；没赢（第一口、输了以后）打平注＝平均负；赢了以后看分数：0分以下平注，1～2分加注（组合合计），3分大注（合计＋20），4分以上大注（消数最大）。连输两口停，出庄再进。<br>加分：庄强长路+2、庄强+1；庄路模仿走两个庄或三个庄+2；拍拍庄+2、其他买庄买点+1；买点成绩单准55%以上+1。减分：闲强−2、方向不明−1、模仿单跳−2、交替行情−1、买点准45%以下−1。</p>'); }
+  const [t, col] = scTier(); $('d-score').innerHTML = '<span style="color:' + col + '">' + SCR.s + '/' + SC_MAX + ' · ' + t + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '</span>';   // 422：直接写金额
+}
+function scoreStake(a) {   // 422：金额凑成5的倍数；超过限注框里最大的数就按限注封顶
+  let v = scoreStake0(a); if (v !== '') { let n = Number(v); const f = Number(floor5(n)); if (f > 0) n = f; const c = limitCap(); if (c !== null && n > c) { n = c; SCR.why += '（限注封顶）'; } v = String(n); }
+  SCR.amt = v; return v;
+}
+function scoreStake0(a) {
   const ai = avgInfo(), hb = Number(holeBase()), avg = ai.kind === '平均负' && ai.value > 0 ? ai.value : hb > 0 ? hb : null, st = (a.combo && a.combo.settings) || {}, sc = scScore(a);   // 没有平均负（赚钱的时候）就用本回合起码
   SCR.s = sc.s; SCR.parts = sc.parts;
   if (scStopped()) { SCR.why = '连输两口，停，出庄再进'; return (SCR.amt = ''); }
   const l = lastBetRow(), won = !!(l && Math.abs(Number(l.bet)) > 20 && l.profit > 0n), A = avg ? Number(floor5(avg)) : 0;
+  SCR.small = false;
+  if (sc.s <= -2 && avg) { SCR.small = true; SCR.why = '小注：分数低，平均负六成'; return (SCR.amt = String(Math.max(5, Number(floor5(avg * 0.6))))); }   // 422：信号明显不好打小注
   if (!won) { SCR.why = ai.kind === '平均负' && ai.value > 0 ? '平注：平均负' : avg ? '平注：起码' : '没有平均负，自己填'; return (SCR.amt = avg ? String(A) : ''); }
   const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')), T = t > 0 ? Number(floor5(t)) : A, add = Number(st.xsAdd) > 0 ? Number(st.xsAdd) : 20;
   if (sc.s <= 0) { SCR.why = '赢了但分数低：平注'; return (SCR.amt = avg ? String(A) : ''); }
@@ -1389,7 +1402,7 @@ function cmCaption(a) {   // 第六章：主界面写具体买点名称，几个
   const cf = bt && pt ? mirrorText('庄闲冲突｜', DIRECTION) : '';   // 401：庄闲同时有买点，全部列出来，方向先按庄，自己判断
   cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || (winChain(cm) === 'formal' ? '<span class="ens">' + esc(mirrorText(winChain.n === 1 && xsPlan(a) ? xsPlan(a).text : altOn(a) ? (winChain.n % 2 ? '交替锁利 第' + (winChain.n + 1) + '口打合计' : '交替锁利 第' + (winChain.n + 1) + '口减' + lockAmt(a)) : winChain.n === 2 && lockAmt(a) ? '第三口锁利 减' + lockAmt(a) : winChain.n >= 3 && stepAmt(a) ? '第' + (winChain.n + 1) + '口递增 加' + stepAmt(a) : '胜进跟庄 按注码组合', DIRECTION)) + '</span>' : '') || '等待信号';   // 404
   altAlert(cm); mcAlert(a);
-  if (MODE === 'S') { scoreStake(a); cap.insertAdjacentHTML('afterbegin', '<span class="eb" title="' + esc(SCR.parts.join('，')) + '">评分' + SCR.s + '分→' + esc(SCR.why) + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '｜</span>'); }   // 421：评分打庄——最前面写分数和打法
+  if (MODE === 'S') { scoreStake(a); try { scShow(); } catch {} cap.insertAdjacentHTML('afterbegin', '<span class="eb" title="' + esc(SCR.parts.join('，')) + '">评分' + SCR.s + '分→' + esc(SCR.why) + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '｜</span>'); }   // 421：评分打庄——最前面写分数和打法
   { const d = mcDiag(a); if (d && d.lvl === 'r') cap.insertAdjacentHTML('beforeend', '<span class="eb">' + esc('｜码差红：' + d.text) + '</span>'); }   // 415：变红才在买点明细后面写一小段
   if ((bt || pt || ns) && winChain(cm) === 'formal' && winChain.n === 1) { const xp = xsPlan(a); if (xp && xp.amt > 0) cap.insertAdjacentHTML('beforeend', '<span class="eb">' + esc(mirrorText('｜' + xp.text, DIRECTION)) + '</span>'); }   // 414：胜进口有买点时也写出消数（原来被买点名字挡住了）
   if (cm.alt && cm.alt.on) cap.insertAdjacentHTML('beforeend', '<span class="ens">' + esc(mirrorText('｜交替行情 ' + cm.alt.a + '↔' + cm.alt.b + '，下组可能' + cm.alt.next, DIRECTION)) + '</span>');   // 413：交替行情提示
@@ -1419,7 +1432,7 @@ function entryFill(a) {
 function xpatAmt() { const a = view && view.current.average_exact; if (!a) return ''; const n = Number(a); if (!Number.isFinite(n) || n <= 0) return ''; const t = Math.round(n * 0.7 / 10) * 10; return t ? String(t) : ''; }   // 367：闲拍拍连买闲＝本回合平均负的七成，凑整十
 function stake244(a) { if (MODE !== 'U' && a.xpatBuy && !a.breakthrough) return xpatAmt(); if (MODE !== 'U' && manualStake() && !a.breakthrough && (a.allCover || a.quotes.length || a.selected)) return ''; const v = stake244raw(a), f = avgFloor(), rows = view ? view.rows : [], last = rows.length ? rows[rows.length - 1] : null;
   const noSig = a.allCover ? (!a.breakthrough && coverNoSig(a)) : (!a.quotes.length && !a.breakthrough && !a.selected && last && last.result === 'B');
-  if (noSig || MODE === 'U') return v; return v !== '' && f && Number(v) < f ? String(f) : v; }   // 310/311：下一注不低于本回合平均负；只有无信号买庄按小回合平均负
+  if (noSig || MODE === 'U' || (MODE === 'S' && SCR.small)) return v;   /* 422：评分打庄的小注可以低于平均负 */ return v !== '' && f && Number(v) < f ? String(f) : v; }   // 310/311：下一注不低于本回合平均负；只有无信号买庄按小回合平均负
 function stake244raw(a) {   // 259：下一注只按两条自动填，其他一律不填
   const rows = view ? view.rows : [], last = rows.length ? rows[rows.length - 1] : null;
   if (MODE === 'U') return view && view.current.average != null ? String(view.current.average) : '';   // 262：庄闲通用（随机打）下一注只填平均负
