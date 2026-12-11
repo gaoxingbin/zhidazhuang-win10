@@ -1301,7 +1301,7 @@ export function comboSettings(c) { const checks = { ...COMBO_CHECKS }; for (cons
   const di = Number(c && c.dynIndex), dr = Number(c && c.dynRate);   // 338：资金动态选第几档（0～12 ＝ 0.3～1.5 倍平均负）、注码动态选回收比例
   return { checks, increment: c && posQ(c.increment) ? String(c.increment).trim() : '', dynIndex: Number.isInteger(di) && di >= 0 && di <= 12 ? di : 0, dynRate: RATES.includes(dr) ? dr : 80,
     lockOn: !!(c && c.lockOn), lock: c && posQ(c.lock) ? String(c.lock).trim() : '', stepOn: !!(c && c.stepOn), step: c && posQ(c.step) ? String(c.step).trim() : '', altOn: !!(c && c.altOn),
-    xsOn: !!(c && c.xsOn), xsAdd: c && posQ(c.xsAdd) ? String(c.xsAdd).trim() : '', xsTier: c && ['auto', '0', '1', '2'].includes(String(c.xsTier)) ? String(c.xsTier) : 'auto', xsMax: c && ['0', '1', '2'].includes(String(c.xsMax)) ? String(c.xsMax) : '0' }; }   // 411：自动最高档   // 407：交替锁利；409：修数（胜进口按盈亏整理第一/二/三大的输额＋加码）   // 406：第四口起递增   // 405：第三口锁利（连赢两口后第三口＝组合合计减锁利金额）
+    xsOn: !!(c && c.xsOn), xsAdd: c && posQ(c.xsAdd) ? String(c.xsAdd).trim() : '', xsTier: c && ['auto', '0', '1', '2'].includes(String(c.xsTier)) ? String(c.xsTier) : 'auto', xsMax: c && ['0', '1', '2'].includes(String(c.xsMax)) ? String(c.xsMax) : '2' }; }   // 411：自动最高档；412：默认最高消到第三大（拍拍庄照样消最大）   // 407：交替锁利；409：修数（胜进口按盈亏整理第一/二/三大的输额＋加码）   // 406：第四口起递增   // 405：第三口锁利（连赢两口后第三口＝组合合计减锁利金额）
 // 338：资金动态、注码动态这两项只加“比平均负多出的部分”——平均负已经单独算了，所以去掉前面的 1：
 // 资金动态 ＝ 平均负 ×（档位倍数 − 1），原来 ×1.3 的档变成 ×0.3；注码动态 ＝ 所选回收比例的注码 − 平均负（不够平均负就不加）。原来的动态注码表和公式不动。
 export function dynItems(cur, dynIndex, dynRate) {
