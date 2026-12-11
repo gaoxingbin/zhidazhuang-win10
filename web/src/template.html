@@ -1252,8 +1252,8 @@ function xsPlan(a) {   // 返回 { amt, text } 或 null
   const st = a && a.combo && a.combo.settings; if (!st || !st.xsOn) return null;
   const add = Number(st.xsAdd) > 0 ? Number(st.xsAdd) : 0, L = xsLosses(); if (!L.length) return null;
   let tier, why = '';
-  if (st.xsTier === 'auto' && xsPP(a) && L.length) { const amt = Math.round((L[0] + add) * 100) / 100; return amt > 0 ? { amt, text: '消数最大 ' + amt + '（拍拍庄）' } : null; }   // 412：拍拍庄直接消最大那一档（不受自动最高档限制）
-  if (st.xsTier === 'auto') { const sc = xsScore(a); tier = sc.s >= 4 ? 0 : sc.s >= 2 ? 1 : sc.s >= 1 ? 2 : -1; why = '（' + sc.s + '分）'; if (tier >= 0) tier = Math.max(tier, Number(st.xsMax ?? 2));   /* 411：自动最高只消到所选档 */ if (tier < 0) return { amt: 0, text: '消数不打' + why }; }
+  if (st.xsTier === 'auto' && xsPP(a) && L.length) { const al = a.cm && a.cm.alt && a.cm.alt.on, k = al ? Math.min(2, L.length - 1) : 0, amt = Math.round((L[k] + add) * 100) / 100; return amt > 0 ? { amt, text: '消数' + ['最大', '第二大', '第三大'][k] + ' ' + amt + (al ? '（拍拍庄·交替行情）' : '（拍拍庄）') } : null; }   // 413：拍拍庄消最大；遇到交替行情降到第三大   // 412：拍拍庄直接消最大那一档（不受自动最高档限制）
+  if (st.xsTier === 'auto') { const sc = xsScore(a); tier = sc.s >= 4 ? 0 : sc.s >= 2 ? 1 : sc.s >= 1 ? 2 : -1; why = '（' + sc.s + '分）'; if (tier >= 0) tier = Math.max(tier, Number(st.xsMax ?? 0));   /* 411：自动最高只消到所选档 */ if (tier < 0) return { amt: 0, text: '消数不打' + why }; }
   else tier = Number(st.xsTier);
   if (L.length <= tier) return null;
   const amt = Math.round((L[tier] + add) * 100) / 100; return amt > 0 ? { amt, text: '消数' + ['最大', '第二大', '第三大'][tier] + ' ' + amt + why } : null;
@@ -1278,12 +1278,23 @@ function stakeCombo(a) {   // 第七章：正常买点第一注＝平均负；�
   if (cm.nosig) { if (won && cm.prevKind === 'nosig') return ''; return avg ? floor5(avg * 0.5) : ''; }
   return '';
 }
+const ALT = { k: null, n: -1 };   // 413：交替行情只在出现（或下组提示变了）的那一口响一次、读一次；打开页面不响
+function altAlert(cm) {
+  const k = cm.alt && cm.alt.on ? cm.alt.a + cm.alt.b + cm.alt.next : '', n = cm.count;
+  if (ALT.k === null) { ALT.k = k; ALT.n = n; return; } if (n <= ALT.n) { ALT.k = k; ALT.n = n; return; }
+  const said = k && k !== ALT.k; ALT.k = k; ALT.n = n; if (!said) return;
+  const t = mirrorText('交替行情，' + cm.alt.a + '和' + cm.alt.b + '轮着走，下组可能' + cm.alt.next, DIRECTION);
+  toast(t); try { winChime(); } catch {}
+  try { const sy = window.speechSynthesis; if (!sy) return; sy.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 350); } catch {}
+}
 function cmCaption(a) {   // 第六章：主界面写具体买点名称，几个同时成立就并列，同名不重复
   const cm = a.cm, b = cm.formal.filter((x) => x.side === 'B').map((x) => x.name), p = cm.formal.filter((x) => x.side === 'P').map((x) => x.name), cap = $('entryCap');
   const bt = b.length ? mirrorText(b.join(' / ') + ' 买庄', DIRECTION) : '', pt = p.length ? mirrorText(p.join(' / ') + ' 买闲', DIRECTION) : '', ns = !b.length && !p.length && cm.nosig ? mirrorText(NO_SIGNAL_TXT, DIRECTION) : '';
   const cf = bt && pt ? mirrorText('庄闲冲突｜', DIRECTION) : '';   // 401：庄闲同时有买点，全部列出来，方向先按庄，自己判断
   cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || (winChain(cm) === 'formal' ? '<span class="ens">' + esc(mirrorText(winChain.n === 1 && xsPlan(a) ? xsPlan(a).text : altOn(a) ? (winChain.n % 2 ? '交替锁利 第' + (winChain.n + 1) + '口打合计' : '交替锁利 第' + (winChain.n + 1) + '口减' + lockAmt(a)) : winChain.n === 2 && lockAmt(a) ? '第三口锁利 减' + lockAmt(a) : winChain.n >= 3 && stepAmt(a) ? '第' + (winChain.n + 1) + '口递增 加' + stepAmt(a) : '胜进跟庄 按注码组合', DIRECTION)) + '</span>' : '') || '等待信号';   // 404
-  cap.classList.toggle('idle', !bt && !pt && !ns && winChain(cm) !== 'formal');
+  altAlert(cm);
+  if (cm.alt && cm.alt.on) cap.insertAdjacentHTML('beforeend', '<span class="ens">' + esc(mirrorText('｜交替行情 ' + cm.alt.a + '↔' + cm.alt.b + '，下组可能' + cm.alt.next, DIRECTION)) + '</span>');   // 413：交替行情提示
+  cap.classList.toggle('idle', !bt && !pt && !ns && winChain(cm) !== 'formal' && !(cm.alt && cm.alt.on));
 }
 const NO_SIGNAL_TXT = '无信号买庄';
 function cmGuide() {
@@ -3259,9 +3270,9 @@ const openCombo = guard(async () => {
     <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">交替锁利</td><td style="text-align:right;padding:3px 8px;color:#5d6472">用上面锁利金额</td><td><label style="margin:0"><input type="checkbox" id="alOn"${cm.settings.altOn ? ' checked' : ''}>开</label></td></tr>
     <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">消数加码</td><td style="text-align:right;padding:3px 8px">加 <input id="f3" inputmode="decimal" value="${esc(cm.settings.xsAdd || '')}" style="width:76px;text-align:right"></td><td><label style="margin:0"><input type="checkbox" id="xsOn"${cm.settings.xsOn ? ' checked' : ''}>开</label></td></tr>
     <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">消数从哪笔消</td><td colspan="2" style="padding:3px 0">${[['auto', '自动(按指标)'], ['0', '最大'], ['1', '第二大'], ['2', '第三大']].map(([k, t]) => `<label style="margin:0 6px 0 0;white-space:nowrap"><input type="radio" name="xsT" value="${k}"${(cm.settings.xsTier || 'auto') === k ? ' checked' : ''}>${t}</label>`).join('')}</td></tr>
-    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">自动最高档</td><td colspan="2" style="padding:3px 0"><select id="xsMax">${[['0', '最大'], ['1', '第二大'], ['2', '第三大']].map(([k, t]) => `<option value="${k}"${(cm.settings.xsMax || '2') === k ? ' selected' : ''}>最高消到${t}</option>`).join('')}</select></td></tr>
+    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">自动最高档</td><td colspan="2" style="padding:3px 0"><select id="xsMax">${[['0', '最大'], ['1', '第二大'], ['2', '第三大']].map(([k, t]) => `<option value="${k}"${(cm.settings.xsMax || '0') === k ? ' selected' : ''}>最高消到${t}</option>`).join('')}</select></td></tr>
     <tr><td colspan="3"><hr style="border:0;border-top:1px solid #999"></td></tr><tr><td colspan="2">合计（每口，四舍五入到整十）</td><td id="cbTotal" style="color:#bd1935;font-size:16px;font-weight:900">—</td></tr></table>
-    <p class="sync" style="text-align:left">平均负、平均码洞、手动/自动虚拟追加自动填（虚拟追加按下风口数分摊成每口）；<br>增量资金手动填。<br>资金动态、注码动态：选好档位，只加比平均负多出的部分（资金动态＝平均负×0.3起，注码动态＝所选注码减平均负），有手气时打勾，没有就不勾。<br>打开“全买点接注码组合”：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。关着就一直只打平均负。<br>第三口锁利（打勾才用）：连赢两口（两连庄）后的第三口＝合计减锁利金额，比如合计130、锁20 → 打110；没开递增时第四口起恢复合计。<br>第四口起递增（打勾才用）：第四口＝第三口＋递增，第五口＝第四口＋递增，以此类推，比如第三口110、递增20 → 130、150、170……输一口重新开始。<br>交替锁利（打勾才用，用上面锁利框的金额，跟递增二选一）：一口合计、一口锁利轮着打，比如平均负80、合计130、锁20 → 80、130、110、130、110……输一口重新开始。<br>消数（打勾才用）：赢了第一口以后那一口（胜进口）打盈亏整理里的输额＋消数加码。选“最大／第二大／第三大”就固定从那一笔消，比如输150、130、110，加20 → 170／150／130。选“自动”按指标打分：庄强长路+2、庄强+1、闲强−2、方向不明−1，庄路模仿走两个庄或三个庄+2、走单跳−2，这一口有买庄买点+1；4分以上消最大，2～3分消第二大，1分消第三大，0分以下不消，照常打组合。自动最高档：分数再高也只消到所选那一档，比如选“最高消到第二大”，4分以上也只消第二大。拍拍庄例外：只要这一串连赢是从拍拍庄买点开始的，自动档直接消最大（不受最高档限制）。消数那一口以后照常按组合、锁利、递增走。</p>`;
+    <p class="sync" style="text-align:left">平均负、平均码洞、手动/自动虚拟追加自动填（虚拟追加按下风口数分摊成每口）；<br>增量资金手动填。<br>资金动态、注码动态：选好档位，只加比平均负多出的部分（资金动态＝平均负×0.3起，注码动态＝所选注码减平均负），有手气时打勾，没有就不勾。<br>打开“全买点接注码组合”：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。关着就一直只打平均负。<br>第三口锁利（打勾才用）：连赢两口（两连庄）后的第三口＝合计减锁利金额，比如合计130、锁20 → 打110；没开递增时第四口起恢复合计。<br>第四口起递增（打勾才用）：第四口＝第三口＋递增，第五口＝第四口＋递增，以此类推，比如第三口110、递增20 → 130、150、170……输一口重新开始。<br>交替锁利（打勾才用，用上面锁利框的金额，跟递增二选一）：一口合计、一口锁利轮着打，比如平均负80、合计130、锁20 → 80、130、110、130、110……输一口重新开始。<br>消数（打勾才用）：赢了第一口以后那一口（胜进口）打盈亏整理里的输额＋消数加码。选“最大／第二大／第三大”就固定从那一笔消，比如输150、130、110，加20 → 170／150／130。选“自动”按指标打分：庄强长路+2、庄强+1、闲强−2、方向不明−1，庄路模仿走两个庄或三个庄+2、走单跳−2，这一口有买庄买点+1；4分以上消最大，2～3分消第二大，1分消第三大，0分以下不消，照常打组合。自动最高档：分数再高也只消到所选那一档，比如选“最高消到第二大”，4分以上也只消第二大。拍拍庄例外：只要这一串连赢是从拍拍庄买点开始的，自动档直接消最大（不受最高档限制）；但遇到交替行情（最近四列是拍拍庄和另一种轮着来，买点明细会显示“交替行情”），拍拍庄降到第三大。消数那一口以后照常按组合、锁利、递增走。</p>`;
   const pr = ask('注码组合｜开着的项目相加＝下一注金额', [], [['取消', ''], ['保存', 'ok', 'primary']], html);
   const inc = $('f0'), okInc = () => { const v = inc.value.trim(); return v && /^\d+(\.\d+)?$/.test(v) && Number(v) > 0 ? v : ''; };
   const fdSel = $('selFd'), cdSel = $('selCd');

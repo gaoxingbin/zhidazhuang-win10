@@ -518,7 +518,7 @@ export class Engine {
     const aw = this.assetStats().current, dw = Math.max(0, (dir === 'P' ? aw.banker - aw.player : aw.player - aw.banker));   // 369：本回合下风口数（同主界面平均负）
     const cs = this.cm.signals(settings221(S).playerEnabled);
     return { ...entryAdvice221(this.entry.state(), this.entry.roadSymbols(), S, basis, this.strength.view(), this.strengthMode || '86版', { dir, sr, dw }), combo: { items, total: comboTotal(items, combo.checks), settings: combo },
-      cm: { ...cs, count: this.cm.count, prevKind: this.cm.count ? this.cm.kindAt(this.cm.count - 1) : '', kinds: Array.from({ length: Math.min(60, this.cm.count) }, (_, k) => this.cm.kindAt(this.cm.count - 1 - k)), names: Array.from({ length: Math.min(60, this.cm.count) }, (_, k) => this.cm.nameAt(this.cm.count - 1 - k)) } };   // 404：kinds[0]＝最近一口当时的买点种类，往前依次排   // 400：综合图形模型（下一口的买点 + 上一口是哪种买点）
+      cm: { ...cs, count: this.cm.count, prevKind: this.cm.count ? this.cm.kindAt(this.cm.count - 1) : '', kinds: Array.from({ length: Math.min(60, this.cm.count) }, (_, k) => this.cm.kindAt(this.cm.count - 1 - k)), names: Array.from({ length: Math.min(60, this.cm.count) }, (_, k) => this.cm.nameAt(this.cm.count - 1 - k)), alt: this.cm.alt() } };   // 413：交替行情   // 404：kinds[0]＝最近一口当时的买点种类，往前依次排   // 400：综合图形模型（下一口的买点 + 上一口是哪种买点）
   }
   // 233：资金回合最大平均负“看到过的值”另存（电脑版 money_average_observed）：已结束的资金回合保留当时看到的峰值，
   // 以后改历史、改虚拟追加、重算都不回头改；进行中的回合按这次重算的值记下，结束时与记下的值取大。
@@ -908,6 +908,11 @@ export class ComboTracker {
     this.tail = (this.tail + sym).slice(-8); this.count++;
   }
   kindAt(i) { const b = this.kindBase || 0; return i - b >= 0 ? this.kinds[i - b] || '' : ''; }
+  // 413：交替行情——把已经走完的庄组按“列”分（一列＝几个单庄＋一组多庄），列的类型＝前面单庄个数：0 拍拍庄、1 单多、2 二加一、3以上 单跳；
+  // 最近四列是 A、B、A、B 两种轮着来，而且其中一种是拍拍庄 → 交替行情，下一列大概率轮到 A
+  alt() { const G = this.closed('B').slice().reverse(), cols = []; let n = 0; for (const L of G) { if (L === 1) n++; else { cols.push(n); n = 0; } }
+    if (cols.length < 4) return { on: false }; const [a, b, c, d] = cols.slice(-4), nm = (x) => (x === 0 ? '拍拍庄' : x === 1 ? '单多' : x === 2 ? '二加一' : '单跳');
+    return a === c && b === d && a !== b && (a === 0 || b === 0) ? { on: true, a: nm(c), b: nm(d), next: nm(c) } : { on: false }; }
   nameAt(i) { const b = this.kindBase || 0; return i - b >= 0 && this.names ? this.names[i - b] || '' : ''; }
   closed(sym) { const out = []; for (let i = this.groups.length - 1; i >= 0 && out.length < 20; i--) if (this.groups[i].s === sym) out.push(this.groups[i].L); return out; }   // 已确认的组，从新到旧
   boll() { if (this.win.length < 20) return null; let sum = 0, sq = 0; for (const x of this.win) { sum += x; sq += x * x; } const mid = sum / 20, sd = Math.sqrt(Math.max(0, sq / 20 - mid * mid)); return { up: mid + 2 * sd, low: mid - 2 * sd, close: this.close }; }
@@ -1301,7 +1306,7 @@ export function comboSettings(c) { const checks = { ...COMBO_CHECKS }; for (cons
   const di = Number(c && c.dynIndex), dr = Number(c && c.dynRate);   // 338：资金动态选第几档（0～12 ＝ 0.3～1.5 倍平均负）、注码动态选回收比例
   return { checks, increment: c && posQ(c.increment) ? String(c.increment).trim() : '', dynIndex: Number.isInteger(di) && di >= 0 && di <= 12 ? di : 0, dynRate: RATES.includes(dr) ? dr : 80,
     lockOn: !!(c && c.lockOn), lock: c && posQ(c.lock) ? String(c.lock).trim() : '', stepOn: !!(c && c.stepOn), step: c && posQ(c.step) ? String(c.step).trim() : '', altOn: !!(c && c.altOn),
-    xsOn: !!(c && c.xsOn), xsAdd: c && posQ(c.xsAdd) ? String(c.xsAdd).trim() : '', xsTier: c && ['auto', '0', '1', '2'].includes(String(c.xsTier)) ? String(c.xsTier) : 'auto', xsMax: c && ['0', '1', '2'].includes(String(c.xsMax)) ? String(c.xsMax) : '2' }; }   // 411：自动最高档；412：默认最高消到第三大（拍拍庄照样消最大）   // 407：交替锁利；409：修数（胜进口按盈亏整理第一/二/三大的输额＋加码）   // 406：第四口起递增   // 405：第三口锁利（连赢两口后第三口＝组合合计减锁利金额）
+    xsOn: !!(c && c.xsOn), xsAdd: c && posQ(c.xsAdd) ? String(c.xsAdd).trim() : '', xsTier: c && ['auto', '0', '1', '2'].includes(String(c.xsTier)) ? String(c.xsTier) : 'auto', xsMax: c && ['0', '1', '2'].includes(String(c.xsMax)) ? String(c.xsMax) : '0' }; }   // 411：自动最高档（413：默认又改回最大）   // 407：交替锁利；409：修数（胜进口按盈亏整理第一/二/三大的输额＋加码）   // 406：第四口起递增   // 405：第三口锁利（连赢两口后第三口＝组合合计减锁利金额）
 // 338：资金动态、注码动态这两项只加“比平均负多出的部分”——平均负已经单独算了，所以去掉前面的 1：
 // 资金动态 ＝ 平均负 ×（档位倍数 − 1），原来 ×1.3 的档变成 ×0.3；注码动态 ＝ 所选回收比例的注码 − 平均负（不够平均负就不加）。原来的动态注码表和公式不动。
 export function dynItems(cur, dynIndex, dynRate) {
