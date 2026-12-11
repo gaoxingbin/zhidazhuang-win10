@@ -813,7 +813,7 @@ class PatternModels {   // pattern_entry_121.PatternModelTracker
   _close(symbol, length) {
     if (symbol === 'B') {
       if (length === 1) this.uk++; else { this.uref = this.uk; this.uk = 0; }   // 371：上一列单庄数
-      if (length === 1) { this.bsingle = !!this.bact; this.bact = false; this.bk = 0; } else { this.bk++; if (!this.bact && length >= 3 && (this.bk >= 2 || this.bsingle)) this.bact = true; }   // 372：拍拍庄（同闲拍拍连）；386：单颗断开后一组≥3颗重新进入，只限前面真的成过拍拍庄、刚被单颗断开；没成过的，要连两组≥2颗才算
+      if (length === 1) { this.bsingle = !!(this.bact || this.bsingle); this.bact = false; this.bk = 0; } else { this.bk++; if (!this.bact && length >= 3 && (this.bk >= 2 || this.bsingle)) this.bact = true; this.bsingle = false; }   // 403：隔几个单庄都能重新进入   // 372：拍拍庄（同闲拍拍连）；386：单颗断开后一组≥3颗重新进入，只限前面真的成过拍拍庄、刚被单颗断开；没成过的，要连两组≥2颗才算
       if (this.single_phase === 0 && length === 1) { this.single_phase = 1; this.single_overlap = false; }
       else if (this.single_phase === 1 && length >= 2) { this.single_phase = 2; this.single_overlap = false; }
       else if (this.single_phase === 2 && length === 1) { this.single_armed = true; this.single_phase = 1; this.single_overlap = true; }
@@ -823,8 +823,8 @@ class PatternModels {   // pattern_entry_121.PatternModelTracker
     } else {
       if (length === 1) this.puk++; else { this.puref = this.puk; this.puk = 0; }   // 371：上一列单闲数
       // 372：闲拍拍连——连两组闲≥2颗、最后一组≥3颗＝成形（第一买点）；单闲断后再出一组≥3颗闲＝第二买点；成形后不出单闲，每组闲不管几颗都买；出单闲结束
-      if (length === 1) { this.psingle = !!this.pact; this.pact = false; this.pk = 0; }   // 386：同拍拍庄
-       else { this.pk++; if (!this.pact && length >= 3 && (this.pk >= 2 || this.psingle)) this.pact = true; }
+      if (length === 1) { this.psingle = !!(this.pact || this.psingle); this.pact = false; this.pk = 0; }   // 386：同拍拍庄
+       else { this.pk++; if (!this.pact && length >= 3 && (this.pk >= 2 || this.psingle)) this.pact = true; this.psingle = false; }
       this.xlast = length;   // 367：记住上一组闲的颗数（闲拍拍连买点要求上一组闲≥3颗）
       if (length >= 2) this.xmulti++; else { this.xarmed = this.xmulti >= 2; this.xmulti = 0; this.xon = false; }   // 318：闲拍拍连＝拍拍庄镜像（单闲后出庄＝旧模型结束、组合断了）
       if (this.ppactive) { if (length === 1) { this.ppactive = false; this.ppready = false; this.ppr = 0; } }
@@ -907,19 +907,20 @@ export class ComboTracker {
     this.tail = (this.tail + sym).slice(-8); this.count++;
   }
   kindAt(i) { const b = this.kindBase || 0; return i - b >= 0 ? this.kinds[i - b] || '' : ''; }
-  closed(sym) { const out = []; for (let i = this.groups.length - 1; i >= 0 && out.length < 6; i--) if (this.groups[i].s === sym) out.push(this.groups[i].L); return out; }   // 已确认的组，从新到旧
+  closed(sym) { const out = []; for (let i = this.groups.length - 1; i >= 0 && out.length < 20; i--) if (this.groups[i].s === sym) out.push(this.groups[i].L); return out; }   // 已确认的组，从新到旧
   boll() { if (this.win.length < 20) return null; let sum = 0, sq = 0; for (const x of this.win) { sum += x; sq += x * x; } const mid = sum / 20, sd = Math.sqrt(Math.max(0, sq / 20 - mid * mid)); return { up: mid + 2 * sd, low: mid - 2 * sd, close: this.close }; }
   // playerOn：买闲总开关（只管拍拍闲和赌场买闲方向；突破打单跳、庄转闲照样提示）
   signals(playerOn = false) {
     const o = this.open, out = [], add = (name, side) => { if (!out.some((x) => x.name === name)) out.push({ name, side }); };
     if (!o) return { formal: [], nosig: false };
     const B = this.closed('B'), P = this.closed('P'), one = (x) => x === 1, multi = (x) => x >= 2;
+    const reIn = (G) => { if (!multi(G[0])) return false; let k = 1; while (one(G[k])) k++; return k > 1 && multi(G[k]) && multi(G[k + 1]); };   // 403：拍拍庄/拍拍闲成过以后，中间不管隔几个单颗，再来一组多颗就重新进入
     if (o.s === 'B' && o.L === 1) {
       const colEnd = (x) => x === undefined || multi(x);   // 401：一列＝几个单庄＋一组多庄；参照只认紧挨的上一列，上一列前面必须是另一列的多庄（或者路单开头）
       if (one(B[0]) && multi(B[1]) && one(B[2]) && colEnd(B[3])) add('打不同', 'B');    // 庄六式① 上一列＝单庄＋多庄（参照），这一列出了单庄，多庄组第一颗 → 买第二颗
       if (one(B[0]) && one(B[1]) && multi(B[2]) && one(B[3]) && one(B[4]) && colEnd(B[5])) add('二加一', 'B');   // 庄六式② 401：上一列＝单庄、单庄、多庄（参照），这一列又两个单庄，第三组第一颗 → 买第二颗
       if (multi(B[0]) && multi(B[1])) add('拍拍庄', 'B');                               // 庄六式③ 第一买点：连续两组以上多庄
-      if (multi(B[0]) && one(B[1]) && multi(B[2]) && multi(B[3])) add('拍拍庄', 'B');   // 庄六式③ 第二买点：连续多庄被单庄打断后，紧跟一组新多庄
+      if (reIn(B)) add('拍拍庄', 'B');   // 庄六式③ 第二买点：连续多庄被单庄打断后，紧跟一组新多庄
       if (one(B[0]) && one(B[1]) && one(B[2])) add('二加一突破打单跳', 'P');            // 买闲① 连续三个单庄确认，第四组第一颗 → 买闲
       if (multi(B[0]) && one(B[1]) && multi(B[2]) && one(B[3])) add('庄转闲', 'P');     // 买闲② 单庄、多庄、单庄（共用中间单庄）再重复 → 最后一组第一颗买闲
     }
@@ -928,7 +929,7 @@ export class ComboTracker {
       if (multi(P[0]) && one(P[1]) && multi(P[2]) && one(P[3])) add('闲转庄', 'B');     // 庄六式④ 庄转闲的镜像
       if (multi(B[0]) && one(P[0]) && multi(B[1])) add('单闲买庄', 'B');                // 第四章：多庄、单闲、多庄成立后，多庄结束出第一颗闲
       if (multi(P[0]) && multi(P[1])) add('拍拍闲', 'P');                               // 买闲③ 拍拍庄镜像，第一买点（401：不受买闲总开关限制）
-      if (multi(P[0]) && one(P[1]) && multi(P[2]) && multi(P[3])) add('拍拍闲', 'P');   // 买闲③ 第二买点
+      if (reIn(P)) add('拍拍闲', 'P');   // 买闲③ 第二买点
     }
     if (o.s === 'P' && o.L === 2 && multi(B[0])) add('两闲买庄', 'B');                 // 庄六式⑤ 多庄后连续两颗闲，第二颗闲出现时
     if (o.s === 'B' && o.L === 2 && multi(P[0])) add('两庄买闲', 'P');                 // 401：两闲买庄的镜像——多闲后连续两颗庄，第二颗庄出现时买闲（第三颗庄就退出）
