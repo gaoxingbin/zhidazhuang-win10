@@ -408,7 +408,7 @@ export class Engine {
     this.closeAt = new Map(); this.closeT = new Map(); for (const c of b.closes) { const a = fix(c.anchor); this.closeAt.set(a, Math.max(this.closeAt.get(a) || 0, c.at ?? c.anchor)); if (c.t) this.closeT.set(a, c.t); }
     this.sum = { current: new Summary(this.dir, b.goal), history: new Summary(this.dir, b.goalHis ?? b.goal) };
     for (const x of Object.values(this.sum)) x.avg_real_since = b.avgRealSince || 0;
-    this.entry = new EntryTracker((b.entry || defaultEntrySettings()).stakes); this.strength = new StrengthTracker();
+    this.entry = new EntryTracker((b.entry || defaultEntrySettings()).stakes); this.strength = new StrengthTracker(); this.cm = new ComboTracker(); this.cm.playerOn = settings221(b.entry || defaultEntrySettings()).playerEnabled;   // 400：综合图形模型
     const win = (start) => ({ start, b: 0, p: 0, w: 0, l: 0, net: 0n, first: null });
     this.newWin = win; this.hw = win(0); this.aw = win(0);
     this.recovery = new Downwind(); this.clkP = 0; this.clkS = []; this.wageP = -1; this.wageAcc = [];   // 时薪及口数（电脑版 modification_one clock / wage.segments）
@@ -443,7 +443,7 @@ export class Engine {
     if (valid) {
       this.lastValidId = ev.id; if (s.Y) this.ended++; this.recovery.record(s.E, this.dir);
       const ws = this.book.wageSegs; if (ws && ws.length) { while (this.wageP + 1 < ws.length && ev.id > ws[this.wageP + 1].after) this.wageP++; if (this.wageP >= 0 && ev.id > ws[this.wageP].after) { const a = this.wageAcc[this.wageP] || (this.wageAcc[this.wageP] = { count: 0, profit: 0n }); a.count++; a.profit += s.D; } }
-      if (st.amt[i] !== 20) { const sym = this.dir === 'P' ? (ev.a === 'B' ? 'P' : 'B') : ev.a; this.entry.consume(sym, money(ev.b), SRC_NAME(st.src[i])); this.strength.consume(sym); }   // 0.2 不进买点、强弱
+      if (st.amt[i] !== 20) { const sym = this.dir === 'P' ? (ev.a === 'B' ? 'P' : 'B') : ev.a; this.entry.consume(sym, money(ev.b), SRC_NAME(st.src[i])); this.strength.consume(sym); this.cm.consume(sym); }   // 0.2 不进买点、强弱
       for (const w of [this.hw, this.aw]) { if (s.S <= w.start) continue; if (w.first === null) w.first = this.initial + s.L + s.V - s.D; if (s.E === 'B') w.b++; else w.p++; if (s.D > 0n) w.w++; else if (s.D < 0n) w.l++; w.net += s.D; }
       const r = this.sr;
       if (r && r.found && !r.lost && s.S > r.start) { if (s.E === 'B') r.b++; else r.p++; if (s.D !== 0n) { if (ev.b > 0n) { r.stakeSum += ev.b; r.stakeHands++; } } if (s.D > 0n) { r.w++; r.gained += s.D; } else if (s.D < 0n) { r.l++; r.lostAmt -= s.D; } else r.zero++; }
@@ -516,7 +516,9 @@ export class Engine {
     const combo = comboSettings(this.book.combo241), items = comboValues(cur, sr, this.book.notes?.smallRoundHoleBase ?? '', combo.increment, dir, combo);
     const basis = linkBasis(cur, settings221(S), comboTotal(items, combo.checks));
     const aw = this.assetStats().current, dw = Math.max(0, (dir === 'P' ? aw.banker - aw.player : aw.player - aw.banker));   // 369：本回合下风口数（同主界面平均负）
-    return { ...entryAdvice221(this.entry.state(), this.entry.roadSymbols(), S, basis, this.strength.view(), this.strengthMode || '86版', { dir, sr, dw }), combo: { items, total: comboTotal(items, combo.checks), settings: combo } };
+    const cs = this.cm.signals(settings221(S).playerEnabled);
+    return { ...entryAdvice221(this.entry.state(), this.entry.roadSymbols(), S, basis, this.strength.view(), this.strengthMode || '86版', { dir, sr, dw }), combo: { items, total: comboTotal(items, combo.checks), settings: combo },
+      cm: { ...cs, count: this.cm.count, prevKind: this.cm.count ? this.cm.kindAt(this.cm.count - 1) : '' } };   // 400：综合图形模型（下一口的买点 + 上一口是哪种买点）
   }
   // 233：资金回合最大平均负“看到过的值”另存（电脑版 money_average_observed）：已结束的资金回合保留当时看到的峰值，
   // 以后改历史、改虚拟追加、重算都不回头改；进行中的回合按这次重算的值记下，结束时与记下的值取大。
@@ -887,6 +889,58 @@ function playerBuySignals(road) {
   if (prev.length >= 8 && above(road) && !above(prev)) out.push('三穿八买闲');
   if (strong(road) && !strong(prev)) out.push('庄闲强弱买闲');
   return out;
+}
+
+// ---------- 400：81858庄闲综合图形模型（2026-12-10《综合升级完整版编程说明》）----------
+// 逐口扫描：每记一口庄或闲（和局、0.2 不进），立即重扫全部模型，给出“下一口”的买点。只用已经出的牌。
+// 单庄/单闲要等反方向的牌出来才算确认；多庄/多闲＝连续两颗以上。所有参照都只看紧挨着的上一组，中间换了走法就不算。
+export const COMBO_CASINO_B = ['闲庄闲', '庄庄闲闲', '闲庄庄庄闲', '闲庄庄闲庄庄庄庄', '闲庄闲庄庄闲庄庄'], COMBO_CASINO_P = ['庄闲庄', '闲闲庄庄', '庄闲闲闲庄', '闲闲闲闲闲庄庄庄', '闲庄闲闲闲庄庄庄'];
+export class ComboTracker {
+  constructor() { this.groups = []; this.open = null; this.close = 0; this.win = []; this.count = 0; this.kinds = []; this.tail = ''; this.groupSig = false; }
+  consume(sym) {   // sym：'B' 本方（只打庄＝庄）/ 'P' 对方
+    const before = this.signals(!!this.playerOn); this.kinds[this.count] = before.formal.length ? 'formal' : before.nosig ? 'nosig' : '';
+    if (this.kinds.length > 4000) { this.kinds = this.kinds.slice(-2000); this.kindBase = (this.kindBase || 0) + 2000; }
+    if (this.open && this.open.s === sym) this.open.L++;
+    else { if (this.open) { this.groups.push(this.open); if (this.groups.length > 60) this.groups.shift(); } this.open = { s: sym, L: 1 }; this.groupSig = false; }
+    if (before.formal.some((x) => x.side === 'B') && sym === 'B') this.groupSig = true;   // 这一组庄里正式买点已经出过（成功后由使用者手动跟进，不再提示无信号）
+    this.close += sym === 'B' ? 1 : -1; this.win.push(this.close); if (this.win.length > 20) this.win.shift();
+    this.tail = (this.tail + sym).slice(-8); this.count++;
+  }
+  kindAt(i) { const b = this.kindBase || 0; return i - b >= 0 ? this.kinds[i - b] || '' : ''; }
+  closed(sym) { const out = []; for (let i = this.groups.length - 1; i >= 0 && out.length < 6; i--) if (this.groups[i].s === sym) out.push(this.groups[i].L); return out; }   // 已确认的组，从新到旧
+  boll() { if (this.win.length < 20) return null; let sum = 0, sq = 0; for (const x of this.win) { sum += x; sq += x * x; } const mid = sum / 20, sd = Math.sqrt(Math.max(0, sq / 20 - mid * mid)); return { up: mid + 2 * sd, low: mid - 2 * sd, close: this.close }; }
+  // playerOn：买闲总开关（只管拍拍闲和赌场买闲方向；突破打单跳、庄转闲照样提示）
+  signals(playerOn = false) {
+    const o = this.open, out = [], add = (name, side) => { if (!out.some((x) => x.name === name)) out.push({ name, side }); };
+    if (!o) return { formal: [], nosig: false };
+    const B = this.closed('B'), P = this.closed('P'), one = (x) => x === 1, multi = (x) => x >= 2;
+    if (o.s === 'B' && o.L === 1) {
+      if (one(B[0]) && multi(B[1]) && one(B[2])) add('打不同', 'B');                    // 庄六式① 单庄接多庄成参照，再出单庄后，多庄组第一颗 → 买第二颗
+      if (one(B[0]) && one(B[1]) && multi(B[2])) add('二加一', 'B');                    // 庄六式② 两个单庄确认，第三组第一颗 → 买第二颗
+      if (multi(B[0]) && multi(B[1])) add('拍拍庄', 'B');                               // 庄六式③ 第一买点：连续两组以上多庄
+      if (multi(B[0]) && one(B[1]) && multi(B[2]) && multi(B[3])) add('拍拍庄', 'B');   // 庄六式③ 第二买点：连续多庄被单庄打断后，紧跟一组新多庄
+      if (one(B[0]) && one(B[1]) && one(B[2])) add('二加一突破打单跳', 'P');            // 买闲① 连续三个单庄确认，第四组第一颗 → 买闲
+      if (multi(B[0]) && one(B[1]) && multi(B[2]) && one(B[3])) add('庄转闲', 'P');     // 买闲② 单庄、多庄、单庄（共用中间单庄）再重复 → 最后一组第一颗买闲
+    }
+    if (o.s === 'B' && o.L === 2 && one(B[0]) && one(B[1]) && one(B[2])) add('单跳转连庄', 'B');   // 庄六式⑥ 单跳被两颗连庄打破 → 买第三颗
+    if (o.s === 'P' && o.L === 1) {
+      if (multi(P[0]) && one(P[1]) && multi(P[2]) && one(P[3])) add('闲转庄', 'B');     // 庄六式④ 庄转闲的镜像
+      if (multi(B[0]) && one(P[0]) && multi(B[1])) add('单闲买庄', 'B');                // 第四章：多庄、单闲、多庄成立后，多庄结束出第一颗闲
+      if (playerOn && multi(P[0]) && multi(P[1])) add('拍拍闲', 'P');                   // 买闲③ 拍拍庄镜像，第一买点
+      if (playerOn && multi(P[0]) && one(P[1]) && multi(P[2]) && multi(P[3])) add('拍拍闲', 'P');   // 买闲③ 第二买点
+    }
+    if (o.s === 'P' && o.L === 2 && multi(B[0])) add('两闲买庄', 'B');                 // 庄六式⑤ 多庄后连续两颗闲，第二颗闲出现时
+    const t = this.tail.replaceAll('B', '庄').replaceAll('P', '闲');
+    COMBO_CASINO_B.forEach((p, i) => { if (t.endsWith(p) && !(i === 1 && out.some((x) => x.name === '两闲买庄'))) add('赌场第' + '一二三四五'[i] + '式（' + p + '）', 'B'); });   // 庄庄闲闲与两闲买庄重叠时只算两闲买庄
+    if (playerOn) COMBO_CASINO_P.forEach((p, i) => { if (t.endsWith(p)) add('赌场买闲第' + '一二三四五'[i] + '式（' + p + '）', 'P'); });
+    const bb = this.boll();
+    if (bb && o.s === 'B' && o.L === 1 && this.groups.length && bb.close > bb.up + 1e-9) add('布林线上轨突破', 'B');   // 第五章：闲后第一颗庄强势突破上轨，只管下一口
+    if (bb && bb.close <= bb.low + 1e-9) add('布林线超跌反弹', 'B');                                                     // 第五章：在下轨或下轨以下持续提示，回到下轨以内就退出
+    let formal = out;
+    if (o.s === 'P' && o.L >= 3) formal = formal.filter((x) => x.side !== 'B');      // 第六章①：连续三颗闲以后屏蔽第四口买庄
+    const nosig = o.s === 'B' && !formal.length && !this.groupSig;                 // 无信号买庄：出庄、没有正式买点、这一组庄里正式买点没出过
+    return { formal, nosig };
+  }
 }
 
 export class EntryTracker {   // four_entry_120.FourEntryTracker，只保留206规则用到的部分
@@ -1398,7 +1452,7 @@ const num2 = (c) => { const t = money(c); return t.includes('.') ? t.replace(/\.
 export function assetDisplay(v, dir, outcomeCounts = false) {
   const b = v.banker, p = v.player, mine = dir === 'P' ? p : b, other = dir === 'P' ? b : p, hands = b + p;
   const netHands = outcomeCounts ? mine - other : v.wins - v.losses, net = v.net;
-  const avg = netHands < 0 && net > 0n ? WIN_OVERFLOW : netHands > 0 && net < 0n ? OVERFLOW : !netHands ? (net === 0n ? '0' : '—') : num2(new Q(net, BigInt(Math.abs(netHands))).roundTo(0));
+  const avg = netHands < 0 && net > 0n ? '正溢出' + num2(net) : netHands > 0 && net < 0n ? OVERFLOW + num2(-net) : !netHands ? '—' : num2(new Q(net, BigInt(Math.abs(netHands))).roundTo(0));   // 400：第十章——正溢出/负溢出直接显示金额，不除口数；口差为零不做除法
   const rate = hands ? (other > mine ? '-' : '') + String(Number(new Q(BigInt(mine) * 100n, BigInt(hands)).roundTo(0))) + '%' : '—';
   return { initial: num2(v.initial), account_assets: v.account_assets != null ? num2(v.account_assets) : '—', hands: String(v.hands ?? hands), bp: `${b} / ${p}`, rate, net_hands: String(netHands), net: num2(net), average: avg };
 }
