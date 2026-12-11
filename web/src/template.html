@@ -1077,7 +1077,7 @@ body.desk .dkverd b .vl2{font-size:12px;line-height:13px;font-weight:800}
       <div class="dc dc2 tap" id="dkSHole" title="点一下修改小回合码洞起码"><div class="r"><b class="t">码洞 <small class="dkbase" id="d-sbase"></small></b><span class="v" id="d-hole">—</span></div><div class="r"><b class="t">均洞</b><span class="v" id="d-ahole">—</span></div><div class="r hp" id="d-sprev"></div></div>
     </div>
     <div class="dkcol">
-      <div class="dc" id="dkHandsCell"><b class="t">有效口数</b><span class="v" id="d-hands">0</span></div>
+      <div class="dc"><b class="t">有效口数</b><span class="v" id="d-hands">0</span></div>
       <div class="dc"><b class="t">实际盈亏</b><span class="v" id="d-snet">0</span></div>
       <div class="dc"><b class="t">平均盈亏</b><span class="v" id="d-savg">0</span></div>
     </div>
@@ -1341,10 +1341,10 @@ function scStopped() {   // 连输两口停，停了以后出庄（开出一口�
   return false;
 }
 const SC_MAX = 7;   // 满分：庄强长路2＋庄路模仿2＋拍拍庄2＋买点成绩好1
-function scTier() { if (/停/.test(SCR.why)) return ['停', '#1558bb']; if (SCR.small) return ['小注', '#1558bb']; if (/消数/.test(SCR.why) || /＋20/.test(SCR.why)) return ['大注', '#bd1935']; if (/组合/.test(SCR.why)) return ['加注', '#c2410c']; return ['平注', '#4b5563']; }
-function scShow() {   // 422：九宫格加一行评分——423：挪到“有效口数”那一格下面：评分 几分/满分 · 平注/加注/大注/停 金额
-  if (MODE !== 'S') return; const c = $('dkHandsCell'); if (!c) return;
-  if (!$('d-score')) { c.className = 'dc dc2'; c.innerHTML = '<div class="r"><b class="t">有效口数</b><span class="v" id="d-hands">' + esc($('d-hands') ? $('d-hands').textContent : '0') + '</span></div><div class="r" id="dkScoreRow" title="点一下看评分明细" style="cursor:pointer"><b class="t">评分</b><span class="v" id="d-score">—</span></div>'; $('dkScoreRow').onclick = () => ask('评分明细', [], [['关闭', '']], '<p><b>现在 ' + SCR.s + ' 分（满分 ' + SC_MAX + '）</b>：' + esc(SCR.parts.join('，') || '没有加减分') + '</p><p>下一注：' + esc(SCR.why) + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '</p><p style="font-size:13px;color:#4b5563;line-height:1.6">−2分以下（信号明显不好）打小注＝平均负六成；没赢（第一口、输了以后）打平注＝平均负；赢了以后看分数：0分以下平注，1～2分加注（组合合计），3分大注（合计＋20），4分以上大注（消数最大）。连输两口停，出庄再进。<br>加分：庄强长路+2、庄强+1；庄路模仿走两个庄或三个庄+2；拍拍庄+2、其他买庄买点+1；买点成绩单准55%以上+1。减分：闲强−2、方向不明−1、模仿单跳−2、交替行情−1、买点准45%以下−1。</p>'); }
+function scTier() { if (/停/.test(SCR.why)) return ['停', '#6b7280']; if (SCR.small) return ['小注', '#1558bb']; if (/消数/.test(SCR.why) || /＋20/.test(SCR.why)) return ['大注', '#dc2626']; if (/组合/.test(SCR.why)) return ['加注', '#b7791f']; return ['平注', '#b7791f']; }   // 424：颜色跟灯一样
+function scShow() {   // 422：九宫格加一行评分——424：放在右下角小回合预赢/预输那一格的最上面一行；颜色跟灯一样：小注蓝、平注/加注黄、大注红
+  if (MODE !== 'S' || !$('d-score')) return; const row = $('dkScoreRow');
+  if (row && !row.dataset.on) { row.dataset.on = '1'; row.onclick = () => ask('评分明细', [], [['关闭', '']], '<p><b>现在 ' + SCR.s + ' 分（满分 ' + SC_MAX + '）</b>：' + esc(SCR.parts.join('，') || '没有加减分') + '</p><p>下一注：' + esc(SCR.why) + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '</p><p style="font-size:13px;color:#4b5563;line-height:1.6">−2分以下（信号明显不好）打小注＝平均负六成；没赢（第一口、输了以后）打平注＝平均负；赢了以后看分数：0分以下平注，1～2分加注（组合合计），3分大注（合计＋20），4分以上大注（消数最大）。金额凑成5的倍数，超过限注按限注封顶。连输两口停，出庄再进。<br>颜色：小注蓝、平注和加注黄、大注红、停灰。<br>加分：庄强长路+2、庄强+1；庄路模仿走两个庄或三个庄+2；拍拍庄+2、其他买庄买点+1；买点成绩单准55%以上+1。减分：闲强−2、方向不明−1、模仿单跳−2、交替行情−1、买点准45%以下−1。</p>'); }
   const [t, col] = scTier(); $('d-score').innerHTML = '<span style="color:' + col + '">' + SCR.s + '/' + SC_MAX + ' · ' + t + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '</span>';   // 422：直接写金额
 }
 function scoreStake(a) {   // 422：金额凑成5的倍数；超过限注框里最大的数就按限注封顶
@@ -1822,7 +1822,7 @@ queueMicrotask(() => { if (!DESK) return;   // 365：手机版也一样（格子
   const col = document.querySelectorAll('#dkGrid > .dkcol')[2]; if (!col) return; const [, c1, c2] = col.querySelectorAll(':scope > .dc'); if (!c1 || !c2) return;
   const r1 = document.createElement('div'), r2 = document.createElement('div'); r1.className = r2.className = 'r'; r1.append(...c1.childNodes); r2.append(...c2.childNodes);
   c1.className = 'dc dc2'; c1.append(r1, r2);
-  c2.className = 'dc dc2'; c2.innerHTML = '<div class="r"><b class="t">预赢</b><span class="v" id="d-spwin" style="color:#bd1935">—</span></div><div class="r"><b class="t">预输</b><span class="v" id="d-splose" style="color:#1558bb">—</span></div>';
+  c2.className = 'dc dc2'; c2.innerHTML = (MODE === 'S' ? '<div class="r" id="dkScoreRow" title="点一下看评分明细" style="cursor:pointer"><b class="t">评分</b><span class="v" id="d-score">—</span></div>' : '') + '<div class="r"><b class="t">预赢</b><span class="v" id="d-spwin" style="color:#bd1935">—</span></div><div class="r"><b class="t">预输</b><span class="v" id="d-splose" style="color:#1558bb">—</span></div>';
   try { render(); } catch {}
 });
 if (DESK) {
