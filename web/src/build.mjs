@@ -2,7 +2,7 @@
 // 用法：node web/src/build.mjs   → 输出到 web/dist/
 import fs from 'fs';
 const here = (p) => new URL(p, import.meta.url);
-export const VERSION = '420';
+export const VERSION = '421';
 const engine = fs.readFileSync(here('./engine.mjs'), 'utf8').replace(/^export /gm, '');
 const tpl = fs.readFileSync(here('./template.html'), 'utf8');
 const b64 = (f) => fs.readFileSync(here(f)).toString('base64');
@@ -13,6 +13,7 @@ const MODES = [
   ['B', '庄', '闲', 'zhuang.html', '只打庄81858'],
   ['P', '闲', '庄', 'xian.html', '只打闲81858'],
   ['U', '庄', '闲', 'tong.html', '庄闲通用81858'],
+  ['S', '庄', '闲', 'score.html', '评分打庄81858'],   // 421：评分打庄——跟只打庄一样，下一注全由评分决定；单独一本账
 ];
 const pages = [];
 for (const [mode, side, other, file, name] of MODES) {
@@ -29,8 +30,8 @@ for (const [mode, side, other, file, name] of MODES) {
 // 入口：打开上次用的模式（第一次打开是只打庄）
 fs.writeFileSync(new URL('index.html', out), `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>只打庄81858网页版-${VERSION}</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#24507b"><link rel="apple-touch-icon" href="icon-192.png">
-<script>var m={B:'zhuang.html',P:'xian.html',U:'tong.html'},k='zhuang.html';try{k=m[localStorage.getItem('zdz81858-web-mode')]||k}catch(e){}location.replace(k+location.hash);</script></head>
-<body><p><a href="zhuang.html">只打庄</a> · <a href="xian.html">只打闲</a> · <a href="tong.html">庄闲通用</a></p></body></html>`);
+<script>var m={B:'zhuang.html',P:'xian.html',U:'tong.html',S:'score.html'},k='zhuang.html';try{k=m[localStorage.getItem('zdz81858-web-mode')]||k}catch(e){}location.replace(k+location.hash);</script></head>
+<body><p><a href="zhuang.html">只打庄</a> · <a href="xian.html">只打闲</a> · <a href="tong.html">庄闲通用</a> · <a href="score.html">评分打庄</a></p></body></html>`);
 fs.writeFileSync(new URL('manifest.webmanifest', out), JSON.stringify({
   name: '只打庄81858网页版', short_name: '81858', start_url: './index.html', scope: './', display: 'standalone', background_color: '#f4f5f7', theme_color: '#24507b', lang: 'zh-CN',
   icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }],

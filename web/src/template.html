@@ -1020,7 +1020,7 @@ body.desk .dkverd b .vl2{font-size:12px;line-height:13px;font-weight:800}
 </head>
 <body>
 <div id="top" class="small">
-  <nav class="modes" aria-label="模式"><a href="zhuang.html" data-mode="B">只打庄</a><a href="xian.html" data-mode="P">只打闲</a><a href="tong.html" data-mode="U">庄闲通用</a><span id="verTag" title="点一下检查更新" style="cursor:pointer">%%VERSION%%</span><button id="refreshBtn" title="刷新：有新版本就自动升级">刷新</button></nav>
+  <nav class="modes" aria-label="模式"><a href="zhuang.html" data-mode="B">只打庄</a><a href="xian.html" data-mode="P">只打闲</a><a href="tong.html" data-mode="U">庄闲通用</a><a href="score.html" data-mode="S">评分打庄</a><span id="verTag" title="点一下检查更新" style="cursor:pointer">%%VERSION%%</span><button id="refreshBtn" title="刷新：有新版本就自动升级">刷新</button></nav>
   <nav class="books"><a data-book="mine">我的账本</a><a data-book="shared">共享账本</a><span id="sharedTools"><span id="devName" title="点一下改名"></span><button id="tView" aria-pressed="false">只看：关</button><button id="tAudit">记录/回收站</button><button id="tDevices">设备</button><button id="logout" hidden>退出登录</button></span><button id="tBackup">下载备份</button></nav>
   <div class="tip" id="backupTip"><b id="backupTipText"></b><button id="backupNow">下载备份</button><button id="backupLater">7天后提醒</button></div>
   <div class="tip" id="updateTip"><b>有新版本，点击更新（数据不会丢）</b><button id="updateNow">更新</button></div>
@@ -1321,8 +1321,40 @@ function mcAlert(a) {
   const t = '打法诊断：' + d.text; toast(t); try { winChime(); } catch {}
   try { const sy = window.speechSynthesis; if (!sy) return; sy.cancel(); const u = new SpeechSynthesisUtterance(t.replaceAll('｜', '，')); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 350); } catch {}
 }
+// 421：评分打庄（MODE 'S'）——每口按指标和买点打分，分数决定下一注；锁利、递增、交替、消数开关在这个模式里不用
+// 分数：庄强长路+2、庄强+1、闲强−2、方向不明−1；庄路模仿走两个庄/三个庄+2、走单跳−2；拍拍庄+2、其他买庄买点+1；
+// 买点成绩单（本回合出现满10次）准55%以上再+1、45%以下−1；交替行情−1。
+// 注码：没赢（第一口、输了以后）打平均负；赢了以后 0分以下平均负、1～2分组合合计、3分合计＋20、4分以上消数最大（盈亏整理最大那笔输额＋消数加码，没有就合计＋20）；连输两口停，出庄再进
+const SCR = { s: 0, parts: [], amt: '', why: '' };
+function scScore(a) {
+  const sc = xsScore(a); let s = sc.s; const parts = [...sc.parts];
+  if (a.cm && a.cm.alt && a.cm.alt.on) { s -= 1; parts.push('交替行情−1'); }
+  try { const own = (a.cm ? a.cm.formal : []).filter((x) => x.side === 'B').map((x) => x.name), L = bpStats('cur') || []; let best = null;
+    for (const o of L) if (own.includes(o.name) && o.n >= 10) { const r = o.hit / o.n; if (best === null || r > best.r) best = { r, name: o.name }; }
+    if (best && best.r >= 0.55) { s += 1; parts.push(best.name + '准' + Math.round(best.r * 100) + '%+1'); } else if (best && best.r <= 0.45) { s -= 1; parts.push(best.name + '准' + Math.round(best.r * 100) + '%−1'); } } catch {}
+  return { s, parts };
+}
+function scStopped() {   // 连输两口停，停了以后出庄（开出一口庄）再进
+  const rows = view ? view.rows : []; let lost = 0, sawB = false;
+  for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if (r.result !== 'B' && r.result !== 'P') continue; const b = Math.abs(Number(r.bet));
+    if (b > 20) { if (r.profit < 0n) { lost++; if (lost >= 2) return !sawB; continue; } return false; } if (lost === 0 && r.result === (DIRECTION === 'P' ? 'P' : 'B')) sawB = true; else if (lost === 0) continue; }
+  return false;
+}
+function scoreStake(a) {
+  const ai = avgInfo(), hb = Number(holeBase()), avg = ai.kind === '平均负' && ai.value > 0 ? ai.value : hb > 0 ? hb : null, st = (a.combo && a.combo.settings) || {}, sc = scScore(a);   // 没有平均负（赚钱的时候）就用本回合起码
+  SCR.s = sc.s; SCR.parts = sc.parts;
+  if (scStopped()) { SCR.why = '连输两口，停，出庄再进'; return (SCR.amt = ''); }
+  const l = lastBetRow(), won = !!(l && Math.abs(Number(l.bet)) > 20 && l.profit > 0n), A = avg ? Number(floor5(avg)) : 0;
+  if (!won) { SCR.why = ai.kind === '平均负' && ai.value > 0 ? '平注：平均负' : avg ? '平注：起码' : '没有平均负，自己填'; return (SCR.amt = avg ? String(A) : ''); }
+  const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')), T = t > 0 ? Number(floor5(t)) : A, add = Number(st.xsAdd) > 0 ? Number(st.xsAdd) : 20;
+  if (sc.s <= 0) { SCR.why = '赢了但分数低：平注'; return (SCR.amt = avg ? String(A) : ''); }
+  if (sc.s <= 2) { SCR.why = '组合合计'; return (SCR.amt = T ? String(T) : ''); }
+  if (sc.s === 3) { SCR.why = '合计＋20'; return (SCR.amt = T ? String(T + 20) : ''); }
+  const Ls = xsLosses(); if (Ls.length) { SCR.why = '消数最大（输' + Ls[0] + '＋' + add + '）'; return (SCR.amt = String(Math.round((Ls[0] + add) * 100) / 100)); }
+  SCR.why = '合计＋20（盈亏整理没有输额）'; return (SCR.amt = T ? String(T + 20) : '');
+}
 function stakeCombo(a) {   // 第七章：正常买点第一注＝平均负；成功后胜进＝“下一口”组合资金；无信号买庄＝平均负一半，成功后不自动填；没有有效平均负就空着
-  const cm = a.cm; if (!cm) return '';
+  const cm = a.cm; if (!cm) return ''; if (MODE === 'S') return scoreStake(a);   // 421
   const ai = avgInfo(), avg = ai.kind === '平均负' && ai.value > 0 ? ai.value : null;
   const l = lastBetRow(), won = !!(l && Number(l.bet) > 0 && l.profit > 0n);
   const ch = winChain(cm); if (ch === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); const n = winChain.n, st = stepAmt(a); let v = n >= 2 && winChain.base > 0 && !winChain.xs ? winChain.base : t > 0 ? Number(floor5(t)) : 0;
@@ -1357,6 +1389,7 @@ function cmCaption(a) {   // 第六章：主界面写具体买点名称，几个
   const cf = bt && pt ? mirrorText('庄闲冲突｜', DIRECTION) : '';   // 401：庄闲同时有买点，全部列出来，方向先按庄，自己判断
   cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || (winChain(cm) === 'formal' ? '<span class="ens">' + esc(mirrorText(winChain.n === 1 && xsPlan(a) ? xsPlan(a).text : altOn(a) ? (winChain.n % 2 ? '交替锁利 第' + (winChain.n + 1) + '口打合计' : '交替锁利 第' + (winChain.n + 1) + '口减' + lockAmt(a)) : winChain.n === 2 && lockAmt(a) ? '第三口锁利 减' + lockAmt(a) : winChain.n >= 3 && stepAmt(a) ? '第' + (winChain.n + 1) + '口递增 加' + stepAmt(a) : '胜进跟庄 按注码组合', DIRECTION)) + '</span>' : '') || '等待信号';   // 404
   altAlert(cm); mcAlert(a);
+  if (MODE === 'S') { scoreStake(a); cap.insertAdjacentHTML('afterbegin', '<span class="eb" title="' + esc(SCR.parts.join('，')) + '">评分' + SCR.s + '分→' + esc(SCR.why) + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '｜</span>'); }   // 421：评分打庄——最前面写分数和打法
   { const d = mcDiag(a); if (d && d.lvl === 'r') cap.insertAdjacentHTML('beforeend', '<span class="eb">' + esc('｜码差红：' + d.text) + '</span>'); }   // 415：变红才在买点明细后面写一小段
   if ((bt || pt || ns) && winChain(cm) === 'formal' && winChain.n === 1) { const xp = xsPlan(a); if (xp && xp.amt > 0) cap.insertAdjacentHTML('beforeend', '<span class="eb">' + esc(mirrorText('｜' + xp.text, DIRECTION)) + '</span>'); }   // 414：胜进口有买点时也写出消数（原来被买点名字挡住了）
   if (cm.alt && cm.alt.on) cap.insertAdjacentHTML('beforeend', '<span class="ens">' + esc(mirrorText('｜交替行情 ' + cm.alt.a + '↔' + cm.alt.b + '，下组可能' + cm.alt.next, DIRECTION)) + '</span>');   // 413：交替行情提示
@@ -1796,7 +1829,7 @@ if (DESK) {
     l1.append($('dkCurF'), $('dkSmall')); r1.append($('dkHisF'), $('shrink')); r2.append($('dkRestart'), $('ended')); $('dkHidden').append($('dkTarget').closest('.dkt'));   // 324：去掉目标，结束、重启放到右边原来目标那一行；352：重启在里面，结束靠边框
     C.append(pl.querySelector('.name'), $('plaqueArt')); pl.prepend(L, C, R); $('dkSR').remove();
   }
-  if (MODE === 'B') { $('btnWin').textContent = '记录庄 B'; $('btnLose').textContent = '记录闲 P'; }   // 电脑版只打庄：记录庄B / 记录闲P
+  if (MODE === 'B' || MODE === 'S') { $('btnWin').textContent = '记录庄 B'; $('btnLose').textContent = '记录闲 P'; }   // 电脑版只打庄：记录庄B / 记录闲P
   dkFit(); addEventListener('resize', dkFit); addEventListener('resize', dkAlignBet); setTimeout(dkAlignBet, 50); addEventListener('load', dkAlignBet); try { new ResizeObserver(dkAlignBet).observe($('plaqueArt')); } catch {}
 }
 const DK_NOTE = 'zdz81858-grey-note-' + MODE, DK_TARGET = CACHE + '/sr-target';
@@ -2647,7 +2680,7 @@ function auditDialog() {
 async function confirmShared(text) { return !!(await ask(text, [], [['取消', ''], ['确定', 'ok', 'danger']], SYNC ? '<p class="sync" style="text-align:left">共享账本：其他设备也会同步这次改动，并留操作记录。</p>' : '')); }
 
 // 下载备份：浏览器直接存成文件；每周提醒一次
-const BOOK_NAME = ({ B: '只打庄81858', P: '只打闲81858', U: '庄闲通用81858' })[MODE] + (SHARED ? '共享账本' : '我的账本');
+const BOOK_NAME = ({ B: '只打庄81858', P: '只打闲81858', U: '庄闲通用81858', S: '评分打庄81858' })[MODE] + (SHARED ? '共享账本' : '我的账本');
 const BACKUP_KEY = 'zdz81858-web-lastbackup-' + (SHARED ? 'shared-' : '') + MODE;
 function saveFile(name, data, type = 'application/json') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 function downloadBackup() { saveFile(`${BOOK_NAME}备份-${new Date().toISOString().slice(0, 10)}.json`, serialize(book)); localStorage.setItem(BACKUP_KEY, String(Date.now())); $('backupTip').classList.remove('on'); toast('备份已下载：' + view.state.S + '口'); }
@@ -2827,7 +2860,7 @@ function klPaint() {
         for (const key of ['upper', 'middle', 'lower']) flush(key);
         for (const [key, lab] of [['upper', '上限 .75'], ['middle', '中线 .50'], ['lower', '下限 .25']]) if (key in latest) { const y = ky(latest[key]); if (top + 7 <= y && y <= bottom - 7) txt(lab, right - 6, y - 9, '#7a6a90', 'right', 'middle', 'bold 11px'); } }
       if (o.trade) {
-        for (let i = first; i < last; i++) { const s = k.conf[i]; if (!s || (MODE === 'B' && s === -1)) continue; const x = kx(i); let a, b, col;
+        for (let i = first; i < last; i++) { const s = k.conf[i]; if (!s || ((MODE === 'B' || MODE === 'S') && s === -1)) continue; const x = kx(i); let a, b, col;
           if (s === 1) { const lo = ky(k.lows[i]); b = Math.min(bottom - 5, lo + 8); a = Math.min(bottom - 1, b + 13); col = '#b3233c'; } else { const hi = ky(k.highs[i]); b = Math.max(top + 5, hi - 8); a = Math.max(top + 1, b - 13); col = '#16b96b'; }
           lineP([[x, a], [x, b + (s === 1 ? 6 : -6)]], col, 3); c.fillStyle = col; c.beginPath(); c.moveTo(x, b); c.lineTo(x - 5, b + (s === 1 ? 11 : -11)); c.lineTo(x + 5, b + (s === 1 ? 11 : -11)); c.fill(); }
         const sig = k.bdir[o.side]; for (let i = first; i < last; i++) { const s = sig[i]; if (!s) continue; const x = kx(i), y = s === 1 ? Math.max(top + 12, ky(k.highs[i]) - 22) : Math.min(bottom - 12, ky(k.lows[i]) + 22), z = 10;
