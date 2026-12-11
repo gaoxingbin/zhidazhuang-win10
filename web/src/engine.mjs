@@ -1638,11 +1638,12 @@ export function orgMoved(entries, dragged, target) {
 // 铁规矩：赢必须大于或等于输才修；334：赢不超过输的两倍（一倍以内）才自动修，超过就都留着。331：打庄赢比大小按下注金额（打100赢实收95，当100比）；
 // 修掉后因抽水少收的钱（输 − 实收）加到剩下输里最小的那笔；没有输就从剩下赢里最大的那笔减掉；都空了就不管。
 // rows：[{ id, profit（实收，分）, bet（下注，分，可无）}]。返回 { paired: [被修掉的 id], adj: { id: 调整后金额 } }。
-export function orgPair(rows, hidden = [], overrides = {}) {
-  const hid = new Set(hidden.map(String)), wins = [], losses = [], paired = [], touched = new Set();
-  for (const r of rows) { const rid = String(r.id); if (hid.has(rid)) continue; const ov = Object.prototype.hasOwnProperty.call(overrides, rid); const amt = ov ? orgParse(overrides[rid]) : Q.cents(r.profit);
+// 402：fixed = 点 × 删除那一刻已经修好的金额（抽水差额加过去的），当作原始金额继续参加配对；打庄赢照旧按下注金额比（减去已经扣掉的差额）。
+export function orgPair(rows, hidden = [], overrides = {}, fixed = {}) {
+  const hid = new Set(hidden.map(String)), wins = [], losses = [], paired = [], touched = new Set(), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  for (const r of rows) { const rid = String(r.id); if (hid.has(rid)) continue; const ov = has(overrides, rid), fx = !ov && has(fixed, rid); const amt = ov ? orgParse(overrides[rid]) : fx ? orgParse(fixed[rid]) : Q.cents(r.profit);
     if (!amt.sign()) continue;
-    if (amt.sign() > 0) { const bet = !ov && r.bet != null ? Q.cents(r.bet < 0n ? -r.bet : r.bet) : amt; wins.push({ id: rid, net: amt, cmp: bet.gt(amt) ? bet : amt }); } else losses.push({ id: rid, net: amt.abs() });
+    if (amt.sign() > 0) { let bet = !ov && r.bet != null ? Q.cents(r.bet < 0n ? -r.bet : r.bet) : amt; if (fx && r.bet != null) bet = bet.sub(Q.cents(r.profit).sub(amt)); wins.push({ id: rid, net: amt, cmp: bet.gt(amt) ? bet : amt }); } else losses.push({ id: rid, net: amt.abs() });
     for (;;) { let bl = -1, bw = -1;
       losses.forEach((l, i) => { if (bl >= 0 && !l.net.gt(losses[bl].net)) return; let w = -1; wins.forEach((x, j) => { if (!x.cmp.lt(l.net) && !x.cmp.gt(l.net.add(l.net)) && (w < 0 || x.cmp.lt(wins[w].cmp))) w = j; }); if (w >= 0) { bl = i; bw = w; } });
       if (bl < 0) break; const L = losses[bl], Wn = wins[bw], gap = L.net.sub(Wn.net); paired.push(L.id, Wn.id); losses.splice(bl, 1); wins.splice(bw, 1);
