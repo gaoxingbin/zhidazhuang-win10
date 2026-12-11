@@ -518,7 +518,7 @@ export class Engine {
     const aw = this.assetStats().current, dw = Math.max(0, (dir === 'P' ? aw.banker - aw.player : aw.player - aw.banker));   // 369：本回合下风口数（同主界面平均负）
     const cs = this.cm.signals(settings221(S).playerEnabled);
     return { ...entryAdvice221(this.entry.state(), this.entry.roadSymbols(), S, basis, this.strength.view(), this.strengthMode || '86版', { dir, sr, dw }), combo: { items, total: comboTotal(items, combo.checks), settings: combo },
-      cm: { ...cs, count: this.cm.count, prevKind: this.cm.count ? this.cm.kindAt(this.cm.count - 1) : '' } };   // 400：综合图形模型（下一口的买点 + 上一口是哪种买点）
+      cm: { ...cs, count: this.cm.count, prevKind: this.cm.count ? this.cm.kindAt(this.cm.count - 1) : '', kinds: Array.from({ length: Math.min(60, this.cm.count) }, (_, k) => this.cm.kindAt(this.cm.count - 1 - k)) } };   // 404：kinds[0]＝最近一口当时的买点种类，往前依次排   // 400：综合图形模型（下一口的买点 + 上一口是哪种买点）
   }
   // 233：资金回合最大平均负“看到过的值”另存（电脑版 money_average_observed）：已结束的资金回合保留当时看到的峰值，
   // 以后改历史、改虚拟追加、重算都不回头改；进行中的回合按这次重算的值记下，结束时与记下的值取大。

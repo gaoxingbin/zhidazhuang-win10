@@ -1224,10 +1224,16 @@ function avgInfo(a = ses.engine.assetStats().current, extra = null) {   // 第�
   return { kind: '负溢出', value: yuan(abs), text: txt(abs) };              // 上风却亏钱：不除口数
 }
 function lastBetRow() { const rows = view ? view.rows : []; for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if ((r.result === 'B' || r.result === 'P') && Number(r.bet) !== 20) return r; } return null; }
+function winChain(cm) {   // 404：最近连赢几口，连赢的第一口当时是哪种买点（'formal' 正式买点 / 'nosig' 无信号 / ''）；最近一口没赢就是 ''
+  const rows = view ? view.rows : [], kinds = cm && cm.kinds ? cm.kinds : []; let j = 0;
+  for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if ((r.result !== 'B' && r.result !== 'P') || Number(r.bet) === 20) continue; if (Number(r.bet) > 0 && r.profit > 0n) j++; else break; }
+  return j ? (kinds[j - 1] || '') : '';
+}
 function stakeCombo(a) {   // 第七章：正常买点第一注＝平均负；成功后胜进＝“下一口”组合资金；无信号买庄＝平均负一半，成功后不自动填；没有有效平均负就空着
   const cm = a.cm; if (!cm) return '';
   const ai = avgInfo(), avg = ai.kind === '平均负' && ai.value > 0 ? ai.value : null;
   const l = lastBetRow(), won = !!(l && Number(l.bet) > 0 && l.profit > 0n);
+  const ch = winChain(cm); if (ch === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); return t > 0 ? floor5(t) : ''; }   // 404：从正式买点开始赢，连赢期间每一口都按注码组合合计打（这一口有没有买点都一样），输了才回到平均负
   if (cm.formal.length) {
     if (won && cm.prevKind === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); return t > 0 ? floor5(t) : ''; }
     if (won && cm.prevKind === 'nosig') return '';
@@ -1242,8 +1248,8 @@ function cmCaption(a) {   // 第六章：主界面写具体买点名称，几个
   const cm = a.cm, b = cm.formal.filter((x) => x.side === 'B').map((x) => x.name), p = cm.formal.filter((x) => x.side === 'P').map((x) => x.name), cap = $('entryCap');
   const bt = b.length ? mirrorText(b.join(' / ') + ' 买庄', DIRECTION) : '', pt = p.length ? mirrorText(p.join(' / ') + ' 买闲', DIRECTION) : '', ns = !b.length && !p.length && cm.nosig ? mirrorText(NO_SIGNAL_TXT, DIRECTION) : '';
   const cf = bt && pt ? mirrorText('庄闲冲突｜', DIRECTION) : '';   // 401：庄闲同时有买点，全部列出来，方向先按庄，自己判断
-  cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || '等待信号';
-  cap.classList.toggle('idle', !bt && !pt && !ns);
+  cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || (winChain(cm) === 'formal' ? '<span class="ens">' + esc(mirrorText('胜进跟庄 按注码组合', DIRECTION)) + '</span>' : '') || '等待信号';   // 404
+  cap.classList.toggle('idle', !bt && !pt && !ns && winChain(cm) !== 'formal');
 }
 const NO_SIGNAL_TXT = '无信号买庄';
 function cmGuide() {
