@@ -1225,9 +1225,10 @@ function avgInfo(a = ses.engine.assetStats().current, extra = null) {   // 第�
 }
 function lastBetRow() { const rows = view ? view.rows : []; for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if ((r.result === 'B' || r.result === 'P') && Number(r.bet) !== 20) return r; } return null; }
 function winChain(cm) {   // 404：最近连赢几口，连赢的第一口当时是哪种买点（'formal' 正式买点 / 'nosig' 无信号 / ''）；最近一口没赢就是 ''
-  const rows = view ? view.rows : [], kinds = cm && cm.kinds ? cm.kinds : []; let j = 0;
-  for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if ((r.result !== 'B' && r.result !== 'P') || Number(r.bet) === 20) continue; if (Number(r.bet) > 0 && r.profit > 0n) j++; else break; }
-  winChain.n = j; return j ? (kinds[j - 1] || '') : '';
+  const rows = view ? view.rows : [], kinds = cm && cm.kinds ? cm.kinds : [], won = []; let j = 0;
+  for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if ((r.result !== 'B' && r.result !== 'P') || Number(r.bet) === 20) continue; if (Number(r.bet) > 0 && r.profit > 0n) { j++; won.push(r); } else break; }
+  winChain.n = j; winChain.base = j >= 2 ? Number(won[j - 2].bet) / 100 : 0;   // 408：这一串连赢里第一次打组合合计那口实际打的金额（以后每口都以它为准，不跟着平均负变）
+  return j ? (kinds[j - 1] || '') : '';
 }
 function stepAmt(a) { const st = a && a.combo && a.combo.settings; if (!st || !st.stepOn) return 0; const v = Number(st.step); return Number.isFinite(v) && v > 0 ? v : 0; }   // 406：第四口起每口递增金额（打勾才算）
 function altOn(a) { const st = a && a.combo && a.combo.settings; return !!(st && st.altOn && Number(st.lock) > 0); }   // 407：交替锁利（用第三口锁利框里的金额）
@@ -1236,10 +1237,10 @@ function stakeCombo(a) {   // 第七章：正常买点第一注＝平均负；�
   const cm = a.cm; if (!cm) return '';
   const ai = avgInfo(), avg = ai.kind === '平均负' && ai.value > 0 ? ai.value : null;
   const l = lastBetRow(), won = !!(l && Number(l.bet) > 0 && l.profit > 0n);
-  const ch = winChain(cm); if (ch === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); if (!(t > 0)) return ''; const v = Number(floor5(t)), n = winChain.n, st = stepAmt(a);
-    if (altOn(a)) { if (n % 2) return floor5(t); const r = v - lockAmt(a); return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 407：交替锁利——第二口合计，第三口锁利，第四口合计，第五口锁利……输一口重新开始
+  const ch = winChain(cm); if (ch === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); const n = winChain.n, st = stepAmt(a), v = n >= 2 && winChain.base > 0 ? winChain.base : t > 0 ? Number(floor5(t)) : 0; if (!(v > 0)) return '';   // 408：第一次打合计以后，合计口一律恢复成那口的金额（130就是130，不会变125）
+    if (altOn(a)) { if (n % 2) return String(v); const r = v - lockAmt(a); return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 407：交替锁利——第二口合计，第三口锁利，第四口合计，第五口锁利……输一口重新开始
     if (n >= 3 && st) { const b3 = v - lockAmt(a), r = b3 + (n - 2) * st; return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 406：第四口＝第三口＋递增，第五口＝第四口＋递增……输一口重新开始
-    const lk = n === 2 ? lockAmt(a) : 0; if (!lk) return floor5(t); const r = v - lk; return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 405：连赢两口后的第三口＝组合合计减锁利；没开递增时第四口起照常   // 404：从正式买点开始赢，连赢期间每一口都按注码组合合计打（这一口有没有买点都一样），输了才回到平均负
+    const lk = n === 2 ? lockAmt(a) : 0; if (!lk) return String(v); const r = v - lk; return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 405：连赢两口后的第三口＝组合合计减锁利；没开递增时第四口起照常   // 404：从正式买点开始赢，连赢期间每一口都按注码组合合计打（这一口有没有买点都一样），输了才回到平均负
   if (cm.formal.length) {
     if (won && cm.prevKind === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); return t > 0 ? floor5(t) : ''; }
     if (won && cm.prevKind === 'nosig') return '';
