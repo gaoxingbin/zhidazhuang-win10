@@ -1276,11 +1276,12 @@ function xsPlan(a) {   // 返回 { amt, text } 或 null
 // 415：码差比＝本回合赢的那几口平均注额 ÷ 输的那几口平均注额（0、0.1、0.2 和和局不算）；
 // 保本码差比＝（1−胜率）÷（胜率×0.95）（只打闲赢不抽水用 1）；胜进口建议＝平均负×保本码差比（往上凑到 5）＋每注盈利
 const ceil5 = (x) => Math.ceil(x / 5 - 1e-9) * 5;
-function mcStats(scope = 'cur') {   // 417：scope 'cur' 本回合 / 'sr' 小回合（重启小回合以后的口），各算各的
-  const rows = view ? view.rows : []; if (!rows.length) return null; const rd = rows[rows.length - 1].round; let nW = 0, nL = 0, sW = 0, sL = 0; const ls = [];
+const MC_WIN = 30, MC_MIN = 3, MC_TREND = 5;   // 418：本回合只看最近30口有效注，打满3口就亮；再看近5口的变化
+function mcStats(scope = 'cur', skip = 0) {   // 417：scope 'cur' 本回合 / 'sr' 小回合（重启小回合以后的口），各算各的；418：skip＝往前跳过几口有效注（算近5口变化用）
+  const rows = view ? view.rows : []; if (!rows.length) return null; const rd = rows[rows.length - 1].round; let nW = 0, nL = 0, sW = 0, sL = 0, seen = 0; const ls = [];
   let srStart = null; if (scope === 'sr') { try { const sr = ses.engine.smallRound(); if (!sr.active || sr.start_count == null) return null; srStart = sr.start_count; } catch { return null; } }
-  for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if (scope === 'sr' ? r.count <= srStart : r.round !== rd) break; if (r.result !== 'B' && r.result !== 'P') continue; const b = Math.abs(Number(r.bet)); if (!(b > 20)) continue; if (r.profit > 0n) { nW++; sW += b; } else if (r.profit < 0n) { nL++; sL += b; if (ls.length < 3) ls.push(b / 100); } }
-  if (!nW || !nL) return { ready: false, nW, nL };
+  for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if (scope === 'sr' ? r.count <= srStart : r.round !== rd) break; if (r.result !== 'B' && r.result !== 'P') continue; const b = Math.abs(Number(r.bet)); if (!(b > 20)) continue; if (seen++ < skip) continue; if (scope === 'cur' && nW + nL >= MC_WIN) break; if (r.profit > 0n) { nW++; sW += b; } else if (r.profit < 0n) { nL++; sL += b; if (ls.length < 3) ls.push(b / 100); } }
+  if (!nW || !nL || (scope === 'cur' && nW + nL < MC_MIN)) return { ready: false, nW, nL };
   const wa = sW / nW / 100, la = sL / nL / 100, p = nW / (nW + nL), k = DIRECTION === 'P' ? 1 : 0.95, be = (1 - p) / (k * p);
   return { ready: true, nW, nL, wa, la, ratio: wa / la, p, be, ls };
 }
@@ -1309,8 +1310,9 @@ function mcLight(id, scope) {
   box.querySelectorAll('i').forEach((el) => el.classList.toggle('on', !!on[el.className.split(' ')[0]]));
 }
 async function mcGuide() {
-  const r2 = (x) => (Math.round(x * 100) / 100).toFixed(2), part = (scope, name) => { const d = view && view.entry ? mcDiag(view.entry, scope) : null; return `<h4 style="margin:8px 0 2px;color:#6b21a8">${name}</h4>` + (d ? `<p><b>现在：</b>赢均${Math.round(d.m.wa)}（${d.m.nW}口）／输均${Math.round(d.m.la)}（${d.m.nL}口），码差比<b>${r2(d.m.ratio)}</b>，胜率${Math.round(d.m.p * 100)}%，保本线<b>${r2(d.m.be)}</b>，目标${r2(d.goal)}。</p><p><b style="color:${d.lvl === 'r' ? '#bd1935' : d.lvl === 'y' ? '#b7791f' : '#16803c'}">原因和改法：${esc(d.text)}</b></p><p>胜进口保本金额 ${d.beAmt}${d.sugg !== d.beAmt ? '，加每注盈利后 ' + d.sugg : ''}。</p>` : `<p>${name}赢、输都要各有一口才算${scope === 'sr' ? '（小回合要先启动）' : ''}。</p>`); }, now = part('cur', '本回合（左边那组灯）') + part('sr', '小回合（右边那组灯）');
-  await ask('码差比', [], [['关闭', '']], now + `<p style="font-size:13px;line-height:1.6;color:#374151"><b>三盏灯：</b>绿灯＝码差比高过目标（保本＋0.2），打法对，在赚码差；黄灯＝过了保本线，但还没到目标，赚得薄；红灯＝在保本线上或以下，不赚，打下去会亏。离分界线很近（0.03以内）两盏一起亮。<br>本回合、小回合各算各的，各一组灯，左本右小。<br><b>码差比</b>＝赢的那几口平均注额÷输的那几口平均注额，平均对平均（0、0.1、0.2和和局不算）。<br><b>保本线</b>按胜率算，庄赢扣5%：胜率45%要1.29、40%要1.58、35%要1.96。胜率是已经打过的，后面变了，保本线每口重新算。<br><b>怎么让灯变绿：</b>输了只打平注（平均负）；赢了胜进按注码组合或建议金额加上去，把赢的平均注拉高。“每注盈利”在下一注▸注码组合里填。</p>`);
+  const r2 = (x) => (Math.round(x * 100) / 100).toFixed(2), part = (scope, name) => { const d = view && view.entry ? mcDiag(view.entry, scope) : null; const tr = scope === 'cur' && d ? mcStats('cur', MC_TREND) : null, trTxt = tr && tr.ready ? `<p><b>近${MC_TREND}口变化：</b>码差比从 ${r2(tr.ratio)} 变成 ${r2(d.m.ratio)}，<b style="color:${d.m.ratio > tr.ratio + 0.005 ? '#16803c' : d.m.ratio < tr.ratio - 0.005 ? '#bd1935' : '#374151'}">${d.m.ratio > tr.ratio + 0.005 ? '在变好' : d.m.ratio < tr.ratio - 0.005 ? '在变差' : '没变'}</b>。</p>` : '';
+    return `<h4 style="margin:8px 0 2px;color:#6b21a8">${name}</h4>` + (d ? trTxt + `<p><b>现在：</b>赢均${Math.round(d.m.wa)}（${d.m.nW}口）／输均${Math.round(d.m.la)}（${d.m.nL}口），码差比<b>${r2(d.m.ratio)}</b>，胜率${Math.round(d.m.p * 100)}%，保本线<b>${r2(d.m.be)}</b>，目标${r2(d.goal)}。</p><p><b style="color:${d.lvl === 'r' ? '#bd1935' : d.lvl === 'y' ? '#b7791f' : '#16803c'}">原因和改法：${esc(d.text)}</b></p><p>胜进口保本金额 ${d.beAmt}${d.sugg !== d.beAmt ? '，加每注盈利后 ' + d.sugg : ''}。</p>` : `<p>${scope === 'sr' ? '小回合赢、输各有一口就亮（小回合要先启动）' : '本回合打满' + MC_MIN + '口有效注、而且有赢有输就亮'}。</p>`); }, now = part('cur', '本回合·最近' + MC_WIN + '口（左边那组灯）') + part('sr', '小回合（右边那组灯）');
+  await ask('码差比', [], [['关闭', '']], now + `<p style="font-size:13px;line-height:1.6;color:#374151"><b>三盏灯：</b>绿灯＝码差比高过目标（保本＋0.2），打法对，在赚码差；黄灯＝过了保本线，但还没到目标，赚得薄；红灯＝在保本线上或以下，不赚，打下去会亏。离分界线很近（0.03以内）两盏一起亮。<br>本回合、小回合各算各的，各一组灯，左本右小。本回合只看最近${MC_WIN}口有效注（打满${MC_MIN}口就亮），另外显示近${MC_TREND}口码差比是变好还是变差；小回合从重启算起，一赢一输就亮。<br><b>码差比</b>＝赢的那几口平均注额÷输的那几口平均注额，平均对平均（0、0.1、0.2和和局不算）。<br><b>保本线</b>按胜率算，庄赢扣5%：胜率45%要1.29、40%要1.58、35%要1.96。胜率是已经打过的，后面变了，保本线每口重新算。<br><b>怎么让灯变绿：</b>输了只打平注（平均负）；赢了胜进按注码组合或建议金额加上去，把赢的平均注拉高。“每注盈利”在下一注▸注码组合里填。</p>`);
 }
 const MC = { k: null, n: -1 };   // 诊断变了的那一口弹字幕、读一遍；打开页面不读；绿色不读
 function mcAlert(a) {
