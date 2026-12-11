@@ -518,7 +518,7 @@ export class Engine {
     const aw = this.assetStats().current, dw = Math.max(0, (dir === 'P' ? aw.banker - aw.player : aw.player - aw.banker));   // 369：本回合下风口数（同主界面平均负）
     const cs = this.cm.signals(settings221(S).playerEnabled);
     return { ...entryAdvice221(this.entry.state(), this.entry.roadSymbols(), S, basis, this.strength.view(), this.strengthMode || '86版', { dir, sr, dw }), combo: { items, total: comboTotal(items, combo.checks), settings: combo },
-      cm: { ...cs, count: this.cm.count, prevKind: this.cm.count ? this.cm.kindAt(this.cm.count - 1) : '', kinds: Array.from({ length: Math.min(60, this.cm.count) }, (_, k) => this.cm.kindAt(this.cm.count - 1 - k)) } };   // 404：kinds[0]＝最近一口当时的买点种类，往前依次排   // 400：综合图形模型（下一口的买点 + 上一口是哪种买点）
+      cm: { ...cs, count: this.cm.count, prevKind: this.cm.count ? this.cm.kindAt(this.cm.count - 1) : '', kinds: Array.from({ length: Math.min(60, this.cm.count) }, (_, k) => this.cm.kindAt(this.cm.count - 1 - k)), names: Array.from({ length: Math.min(60, this.cm.count) }, (_, k) => this.cm.nameAt(this.cm.count - 1 - k)) } };   // 404：kinds[0]＝最近一口当时的买点种类，往前依次排   // 400：综合图形模型（下一口的买点 + 上一口是哪种买点）
   }
   // 233：资金回合最大平均负“看到过的值”另存（电脑版 money_average_observed）：已结束的资金回合保留当时看到的峰值，
   // 以后改历史、改虚拟追加、重算都不回头改；进行中的回合按这次重算的值记下，结束时与记下的值取大。
@@ -899,8 +899,8 @@ export const COMBO_CASINO_B = ['闲庄闲', '庄庄闲闲', '闲庄庄庄闲', '
 export class ComboTracker {
   constructor() { this.groups = []; this.open = null; this.close = 0; this.win = []; this.count = 0; this.kinds = []; this.tail = ''; this.groupSig = false; }
   consume(sym) {   // sym：'B' 本方（只打庄＝庄）/ 'P' 对方
-    const before = this.signals(!!this.playerOn); this.kinds[this.count] = before.formal.length ? 'formal' : before.nosig ? 'nosig' : '';
-    if (this.kinds.length > 4000) { this.kinds = this.kinds.slice(-2000); this.kindBase = (this.kindBase || 0) + 2000; }
+    const before = this.signals(!!this.playerOn); this.kinds[this.count] = before.formal.length ? 'formal' : before.nosig ? 'nosig' : ''; this.names = this.names || []; this.names[this.count] = before.formal.map((x) => x.name).join(',');   // 412：记下每口当时的正式买点名字
+    if (this.kinds.length > 4000) { this.kinds = this.kinds.slice(-2000); this.names = (this.names || []).slice(-2000); this.kindBase = (this.kindBase || 0) + 2000; }
     if (this.open && this.open.s === sym) this.open.L++;
     else { if (this.open) { this.groups.push(this.open); if (this.groups.length > 60) this.groups.shift(); } this.open = { s: sym, L: 1 }; this.groupSig = false; }
     if (before.formal.some((x) => x.side === 'B') && sym === 'B') this.groupSig = true;   // 这一组庄里正式买点已经出过（成功后由使用者手动跟进，不再提示无信号）
@@ -908,6 +908,7 @@ export class ComboTracker {
     this.tail = (this.tail + sym).slice(-8); this.count++;
   }
   kindAt(i) { const b = this.kindBase || 0; return i - b >= 0 ? this.kinds[i - b] || '' : ''; }
+  nameAt(i) { const b = this.kindBase || 0; return i - b >= 0 && this.names ? this.names[i - b] || '' : ''; }
   closed(sym) { const out = []; for (let i = this.groups.length - 1; i >= 0 && out.length < 20; i--) if (this.groups[i].s === sym) out.push(this.groups[i].L); return out; }   // 已确认的组，从新到旧
   boll() { if (this.win.length < 20) return null; let sum = 0, sq = 0; for (const x of this.win) { sum += x; sq += x * x; } const mid = sum / 20, sd = Math.sqrt(Math.max(0, sq / 20 - mid * mid)); return { up: mid + 2 * sd, low: mid - 2 * sd, close: this.close }; }
   // playerOn：买闲总开关（只管拍拍闲和赌场买闲方向；突破打单跳、庄转闲照样提示）
