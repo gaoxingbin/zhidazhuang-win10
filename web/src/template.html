@@ -460,6 +460,7 @@ body.desk.dksm .dksr .dkb{font-size:10px;padding:0 3px}
 #cur-assets>summary.assum{font-weight:700;font-size:15px;color:#24507b;cursor:pointer;padding:8px 0;border-top:1px solid #d7dde6;margin-top:6px}
 body.desk #rows td.org{position:relative;padding-right:22px;cursor:grab;user-select:none}
 body.desk #rows td.org.Z{color:#555}
+body.desk #rows td.org .xsm{color:#fff;background:#bd1935;border-radius:3px;padding:0 3px;margin-left:3px;font-size:12px;font-weight:900;white-space:nowrap}
 body.desk #rows td.org .orgx{position:absolute;right:5px;top:0;font-style:normal;font-size:12px;color:#555;cursor:pointer}
 body.desk #rows td.org.osel{background:#dce8fa!important}
 body.desk #rows td.org.dvt{border-top:1px dashed #858585}body.desk #rows td.org.dvb{border-bottom:1px dashed #858585}
@@ -1236,7 +1237,10 @@ function altOn(a) { const st = a && a.combo && a.combo.settings; return !!(st &&
 function lockAmt(a) { const st = a && a.combo && a.combo.settings; if (!st || !(st.lockOn || st.altOn)) return 0; const v = Number(st.lock); return Number.isFinite(v) && v > 0 ? v : 0; }   // 405：第三口锁利金额（打勾才算）
 // 409：消数——胜进口（连赢第一口以后那一口）按盈亏整理里第一大/第二大/第三大的输额＋消数加码来打；档位可以自己选，也可以按指标打分自动选
 const XS_HANDS = new Map();   // 记下哪一口用了消数金额（这一口以后的合计口不以消数金额为准）
-function xsLosses() { try { if (view) dkOrganizer(view.rows); } catch {} const d = ORG.lay ? ORG.lay.display : []; return d.map((x) => Number(String(x[1]))).filter((x) => Number.isFinite(x) && x < 0).map((x) => -x).sort((p, q) => q - p); }
+function xsLossItems() { try { if (view && !xsLossItems.busy) { xsLossItems.busy = true; dkOrganizer(view.rows); } } catch {} finally { xsLossItems.busy = false; } const d = ORG.lay ? ORG.lay.display : []; return d.map((x) => ({ eid: x[0], v: Number(String(x[1])) })).filter((x) => Number.isFinite(x.v) && x.v < 0).map((x) => ({ eid: x.eid, v: -x.v })).sort((p, q) => q.v - p.v); }
+function xsLosses() { return xsLossItems().map((x) => x.v); }
+const XS_T = { eid: null };   // 413：这一口要消的是盈亏整理里哪一笔（旁边标“←消数”）
+function xsTargetEid() { try { if (!advice || !advice.cm || !cmOn()) return null; winChain(advice.cm); if (winChain(advice.cm) !== 'formal' || winChain.n !== 1) return null; const p = xsPlan(advice); if (!p || !(p.amt > 0) || p.k == null) return null; const it = xsLossItems()[p.k]; return it ? it.eid : null; } catch { return null; } }
 function xsScore(a) {   // 庄强长路+2、庄强+1、闲强−2、方向不明−1；庄路模仿走两个庄/三个庄+2、走单跳−2；这一口有正式买庄+1
   let s = 0; const parts = [];
   let sv = null, sig = 0; try { sv = ses.engine.strengthView(); sig = sv.count >= 20 ? (ST.mode === '86' ? sv.double_signal : sv.fusion_signal) : 0; } catch {}
@@ -1252,11 +1256,11 @@ function xsPlan(a) {   // 返回 { amt, text } 或 null
   const st = a && a.combo && a.combo.settings; if (!st || !st.xsOn) return null;
   const add = Number(st.xsAdd) > 0 ? Number(st.xsAdd) : 0, L = xsLosses(); if (!L.length) return null;
   let tier, why = '';
-  if (st.xsTier === 'auto' && xsPP(a) && L.length) { const al = a.cm && a.cm.alt && a.cm.alt.on, k = al ? Math.min(2, L.length - 1) : 0, amt = Math.round((L[k] + add) * 100) / 100; return amt > 0 ? { amt, text: '消数' + ['最大', '第二大', '第三大'][k] + ' ' + amt + (al ? '（拍拍庄·交替行情）' : '（拍拍庄）') } : null; }   // 413：拍拍庄消最大；遇到交替行情降到第三大   // 412：拍拍庄直接消最大那一档（不受自动最高档限制）
+  if (st.xsTier === 'auto' && xsPP(a) && L.length) { const al = a.cm && a.cm.alt && a.cm.alt.on, k = al ? Math.min(2, L.length - 1) : 0, amt = Math.round((L[k] + add) * 100) / 100; return amt > 0 ? { amt, k, text: '消数' + ['最大', '第二大', '第三大'][k] + ' ' + amt + (al ? '（拍拍庄·交替行情）' : '（拍拍庄）') } : null; }   // 413：拍拍庄消最大；遇到交替行情降到第三大   // 412：拍拍庄直接消最大那一档（不受自动最高档限制）
   if (st.xsTier === 'auto') { const sc = xsScore(a); tier = sc.s >= 4 ? 0 : sc.s >= 2 ? 1 : sc.s >= 1 ? 2 : -1; why = '（' + sc.s + '分）'; if (tier >= 0) tier = Math.max(tier, Number(st.xsMax ?? 0));   /* 411：自动最高只消到所选档 */ if (tier < 0) return { amt: 0, text: '消数不打' + why }; }
   else tier = Number(st.xsTier);
   if (L.length <= tier) return null;
-  const amt = Math.round((L[tier] + add) * 100) / 100; return amt > 0 ? { amt, text: '消数' + ['最大', '第二大', '第三大'][tier] + ' ' + amt + why } : null;
+  const amt = Math.round((L[tier] + add) * 100) / 100; return amt > 0 ? { amt, k: tier, text: '消数' + ['最大', '第二大', '第三大'][tier] + ' ' + amt + why } : null;
 }
 function stakeCombo(a) {   // 第七章：正常买点第一注＝平均负；成功后胜进＝“下一口”组合资金；无信号买庄＝平均负一半，成功后不自动填；没有有效平均负就空着
   const cm = a.cm; if (!cm) return '';
@@ -1873,7 +1877,7 @@ const orgAmt = (q) => { const a = q.abs(); return a.eq(new Q(1n, 10n)) ? '0.1' :
 const dkAmount = (c) => (c === 10n || c === -10n ? (c < 0n ? '-0.1' : '0.1') : W(c));   // 电脑版 ledger_amount
 function dkRow(r, org) {
   const symb = sym(r.result), red = MODE === 'U' ? r.result === WIN : symb === 'B', o = org.get(r.id), dv = org.dividers?.get(String(r.id));
-  return `<tr data-id="${r.id}" data-c="${r.count}" class="${red ? 'B' : 'P'}${SEL.ids.has(r.id) ? ' sel' : ''}"><td>${r.count}</td><td class="r">${symb}</td><td>${esc(dkAmount(r.bet))}</td><td>${esc(dkAmount(r.profit))}</td><td class="org ${o ? (o.amt.sign() > 0 ? 'W' : o.amt.sign() < 0 ? 'L' : 'Z') : ''}${o && ORG.sel.includes(o.eid) ? ' osel' : ''}${dv ? (dv[1] ? ' dvt' : ' dvb') : ''}"${o ? ` data-eid="${o.eid}"` : ''}>${dv ? `<span class="orgdv" data-dvc="${dv[0]}"><b data-rs="win_top" class="W">↑</b><b data-rs="loss_top" class="L">↑</b><b data-rs="normal">↕</b></span>` : ''}${o ? esc(orgAmt(o.amt)) + '<i class="orgx" title="仅从盈亏整理删除">×</i>' : ''}</td><td>${r.round}</td><td class="end">${r.end ? esc(M(r.end)) : ''}</td></tr>`;
+  return `<tr data-id="${r.id}" data-c="${r.count}" class="${red ? 'B' : 'P'}${SEL.ids.has(r.id) ? ' sel' : ''}"><td>${r.count}</td><td class="r">${symb}</td><td>${esc(dkAmount(r.bet))}</td><td>${esc(dkAmount(r.profit))}</td><td class="org ${o ? (o.amt.sign() > 0 ? 'W' : o.amt.sign() < 0 ? 'L' : 'Z') : ''}${o && ORG.sel.includes(o.eid) ? ' osel' : ''}${dv ? (dv[1] ? ' dvt' : ' dvb') : ''}"${o ? ` data-eid="${o.eid}"` : ''}>${dv ? `<span class="orgdv" data-dvc="${dv[0]}"><b data-rs="win_top" class="W">↑</b><b data-rs="loss_top" class="L">↑</b><b data-rs="normal">↕</b></span>` : ''}${o ? esc(orgAmt(o.amt)) + (XS_T.eid != null && o.eid === XS_T.eid ? '<b class="xsm">←消数</b>' : '') + '<i class="orgx" title="仅从盈亏整理删除">×</i>' : ''}</td><td>${r.round}</td><td class="end">${r.end ? esc(M(r.end)) : ''}</td></tr>`;
 }
 // 同一本账只在一个窗口里记：新开的窗口接手，旧窗口停用（防止两边各记各的互相覆盖）
 const BC = typeof BroadcastChannel === 'function' ? new BroadcastChannel('zdz81858-' + CACHE) : null;
@@ -2049,7 +2053,7 @@ function render() {
   $('bvBar').hidden = !BV.n; const rows = BV.n ? BV.rows : v.rows.slice(-300);
   $('tcount').textContent = '共 ' + s.S + ' 口 · 最新在下';
   const bot = $('bottom'), atBottom = latestVisible();
-  const org = DESK ? dkOrganizer(v.rows) : null;
+  const org = DESK ? dkOrganizer(v.rows) : null; XS_T.eid = DESK ? xsTargetEid() : null;
   $('rows').innerHTML = DESK ? rows.map((r) => dkRow(r, org)).join('') : rows.length ? rows.map((r) => {
     const won = r.result === WIN;
     return `<tr data-id="${r.id}" data-c="${r.count}"${SEL.ids.has(r.id) ? ' class="sel"' : ''}><td>${r.count}${SHARED && r.dev ? `<small class="who">${esc(r.dev.slice(0, 4))}</small>` : ''}</td><td class="r ${won ? 'W' : 'L'}">${sym(r.result)}</td><td>${esc(W(r.bet))}</td><td class="${r.profit > 0n ? 'W' : r.profit < 0n ? 'L' : ''}">${esc(r.profit % 100n ? money(r.profit) : W(r.profit))}</td><td>${r.diff}</td><td class="m" data-id="${r.id}">···</td></tr>`;
