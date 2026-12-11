@@ -808,6 +808,14 @@ body.desk .dkqbox #dkQOk{flex:none!important;height:20px!important;padding:0 3px
 body.desk .dkcells .dkxw{flex-direction:row!important;align-items:stretch;gap:0!important;padding:1px 2px!important}
 body.desk .dkxw > div{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:0 3px}
 body.desk .dkxw > div + div{border-left:1px solid #b9b5ab}
+body.desk .dkxw > .mcl{flex:0 0 30px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:1px;padding:0 2px;cursor:pointer}
+.mcl .tl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 3px;background:linear-gradient(#3a3f47,#1f2329);border-radius:7px;border:1px solid #111;box-shadow:inset 0 1px 0 #555,0 1px 2px rgba(0,0,0,.35)}
+.mcl i{display:block;width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1px solid #0b0d10;box-shadow:inset 0 -1px 2px rgba(0,0,0,.6)}
+.mcl i.g{background:#16391f}.mcl i.y{background:#4a3c0c}.mcl i.r{background:#4a1515}
+.mcl i.g.on{background:radial-gradient(circle at 35% 35%,#bff5c9,#22c55e 45%,#15803d);box-shadow:0 0 6px 1px #22c55e}
+.mcl i.y.on{background:radial-gradient(circle at 35% 35%,#fff3b0,#facc15 45%,#ca8a04);box-shadow:0 0 6px 1px #facc15}
+.mcl i.r.on{background:radial-gradient(circle at 35% 35%,#ffc4c4,#ef4444 45%,#b91c1c);box-shadow:0 0 6px 1px #ef4444}
+.mcl b{font-size:9px;line-height:9px;color:#6b7280}
 body.desk .dkxw .xin{flex:0.8 1 0;gap:2px}
 body.desk .dkxw .xt{font-size:12px;font-weight:800;color:#6b21a8;white-space:nowrap;text-align:center}
 body.desk .dkxw .dkq.x{flex:none;width:100%;min-width:0!important;height:20px!important;color:#6b21a8;border-color:#6b21a8;padding-left:1px}
@@ -1079,7 +1087,8 @@ body.desk .dkverd b .vl2{font-size:12px;line-height:13px;font-weight:800}
       <div class="dkc dkqbox"><div class="dkrow"><label class="dkq w"><input id="dkQW" inputmode="decimal" autocomplete="off" placeholder="赢"></label><label class="dkq l"><input id="dkQL" inputmode="decimal" autocomplete="off" placeholder="输"></label><button class="dkb" id="dkQOk">确定</button><button class="xdot" id="dkXT0" title="打闲" hidden>●</button><span class="xt" id="dkXT0n" hidden>打闲</span><span class="xs" id="dkXS" hidden>闲</span><label class="dkq x" id="dkXL"><input id="dkX" inputmode="decimal" autocomplete="off" placeholder="闲" aria-label="打闲金额：只看预赢、预输，不记账"></label></div></div>
       <div class="dkc dkxw">
         <div class="xp"><div class="xt2" id="dkXT1">本回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXCw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXCl">—</span></div></div>
-        <div class="xp"><div class="xt2" id="dkXT2">小回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXSw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXSl">—</span></div></div></div>
+        <div class="xp"><div class="xt2" id="dkXT2">小回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXSw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXSl">—</span></div></div>
+        <div class="mcl" id="mcL" title="码差比（点开看原因和改法）"><span class="tl"><i class="g"></i><i class="y"></i><i class="r"></i></span><b>▸</b></div></div>
     </div>
     <div class="dkind" id="dkInd" hidden>
       <div class="dkc"><div class="dkl"><button class="dkb" id="dkStr">强弱图</button><span class="dkbox" id="dkSig"></span><button class="dkb dkn" id="dkStrMenu">▾</button></div>
@@ -1287,6 +1296,17 @@ function mcDiag(a) {   // 诊断：几条同时有，先说最严重的
   if (m.ratio < m.be) return { ...base, lvl: 'r', key: 'low', text: '码差比' + r2(m.ratio) + '低于保本' + r2(m.be) + '，会亏钱：胜进口至少打' + beAmt + '，建议' + fix };
   if (m.ratio < goal) return { ...base, lvl: 'y', key: 'mid', text: '码差比' + r2(m.ratio) + '刚过保本，离目标' + r2(goal) + '还差：胜进口建议打' + sugg + '，或' + fix };
   return { ...base, lvl: 'g', key: 'ok', text: '码差比' + r2(m.ratio) + '高于目标' + r2(goal) + '，打法对，照现在走' };
+}
+// 416：码差比三盏灯（绿＝高于目标、黄＝过了保本没到目标、红＝在保本线上或以下）；离分界线 0.03 以内算临界，两盏一起亮
+function mcLights() {
+  const box = $('mcL'); if (!box) return; const d = view && view.entry ? mcDiag(view.entry) : null, on = { g: false, y: false, r: false };
+  if (d) { const x = d.m.ratio, be = d.m.be, g = d.goal, e = 0.03; if (x < be) on.r = true; else if (x < g) on.y = true; else on.g = true; if (Math.abs(x - be) <= e) { on.r = true; on.y = true; } if (Math.abs(x - g) <= e) { on.y = true; on.g = true; } }
+  box.querySelectorAll('i').forEach((el) => el.classList.toggle('on', !!on[el.className.split(' ')[0]]));
+}
+async function mcGuide() {
+  const d = view && view.entry ? mcDiag(view.entry) : null, r2 = (x) => (Math.round(x * 100) / 100).toFixed(2);
+  const now = d ? `<p><b>现在：</b>赢均${Math.round(d.m.wa)}（${d.m.nW}口）／输均${Math.round(d.m.la)}（${d.m.nL}口），码差比<b>${r2(d.m.ratio)}</b>，胜率${Math.round(d.m.p * 100)}%，保本线<b>${r2(d.m.be)}</b>，目标${r2(d.goal)}。</p><p><b style="color:${d.lvl === 'r' ? '#bd1935' : d.lvl === 'y' ? '#b7791f' : '#16803c'}">原因和改法：${esc(d.text)}</b></p><p>胜进口保本金额 ${d.beAmt}${d.sugg !== d.beAmt ? '，加每注盈利后 ' + d.sugg : ''}。</p>` : '<p>本回合赢、输都要各有一口才算。</p>';
+  await ask('码差比', [], [['关闭', '']], now + `<p style="font-size:13px;line-height:1.6;color:#374151"><b>三盏灯：</b>绿灯＝码差比高过目标（保本＋0.2），打法对，在赚码差；黄灯＝过了保本线，但还没到目标，赚得薄；红灯＝在保本线上或以下，不赚，打下去会亏。离分界线很近（0.03以内）两盏一起亮。<br><b>码差比</b>＝本回合赢的那几口平均注额÷输的那几口平均注额，平均对平均（0、0.1、0.2和和局不算）。<br><b>保本线</b>按胜率算，庄赢扣5%：胜率45%要1.29、40%要1.58、35%要1.96。胜率是已经打过的，后面变了，保本线每口重新算。<br><b>怎么让灯变绿：</b>输了只打平注（平均负）；赢了胜进按注码组合或建议金额加上去，把赢的平均注拉高。“每注盈利”在下一注▸注码组合里填。</p>`);
 }
 const MC = { k: null, n: -1 };   // 诊断变了的那一口弹字幕、读一遍；打开页面不读；绿色不读
 function mcAlert(a) {
@@ -2089,7 +2109,7 @@ function render() {
   $('bvBar').hidden = !BV.n; const rows = BV.n ? BV.rows : v.rows.slice(-300);
   $('tcount').textContent = '共 ' + s.S + ' 口 · 最新在下';
   const bot = $('bottom'), atBottom = latestVisible();
-  const org = DESK ? dkOrganizer(v.rows) : null; XS_T.eid = DESK ? xsTargetEid() : null;
+  const org = DESK ? dkOrganizer(v.rows) : null; XS_T.eid = DESK ? xsTargetEid() : null; if (DESK) { try { mcLights(); } catch {} }   // 416
   $('rows').innerHTML = DESK ? rows.map((r) => dkRow(r, org)).join('') : rows.length ? rows.map((r) => {
     const won = r.result === WIN;
     return `<tr data-id="${r.id}" data-c="${r.count}"${SEL.ids.has(r.id) ? ' class="sel"' : ''}><td>${r.count}${SHARED && r.dev ? `<small class="who">${esc(r.dev.slice(0, 4))}</small>` : ''}</td><td class="r ${won ? 'W' : 'L'}">${sym(r.result)}</td><td>${esc(W(r.bet))}</td><td class="${r.profit > 0n ? 'W' : r.profit < 0n ? 'L' : ''}">${esc(r.profit % 100n ? money(r.profit) : W(r.profit))}</td><td>${r.diff}</td><td class="m" data-id="${r.id}">···</td></tr>`;
@@ -3330,6 +3350,7 @@ const openCombo = guard(async () => {
   follow.sig = null; await apply(act('setCombo', { checks, increment, dynIndex: Number(fdSel.value), dynRate: Number(cdSel.value), lockOn: $('lkOn').checked, lock: $('f1').value.trim(), stepOn: $('stOn').checked, step: $('f2').value.trim(), altOn: $('alOn').checked, xsOn: $('xsOn').checked, xsAdd: $('f3').value.trim(), xsTier: ($('dlgbody').querySelector('input[name=xsT]:checked') || {}).value || 'auto', xsMax: $('xsMax').value, mcOn: $('mcOn').checked, mcAdd: $('f4').value.trim() }), '注码组合已保存');
 });
 $('stakeCap').onclick = openCombo;
+if ($('mcL')) $('mcL').onclick = () => mcGuide();   // 416：点三盏灯看原因和改法
 $('startStake').onclick = OPS.start;
 $('tUndo').onclick = guard(async () => {
   const st = book.store; let li = st.length - 1; while (li >= 0 && !st.isValid(li)) li--; if (li < 0) return toast('没有可撤销的记录'); const last = st.get(li);
