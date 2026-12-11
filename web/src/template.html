@@ -1262,12 +1262,46 @@ function xsPlan(a) {   // 返回 { amt, text } 或 null
   if (L.length <= tier) return null;
   const amt = Math.round((L[tier] + add) * 100) / 100; return amt > 0 ? { amt, k: tier, text: '消数' + ['最大', '第二大', '第三大'][tier] + ' ' + amt + why } : null;
 }
+// 415：码差比＝本回合赢的那几口平均注额 ÷ 输的那几口平均注额（0、0.1、0.2 和和局不算）；
+// 保本码差比＝（1−胜率）÷（胜率×0.95）（只打闲赢不抽水用 1）；胜进口建议＝平均负×保本码差比（往上凑到 5）＋每注盈利
+const ceil5 = (x) => Math.ceil(x / 5 - 1e-9) * 5;
+function mcStats() {
+  const rows = view ? view.rows : []; if (!rows.length) return null; const rd = rows[rows.length - 1].round; let nW = 0, nL = 0, sW = 0, sL = 0; const ls = [];
+  for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if (r.round !== rd) break; if (r.result !== 'B' && r.result !== 'P') continue; const b = Math.abs(Number(r.bet)); if (!(b > 20)) continue; if (r.profit > 0n) { nW++; sW += b; } else if (r.profit < 0n) { nL++; sL += b; if (ls.length < 3) ls.push(b / 100); } }
+  if (!nW || !nL) return { ready: false, nW, nL };
+  const wa = sW / nW / 100, la = sL / nL / 100, p = nW / (nW + nL), k = DIRECTION === 'P' ? 1 : 0.95, be = (1 - p) / (k * p);
+  return { ready: true, nW, nL, wa, la, ratio: wa / la, p, be, ls };
+}
+function mcDiag(a) {   // 诊断：几条同时有，先说最严重的
+  const m = mcStats(); if (!m || !m.ready) return null; const st = (a && a.combo && a.combo.settings) || {};
+  const ai = avgInfo(), avg = ai.kind === '平均负' && ai.value > 0 ? ai.value : m.la, A = Math.round(avg);
+  const add = Number(st.mcAdd) > 0 ? Number(st.mcAdd) : 0, beAmt = ceil5(avg * m.be), sugg = beAmt + add, goal = m.be + 0.2;
+  const r2 = (x) => (Math.round(x * 100) / 100).toFixed(2), pc = Math.round(m.p * 100) + '%';
+  const base = { m, avg: A, beAmt, sugg, goal, head: '码差比' + r2(m.ratio) + '｜保本' + r2(m.be) + '（胜率' + pc + '）｜胜进口保本' + beAmt + (add ? '＋盈利' + add + '＝' + sugg : '') };
+  const rows = view ? view.rows : [], bets = []; for (let i = rows.length - 1; i >= 0 && bets.length < 2; i--) { const r = rows[i]; if ((r.result === 'B' || r.result === 'P') && Math.abs(Number(r.bet)) > 20) bets.push(r); }
+  if (bets.length === 2 && bets[0].profit < 0n && bets[1].profit < 0n) return { ...base, lvl: 'r', key: 'stop', text: '已经连输两口，建议停打，等出庄再进，第一口打平均负' + A };
+  if (bets.length && Math.abs(Number(bets[0].bet)) / 100 > avg * 2 + 0.01) return { ...base, lvl: 'r', key: 'dbl', text: '上一口打了' + Math.abs(Number(bets[0].bet)) / 100 + '，超过平均负一倍，是负追，回到平均负' + A };
+  const lAvg = m.ls.length ? m.ls.reduce((x, y) => x + y, 0) / m.ls.length : 0;
+  if (m.ls.length >= 3 && lAvg > avg * 1.15) return { ...base, lvl: 'r', key: 'lossbig', text: '最近三口输注平均' + Math.round(lAvg) + '，平均负' + A + '，输了只打' + A };
+  const fix = st.lockOn ? '先关掉第三口锁利' : !(st.checks && st.checks.fund_dyn) ? '打开资金动态' : (st.dynIndex || 0) < 12 ? '资金动态往上调一档' : !st.stepOn ? '打开第四口起递增' : '胜进口按建议金额打';
+  if (m.ratio < m.be) return { ...base, lvl: 'r', key: 'low', text: '码差比' + r2(m.ratio) + '低于保本' + r2(m.be) + '，会亏钱：胜进口至少打' + beAmt + '，建议' + fix };
+  if (m.ratio < goal) return { ...base, lvl: 'y', key: 'mid', text: '码差比' + r2(m.ratio) + '刚过保本，离目标' + r2(goal) + '还差：胜进口建议打' + sugg + '，或' + fix };
+  return { ...base, lvl: 'g', key: 'ok', text: '码差比' + r2(m.ratio) + '高于目标' + r2(goal) + '，打法对，照现在走' };
+}
+const MC = { k: null, n: -1 };   // 诊断变了的那一口弹字幕、读一遍；打开页面不读；绿色不读
+function mcAlert(a) {
+  const d = mcDiag(a), n = a && a.cm ? a.cm.count : 0, k = d ? d.lvl + d.key : '';
+  if (MC.k === null || n <= MC.n) { MC.k = k; MC.n = n; return; } const ch = k !== MC.k; MC.k = k; MC.n = n; if (!ch || !d || d.lvl === 'g') return;
+  const t = '打法诊断：' + d.text; toast(t); try { winChime(); } catch {}
+  try { const sy = window.speechSynthesis; if (!sy) return; sy.cancel(); const u = new SpeechSynthesisUtterance(t.replaceAll('｜', '，')); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 350); } catch {}
+}
 function stakeCombo(a) {   // 第七章：正常买点第一注＝平均负；成功后胜进＝“下一口”组合资金；无信号买庄＝平均负一半，成功后不自动填；没有有效平均负就空着
   const cm = a.cm; if (!cm) return '';
   const ai = avgInfo(), avg = ai.kind === '平均负' && ai.value > 0 ? ai.value : null;
   const l = lastBetRow(), won = !!(l && Number(l.bet) > 0 && l.profit > 0n);
   const ch = winChain(cm); if (ch === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); const n = winChain.n, st = stepAmt(a); let v = n >= 2 && winChain.base > 0 && !winChain.xs ? winChain.base : t > 0 ? Number(floor5(t)) : 0;
     if (n === 1) { const xp = xsPlan(a); if (xp && xp.amt > 0) { XS_HANDS.set((view ? view.state.S : 0) + 1, xp.amt); return String(xp.amt); } }   // 409：胜进口消数
+    if (n === 1 && a.combo && a.combo.settings && a.combo.settings.mcOn) { const d = mcDiag(a); if (d && d.sugg > 0) return String(d.sugg); }   // 415：胜进口按码差比建议（保本＋每注盈利）
     if (!(v > 0)) return '';   // 408：第一次打合计以后，合计口一律恢复成那口的金额（130就是130，不会变125）
     if (altOn(a)) { if (n % 2) return String(v); const r = v - lockAmt(a); return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 407：交替锁利——第二口合计，第三口锁利，第四口合计，第五口锁利……输一口重新开始
     if (n >= 3 && st) { const b3 = v - lockAmt(a), r = b3 + (n - 2) * st; return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 406：第四口＝第三口＋递增，第五口＝第四口＋递增……输一口重新开始
@@ -1296,7 +1330,8 @@ function cmCaption(a) {   // 第六章：主界面写具体买点名称，几个
   const bt = b.length ? mirrorText(b.join(' / ') + ' 买庄', DIRECTION) : '', pt = p.length ? mirrorText(p.join(' / ') + ' 买闲', DIRECTION) : '', ns = !b.length && !p.length && cm.nosig ? mirrorText(NO_SIGNAL_TXT, DIRECTION) : '';
   const cf = bt && pt ? mirrorText('庄闲冲突｜', DIRECTION) : '';   // 401：庄闲同时有买点，全部列出来，方向先按庄，自己判断
   cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || (winChain(cm) === 'formal' ? '<span class="ens">' + esc(mirrorText(winChain.n === 1 && xsPlan(a) ? xsPlan(a).text : altOn(a) ? (winChain.n % 2 ? '交替锁利 第' + (winChain.n + 1) + '口打合计' : '交替锁利 第' + (winChain.n + 1) + '口减' + lockAmt(a)) : winChain.n === 2 && lockAmt(a) ? '第三口锁利 减' + lockAmt(a) : winChain.n >= 3 && stepAmt(a) ? '第' + (winChain.n + 1) + '口递增 加' + stepAmt(a) : '胜进跟庄 按注码组合', DIRECTION)) + '</span>' : '') || '等待信号';   // 404
-  altAlert(cm);
+  altAlert(cm); mcAlert(a);
+  { const d = mcDiag(a); if (d && d.lvl === 'r') cap.insertAdjacentHTML('beforeend', '<span class="eb">' + esc('｜码差红：' + d.text) + '</span>'); }   // 415：变红才在买点明细后面写一小段
   if ((bt || pt || ns) && winChain(cm) === 'formal' && winChain.n === 1) { const xp = xsPlan(a); if (xp && xp.amt > 0) cap.insertAdjacentHTML('beforeend', '<span class="eb">' + esc(mirrorText('｜' + xp.text, DIRECTION)) + '</span>'); }   // 414：胜进口有买点时也写出消数（原来被买点名字挡住了）
   if (cm.alt && cm.alt.on) cap.insertAdjacentHTML('beforeend', '<span class="ens">' + esc(mirrorText('｜交替行情 ' + cm.alt.a + '↔' + cm.alt.b + '，下组可能' + cm.alt.next, DIRECTION)) + '</span>');   // 413：交替行情提示
   cap.classList.toggle('idle', !bt && !pt && !ns && winChain(cm) !== 'formal' && !(cm.alt && cm.alt.on));
@@ -3276,8 +3311,11 @@ const openCombo = guard(async () => {
     <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">消数加码</td><td style="text-align:right;padding:3px 8px">加 <input id="f3" inputmode="decimal" value="${esc(cm.settings.xsAdd || '')}" style="width:76px;text-align:right"></td><td><label style="margin:0"><input type="checkbox" id="xsOn"${cm.settings.xsOn ? ' checked' : ''}>开</label></td></tr>
     <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">消数从哪笔消</td><td colspan="2" style="padding:3px 0">${[['auto', '自动(按指标)'], ['0', '最大'], ['1', '第二大'], ['2', '第三大']].map(([k, t]) => `<label style="margin:0 6px 0 0;white-space:nowrap"><input type="radio" name="xsT" value="${k}"${(cm.settings.xsTier || 'auto') === k ? ' checked' : ''}>${t}</label>`).join('')}</td></tr>
     <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">自动最高档</td><td colspan="2" style="padding:3px 0"><select id="xsMax">${[['0', '最大'], ['1', '第二大'], ['2', '第三大']].map(([k, t]) => `<option value="${k}"${(cm.settings.xsMax || '0') === k ? ' selected' : ''}>最高消到${t}</option>`).join('')}</select></td></tr>
+    <tr><td colspan="3"><hr style="border:0;border-top:1px solid #999"></td></tr>
+    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">码差比</td><td colspan="2" style="padding:3px 0;font-size:13px;line-height:1.5">${(() => { const d = mcDiag(view.entry); if (!d) return '本回合赢、输都要各有一口才算'; const c = d.lvl === 'r' ? '#bd1935' : d.lvl === 'y' ? '#b7791f' : '#16803c'; return `赢均${Math.round(d.m.wa)}（${d.m.nW}口）／输均${Math.round(d.m.la)}（${d.m.nL}口）<br><b style="color:${c}">${esc(d.head)}</b><br><b style="color:${c}">诊断：${esc(d.text)}</b>`; })()}</td></tr>
+    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">每注盈利</td><td style="text-align:right;padding:3px 8px">加 <input id="f4" inputmode="decimal" value="${esc(cm.settings.mcAdd || '')}" style="width:76px;text-align:right"></td><td><label style="margin:0"><input type="checkbox" id="mcOn"${cm.settings.mcOn ? ' checked' : ''}>开</label></td></tr>
     <tr><td colspan="3"><hr style="border:0;border-top:1px solid #999"></td></tr><tr><td colspan="2">合计（每口，四舍五入到整十）</td><td id="cbTotal" style="color:#bd1935;font-size:16px;font-weight:900">—</td></tr></table>
-    <p class="sync" style="text-align:left">平均负、平均码洞、手动/自动虚拟追加自动填（虚拟追加按下风口数分摊成每口）；<br>增量资金手动填。<br>资金动态、注码动态：选好档位，只加比平均负多出的部分（资金动态＝平均负×0.3起，注码动态＝所选注码减平均负），有手气时打勾，没有就不勾。<br>打开“全买点接注码组合”：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。关着就一直只打平均负。<br>第三口锁利（打勾才用）：连赢两口（两连庄）后的第三口＝合计减锁利金额，比如合计130、锁20 → 打110；没开递增时第四口起恢复合计。<br>第四口起递增（打勾才用）：第四口＝第三口＋递增，第五口＝第四口＋递增，以此类推，比如第三口110、递增20 → 130、150、170……输一口重新开始。<br>交替锁利（打勾才用，用上面锁利框的金额，跟递增二选一）：一口合计、一口锁利轮着打，比如平均负80、合计130、锁20 → 80、130、110、130、110……输一口重新开始。<br>消数（打勾才用）：赢了第一口以后那一口（胜进口）打盈亏整理里的输额＋消数加码。选“最大／第二大／第三大”就固定从那一笔消，比如输150、130、110，加20 → 170／150／130。选“自动”按指标打分：庄强长路+2、庄强+1、闲强−2、方向不明−1，庄路模仿走两个庄或三个庄+2、走单跳−2，这一口有买庄买点+1；4分以上消最大，2～3分消第二大，1分消第三大，0分以下不消，照常打组合。自动最高档：分数再高也只消到所选那一档，比如选“最高消到第二大”，4分以上也只消第二大。拍拍庄例外：只要这一串连赢是从拍拍庄买点开始的，自动档直接消最大（不受最高档限制）；但遇到交替行情（最近四列是拍拍庄和另一种轮着来，买点明细会显示“交替行情”），拍拍庄降到第三大。消数那一口以后照常按组合、锁利、递增走。</p>`;
+    <p class="sync" style="text-align:left">平均负、平均码洞、手动/自动虚拟追加自动填（虚拟追加按下风口数分摊成每口）；<br>增量资金手动填。<br>资金动态、注码动态：选好档位，只加比平均负多出的部分（资金动态＝平均负×0.3起，注码动态＝所选注码减平均负），有手气时打勾，没有就不勾。<br>打开“全买点接注码组合”：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。关着就一直只打平均负。<br>第三口锁利（打勾才用）：连赢两口（两连庄）后的第三口＝合计减锁利金额，比如合计130、锁20 → 打110；没开递增时第四口起恢复合计。<br>第四口起递增（打勾才用）：第四口＝第三口＋递增，第五口＝第四口＋递增，以此类推，比如第三口110、递增20 → 130、150、170……输一口重新开始。<br>交替锁利（打勾才用，用上面锁利框的金额，跟递增二选一）：一口合计、一口锁利轮着打，比如平均负80、合计130、锁20 → 80、130、110、130、110……输一口重新开始。<br>消数（打勾才用）：赢了第一口以后那一口（胜进口）打盈亏整理里的输额＋消数加码。选“最大／第二大／第三大”就固定从那一笔消，比如输150、130、110，加20 → 170／150／130。选“自动”按指标打分：庄强长路+2、庄强+1、闲强−2、方向不明−1，庄路模仿走两个庄或三个庄+2、走单跳−2，这一口有买庄买点+1；4分以上消最大，2～3分消第二大，1分消第三大，0分以下不消，照常打组合。自动最高档：分数再高也只消到所选那一档，比如选“最高消到第二大”，4分以上也只消第二大。拍拍庄例外：只要这一串连赢是从拍拍庄买点开始的，自动档直接消最大（不受最高档限制）；但遇到交替行情（最近四列是拍拍庄和另一种轮着来，买点明细会显示“交替行情”），拍拍庄降到第三大。消数那一口以后照常按组合、锁利、递增走。<br>码差比＝本回合赢的那几口平均注额÷输的那几口平均注额；保本码差比按胜率算（庄赢扣5%）：胜率45%要1.29、40%要1.58、35%要1.96，高于它赚钱、低于它亏钱，目标＝保本＋0.2。胜进口保本金额＝平均负×保本码差比；“每注盈利”打勾后，胜进口＝保本金额＋您填的数（消数那一口还是按消数）。诊断每口自动查：连输两口、超一倍、输后多打、码差比低于保本或离目标不够，诊断变了弹字幕、读一遍，变红时买点明细后面写一小段。注意：胜率是已经打过的，后面胜率变了，保本线每口重新算。</p>`;
   const pr = ask('注码组合｜开着的项目相加＝下一注金额', [], [['取消', ''], ['保存', 'ok', 'primary']], html);
   const inc = $('f0'), okInc = () => { const v = inc.value.trim(); return v && /^\d+(\.\d+)?$/.test(v) && Number(v) > 0 ? v : ''; };
   const fdSel = $('selFd'), cdSel = $('selCd');
@@ -3289,7 +3327,7 @@ const openCombo = guard(async () => {
   const r = await pr; if (!r) return; const checks = {}, increment = inc.value.trim();
   coverCombo = $('ccOn').checked; try { localStorage.setItem(CC_KEY, coverCombo ? '1' : '0'); } catch {} uiPush();   // 299
   $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { checks[x.dataset.ck] = x.checked; });
-  follow.sig = null; await apply(act('setCombo', { checks, increment, dynIndex: Number(fdSel.value), dynRate: Number(cdSel.value), lockOn: $('lkOn').checked, lock: $('f1').value.trim(), stepOn: $('stOn').checked, step: $('f2').value.trim(), altOn: $('alOn').checked, xsOn: $('xsOn').checked, xsAdd: $('f3').value.trim(), xsTier: ($('dlgbody').querySelector('input[name=xsT]:checked') || {}).value || 'auto', xsMax: $('xsMax').value }), '注码组合已保存');
+  follow.sig = null; await apply(act('setCombo', { checks, increment, dynIndex: Number(fdSel.value), dynRate: Number(cdSel.value), lockOn: $('lkOn').checked, lock: $('f1').value.trim(), stepOn: $('stOn').checked, step: $('f2').value.trim(), altOn: $('alOn').checked, xsOn: $('xsOn').checked, xsAdd: $('f3').value.trim(), xsTier: ($('dlgbody').querySelector('input[name=xsT]:checked') || {}).value || 'auto', xsMax: $('xsMax').value, mcOn: $('mcOn').checked, mcAdd: $('f4').value.trim() }), '注码组合已保存');
 });
 $('stakeCap').onclick = openCombo;
 $('startStake').onclick = OPS.start;
