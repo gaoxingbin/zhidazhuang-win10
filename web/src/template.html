@@ -3840,14 +3840,16 @@ function srLastKeep(source) {   // 315：重启前自动记下当前小回合（
 let SR_HIST_OPEN = false;   // 316：历史小回合 ▸ 隐藏框，平常收起
 function srHistHTML() {   // 316：每次重启小回合记下的盈亏、平均盈亏、上风/下风口数，新的在上面
   const rows = (book.notes?.srHist || []).slice().reverse(), n = rows.length;
-  const head = `<button class="srtri" data-op="srHistToggle" style="width:100%;text-align:left;padding:6px 8px;font-size:15px;color:#24507b;font-weight:700">${SR_HIST_OPEN ? '▾' : '▸'} 历史小回合（每次重启自动记录 · ${n}次）</button>`;
+  let sNet = 0n, sHands = 0, sWind = 0; for (const r of rows) { try { sNet += BigInt(r.net || '0'); } catch {} sHands += Number(r.hands) || 0; sWind += Number(r.wind) || 0; }   // 443：历史小回合合计（所有记录的盈亏加起来）
+  const sTxt = sNet > 0n ? '赢 ' + shownYuan(sNet) : sNet < 0n ? '输 ' + shownYuan(-sNet) : '持平 0';
+  const head = `<button class="srtri" data-op="srHistToggle" style="width:100%;text-align:left;padding:6px 8px;font-size:15px;color:#24507b;font-weight:700">${SR_HIST_OPEN ? '▾' : '▸'} 历史小回合（每次重启自动记录 · ${n}次${n ? ' · 合计 <span style="color:' + (sNet > 0n ? '#bd1935' : sNet < 0n ? '#1767aa' : '#222') + '">' + esc(sTxt) + '</span>' : ''}）</button>`;
   if (!SR_HIST_OPEN) return `<div class="ag">${head}</div>`;
   if (!n) return `<div class="ag">${head}<p class="sync" style="text-align:left">还没有记录。以后每次重启小回合（有效口数大于0）都会自动记一条。</p></div>`;
   const cl = (v) => (v > 0 ? '#bd1935' : v < 0 ? '#1767aa' : '#222'), pad = (x) => String(x).padStart(2, '0');
   const tr = rows.map((r, i) => { const t = new Date(r.closed_at), net = BigInt(r.net || '0'), w = Number(r.wind) || 0, a = Number(r.avg);
     const ts = isNaN(t) ? esc(r.day || '') : `${t.getMonth() + 1}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
     return `<tr><td>${n - i}</td><td>${ts}</td><td>${esc(String(r.hands))}口</td><td style="color:${cl(w)}">${esc(srcWind(w))}</td><td style="color:${cl(net > 0n ? 1 : net < 0n ? -1 : 0)}">${net > 0n ? '赢 ' + esc(shownYuan(net)) : net < 0n ? '输 ' + esc(shownYuan(-net)) : '持平 0'}</td><td style="color:${cl(isNaN(a) ? 0 : a)}">${esc(r.avg || '—')}</td></tr>`; }).join('');
-  return `<div class="ag">${head}<div style="max-height:260px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;text-align:center"><thead><tr style="color:#555"><th>次</th><th>重启时间</th><th>有效口数</th><th>上风/下风</th><th>盈亏</th><th>平均盈亏</th></tr></thead><tbody>${tr}</tbody></table></div></div>`;
+  return `<div class="ag">${head}<div style="max-height:260px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;text-align:center"><thead><tr style="color:#555;background:#fff;position:sticky;top:0"><th>次</th><th>重启时间</th><th>有效口数</th><th>上风/下风</th><th>盈亏</th><th>平均盈亏</th></tr></thead><tbody>${tr}</tbody><tfoot><tr style="font-weight:800;background:#eef2f7;position:sticky;bottom:0"><td>合计</td><td>${n}次</td><td>${esc(String(sHands))}口</td><td style="color:${cl(sWind)}">${esc(srcWind(sWind))}</td><td style="color:${cl(sNet > 0n ? 1 : sNet < 0n ? -1 : 0)}">${esc(sTxt)}</td><td>—</td></tr></tfoot></table></div></div>`;   // 443：最下面一行合计，滚动时一直看得见
 }
 function srcLastRow() {   // 315：上小回合 = 收盘记录里口数>0的最后一条，和重启自动记录比，取较新的
   const rows = srcRows().filter((x) => (Number(x.hands) || 0) > 0), c = rows[rows.length - 1] || null, k = book.notes?.srLast || null;
