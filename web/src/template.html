@@ -1044,6 +1044,16 @@ body.desk .dkverd b i{font-style:normal}
 body.desk .dkverd b .vsep{color:#8e8b84;margin:0 3px}
 body.desk .dkverd b .vflat{background:#fff3c4;border-radius:3px;padding:0 3px}
 body.desk .dkverd b .vl2{font-size:12px;line-height:13px;font-weight:800}
+/* 450：电脑网页版最上面一排收紧——只打庄…刷新、我的账本、共享账本往左挪，设备名（如“搬砖吧，兄弟！”）整个露出来；手机不动 */
+html:not(.phone) body.desk:not(.pop) #top .modes{gap:2px!important;padding:0 2px!important}
+html:not(.phone) body.desk:not(.pop) #top .modes a{padding:0 3px!important}
+html:not(.phone) body.desk:not(.pop) #top .modes>span{margin:0 1px}
+html:not(.phone) body.desk:not(.pop) #refreshBtn{padding:0 3px!important;margin-left:1px!important}
+html:not(.phone) body.desk:not(.pop) #top .books{gap:2px!important}
+html:not(.phone) body.desk:not(.pop) #top .books a{padding:0 3px!important}
+html:not(.phone) body.desk:not(.pop) #top .books #sharedTools{gap:2px}
+html:not(.phone) body.desk:not(.pop) #top .books #devName{padding:0 2px}
+@media (max-width:470px){html:not(.phone) body.desk:not(.pop) #top .modes a,html:not(.phone) body.desk:not(.pop) #top .books a,html:not(.phone) body.desk:not(.pop) #refreshBtn,html:not(.phone) body.desk:not(.pop) #top .books #devName{font-size:10.5px!important;padding:0 2px!important}html:not(.phone) body.desk:not(.pop) #top .modes>span{font-size:9px!important}}
 </style>
 </head>
 <body>
