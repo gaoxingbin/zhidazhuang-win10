@@ -1103,8 +1103,8 @@ body.desk .dkverd b .vl2{font-size:12px;line-height:13px;font-weight:800}
       <div class="dkc dkrow dknoteC dknote3"><b class="dknote vlab"><span>限</span><span>注</span></b><input id="dkNote" autocomplete="off" placeholder="如 10 20 80" aria-label="限注：填几个数，最大的那个就是下一注的上限"></div>
       <div class="dkc dkqbox"><div class="dkrow"><label class="dkq w"><input id="dkQW" inputmode="decimal" autocomplete="off" placeholder="赢"></label><label class="dkq l"><input id="dkQL" inputmode="decimal" autocomplete="off" placeholder="输"></label><button class="dkb" id="dkQOk">确定</button><button class="xdot" id="dkXT0" title="打闲" hidden>●</button><span class="xt" id="dkXT0n" hidden>打闲</span><span class="xs" id="dkXS" hidden>闲</span><label class="dkq x" id="dkXL"><input id="dkX" inputmode="decimal" autocomplete="off" placeholder="闲" aria-label="打闲金额：只看预赢、预输，不记账"></label></div></div>
       <div class="dkc dkxw">
-        <div class="xp xpl"><span class="tl tl2" id="mcLc" title="码差比：左＝本回合最近20口，右＝最近6口（点灯看原因和纠正建议）"><span class="tc" id="mcL20"><i class="g"></i><i class="y"></i><i class="r"></i></span><span class="tc" id="mcL6"><i class="g"></i><i class="y"></i><i class="r"></i></span></span><div class="xpt"><div class="xt2" id="dkXT1">本回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXCw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXCl">—</span></div></div></div>
-        <div class="xp xpl"><div class="xpt"><div class="xt2" id="dkXT2">小回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXSw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXSl">—</span></div></div></div></div>
+        <div class="xp xpl"><span class="tl tl2" id="mcLc" title="码差比：本回合最近20口（点灯看原因和纠正建议）"><span class="tc" id="mcL20"><i class="g"></i><i class="y"></i><i class="r"></i></span></span><div class="xpt"><div class="xt2" id="dkXT1">本回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXCw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXCl">—</span></div></div></div>
+        <div class="xp xpl"><div class="xpt"><div class="xt2" id="dkXT2">小回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXSw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXSl">—</span></div></div><span class="tl tl2" id="mcLc6" title="码差比：最近6口（点灯看原因和纠正建议）"><span class="tc" id="mcL6"><i class="g"></i><i class="y"></i><i class="r"></i></span></span></div></div>
     </div>
     <div class="dkind" id="dkInd" hidden>
       <div class="dkc"><div class="dkl"><button class="dkb" id="dkStr">强弱图</button><span class="dkbox" id="dkSig"></span><button class="dkb dkn" id="dkStrMenu">▾</button></div>
@@ -1389,7 +1389,7 @@ function nsGroupAt(a) { const cm = a && a.cm; if (!cm) return -1; const rows = v
   if (first >= 0) return first + 1; return cm.nosig && !cm.formal.length ? 0 : -1; }   // 返回下一口是这一组的第几注（0起）；-1＝不在组里
 function nsStake(a) { const b = nsBoxes(a); if (!b) return null; const k = nsGroupAt(a); if (k < 0) return null; return { k, v: k < 3 ? b[k] : '' }; }
 // 416：码差比三盏灯（绿＝高于目标、黄＝过了保本没到目标、红＝在保本线上或以下）；离分界线 0.03 以内算临界，两盏一起亮
-function mcLights() { mcLight('mcL20', 'cur'); fxLight('mcL6'); }   // 429：只留本回合20口和最近6口两组灯，都在本回合那一格；小回合那组灯去掉
+function mcLights() { mcLight('mcL20', 'cur'); fxLight('mcL6'); }   // 429：本回合20口和最近6口两组灯；440：20口在左（本回合旁），近6口在右（小回合旁）
 function mcLight(id, scope) {
   const box = $(id); if (!box) return; const d = view && view.entry ? mcDiag(view.entry, scope) : null, on = { g: false, y: false, r: false };
   if (d) { const x = d.m.ratio, be = d.m.be, g = d.goal, e = 0.03; if (x < be) on.r = true; else if (x < g) on.y = true; else on.g = true; if (Math.abs(x - be) <= e) { on.r = true; on.y = true; } if (Math.abs(x - g) <= e) { on.y = true; on.g = true; } }
@@ -2379,7 +2379,7 @@ function render() {
   }
   if (!$('chips').hidden) renderChips();
   if (BV.n && BV.key !== book.store.length + ':' + book.store.lastId()) BV.n = null;   // 有新记录或改动就回到最新
-  $('bvBar').hidden = !BV.n; const rows = BV.n ? BV.rows : v.rows.slice(-300);
+  $('bvBar').hidden = !BV.n; const rows = BV.n ? BV.rows : v.rows.slice(-120);
   $('tcount').textContent = '共 ' + s.S + ' 口 · 最新在下';
   const bot = $('bottom'), atBottom = latestVisible();
   const org = DESK ? dkOrganizer(v.rows) : null; XS_T.eid = DESK ? xsTargetEid() : null; if (DESK) { try { mcLights(); redAlert(); } catch {} }   // 416；439：红灯一亮就提醒
@@ -3630,7 +3630,7 @@ const openCombo = guard(async () => {
   follow.sig = null; await apply(act('setCombo', { checks, increment, dynIndex: Number(fdSel.value), dynRate: Number(cdSel.value), lockOn: $('lkOn').checked, lock: $('f1').value.trim(), stepOn: $('stOn').checked, step: $('f2').value.trim(), altOn: $('alOn').checked, xsOn: $('xsOn').checked, xsAdd: $('f3').value.trim(), xsTier: ($('dlgbody').querySelector('input[name=xsT]:checked') || {}).value || 'auto', xsMax: $('xsMax').value, mcOn: $('mcOn').checked, mcAdd: $('f4').value.trim(), scOn: $('scOn').checked, scStep: $('f5').value.trim(), nsA: $('nsA').value.trim(), nsB: $('nsB').value.trim(), nsC: $('nsC').value.trim(), fxLo: $('fxLo').value.trim(), fxHi: $('fxHi').value.trim(), fxStep: $('fxSt').value.trim(), fxReset: cm.settings.fxReset || 0, fxOn: $('fxOn').checked, zhOn: $('zhOn').checked, xsAlt: ($('dlgbody').querySelector('input[name=xsA]:checked') || {}).value || '2' }), '注码组合已保存');
 });
 $('stakeCap').onclick = openCombo;
-['mcLc'].forEach((id) => { if ($(id)) $(id).onclick = () => mcGuide(); });   // 416：点三盏灯看原因和改法
+['mcLc', 'mcLc6'].forEach((id) =>   /* 439→440：近6口那组灯挪到右边小回合旁边，20口留左边 */ { if ($(id)) $(id).onclick = () => mcGuide(); });   // 416：点三盏灯看原因和改法
 $('startStake').onclick = OPS.start;
 $('tUndo').onclick = guard(async () => {
   const st = book.store; let li = st.length - 1; while (li >= 0 && !st.isValid(li)) li--; if (li < 0) return toast('没有可撤销的记录'); const last = st.get(li);
