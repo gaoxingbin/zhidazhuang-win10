@@ -1438,9 +1438,10 @@ const SC_MAX = 7;   // 满分：庄强长路2＋庄路模仿2＋拍拍庄2＋买
 function scTier() { if (/停/.test(SCR.why)) return ['停', '#6b7280']; if (SCR.small) return ['小注', '#1558bb']; if (/消数/.test(SCR.why) || /＋20/.test(SCR.why)) return ['大注', '#dc2626']; if (/组合/.test(SCR.why)) return ['加注', '#b7791f']; return ['平注', '#b7791f']; }   // 424：颜色跟灯一样
 function scShow() {   // 422：九宫格加一行评分——424：放在右下角小回合预赢/预输那一格的最上面一行；颜色跟灯一样：小注蓝、平注/加注黄、大注红
   if ((MODE !== 'S' && MODE !== 'B') || !$('d-score')) return; const row = $('dkScoreRow');   // 425：只打庄也显示（只做参考，不填下一注）
-  if (row && !row.dataset.on) { row.dataset.on = '1'; row.onclick = () => ask('评分明细', [], [['关闭', '']], (MODE === 'B' ? '<p style="color:#1558bb"><b>只打庄：这一行显示的是“评分打庄”那套分档算出来的金额（' + esc(SCR.why) + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '），只当参考，不改您的下一注。</b></p><p style="color:#1558bb"><b>另外，注码组合里的“评分加注”是另一种用法：按注码组合的金额来加减——每分加减 ' + scStepAmt(view.entry) + '（在 下一注▸注码组合 里改）。“评分加注”打勾，赢了以后打组合的那几口自动按评分加减填进下一注（最低到平均负下调一成取整十，比如80最低70；不超过限注；消数那一口不调）；不打勾就不加。</b></p>' : '') + '<p><b>现在 ' + SCR.s + ' 分（满分 ' + SC_MAX + '）</b>：' + esc(SCR.parts.join('，') || '没有加减分') + '</p><p>下一注：' + esc(SCR.why) + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '</p><p style="font-size:13px;color:#4b5563;line-height:1.6">−2分以下（信号明显不好）打小注＝平均负六成；没赢（第一口、输了以后）打平注＝平均负；赢了以后看分数：0分以下平注，1～2分加注（组合合计），3分大注（合计＋20），4分以上大注（消数最大）。金额凑成5的倍数，超过限注按限注封顶。连输两口停，出庄再进。<br>颜色：小注蓝、平注和加注黄、大注红、停灰。<br>加分：庄强长路+2、庄强+1；庄路模仿走两个庄或三个庄+2；拍拍庄+2、其他买庄买点+1；买点成绩单准55%以上+1。减分：闲强−2、方向不明−1、模仿单跳−2、交替行情−1、买点准45%以下−1。</p>'); }
+  if (row && !row.dataset.on) { row.dataset.on = '1'; row.onclick = () => ask('评分明细', [], [['关闭', '']], (MODE === 'B' ? '<p style="color:#bd1935"><b>只打庄（434起）：评分已经并进“综合建议”，直接算在下一注里——这一行只写分数和下一注实际金额，不再另外算一个金额。</b></p><p style="color:#1558bb">评分在第二口庄（赢了以后第一口胜进）起作用：扣掉庄强闲强那部分，3分以上系数+0.2，−1分以下−0.2，跟四个指标、买点成绩、近6口灯合成一个系数（0.5～1.5）。第一口、输了以后打平均负；第三口起照注码组合原来的金额，不再加——所以这几口分数再高，下一注也不变。</p>' + nxWhy() : '') + '<p><b>现在 ' + SCR.s + ' 分（满分 ' + SC_MAX + '）</b>：' + esc(SCR.parts.join('，') || '没有加减分') + '</p><p>下一注：' + esc(SCR.why) + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '</p><p style="font-size:13px;color:#4b5563;line-height:1.6">−2分以下（信号明显不好）打小注＝平均负六成；没赢（第一口、输了以后）打平注＝平均负；赢了以后看分数：0分以下平注，1～2分加注（组合合计），3分大注（合计＋20），4分以上大注（消数最大）。金额凑成5的倍数，超过限注按限注封顶。连输两口停，出庄再进。<br>颜色：小注蓝、平注和加注黄、大注红、停灰。<br>加分：庄强长路+2、庄强+1；庄路模仿走两个庄或三个庄+2；拍拍庄+2、其他买庄买点+1；买点成绩单准55%以上+1。减分：闲强−2、方向不明−1、模仿单跳−2、交替行情−1、买点准45%以下−1。</p>'); }
   if (MODE === 'B') { const [t, col] = scTier(); const lb = $('dkScoreRow') && $('dkScoreRow').querySelector('.t'); if (lb && lb.textContent !== '评分参考') lb.textContent = '评分参考';   // 428：只打庄——显示评分打庄那套分档（小注/平注/加注/大注/停）和金额，只当参考
-    $('d-score').innerHTML = '<span style="color:' + col + '">' + SCR.s + '/' + SC_MAX + ' · ' + t + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '</span>'; return; }
+    { const z = ZH.last, own = z && advice && advice.cm && z.n === advice.cm.count && zhOnA(advice), sv = String($('stake').value || '').trim(), sc2 = SCR.s >= 3 ? '#dc2626' : SCR.s >= 1 ? '#b7791f' : '#1558bb';   // 434：评分已经并进综合建议（下一注），这里只写分数和下一注实际金额，不再另算一个金额
+      $('d-score').innerHTML = '<span style="color:' + sc2 + '">' + SCR.s + '/' + SC_MAX + ' · ' + (own ? '×' + z.c.toFixed(2) + ' ' : '') + (sv ? '下一注' + esc(sv) : '并入下一注') + '</span>'; } return; }
   const [t, col] = scTier(); $('d-score').innerHTML = '<span style="color:' + col + '">' + SCR.s + '/' + SC_MAX + ' · ' + t + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '</span>';   // 422：直接写金额
 }
 function scoreStake(a) {   // 422：金额凑成5的倍数；超过限注框里最大的数就按限注封顶
@@ -1513,6 +1514,14 @@ function zhHook() { if (!view) return; zfTrack(); const S = view.state.S, prev =
   const tg = XS_TGT.get(S); if (tg != null && r.profit > 0n) setTimeout(() => { try { const o = { ...(orgState().xsPref || {}) }; o[String(r.id)] = tg; const ks = Object.keys(o); for (const k of ks.slice(0, Math.max(0, ks.length - 200))) delete o[k]; orgSave({ xsPref: o }); } catch {} }, 0);
 }
 function zhText(a) { const z = ZH.last; if (!z || !a.cm || z.n !== a.cm.count || !zhOnA(a)) return ''; return '综合建议 ' + z.out + '（' + (z.xs ? '消数' : '组合') + z.base + '×' + z.c.toFixed(2) + (z.parts.length ? '：' + z.parts.join('，') : '') + '）'; }
+function nxWhy() {   // 434：原来写在买点明细后面的注码说明，挪到这里
+  const a = advice; if (!a || !a.cm) return ''; const cm = a.cm, L = [];
+  try { if (winChain(cm) === 'formal') { const n = winChain.n, xp = n === 1 ? xsPlan(a) : null; L.push(mirrorText(xp ? xp.text : altOn(a) ? (n % 2 ? '交替锁利 第' + (n + 1) + '口打合计' : '交替锁利 第' + (n + 1) + '口减' + lockAmt(a)) : n === 2 && lockAmt(a) ? '第三口锁利 减' + lockAmt(a) : n >= 3 && stepAmt(a) ? '第' + (n + 1) + '口递增 加' + stepAmt(a) : '连赢第' + (n + 1) + '口：照注码组合金额', DIRECTION)); } } catch {}
+  try { const zt = zhText(a); if (zt) L.push(zt); } catch {}
+  try { const ns = MODE !== 'S' ? nsStake(a) : null; if (ns) L.push(mirrorText('无信号第' + (ns.k + 1) + '注 ' + (ns.v || '自己填'), DIRECTION)); } catch {}
+  try { const ft = fxOn(a) ? fxText(fxRun(a)) : ''; if (ft) L.push(ft); } catch {}
+  return '<p><b>下一注怎么来的：</b>' + (L.length ? L.map(esc).join('<br>') : '第一口／输了以后：平均负') + '</p>';
+}
 function stakeCombo(a) {   // 425：只打庄——评分加注打勾时，赢了以后打组合的那几口按评分加减
   SCADJ.low = false; { const ns0 = MODE !== 'S' ? nsStake(a) : null; if (ns0) return ns0.v; }   // 429：无信号买庄三注
    const v = stakeCombo0(a); if (MODE !== 'B' || v === '' || !a.cm) return v; const st = (a.combo && a.combo.settings) || {}; if (st.zhOn !== false) return zhAdjust(a, v);   // 431：综合建议打开时，评分加注合进系数里，不再单独加减
@@ -1554,18 +1563,16 @@ function cmCaption(a) {   // 第六章：主界面写具体买点名称，几个
   const cm = a.cm, b = cm.formal.filter((x) => x.side === 'B').map((x) => x.name), p = cm.formal.filter((x) => x.side === 'P').map((x) => x.name), cap = $('entryCap');
   const bt = b.length ? mirrorText(b.join(' / ') + ' 买庄', DIRECTION) : '', pt = p.length ? mirrorText(p.join(' / ') + ' 买闲', DIRECTION) : '', ns = !b.length && !p.length && cm.nosig ? mirrorText(NO_SIGNAL_TXT, DIRECTION) : '';
   const cf = bt && pt ? mirrorText('庄闲冲突｜', DIRECTION) : '';   // 401：庄闲同时有买点，全部列出来，方向先按庄，自己判断
-  cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || (winChain(cm) === 'formal' ? '<span class="ens">' + esc(mirrorText(winChain.n === 1 && xsPlan(a) ? xsPlan(a).text : altOn(a) ? (winChain.n % 2 ? '交替锁利 第' + (winChain.n + 1) + '口打合计' : '交替锁利 第' + (winChain.n + 1) + '口减' + lockAmt(a)) : winChain.n === 2 && lockAmt(a) ? '第三口锁利 减' + lockAmt(a) : winChain.n >= 3 && stepAmt(a) ? '第' + (winChain.n + 1) + '口递增 加' + stepAmt(a) : '胜进跟庄 按注码组合', DIRECTION)) + '</span>' : '') || '等待信号';   // 404
+  cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || '等待信号';   // 434：买点明细只写走势图形名称，注码怎么来的移到“评分参考”点开看
   altAlert(cm); mcAlert(a);
   if (MODE === 'B') { try { scoreStake(a); scShow(); schSave((view ? view.state.S : 0) + 1, SCR.s); } catch {} }   // 425：只打庄——显示评分和按评分该加减多少
-  if (MODE === 'S') { scoreStake(a); try { scShow(); schSave((view ? view.state.S : 0) + 1, SCR.s); } catch {} cap.insertAdjacentHTML('afterbegin', '<span class="eb" title="' + esc(SCR.parts.join('，')) + '">评分' + SCR.s + '分→' + esc(SCR.why) + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '｜</span>'); }   // 421：评分打庄——最前面写分数和打法
-  { const d = mcDiag(a); if (d && d.lvl === 'r') cap.insertAdjacentHTML('beforeend', '<span class="eb">' + esc('｜码差红：' + d.text) + '</span>'); }
-  { const ns = MODE !== 'S' ? nsStake(a) : null; if (ns) cap.insertAdjacentHTML('beforeend', '<span class="ens">' + esc(mirrorText('｜无信号第' + (ns.k + 1) + '注 ' + (ns.v || '自己填'), DIRECTION)) + '</span>'); }   // 429
+  if (MODE === 'S') { scoreStake(a); try { scShow(); schSave((view ? view.state.S : 0) + 1, SCR.s); } catch {} }   // 421；434：分数和打法只在评分那一行，买点明细不写
   try { zhHook(); } catch {}   // 433
-  { const zt = zhText(a); if (zt) cap.insertAdjacentHTML('beforeend', '<span class="eb">' + esc('｜' + zt) + '</span>'); }   // 431
-  { const ft = fxOn(a) && !(zhOnA(a) && winChain(cm) === 'formal') ? fxText(fxRun(a)) : ''; if (ft) cap.insertAdjacentHTML('beforeend', '<span class="eb">' + esc('｜' + ft) + '</span>'); fxAlert(a); }   // 429：近6口纠正建议（只提示，不自动填）   // 415：变红才在买点明细后面写一小段
-  if ((bt || pt || ns) && winChain(cm) === 'formal' && winChain.n === 1) { const xp = xsPlan(a); if (xp && xp.amt > 0) cap.insertAdjacentHTML('beforeend', '<span class="eb">' + esc(mirrorText('｜' + xp.text, DIRECTION)) + '</span>'); }   // 414：胜进口有买点时也写出消数（原来被买点名字挡住了）
-  if (cm.alt && cm.alt.on) cap.insertAdjacentHTML('beforeend', '<span class="ens">' + esc(mirrorText('｜交替行情 ' + cm.alt.a + '↔' + cm.alt.b + '，下组可能' + cm.alt.next, DIRECTION)) + '</span>');   // 413：交替行情提示
-  cap.classList.toggle('idle', !bt && !pt && !ns && winChain(cm) !== 'formal' && !(cm.alt && cm.alt.on));
+  try { fxAlert(a); } catch {}   // 429：近6口纠正照样读；434：文字不写进买点明细（点评分参考看）
+  if (cm.alt && cm.alt.on) cap.insertAdjacentHTML('beforeend', '<span class="ens">' + esc(mirrorText((cap.classList.contains('idle') || /等待信号/.test(cap.textContent) ? '' : '｜') + '交替行情 ' + cm.alt.a + '↔' + cm.alt.b, DIRECTION)) + '</span>');   // 413/434：交替行情也是图形，只写名称
+  if (cm.alt && cm.alt.on && cap.firstChild && cap.firstChild.nodeType === 3 && cap.firstChild.textContent === '等待信号') cap.firstChild.remove();
+  cap.classList.toggle('idle', !bt && !pt && !ns && !(cm.alt && cm.alt.on));
+  try { if (MODE === 'B') scShow(); } catch {}
 }
 const NO_SIGNAL_TXT = '无信号买庄';
 function cmGuide() {
@@ -2260,6 +2267,15 @@ function dkVerdict(sv, sig) {   // 374/392：方向（庄强／闲强／方向�
   t.innerHTML = `<span class="vl1"><i style="color:${col}">${esc(dName)}</i><i class="vsep">·</i><i class="vroad${r.code ? '' : ' vflat'}" style="color:${r.rc}">${esc(r.road)}</i></span>` + (r.mid ? `<span class="vl2" style="color:${r.mc}">${esc(r.mid)}</span>` : '');
   box.title = `综合判断：${dName}，${r.road}${r.mid ? '，' + r.mid : ''}（只描述已开出的牌，不是预测）`;
   verdictTurn(sv, v.dir, dName + r.road, r.code);
+  diagShow();
+}
+// 434：打法诊断放在综合判断这一格——有诊断（红、黄）时把庄强·庄长路这几个字藏起来，换成打法诊断；诊断过了（绿）自动恢复。语音照旧
+const DIAG_SHORT = { stop: '连输两口 停打', dbl: '超一倍负追 回平均负', lossbig: '输注偏大 只打平均负', low: '码差比低于保本', mid: '码差比刚过保本' };
+function diagShow() {
+  const t = $('dkVTxt'), box = $('dkVerd'); if (!t || !box) return; let d = null; try { d = cmOn() && view && view.entry ? mcDiag(view.entry) : null; } catch {}
+  if (!d || d.lvl === 'g') return; const col = d.lvl === 'r' ? '#bd1935' : '#b7791f';
+  t.style.color = col; t.innerHTML = `<span class="vl1"><i style="color:${col}">打法诊断</i></span><span class="vl2" style="color:${col}">${esc(DIAG_SHORT[d.key] || '看码差比')}</span>`;
+  box.title = '打法诊断：' + d.text + '（点码差比灯看原因和改法）';
 }
 // 373：打闲假如赢 / 假如输——在只打庄里打一口闲（只看，不记账）。本回合、小回合各算各的，不混。
 // 打闲输＝开庄：输的钱加上去，下风口数少一口（例：输1000、下风10口，打闲100输了 → 1100 ÷ 9 ≈ 122）；打闲赢＝开闲：输的钱减掉，下风口数多一口。
