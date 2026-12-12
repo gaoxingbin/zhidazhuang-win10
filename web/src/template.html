@@ -2272,7 +2272,10 @@ const wholeText = (t) => (/^-?\d+(\.\d{1,2})?$/.test(String(t)) ? whole(cents(St
 function hs(t) { return wholeText(t); }
 // 348：码洞跟下一注联动——这一口赢了 / 输了以后码洞变成多少
 function holePrevText(stats, base) { const [w, l] = codeHolePreviews(stats, base, $('stake').value.trim(), DIRECTION); return w[0] === '—' && l[0] === '—' && !document.body.classList.contains('dk12') ? '' : `<div class="hr"><b class="t">预赢码洞</b><span class="v" style="color:#bd1935">${esc(hs(w[0]))}</span></div><div class="hr"><b class="t">预输码洞</b><span class="v" style="color:#1558bb">${esc(hs(l[0]))}</span></div>`; }   // 349：写明“预赢码洞 / 预输码洞”，跟平均负的预赢 / 预输分开；和码洞、均洞一样左名字右数字，上下对齐
-function predPay(stake) { return $('dir').value === '庄' ? (stake * 95n + 50n) / 100n : stake; }
+// 454：预赢/预输的佣金跟“记录庄B”实际入账一致——只打庄、只打闲、评分打庄记一口赢时都按本方结算（庄赢扣5%），只有庄闲通用才按选的庄/闲；
+// 以前出现买闲买点时预览方向自动变成“闲”，预赢就按35不扣佣金，跟预赢码洞（33）和实际入账（33.25）对不上
+const predSide = () => (MODE === 'U' ? $('dir').value : OWN);
+function predPay(stake) { return predSide() === '庄' ? (stake * 95n + 50n) / 100n : stake; }
 function predCur(stake) {
   if (stake === null || stake <= 0n) return ['—', '—'];
   const a = ses.engine.assetStats().current, f = (ai) => (ai.kind === '平均负' || ai.kind === '—' || ai.kind === '旧' ? ai.text : (ai.kind === '平均盈利' ? '盈' : ai.kind) + ai.text);   // 400：预赢/预输也按第十章四种情况显示
@@ -2434,7 +2437,7 @@ function render() {
   $('g-wl').textContent = wins + '/' + losses;
   const own = DIRECTION === 'P' ? -s.F : s.F;
   $('g-diff').textContent = own + ' / ' + (s.G ? whole(new Q(BigInt(wins) * 10000n, BigInt(s.G)).roundTo(0)) + '%' : '—');
-  const stake = stakeCents(), side = $('dir').value;
+  const stake = stakeCents(), side = predSide();
   if (stake === null || stake <= 0n) { $('g-win').innerHTML = '—<small>均—</small>'; $('g-lose').innerHTML = '—<small>均—</small>'; }
   else {
     const p = preview(v.strategy, stake, side);
@@ -2521,7 +2524,7 @@ const CA_OPS = () => `<div class="ops"><button data-op="source">计算来源</bu
   <div class="ops"><button data-op="kline">百家乐K线</button><button data-op="close">结束资金回合</button><button data-op="cash">资金存取</button><button data-op="initial">初始资金</button><button data-op="tiers">四档注码</button></div>`;   // 307：本回合资产的按钮（集锦和左边小窗口共用）
 function fillCur() {
   const v = view, s = v.state, cur = v.current;
-  const stake = stakeCents(), side = $('dir').value; const p = stake && stake > 0n ? preview(v.strategy, stake, side) : null;
+  const stake = stakeCents(), side = predSide(); const p = stake && stake > 0n ? preview(v.strategy, stake, side) : null;
   const dw = cur.money_max_downwind;
   $('panelCur').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">当前回合指标与功能集锦</h3>
   ${ZPOP.isOpen('sr') ? '' : '<i id="srMark" hidden></i>' + srSection()}
@@ -4268,7 +4271,7 @@ const srBase = () => book.notes?.smallRoundHoleBase ?? '';
 function srSection() {   // 286：做成格子，同类放一组；“累计盈亏（从重启算起）”和“实际盈亏”是同一个数，只留实际盈亏
   const r = ses.engine.smallRound(), d = assetDisplay(r, DIRECTION, true), col = (t) => (t === WIN_OVERFLOW || t.startsWith('正溢出') ? '#b71932' : t === OVERFLOW || t.startsWith('负溢出') || t.startsWith('-') ? '#1767aa' : /^\d/.test(t) && Number(t) > 0 ? '#b71932' : '#111');
   const [ht0, hc] = codeHolePresent(r, srBase(), DIRECTION), [ha0, hac] = codeHoleAverage(r, srBase(), DIRECTION), [pw, pl] = codeHolePreviews(r.active ? r : null, srBase() || holeBase(), $('stake').value.trim(), DIRECTION), ht = hs(ht0), ha = hs(ha0);   // 244：没设小回合基础码时用码洞基础码，预赢/预输始终跟下一注联动
-  const sk = stakeCents(), sp = sk && sk > 0n && r.active ? preview(view.strategy, sk, $('dir').value) : null, srIf = sp ? `<span style="color:#bd1935">${esc(money(r.net + sp.B9))}</span> / <span style="color:#1558bb">${esc(money(r.net - sk))}</span>` : '请输入注额';
+  const sk = stakeCents(), sp = sk && sk > 0n && r.active ? preview(view.strategy, sk, predSide()) : null, srIf = sp ? `<span style="color:#bd1935">${esc(money(r.net + sp.B9))}</span> / <span style="color:#1558bb">${esc(money(r.net - sk))}</span>` : '请输入注额';
   const p = codeHoleProjection(r, srBase(), DIRECTION);
   const detail = !p ? '小回合未启动或数据不可用' : p.net_losses <= 0 ? `盈亏口数：${-p.net_losses}｜实际盈亏：${money(p.net)}　码洞：${ht}` : p.theoretical === null ? '请输入基础码' : `净输口数：${p.net_losses}｜实际盈亏：${money(p.net)}｜理论亏损：${money(p.theoretical)}｜码洞：${ht}`;
   const cm = commissionStats(book).session, L = srcLast(), cv = (t) => `<span style="color:${col(t)}">${esc(t)}</span>`;
