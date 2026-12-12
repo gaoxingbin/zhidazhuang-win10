@@ -901,10 +901,10 @@ body.desk .dkxw > div + div{border-left:1px solid #8e8b84!important}
 body.desk .dkxw .xt,body.desk .dkxw .xt2{color:#111!important}
 body.desk .dkcells .dkb,body.desk .dkind .dkb{background:var(--dk-btn)!important;border:1px solid #8e8b84!important;color:#111}
 /* 378：庄闲强转向字幕（屏幕中间，5秒后自动消失，点一下也可关） */
-#dirCap{position:fixed;z-index:9999;background:#fff;border:2px solid #8e8b84;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:10px 22px;display:none;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+#dirCap{position:fixed;z-index:9999;background:#fff;border:1px solid #8e8b84;border-radius:5px;box-shadow:0 2px 8px rgba(0,0,0,.2);padding:1px 8px;display:none;flex-direction:row;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;overflow:hidden;max-width:96vw}   /* 439：方向转换字幕做小，放在最上面只打庄/只打闲那一排，不挡下一注、招财进宝 */
 #dirCap.on{display:flex}
-#dirCap b{font-size:15px;color:#374151}
-#dirCap span{font-size:26px;font-weight:900;color:#111;white-space:nowrap}
+#dirCap b{font-size:12px;color:#374151}
+#dirCap span{font-size:13px;font-weight:900;color:#111;white-space:nowrap}
 #dirCap i{font-style:normal}
 /* 383：九宫格中间分隔线加深（原来跟浅灰底色分不清），并接着画到下面两行，上下连成一条 */
 body.desk .dkcol0{border-right-color:#3f3f3f!important}
@@ -1367,6 +1367,14 @@ function fxText(S) { if (!S || S.sugg == null) return ''; return '近6口' + (S.
 function fxLight(id) { const box = $(id); if (!box) return; const S = view && view.entry && fxOn(view.entry) ? fxRun(view.entry) : null, on = { g: false, y: false, r: false };
   if (S && S.st) { const x = S.st.ratio, be = S.st.be, g = be + 0.2, e = 0.03; on[S.st.lvl] = true; if (Number.isFinite(x)) { if (Math.abs(x - be) <= e) { on.r = true; on.y = true; } if (Math.abs(x - g) <= e) { on.y = true; on.g = true; } } }
   box.querySelectorAll('i').forEach((el) => el.classList.toggle('on', !!on[el.className.split(' ')[0]])); }
+// 439：码差比红灯提醒——本回合20口或近6口哪一组刚亮红灯（上一口还没红），弹字幕＋读一遍；一直红着不重复；打开页面不读
+const RA = { n: null, r20: false, r6: false };
+function redAlert() { const isR = (id) => { const b = $(id); const i = b && b.querySelector('i.r'); return !!(i && i.classList.contains('on')); };
+  const n = view ? view.state.S : 0, r20 = isR('mcL20'), r6 = isR('mcL6'), fresh = RA.n !== null && n === RA.n + 1, hit = [];
+  if (fresh) { if (r20 && !RA.r20) hit.push('本回合20口'); if (r6 && !RA.r6) hit.push('近6口'); }
+  RA.n = n; RA.r20 = r20; RA.r6 = r6; if (!hit.length) return;
+  const t = '注意：码差比红灯（' + hit.join('、') + '），赢的注太小或输的注太大'; toast(t); try { auxSound(); } catch {}
+  try { const sy = window.speechSynthesis; if (!sy) return; const u = new SpeechSynthesisUtterance('注意，码差比红灯，' + hit.join('，')); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 1200); } catch {} }
 const FX = { k: null, n: -1 };   // 近6口刚变红（或建议变了）的那一口弹字幕、读一遍；打开页面不读
 function fxAlert(a) { if (!fxOn(a)) { FX.k = ''; return; } const S = fxRun(a), n = a && a.cm ? a.cm.count : 0, k = S.st && S.st.lvl === 'r' && S.sugg != null ? 'r' + S.sugg + S.ph : '';
   if (FX.k === null || n <= FX.n) { FX.k = k; FX.n = n; return; } const ch = k && k !== FX.k; FX.k = k; FX.n = n; if (!ch) return;
@@ -1570,8 +1578,11 @@ function altAlert(cm) {
   toast(t); try { winChime(); } catch {}
   try { const sy = window.speechSynthesis; if (!sy) return; sy.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 350); } catch {}
 }
+const CM_PRI_B = ['拍拍庄', '二加一', '打不同', '单跳转连庄', '闲转庄', '单闲买庄', '两闲买庄', '布林线上轨突破', '布林线超跌反弹', '赌场第'], CM_PRI_P = ['拍拍闲', '二加一突破打单跳', '庄转闲', '两庄买闲', '赌场买闲'];   // 439：代表性排序
 function cmCaption(a) {   // 第六章：主界面写具体买点名称，几个同时成立就并列，同名不重复
-  const cm = a.cm, b = cm.formal.filter((x) => x.side === 'B').map((x) => x.name), p = cm.formal.filter((x) => x.side === 'P').map((x) => x.name), cap = $('entryCap');
+  const cm = a.cm, cap = $('entryCap'); let b = [...new Set(cm.formal.filter((x) => x.side === 'B').map((x) => x.name))], p = [...new Set(cm.formal.filter((x) => x.side === 'P').map((x) => x.name))];
+  const top1 = (L, pri) => { if (L.length <= 1) return L; for (const n of pri) { const f = L.find((x) => x === n || x.startsWith(n)); if (f) return [f]; } return [L[0]]; };   // 439：同一边几个买点只写最有代表性的一个（拍拍庄优先），庄闲各一个
+  const bAll = b, pAll = p; b = top1(b, CM_PRI_B); p = top1(p, CM_PRI_P); cap.title = (bAll.length > 1 || pAll.length > 1) ? '同时成立：' + [...bAll, ...pAll].join('、') : '';
   const bt = b.length ? mirrorText(b.join(' / ') + ' 买庄', DIRECTION) : '', pt = p.length ? mirrorText(p.join(' / ') + ' 买闲', DIRECTION) : '', ns = !b.length && !p.length && cm.nosig ? mirrorText(NO_SIGNAL_TXT, DIRECTION) : '';
   const cf = bt && pt ? mirrorText('庄闲冲突｜', DIRECTION) : '';   // 401：庄闲同时有买点，全部列出来，方向先按庄，自己判断
   cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || '等待信号';   // 434：买点明细只写走势图形名称，注码怎么来的移到“评分参考”点开看
@@ -2151,7 +2162,7 @@ function dkOrganizer(rows) {
   if (!book.notes?.organizer329 && ORG.initFor !== book && (!SYNC || SYNC.ready) && !VIEW_ONLY) { ORG.initFor = book; const bk = book; setTimeout(() => { if (book !== bk || book.notes?.organizer329) return; try { orgSave({ from: view.state.S, fromId: book.store.lastId(), manual: [] }); } catch { ORG.initFor = null; } }, 0); }   // 329：盈亏整理以前的数据全部清空，从下一口重新开始；333：共享账本连上之后才写，写不成下次再试（以前写不成就一直空白）
   if (book.notes?.organizer329 && book.notes.organizer329.fromId == null && ORG.migFor !== book && (!SYNC || SYNC.ready) && !VIEW_ONLY) { ORG.migFor = book; const bk = book; setTimeout(() => { if (book !== bk) return; const f = orgState().from, row = view.rows.find((r) => r.count === f); try { orgSave({ fromId: row ? row.id : f >= view.state.S ? book.store.lastId() : 0 }); } catch { ORG.migFor = null; } }, 0); }   // 335：旧的口号起点换成固定编号
   const stR = orgState(), nowMs = Date.now(); for (const [k, t] of ORG.pend) if (nowMs - t > 120000) ORG.pend.delete(k);   // 364：刚删的两分钟内一直当作已删（等同步确认）
-  const st0 = ORG.pend.size ? { ...stR, hidden: [...new Set([...stR.hidden, ...ORG.pend.keys()])] } : stR, src0 = orgHistory(), pr = ORG.pr = orgPair(src0, st0.hidden, st0.overrides, st0.fixed, st0.xsPref || {}), st = { ...st0, hidden: [...st0.hidden, ...pr.paired], overrides: { ...st0.fixed, ...st0.overrides, ...pr.adj } }, src = src0, key = JSON.stringify([st, ORG.sort, ORG.natural]) + (src === rows ? 'r' + rows.length + ':' + (rows[rows.length - 1]?.id ?? 0) : ORG.histKey);
+  const st0 = ORG.pend.size ? { ...stR, hidden: [...new Set([...stR.hidden, ...ORG.pend.keys()])] } : stR, src0 = orgHistory(), pk = ORG.histKey + '|' + JSON.stringify([st0.hidden, st0.overrides, st0.fixed, st0.xsPref || {}]), pr = ORG.pr = (ORG.pk === pk && ORG.pr0) ? ORG.pr0 : (ORG.pk = pk, ORG.pr0 = orgPair(src0, st0.hidden, st0.overrides, st0.fixed, st0.xsPref || {})),   /* 439：盈亏整理自动消数结果缓存——同一口、设置没变就不重算（以前每次刷新算好几遍，口数多了很卡） */ st = { ...st0, hidden: [...st0.hidden, ...pr.paired], overrides: { ...st0.fixed, ...st0.overrides, ...pr.adj } }, src = src0, key = JSON.stringify([st, ORG.sort, ORG.natural]) + (src === rows ? 'r' + rows.length + ':' + (rows[rows.length - 1]?.id ?? 0) : ORG.histKey);
   if (ORG.key !== key || !ORG.lay) { ORG.lay = orgLayout(src, st, ORG.sort, ORG.natural); ORG.key = key; }
   // 327：整理出来的数字照旧靠最新一口往下排（对齐表格最下面），不跟着原来那一口的位置
   const slots = [...ORG.lay.cells.keys()], all = src.all || [], tgt = all.slice(Math.max(0, all.length - slots.length)), off = slots.length - tgt.length, map = new Map();
@@ -2245,9 +2256,8 @@ function dirCaption(from, to, d, title, d0) {
   let el = $('dirCap'); if (!el) { el = document.createElement('div'); el.id = 'dirCap'; document.body.appendChild(el); el.onclick = () => el.classList.remove('on'); }
   const cc = (x) => (x === 1 ? '#bd1935' : x === -1 ? '#1558bb' : '#b7791f'), d1 = /方向不明/.test(from) ? 0 : d0;
   el.innerHTML = `<b>${esc(title)}</b><span><i style="color:${cc(d1)}">${esc(from)}</i> → <i style="color:${cc(/方向不明/.test(to) ? 0 : d)}">${esc(to)}</i></span>`;
-  const th = [...document.querySelectorAll('#tbl thead')].find((x) => x.offsetParent !== null), r = th && th.getBoundingClientRect(), w = $('alWin');   // 跟其他弹出字幕一样：B/P 表表头下面、右上角
-  let top = r && r.bottom > 0 && r.bottom < innerHeight - 60 ? Math.round(r.bottom + 3) : 60; if (w && !w.hidden) top += w.offsetHeight + 4;
-  el.style.top = top + 'px'; el.style.right = (r && r.right > 0 ? Math.max(4, Math.round(innerWidth - r.right + 4)) : 6) + 'px';
+  const nv = [...document.querySelectorAll('nav.modes')].find((x) => x.offsetParent !== null), r = nv && nv.getBoundingClientRect();   // 439：放在最上面模式那一排（只打庄·只打闲·庄闲通用·评分打庄）上面，不往下挡
+  el.style.top = (r && r.height ? Math.max(0, Math.round(r.top)) : 0) + 'px'; el.style.left = (r && r.width ? Math.max(2, Math.round(r.left)) : 2) + 'px'; el.style.right = 'auto';
   el.classList.add('on'); clearTimeout(dirCaption.t); dirCaption.t = setTimeout(() => el.classList.remove('on'), 5000);
 }
 // 392：长路、短路要讲明是哪一边——看最近20口（不算和）每一组连庄、连闲的平均长度：
@@ -2372,7 +2382,7 @@ function render() {
   $('bvBar').hidden = !BV.n; const rows = BV.n ? BV.rows : v.rows.slice(-300);
   $('tcount').textContent = '共 ' + s.S + ' 口 · 最新在下';
   const bot = $('bottom'), atBottom = latestVisible();
-  const org = DESK ? dkOrganizer(v.rows) : null; XS_T.eid = DESK ? xsTargetEid() : null; if (DESK) { try { mcLights(); } catch {} }   // 416
+  const org = DESK ? dkOrganizer(v.rows) : null; XS_T.eid = DESK ? xsTargetEid() : null; if (DESK) { try { mcLights(); redAlert(); } catch {} }   // 416；439：红灯一亮就提醒
   $('rows').innerHTML = DESK ? rows.map((r) => dkRow(r, org)).join('') : rows.length ? rows.map((r) => {
     const won = r.result === WIN;
     return `<tr data-id="${r.id}" data-c="${r.count}"${SEL.ids.has(r.id) ? ' class="sel"' : ''}><td>${r.count}${SHARED && r.dev ? `<small class="who">${esc(r.dev.slice(0, 4))}</small>` : ''}</td><td class="r ${won ? 'W' : 'L'}">${sym(r.result)}</td><td>${esc(W(r.bet))}</td><td class="${r.profit > 0n ? 'W' : r.profit < 0n ? 'L' : ''}">${esc(r.profit % 100n ? money(r.profit) : W(r.profit))}</td><td>${r.diff}</td><td class="m" data-id="${r.id}">···</td></tr>`;
@@ -3761,9 +3771,10 @@ function comboSound() { try { audioCtx = audioCtx || new (window.AudioContext ||
 let cmSaid = null;
 function comboVoice(a) {   // 同一口相同信号只播一次；已经退出的旧模型不播
   const cm = a && a.cm; if (!cm || !cm.formal.length || cmSaid === cm.count) return; cmSaid = cm.count;
-  const b = cm.formal.filter((x) => x.side === 'B').map((x) => x.name), p = cm.formal.filter((x) => x.side === 'P').map((x) => x.name);
+  const pk = (L, pri) => { if (L.length <= 1) return L; for (const n of pri) { const f = L.find((x) => x === n || x.startsWith(n)); if (f) return [f]; } return [L[0]]; };   // 439：只读最有代表性的一个
+  const b = pk([...new Set(cm.formal.filter((x) => x.side === 'B').map((x) => x.name))], CM_PRI_B), p = pk([...new Set(cm.formal.filter((x) => x.side === 'P').map((x) => x.name))], CM_PRI_P);
   const t = mirrorText([b.length ? b.join('，') + '，买庄' : '', p.length ? p.join('，') + '，买闲' : ''].filter(Boolean).join('；'), DIRECTION).replace(/（[^）]*）/g, '');
-  comboSound(); toast(mirrorText(cm.formal.map((x) => x.name).join(' / '), DIRECTION));
+  comboSound(); toast(mirrorText([...b, ...p].join(' / '), DIRECTION));
   try { const sy = window.speechSynthesis; if (!sy) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 600); } catch {}
 }
 function chimeCheck(count) { const prev = chimeCount; chimeCount = count; if (prev === null || count <= prev) return; if (!$('snd').checked) return;

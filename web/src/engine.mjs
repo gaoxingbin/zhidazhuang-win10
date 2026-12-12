@@ -1656,20 +1656,28 @@ export function orgMoved(entries, dragged, target) {
 // 修掉后因抽水少收的钱（输 − 实收）加到剩下输里最小的那笔；没有输就从剩下赢里最大的那笔减掉；都空了就不管。
 // rows：[{ id, profit（实收，分）, bet（下注，分，可无）}]。返回 { paired: [被修掉的 id], adj: { id: 调整后金额 } }。
 // 402：fixed = 点 × 删除那一刻已经修好的金额（抽水差额加过去的），当作原始金额继续参加配对；打庄赢照旧按下注金额比（减去已经扣掉的差额）。
+// 439：结果跟原来逐口算完全一样，只是记住算到哪一口——新记一口时只接着算新的那一口（以前每次刷新从头算全部，口数多了很卡）
+let ORG_PC = null;
+const orgRowSig = (h, r) => { const t = String(r.id) + ',' + String(r.profit) + ',' + String(r.bet ?? ''); for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) | 0; return h; };
 export function orgPair(rows, hidden = [], overrides = {}, fixed = {}, pref = {}) {   // 433：pref＝{赢的那口id: 要消的输额id}——消数那口赢了，优先消标着的那一笔（赢≥那笔就消），消不了再按原规则
-  const hid = new Set(hidden.map(String)), wins = [], losses = [], paired = [], touched = new Set(), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), key = JSON.stringify([hidden, overrides, fixed, pref]);
+  let wins = [], losses = [], paired = [], touched = new Set(), start = 0, sig = 7;
+  if (ORG_PC && ORG_PC.key === key && ORG_PC.n <= rows.length) { let h = 7; for (let i = 0; i < ORG_PC.n; i++) h = orgRowSig(h, rows[i]);
+    if (h === ORG_PC.sig) { const c = ORG_PC.st; wins = c.wins.map((o) => ({ ...o })); losses = c.losses.map((o) => ({ ...o })); paired = c.paired.slice(); touched = new Set(c.touched); start = ORG_PC.n; sig = h; } }
+  const hid = new Set(hidden.map(String));
   const pair = (bl, bw) => { const L = losses[bl], Wn = wins[bw], gap = L.net.sub(Wn.net); paired.push(L.id, Wn.id); losses.splice(bl, 1); wins.splice(bw, 1);
       if (gap.sign() > 0) {
         if (losses.length) { let k = 0; losses.forEach((x, i) => { if (x.net.lt(losses[k].net)) k = i; }); losses[k].net = losses[k].net.add(gap); touched.add(losses[k].id); }
         else if (wins.length) { let k = 0; wins.forEach((x, i) => { if (x.net.gt(wins[k].net)) k = i; }); const w = wins[k]; w.net = w.net.sub(gap); w.cmp = w.cmp.sub(gap); touched.add(w.id); if (w.net.sign() <= 0) { paired.push(w.id); wins.splice(k, 1); } }
       } };
-  for (const r of rows) { const rid = String(r.id); if (hid.has(rid)) continue; const ov = has(overrides, rid), fx = !ov && has(fixed, rid); const amt = ov ? orgParse(overrides[rid]) : fx ? orgParse(fixed[rid]) : Q.cents(r.profit);
+  for (let ri = start; ri < rows.length; ri++) { const r = rows[ri]; sig = orgRowSig(sig, r); const rid = String(r.id); if (hid.has(rid)) continue; const ov = has(overrides, rid), fx = !ov && has(fixed, rid); const amt = ov ? orgParse(overrides[rid]) : fx ? orgParse(fixed[rid]) : Q.cents(r.profit);
     if (!amt.sign()) continue;
     if (amt.sign() > 0) { let bet = !ov && r.bet != null ? Q.cents(r.bet < 0n ? -r.bet : r.bet) : amt; if (fx && r.bet != null) bet = bet.sub(Q.cents(r.profit).sub(amt)); wins.push({ id: rid, net: amt, cmp: bet.gt(amt) ? bet : amt });
       if (pref && has(pref, rid)) { const li = losses.findIndex((l) => l.id === String(pref[rid])); if (li >= 0 && !wins[wins.length - 1].cmp.lt(losses[li].net)) pair(li, wins.length - 1); } } else losses.push({ id: rid, net: amt.abs() });
     for (;;) { let bl = -1, bw = -1;
       losses.forEach((l, i) => { if (bl >= 0 && !l.net.gt(losses[bl].net)) return; let w = -1; wins.forEach((x, j) => { if (!x.cmp.lt(l.net) && !x.cmp.gt(l.net.add(l.net)) && (w < 0 || x.cmp.lt(wins[w].cmp))) w = j; }); if (w >= 0) { bl = i; bw = w; } });
       if (bl < 0) break; pair(bl, bw); } }
+  ORG_PC = { key, n: rows.length, sig, st: { wins: wins.map((o) => ({ ...o })), losses: losses.map((o) => ({ ...o })), paired: paired.slice(), touched: [...touched] } };
   const adj = {}; for (const x of [...wins, ...losses.map((l) => ({ id: l.id, net: l.net.neg() }))]) if (touched.has(x.id)) adj[x.id] = decimalText(x.net);
   return { paired, adj };
 }
