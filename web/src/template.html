@@ -2589,7 +2589,7 @@ function fillHis() {   // 287：做成格子；451：精简，只留重要的，
   <div class="ag"><div class="agt">④ 资金回合</div><div class="atabw"><table class="atab"><thead><tr><th>回合</th><th>口数</th><th>结束</th><th>真实盈亏</th><th>目标</th><th>最大平均负</th><th>最大动用资产</th></tr></thead><tbody>
     <tr><td>当前第${cur.money_number}回合</td><td>${cur.money_hands}</td><td style="text-align:center">进行中</td><td>${sgn(cur.money_profit)}</td><td>—</td><td>—</td><td>${esc(W(v.max_assets))}</td></tr>${rows}</tbody></table></div></div>
   <div class="agt fx">⑤ 资金走势、曲线图与时薪</div><div class="ops hops"><button data-op="graph">历史资金走势图</button><button data-op="closelog">历史资金曲线图（收盘日志）</button><button data-op="wagedet">计时与时薪明细</button><button data-op="wage">时薪统计口速</button></div>
-  <div class="agt fx">⑥ 回合与庄闲回归</div><div class="ops hops"><button data-op="mtable">资金回合明细表</button><button data-op="rounds">历史庄闲回合</button><button data-op="recovery">庄闲回归50%／100%</button><button data-op="interval">区间真实盈亏</button></div>
+  <div class="agt fx">⑥ 回合与庄闲回归</div><div class="ops hops"><button data-op="mtable">资金回合明细表</button><button data-op="regraph">庄闲回归走势图</button><button data-op="rounds">庄闲回合（每回合最长庄闲）</button><button data-op="recovery">庄闲回归50%／100%</button><button data-op="interval">区间真实盈亏</button></div>
   <div class="agt fx">⑦ 更正与撤销</div><div class="ops hops"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button><button data-op="undon">撤销最近N口</button></div>
   <div class="agt fx">⑧ 备份与恢复</div><div class="ops hops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button><button data-op="check">自检</button></div>
   <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-241 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
@@ -3619,7 +3619,7 @@ const OPS = {
   download: guard(async () => { downloadBackup(); }),
   _oldDownload: guard(async () => { const dl = await claude.use('downloads'); if (!dl) return toast('这里不能下载，请用“复制备份文字”'); try { await dl.save({ filename: `只打${OWN}81858手机版备份-${new Date().toISOString().slice(0, 10)}.json`, data: serialize(book) }); } catch { toast('下载被取消'); } }),
   stats: () => { $('sheetHis').classList.remove('on'); saOpen(); },
-  graph: () => { $('sheetHis').classList.remove('on'); grOpen(); }, closelog: () => { $('sheetHis').classList.remove('on'); clOpen(); }, srclose: () => { $('sheetHis').classList.remove('on'); srcOpen(); },
+  graph: () => { $('sheetHis').classList.remove('on'); grOpen(); }, regraph: () => { $('sheetHis').classList.remove('on'); $('grSel').value = '当前回合庄闲差'; grOpen(); },   // 453：庄闲回归走势图＝每回合庄闲差，回到零轴就是一个回合 closelog: () => { $('sheetHis').classList.remove('on'); clOpen(); }, srclose: () => { $('sheetHis').classList.remove('on'); srcOpen(); },
   caOpen: () => { if (ZPOP.isOpen('ca')) { ZPOP.w.ca.close(); return; } if (!popOpen('ca')) { if (DESK && !PHONE && !dockMode()) toast('本回合资产窗口没打开：请允许本网站弹出窗口'); else openSheet('cur', 'cur-assets'); } popRefresh(); },   // 304：从小回合窗口点开时由小回合窗口自己开新窗口（不被拦截），开在小回合左边；电脑上不再盖住主界面
   srInit: guard(async () => { const r0 = ses.engine.smallRound(); const r = await ask('修改小回合启动真实账户资产', [{ label: '启动真实账户资产（元）', value: money(r0.initial) }], undefined, '<p class="sync" style="text-align:left">只改小回合的起点，之后的实际盈亏照常计算；不改变账户和历史记录。</p>'); if (r) await apply(act('setSmallRoundInitial', r.values[0]), '小回合启动资产已修改'); }),
   srEdit: guard(async () => { const r = ses.engine.smallRound(); if (!r.active) return toast('小回合未启动，请先重启小回合'); const dir = DIRECTION === 'P';
@@ -3778,7 +3778,7 @@ async function applyImport(next) {   // 用导入的账本替换当前这本账
 }
 
 // ---------- 走势图（电脑版 graph）----------
-const GR_HIDE = new Set();   // 451收起过5条曲线；452按要求全部放回
+const GR_HIDE = new Set(['手动区间庄闲差', '已结算回合盈亏', '原版当前回合盈亏（归零为0）', '最近30局·各局结算盈亏', '最近30局·历史累计盈亏（双线）']);   // 451收起这5条；452放回过；453按要求又收起（总资金＝历史资金走势图、庄闲差回归曲线都留着）
 $('grSel').innerHTML = Object.keys(CHART_SERIES).filter((k) => !GR_HIDE.has(k)).map((k) => `<option${k === '总资金' ? ' selected' : ''}>${esc(k)}</option>`).join('');
 function lineChart(canvasId, boxId, sets, title, opt = {}) {
   const cv = $(canvasId), box = $(boxId), dpr = window.devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight;
@@ -4051,13 +4051,24 @@ setInterval(() => { try { if (!busy) { clAuto(); clDraw(); } } catch {} }, 60000
 
 // ---------- 统计（历史回合、虚拟追加历史、流水统计、1-2庄区域统计）----------
 const SA = { tab: 'rounds', page: 0, from: '', to: '', period: '' };
+// 453：每个庄闲回合（庄闲口数一样多、回到零轴就结束一个回合）里：最长连庄、最长连闲、庄最多领先几口、闲最多领先几口——只显示，不参与计算
+const RX = { key: '', map: null, cur: null };
+function roundExtra() {
+  const st = book.store, key = st.length + ':' + st.lastId(); if (RX.key === key) return RX; RX.key = key;
+  const map = new Map(); let c = { b: 0, p: 0, hi: 0, lo: 0 }, run = 0, side = '', d = 0;
+  eachState(book, (s1, valid, ev) => { if (!valid) return; const a = ev.a; run = a === side ? run + 1 : 1; side = a; d += a === 'B' ? 1 : -1;
+    if (a === 'B') { if (run > c.b) c.b = run; } else if (run > c.p) c.p = run; if (d > c.hi) c.hi = d; if (d < c.lo) c.lo = d;
+    if (s1.W !== '') { map.set(s1.W, c); c = { b: 0, p: 0, hi: 0, lo: 0 }; run = 0; side = ''; d = 0; } });
+  RX.map = map; RX.cur = c; return RX;
+}
 function saDraw() {
   if (!$('sav').classList.contains('on')) return;
   $('sav').querySelectorAll('[data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === SA.tab));
   let h = '';
   if (SA.tab === 'rounds') {
     const rows = roundRows(book), per = 100, pages = Math.max(1, Math.ceil(rows.length / per)); SA.page = Math.min(SA.page, pages - 1);
-    h = `<p>共 ${rows.length} 个已结算回合（最新在上）。</p><div class="cltab" style="max-height:none"><table><thead><tr><th>回合号</th><th>回合真实盈亏</th><th>结束类型</th><th>历史口数</th><th>回合口数</th><th>结算资金</th></tr></thead><tbody>${rows.slice(SA.page * per, SA.page * per + per).map((r) => `<tr><td>${r.W}</td><td style="color:${r.X > 0n ? '#b51d36' : r.X < 0n ? '#1767aa' : '#222'}">${whole(r.X)}</td><td>${esc(r.Y)}</td><td>${r.Z}</td><td>${r.AB}</td><td>${whole(r.AC)}</td></tr>`).join('')}</tbody></table></div>
+    const rx = roundExtra(), bn = MODE === 'U' ? '赢' : '庄', pn = MODE === 'U' ? '输' : '闲', xc = (r) => { const e = rx.map.get(r.W); return e ? `<td>${e.b}</td><td>${e.p}</td><td>${e.hi}</td><td>${-e.lo}</td>` : '<td>—</td><td>—</td><td>—</td><td>—</td>'; }, cu = rx.cur;
+    h = `<p>共 ${rows.length} 个已结算回合（最新在上）。庄闲口数一样多、回到零轴就结束一个回合。</p><p><b>当前回合（进行中）：最长连${bn} ${cu.b}口、最长连${pn} ${cu.p}口、${bn}最多领先 ${cu.hi}口、${pn}最多领先 ${-cu.lo}口</b></p><div class="cltab" style="max-height:none"><table><thead><tr><th>回合号</th><th>回合真实盈亏</th><th>结束类型</th><th>历史口数</th><th>回合口数</th><th>最长连${bn}</th><th>最长连${pn}</th><th>${bn}最多领先</th><th>${pn}最多领先</th><th>结算资金</th></tr></thead><tbody>${rows.slice(SA.page * per, SA.page * per + per).map((r) => `<tr><td>${r.W}</td><td style="color:${r.X > 0n ? '#b51d36' : r.X < 0n ? '#1767aa' : '#222'}">${whole(r.X)}</td><td>${esc(r.Y)}</td><td>${r.Z}</td><td>${r.AB}</td>${xc(r)}<td>${whole(r.AC)}</td></tr>`).join('')}</tbody></table></div>
     <div class="ops"><button data-pg="-1"${SA.page ? '' : ' disabled'}>上一页</button><span>第 ${SA.page + 1}/${pages} 页</span><button data-pg="1"${SA.page < pages - 1 ? '' : ' disabled'}>下一页</button></div>`;
   } else if (SA.tab === 'money') {   // 电脑版 feature_hubs_43._money_table：资金回合综合明细（双击/点一行看完整极值）
     const rows = view.current.money_rounds.slice(), keys = ['number', 'type', 'hands', 'end', 'real_profit', 'virtual_goal', 'unrecovered_goal', 'max_downwind', 'max_upwind', 'max_assets', 'max_average', 'max_capacity'];
