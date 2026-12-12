@@ -676,7 +676,7 @@ export class Session {
     const inc = String(c.increment ?? '').trim(); if (inc && !posQ(inc)) throw Error('增量资金请填正数，或留空清零');
     const lk = String(c.lock ?? '').trim(); if (lk && !posQ(lk)) throw Error('锁利金额请填正数，或留空'); const sp = String(c.step ?? '').trim(); if (sp && !posQ(sp)) throw Error('递增金额请填正数，或留空'); const xa = String(c.xsAdd ?? '').trim(); if (xa && !posQ(xa)) throw Error('消数加码请填正数，或留空'); const ma = String(c.mcAdd ?? '').trim(); if (ma && !posQ(ma)) throw Error('每注盈利请填正数，或留空'); const sp2 = String(c.scStep ?? '').trim(); if (sp2 && !posQ(sp2)) throw Error('评分每分加减请填正数'); for (const [k, t] of [['nsA', '无信号第一注'], ['nsB', '无信号第二注'], ['nsC', '无信号第三注'], ['fxLo', '纠正最低'], ['fxHi', '纠正最高'], ['fxStep', '每级差']]) { const v = String(c[k] ?? '').trim(); if (v && !posQ(v)) throw Error(t + '请填正数，或留空'); }
     if (c.fxLo && c.fxHi && Number(c.fxLo) >= Number(c.fxHi)) throw Error('纠正最低要小于最高');
-    { const cs = comboSettings({ checks: c.checks, dynIndex: c.dynIndex, dynRate: c.dynRate, lockOn: c.lockOn, lock: lk, stepOn: c.stepOn, step: sp, altOn: c.altOn, xsOn: c.xsOn, xsAdd: xa, xsTier: c.xsTier, xsMax: c.xsMax, mcOn: c.mcOn, mcAdd: ma, scOn: c.scOn, scStep: sp2 || '10', nsA: c.nsA, nsB: c.nsB, nsC: c.nsC, fxLo: c.fxLo, fxHi: c.fxHi, fxStep: c.fxStep, fxReset: c.fxReset, fxOn: c.fxOn, zhOn: c.zhOn }); this.book.combo241 = { checks: cs.checks, increment: inc, dynIndex: cs.dynIndex, dynRate: cs.dynRate, lockOn: cs.lockOn, lock: cs.lock, stepOn: cs.stepOn, step: cs.step, altOn: cs.altOn, xsOn: cs.xsOn, xsAdd: cs.xsAdd, xsTier: cs.xsTier, xsMax: cs.xsMax, mcOn: cs.mcOn, mcAdd: cs.mcAdd, scOn: cs.scOn, scStep: cs.scStep, nsA: cs.nsA, nsB: cs.nsB, nsC: cs.nsC, fxLo: cs.fxLo, fxHi: cs.fxHi, fxStep: cs.fxStep, fxReset: cs.fxReset, fxOn: cs.fxOn, zhOn: cs.zhOn }; } delete this.book.combo; return { rebuild: false, from: null };
+    { const cs = comboSettings({ checks: c.checks, dynIndex: c.dynIndex, dynRate: c.dynRate, lockOn: c.lockOn, lock: lk, stepOn: c.stepOn, step: sp, altOn: c.altOn, xsOn: c.xsOn, xsAdd: xa, xsTier: c.xsTier, xsMax: c.xsMax, mcOn: c.mcOn, mcAdd: ma, scOn: c.scOn, scStep: sp2 || '10', nsA: c.nsA, nsB: c.nsB, nsC: c.nsC, fxLo: c.fxLo, fxHi: c.fxHi, fxStep: c.fxStep, fxReset: c.fxReset, fxOn: c.fxOn, zhOn: c.zhOn, xsAlt: c.xsAlt }); this.book.combo241 = { checks: cs.checks, increment: inc, dynIndex: cs.dynIndex, dynRate: cs.dynRate, lockOn: cs.lockOn, lock: cs.lock, stepOn: cs.stepOn, step: cs.step, altOn: cs.altOn, xsOn: cs.xsOn, xsAdd: cs.xsAdd, xsTier: cs.xsTier, xsMax: cs.xsMax, mcOn: cs.mcOn, mcAdd: cs.mcAdd, scOn: cs.scOn, scStep: cs.scStep, nsA: cs.nsA, nsB: cs.nsB, nsC: cs.nsC, fxLo: cs.fxLo, fxHi: cs.fxHi, fxStep: cs.fxStep, fxReset: cs.fxReset, fxOn: cs.fxOn, zhOn: cs.zhOn, xsAlt: cs.xsAlt }; } delete this.book.combo; return { rebuild: false, from: null };
   }
   setEntry(patch) {
     const e = { ...defaultEntrySettings(), ...(this.book.entry || {}) }, next = { ...e, ...patch, enabled: { ...e.enabled, ...(patch.enabled || {}) }, manual: { ...e.manual, ...(patch.manual || {}) }, graph: { ...e.graph, ...(patch.graph || {}) }, player: { ...(e.player || {}), ...(patch.player || {}) }, unified: patch.unified ? { ...patch.unified } : { ...(e.unified || {}) } };
@@ -1312,7 +1312,7 @@ export function comboSettings(c) { const checks = { ...COMBO_CHECKS }; for (cons
     scOn: !!(c && c.scOn), scStep: c && posQ(c.scStep) ? String(c.scStep).trim() : '10',
     nsA: c && posQ(c.nsA) ? String(c.nsA).trim() : '', nsB: c && posQ(c.nsB) ? String(c.nsB).trim() : '', nsC: c && posQ(c.nsC) ? String(c.nsC).trim() : '',   // 429：无信号买庄三注（框里的数一直留着，自己改才变）
     fxLo: c && posQ(c.fxLo) ? String(c.fxLo).trim() : '60', fxHi: c && posQ(c.fxHi) ? String(c.fxHi).trim() : '250', fxStep: c && posQ(c.fxStep) ? String(c.fxStep).trim() : '20',   // 429：近6口码差比纠正——最低、最高、每级差
-    fxReset: c && Number.isInteger(Number(c.fxReset)) && Number(c.fxReset) > 0 ? Number(c.fxReset) : 0, fxOn: !(c && c.fxOn === false), zhOn: !(c && c.zhOn === false) }; }   // 431：综合建议（胜进口按指标系数调，默认开）   // 430：近6口纠正开关（默认开）   // 429：近6口手动重启点（全局口数）   // 425：评分调整——组合金额按评分每分加减   // 411：自动最高档（413：默认又改回最大）；415：码差比——胜进口按保本金额＋每注盈利打   // 407：交替锁利；409：修数（胜进口按盈亏整理第一/二/三大的输额＋加码）   // 406：第四口起递增   // 405：第三口锁利（连赢两口后第三口＝组合合计减锁利金额）
+    fxReset: c && Number.isInteger(Number(c.fxReset)) && Number(c.fxReset) > 0 ? Number(c.fxReset) : 0, fxOn: !(c && c.fxOn === false), zhOn: !(c && c.zhOn === false), xsAlt: c && ['0', '1', '2'].includes(String(c.xsAlt)) ? String(c.xsAlt) : '2' }; }   // 433：交替行情消第几大（默认第三大）   // 431：综合建议（胜进口按指标系数调，默认开）   // 430：近6口纠正开关（默认开）   // 429：近6口手动重启点（全局口数）   // 425：评分调整——组合金额按评分每分加减   // 411：自动最高档（413：默认又改回最大）；415：码差比——胜进口按保本金额＋每注盈利打   // 407：交替锁利；409：修数（胜进口按盈亏整理第一/二/三大的输额＋加码）   // 406：第四口起递增   // 405：第三口锁利（连赢两口后第三口＝组合合计减锁利金额）
 // 338：资金动态、注码动态这两项只加“比平均负多出的部分”——平均负已经单独算了，所以去掉前面的 1：
 // 资金动态 ＝ 平均负 ×（档位倍数 − 1），原来 ×1.3 的档变成 ×0.3；注码动态 ＝ 所选回收比例的注码 − 平均负（不够平均负就不加）。原来的动态注码表和公式不动。
 export function dynItems(cur, dynIndex, dynRate) {
@@ -1655,18 +1655,20 @@ export function orgMoved(entries, dragged, target) {
 // 修掉后因抽水少收的钱（输 − 实收）加到剩下输里最小的那笔；没有输就从剩下赢里最大的那笔减掉；都空了就不管。
 // rows：[{ id, profit（实收，分）, bet（下注，分，可无）}]。返回 { paired: [被修掉的 id], adj: { id: 调整后金额 } }。
 // 402：fixed = 点 × 删除那一刻已经修好的金额（抽水差额加过去的），当作原始金额继续参加配对；打庄赢照旧按下注金额比（减去已经扣掉的差额）。
-export function orgPair(rows, hidden = [], overrides = {}, fixed = {}) {
+export function orgPair(rows, hidden = [], overrides = {}, fixed = {}, pref = {}) {   // 433：pref＝{赢的那口id: 要消的输额id}——消数那口赢了，优先消标着的那一笔（赢≥那笔就消），消不了再按原规则
   const hid = new Set(hidden.map(String)), wins = [], losses = [], paired = [], touched = new Set(), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  for (const r of rows) { const rid = String(r.id); if (hid.has(rid)) continue; const ov = has(overrides, rid), fx = !ov && has(fixed, rid); const amt = ov ? orgParse(overrides[rid]) : fx ? orgParse(fixed[rid]) : Q.cents(r.profit);
-    if (!amt.sign()) continue;
-    if (amt.sign() > 0) { let bet = !ov && r.bet != null ? Q.cents(r.bet < 0n ? -r.bet : r.bet) : amt; if (fx && r.bet != null) bet = bet.sub(Q.cents(r.profit).sub(amt)); wins.push({ id: rid, net: amt, cmp: bet.gt(amt) ? bet : amt }); } else losses.push({ id: rid, net: amt.abs() });
-    for (;;) { let bl = -1, bw = -1;
-      losses.forEach((l, i) => { if (bl >= 0 && !l.net.gt(losses[bl].net)) return; let w = -1; wins.forEach((x, j) => { if (!x.cmp.lt(l.net) && !x.cmp.gt(l.net.add(l.net)) && (w < 0 || x.cmp.lt(wins[w].cmp))) w = j; }); if (w >= 0) { bl = i; bw = w; } });
-      if (bl < 0) break; const L = losses[bl], Wn = wins[bw], gap = L.net.sub(Wn.net); paired.push(L.id, Wn.id); losses.splice(bl, 1); wins.splice(bw, 1);
+  const pair = (bl, bw) => { const L = losses[bl], Wn = wins[bw], gap = L.net.sub(Wn.net); paired.push(L.id, Wn.id); losses.splice(bl, 1); wins.splice(bw, 1);
       if (gap.sign() > 0) {
         if (losses.length) { let k = 0; losses.forEach((x, i) => { if (x.net.lt(losses[k].net)) k = i; }); losses[k].net = losses[k].net.add(gap); touched.add(losses[k].id); }
         else if (wins.length) { let k = 0; wins.forEach((x, i) => { if (x.net.gt(wins[k].net)) k = i; }); const w = wins[k]; w.net = w.net.sub(gap); w.cmp = w.cmp.sub(gap); touched.add(w.id); if (w.net.sign() <= 0) { paired.push(w.id); wins.splice(k, 1); } }
-      } } }
+      } };
+  for (const r of rows) { const rid = String(r.id); if (hid.has(rid)) continue; const ov = has(overrides, rid), fx = !ov && has(fixed, rid); const amt = ov ? orgParse(overrides[rid]) : fx ? orgParse(fixed[rid]) : Q.cents(r.profit);
+    if (!amt.sign()) continue;
+    if (amt.sign() > 0) { let bet = !ov && r.bet != null ? Q.cents(r.bet < 0n ? -r.bet : r.bet) : amt; if (fx && r.bet != null) bet = bet.sub(Q.cents(r.profit).sub(amt)); wins.push({ id: rid, net: amt, cmp: bet.gt(amt) ? bet : amt });
+      if (pref && has(pref, rid)) { const li = losses.findIndex((l) => l.id === String(pref[rid])); if (li >= 0 && !wins[wins.length - 1].cmp.lt(losses[li].net)) pair(li, wins.length - 1); } } else losses.push({ id: rid, net: amt.abs() });
+    for (;;) { let bl = -1, bw = -1;
+      losses.forEach((l, i) => { if (bl >= 0 && !l.net.gt(losses[bl].net)) return; let w = -1; wins.forEach((x, j) => { if (!x.cmp.lt(l.net) && !x.cmp.gt(l.net.add(l.net)) && (w < 0 || x.cmp.lt(wins[w].cmp))) w = j; }); if (w >= 0) { bl = i; bw = w; } });
+      if (bl < 0) break; pair(bl, bw); } }
   const adj = {}; for (const x of [...wins, ...losses.map((l) => ({ id: l.id, net: l.net.neg() }))]) if (touched.has(x.id)) adj[x.id] = decimalText(x.net);
   return { paired, adj };
 }
