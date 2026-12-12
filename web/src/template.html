@@ -1070,6 +1070,9 @@ body.desk .dkverd b i{font-style:normal}
 body.desk .dkverd b .vsep{color:#8e8b84;margin:0 3px}
 body.desk .dkverd b .vflat{background:#fff3c4;border-radius:3px;padding:0 3px}
 body.desk .dkverd b .vl2{font-size:12px;line-height:13px;font-weight:800}
+/* 461：综合判断这一格（方向不明 · 庄闲长跳）字改成正常大小，跟买点明细、庄路模仿差不多，一行放得下；手机不变 */
+html:not(.phone) body.desk:not(.pop):not(.dkbig) .dkcells .dkverd b{font-size:14px!important;font-weight:800;line-height:1.15}
+html:not(.phone) body.desk:not(.pop):not(.dkbig) .dkcells .dkverd b .vl2{font-size:12px}
 /* 450：电脑网页版最上面一排收紧——只打庄…刷新、我的账本、共享账本往左挪，设备名（如“搬砖吧，兄弟！”）整个露出来；手机不动 */
 html:not(.phone) body.desk:not(.pop) #top .modes{gap:2px!important;padding:0 2px!important}
 html:not(.phone) body.desk:not(.pop) #top .modes a{padding:0 3px!important}
