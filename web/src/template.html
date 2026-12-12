@@ -2011,7 +2011,7 @@ function dkAlignBet() {   // 326：记录庄/闲对齐定盘令，招财进宝�
     for (const e of [mz, bw, bl, mx]) { e.style.position = 'absolute'; e.style.top = '50%'; e.style.transform = 'translateY(-50%)'; e.style.margin = '0'; e.style.pointerEvents = 'auto'; }
     const cx = L.left + L.width / 2 - R0.left, bwW = bw.offsetWidth, blW = bl.offsetWidth;
     const bL = cx - 2 - bwW, pL = cx + 2; bw.style.left = bL + 'px'; bl.style.left = pL + 'px';
-    const zW = mz.offsetWidth, xW = mx.offsetWidth, zL = Math.min(D.left + D.width / 2 - R0.left - zW / 2, bL - 3 - zW), xL = Math.max(T.left + T.width / 2 - R0.left - xW / 2, pL + blW + 3);
+    const zW = mz.offsetWidth, xW = mx.offsetWidth, zL = Math.min(D.left + D.width / 2 - R0.left - zW / 2, bL - 10 - zW), xL = Math.max(T.left + T.width / 2 - R0.left - xW / 2, pL + blW + 10);   // 448：招财进宝/金玉永藏和记录庄B/记录闲P至少隔10像素，不叠
     mz.style.left = zL + 'px'; mx.style.left = xL + 'px';
     const cap = $('stakeCap'), tg = $('dirTog'); $('stake').style.width = Math.max(40, Math.min(140, zL - 6 - cap.offsetWidth - (tg ? tg.offsetWidth : 0) - 10)) + 'px'; return;
   }
@@ -2051,7 +2051,7 @@ if (DESK) {
     C.append(pl.querySelector('.name'), $('plaqueArt')); pl.prepend(L, C, R); $('dkSR').remove();
   }
   if (MODE === 'B' || MODE === 'S') { $('btnWin').textContent = '记录庄 B'; $('btnLose').textContent = '记录闲 P'; }   // 电脑版只打庄：记录庄B / 记录闲P
-  dkFit(); addEventListener('resize', dkFit); addEventListener('resize', dkAlignBet); setTimeout(dkAlignBet, 50); addEventListener('load', dkAlignBet); try { new ResizeObserver(dkAlignBet).observe($('plaqueArt')); } catch {}
+  dkFit(); addEventListener('resize', dkFit); addEventListener('resize', dkAlignBet); setTimeout(dkAlignBet, 50); addEventListener('load', dkAlignBet); try { const ro = new ResizeObserver(dkAlignBet); ro.observe($('plaqueArt')); for (const e of [document.querySelector('#manualKeys .mz'), document.querySelector('#manualKeys .mx'), $('btnWin'), $('btnLose')]) if (e) ro.observe(e); } catch {} try { document.fonts.ready.then(dkAlignBet); } catch {}   // 448：字体加载完、字宽变了也重新排开
 }
 const DK_NOTE = 'zdz81858-grey-note-' + MODE, DK_TARGET = CACHE + '/sr-target';
 function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调用）
