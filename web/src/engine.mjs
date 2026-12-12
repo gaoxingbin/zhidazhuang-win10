@@ -319,7 +319,10 @@ export class EventStore {
   insertAt(i, e) { this.push(e); const last = this.n - 1; if (i >= last) return i; for (const a of [this.id, this.kind, this.amt, this.flag, this.t, this.src, this.dev]) { const v = a[last]; a.copyWithin(i + 1, i, last); a[i] = v; } return i; }
   raw(i) { return { id: this.id[i], k: KCH[this.kind[i]], amt: this.amt[i], flag: this.flag[i] & 1, side: this.flag[i] & 2 ? 'P' : 'B', t: this.t[i], src: this.src[i], dev: this.dev[i] }; }
   get(i) { const k = KCH[this.kind[i]], amt = BigInt(this.amt[i]);
-    return k === 'B' || k === 'P' ? { id: this.id[i], a: k, b: amt, c: this.flag[i] & 1, side: this.flag[i] & 2 ? 'P' : 'B', t: this.t[i] } : { id: this.id[i], a: null, b: null, u: amt, quick: k === 'Q', t: this.t[i] }; }
+    if (k === 'B' || k === 'P') return { id: this.id[i], a: k, b: amt, c: this.flag[i] & 1, side: this.flag[i] & 2 ? 'P' : 'B', t: this.t[i] };
+    // 462：纯净账户——快速盈亏全部不算；改之前的存取款 / 修改账户资产不算（记录都还在，只是不计入，book.pure 去掉就恢复）
+    const off = k === 'Q' ? this.noQuick : this.pureCut > 0 && this.id[i] <= this.pureCut;
+    return { id: this.id[i], a: null, b: null, u: off ? 0n : amt, quick: k === 'Q', t: this.t[i] }; }
   isValid(i) { return this.kind[i] === 1 || this.kind[i] === 2; }
   lastId() { return this.n ? this.id[this.n - 1] : 0; }
   indexOf(id) { let lo = 0, hi = this.n - 1; while (lo <= hi) { const m = (lo + hi) >> 1, v = this.id[m]; if (v === id) return m; if (v < id) lo = m + 1; else hi = m - 1; } return -1; }
@@ -345,6 +348,13 @@ export function newBook(direction, initialYuan = '2000') {
     notes: {}, entry: defaultEntrySettings(), _order: 0 };
 }
 // 240 升级（电脑版 modification_one 第一次打开时）：自动追加从现有最后一口以后默认关闭；平均负从现有最后一个有效口以后只算真实输赢
+// 462：纯净账户（用户要求）：账户资产＝初始资金＋每口输赢；去掉快速盈亏；这次改之前的存取款 / 修改账户资产都不再计入（之后新记的照常计入）。
+// 只记一个标记 book.pure，账本里的记录一条不删；把 book.pure 去掉就能恢复原来的算法
+export function applyPure(book) { const p = book.pure, st = book.store; if (!st) return; st.noQuick = !!(p && p.quick); st.pureCut = p && p.cash ? Number(p.cut) || 0 : 0; }
+export function upgrade462(book, cash = true) {
+  if (book.pure) return false;
+  book.pure = { cut: book.store.length ? book.store.lastId() : 0, cash: !!cash, quick: true }; applyPure(book); return true;
+}
 export function upgrade240(book, force = false) {
   if (book.autoSwitch && !force) return false;
   const st = book.store; let li = st.length - 1; while (li >= 0 && !st.isValid(li)) li--;
@@ -389,7 +399,7 @@ export class Downwind {
 export function rateValue(v) { let q; try { q = qParse(v); } catch { throw Error('每小时口数须为有效正数'); } if (q.gt(new Q(1000000000n))) throw Error('每小时口数须为有效正数'); return pyDec(String(v).trim()); }
 // ---------- 计算引擎：平时只算新的一口；修改以前的口才从头重算 ----------
 export class Engine {
-  constructor(book) { this.book = book; this.reset(); }
+  constructor(book) { this.book = book; applyPure(book); this.reset(); }
   reset() {
     const b = this.book; this.mode = b.direction; this.dir = b.direction === 'P' ? 'P' : 'B'; this.initial = b.initial;
     this.state = zero(); this.inputRow = 10; this.lastValidId = 0; this.pos = 0; this.rows = []; this.ended = 0;
@@ -577,6 +587,7 @@ export class Session {
   }
   cash(yuan) { const v = cents(yuan); const i = this.book.store.push({ id: this.book.nextId++, k: 'U', amt: v, t: now() }); this.engine.catchUp(); return { from: i }; }
   quick(won, yuan, side = 'B') {
+    if (this.book.pure && this.book.pure.quick) throw Error('快速盈亏已经去掉了');
     const stake = cents(yuan); if (stake < 0n) throw Error('请输入非负金额');
     const banker = this.book.direction === 'B' || (this.book.direction === 'U' && side !== 'P');
     const delta = won ? (banker ? (stake * 95n + 50n) / 100n : stake) : -stake;
@@ -640,6 +651,7 @@ export class Session {
   // 电脑版改总资产后整本重算：挂在最后一口上的总资产排在这一口之后的观察之前，所以这里也从头重算
   // 238：虚拟利润自动追加（预盈分档／B9）开关，从最新一口以后生效；已发生的追加不变，手动追加不受影响
   setAutoEnabled(on) { const b = this.book; b.autoSwitch = b.autoSwitch || []; if (this.view().current.auto_enabled === !!on) return { from: null }; return this._anchorItem(b.autoSwitch, { anchor: b.store.lastId(), enabled: !!on }, 'auto_switch', !!on); }
+  pureAccount(cash = true) { if (this.book.pure) return { from: null }; upgrade462(this.book, cash); return { rebuild: true, from: null }; }   // 462：共享账本也走操作，几台设备结果一样
   upgrade240() { if (this.book.autoSwitch) return { from: null }; upgrade240(this.book); return { rebuild: true, from: null }; }
   setReserve(yuan) { const v = budgetValue(yuan); const b = this.book; b.reserves = b.reserves || []; b.reserves.push({ anchor: b.store.lastId(), amount: v, order: nextOrder(b) }); return { rebuild: true, from: null }; }
   setStartStake(yuan, enabled = true) { const s = cents(yuan); if (s <= 0n) throw Error('起始注必须为正数'); const item = { anchor: this.book.store.lastId(), enabled, stake: s }; return this._anchorItem(this.book.b9, item, 'b9', item); }
@@ -1484,7 +1496,7 @@ export const CHART_SERIES = { 当前回合庄闲差: 'current_diff', 历史庄�
   '最近30局·各局结算盈亏': 'recent_settled_profit', '最近30局·历史累计盈亏（双线）': 'recent_settled_history' };
 const CHART_FIELD = { current_diff: 'F', history_diff: 'K', round_profit: 'T', history_profit: 'L', manual_diff: 'N', settled_profit: 'X', settled_funds: 'AC', current_rate: 'H', history_rate: 'J', original_round_profit: 'I' };
 function eachState(book, fn) {   // 只重放账本（不做投影），给走势图用
-  const st = book.store; let state = zero(), inputRow = 10;
+  applyPure(book); const st = book.store; let state = zero(), inputRow = 10;
   for (let i = 0; i < st.length; i++) { const ev = st.get(i); const boundary = state.S > 0 && state.S % BATCH === 0 && (state.E === 'B' || state.E === 'P');
     const row = boundary ? 11 : inputRow + 1; const prev = { ...state }; if (row === 11) prev.AE = 0; const [s, valid] = step(prev, { ...ev, dir: book.direction === 'P' ? 'P' : 'B' }, row, book.initial); inputRow = row; state = s; fn(s, valid, ev, i); }
   return state;

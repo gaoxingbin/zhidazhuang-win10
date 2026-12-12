@@ -1154,7 +1154,7 @@ html:not(.phone) body.desk:not(.pop) #top .books #devName{padding:0 2px}
       <div class="dkc dkstrip" id="dkStrip"><div class="dkl"><b class="vlab"><span>买点</span><span>明细</span></b></div></div>
       <div class="dkc dkverd" id="dkVerd" title="374：强弱图、LSI60、CHOP、翻牌率四个指标合在一起的判断；点 ▸ 看五个指标（含百家乐K线图）"><div class="vbar" id="dkVBar"></div><b id="dkVTxt">等待</b><button class="dkb dkn" id="dkVTog" aria-expanded="false" aria-label="展开五个指标">▸</button></div>
       <div class="dkc dkrow dknoteC dknote3"><b class="dknote vlab"><span>限</span><span>注</span></b><input id="dkNote" autocomplete="off" placeholder="如 10 20 80" aria-label="限注：填几个数，最大的那个就是下一注的上限"></div>
-      <div class="dkc dkqbox"><div class="dkrow"><label class="dkq w"><input id="dkQW" inputmode="decimal" autocomplete="off" placeholder="赢"></label><label class="dkq l"><input id="dkQL" inputmode="decimal" autocomplete="off" placeholder="输"></label><button class="dkb" id="dkQOk">确定</button><button class="xdot" id="dkXT0" title="打闲" hidden>●</button><span class="xt" id="dkXT0n" hidden>打闲</span><span class="xs" id="dkXS" hidden>闲</span><label class="dkq x" id="dkXL"><input id="dkX" inputmode="decimal" autocomplete="off" placeholder="闲" aria-label="打闲金额：只看预赢、预输，不记账"></label></div></div>
+      <div class="dkc dkqbox"><div class="dkrow"><label class="dkq w" style="display:none"><input id="dkQW" inputmode="decimal" autocomplete="off" placeholder="赢"></label><label class="dkq l" style="display:none"><input id="dkQL" inputmode="decimal" autocomplete="off" placeholder="输"></label><button class="dkb" id="dkQOk">确定</button><button class="xdot" id="dkXT0" title="打闲" hidden>●</button><span class="xt" id="dkXT0n" hidden>打闲</span><span class="xs" id="dkXS" hidden>闲</span><label class="dkq x" id="dkXL"><input id="dkX" inputmode="decimal" autocomplete="off" placeholder="闲" aria-label="打闲金额：只看预赢、预输，不记账"></label></div></div>
       <div class="dkc dkxw">
         <div class="xp xpl"><span class="tl tl2" id="mcLc" title="码差比：本回合最近20口（点灯看原因和纠正建议）"><span class="tc" id="mcL20"><i class="g"></i><i class="y"></i><i class="r"></i></span></span><div class="xpt"><div class="xt2" id="dkXT1">本回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXCw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXCl">—</span></div></div></div>
         <div class="xp xpl"><div class="xpt"><div class="xt2" id="dkXT2">小回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXSw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXSl">—</span></div></div><span class="tl tl2" id="mcLc6" title="码差比：最近6口（点灯看原因和纠正建议）"><span class="tc" id="mcL6"><i class="g"></i><i class="y"></i><i class="r"></i></span></span></div></div>
@@ -1175,8 +1175,8 @@ html:not(.phone) body.desk:not(.pop) #top .books #devName{padding:0 2px}
     <label><input type="checkbox" id="restart">下一口重开</label><label><input type="checkbox" id="snd">买点提示音</label>
     <button data-open="cur-virtual">修改追加</button><button id="tUndo">撤销</button><button id="tRound">本回合曲线</button><button id="tGraph">走势图</button><button id="tClose">收盘日志</button><button id="tSrClose">小回合收盘</button><button id="tStats">统计</button>
   </div>
-  <details class="quick" id="quickbox"><summary id="quicksum">▸ 快速盈亏 · 码洞 —</summary>
-    <div class="in"><input id="qamt" inputmode="decimal" placeholder="金额"><button class="rec w" id="qWin" style="padding:0 14px">快速赢</button><button class="rec l" id="qLose" style="padding:0 14px">快速输</button><span class="sync">不记口，只调整真实盈亏</span></div>
+  <details class="quick" id="quickbox"><summary id="quicksum">▸ 码洞 —</summary>
+    <div class="in" hidden><input id="qamt" inputmode="decimal" placeholder="金额"><button class="rec w" id="qWin" style="padding:0 14px">快速赢</button><button class="rec l" id="qLose" style="padding:0 14px">快速输</button><span class="sync">不记口，只调整真实盈亏</span></div>
     <div class="in"><span id="holeLine">码洞 —</span></div><div class="in"><span>码洞基础注码</span><input id="holeBase" inputmode="decimal" style="width:80px"></div>
   </details>
 </div>
@@ -2737,9 +2737,9 @@ async function loadCloud(m) {
 }
 async function openBook(b, label = '正在计算') {   // 换一本账：从头算一遍（50万口约1~3秒）
   book = b; ses = new Session(book); opDirty = false; busy = true;
-  const up = !SHARED && upgrade240(book);   // 240：自动追加从现有最后一口以后默认关闭，平均负以后只算真实输赢（与电脑版240第一次打开时相同）
+  const up = !SHARED && upgrade240(book), up462 = !SHARED && upgrade462(book, MODE === 'B');   // 462：纯净账户（只打庄去掉以前的存取款和修改账户资产；四个版本都去掉快速盈亏）   // 240：自动追加从现有最后一口以后默认关闭，平均负以后只算真实输赢（与电脑版240第一次打开时相同）
   try { await ses.engine.catchUpAsync((i, n) => { $('sync').textContent = label + ' ' + Math.floor(i * 100 / n) + '%'; }); } finally { busy = false; }
-  if (up) save();
+  if (up || up462) save();
   $('borrowed').value = book.notes?.borrowed || ''; render();
 }
 async function apply(result, msg = '') {
@@ -2889,7 +2889,7 @@ async function startShared() {
       if (local) { for (const o of local.order) SYNC.ops.set(o.id, o); SYNC.order = local.order.map((o) => o.id); for (const o of local.order) if (o.dev === SYNC.dev.id) SYNC.mine.set(o.id, o); }
       if (!local && book.store.length) await rebuildShared([], '正在读取共享账本');
     }
-    SYNC.ready = true; if (!book.autoSwitch) { try { apply(act('upgrade240')); } catch {} } healEdits(); render(); lightNow();   // 240：共享账本升级也走操作，几台设备结果一样
+    SYNC.ready = true; if (!book.autoSwitch) { try { apply(act('upgrade240')); } catch {} } if (!book.pure) { try { apply(act('pureAccount', MODE === 'B')); } catch {} } healEdits(); render(); lightNow();   // 240：共享账本升级也走操作，几台设备结果一样
     keep(SYNC.fb.watchHead(SYNC.uid, MODE, (h) => onHead(h).catch((e) => console.warn(e)), () => lightNow()));
     keep(SYNC.fb.watchOps(SYNC.uid, MODE, (ops) => onOps(ops).catch((e) => { console.warn(e); toast('同步出错：' + e.message); }), (e) => { setLight('red', '同步连接出错：' + (e.code || e.message)); }));
     };
@@ -4369,7 +4369,7 @@ function holeRender() {
   const st = realHole(ses.engine.assetStats().current), src = { ...st, active: st.hands > 0 };
   const [t, col] = codeHolePresent(src, holeBase(), DIRECTION), [a, acol] = codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION);
   const [pw, pl] = codeHolePreviews(st, holeBase(), $('stake').value.trim(), DIRECTION);
-  $('quicksum').innerHTML = ($('quickbox').open ? '▾' : '▸') + ` 快速盈亏 · 码洞 <b style="color:${col}">${esc(hs(t))}</b>`;
+  $('quicksum').innerHTML = ($('quickbox').open ? '▾' : '▸') + ` 码洞 <b style="color:${col}">${esc(hs(t))}</b>`;
   $('holeLine').innerHTML = `码洞 <b style="color:${col}">${esc(hs(t))}</b>　均洞 <b style="color:${acol}">${esc(hs(a))}</b>　预赢码洞 <b style="color:#bd1935">${esc(hs(pw[0]))}</b>　预输码洞 <b style="color:#1558bb">${esc(hs(pl[0]))}</b>`;
 }
 $('quickbox').ontoggle = holeRender;
