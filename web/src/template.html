@@ -3819,6 +3819,7 @@ function lineChart(canvasId, boxId, sets, title, opt = {}) {
   else cv._ro = null;
   if (opt.endLabels) { const f = sets[0].points[0], l = sets[0].points[sets[0].points.length - 1]; c.fillStyle = '#b51d36'; c.textAlign = 'left'; c.fillText('起 ' + f[1].toFixed(2), x(f[0]) + 4, y(f[1]) + 14); c.textAlign = 'right'; c.fillText('末 ' + l[1].toFixed(2), x(l[0]) - 4, y(l[1]) - 6);
     c.strokeStyle = '#b51d36'; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(L, y(l[1])); c.lineTo(R, y(l[1])); c.stroke(); c.setLineDash([]); }
+  if (opt.readout && sets[0].points.length > 1) { const P = sets[0].points, gap = (R - L) / Math.max(1, P.length - 1); if (gap >= 5) { c.fillStyle = sets[0].color; for (const p of P) { c.beginPath(); c.arc(x(p[0]), y(p[1]), Math.min(3, gap / 3), 0, 7); c.fill(); } } }   // 459：每一口一个小点（点太密时不画，用十字光标或 ← → 一口一口看）
   try { cv._base = c.getImageData(0, 0, cv.width, cv.height); } catch { cv._base = null; }   // 458：先存一张底图，十字光标移动时只重画光标，拉起来顺
   roOverlay(cv);
 }
@@ -3827,14 +3828,17 @@ function roBind(cv) {
   if (cv._roBound) return; cv._roBound = true; cv.tabIndex = 0; cv.style.touchAction = 'none'; cv.style.outline = 'none'; cv.style.cursor = 'crosshair';
   const win = () => cv.ownerDocument.defaultView || window, at = (ev) => ev.clientX - cv.getBoundingClientRect().left;
   const show = () => { if (cv._raf) return; cv._raf = win().requestAnimationFrame(() => { cv._raf = 0; roShow(cv); }); };
-  cv.addEventListener('pointerdown', (ev) => { if (!cv._ro) return; try { cv.setPointerCapture(ev.pointerId); } catch {} cv._roX = at(ev); cv._roI = null; try { cv.focus({ preventScroll: true }); } catch {} show(); });
-  cv.addEventListener('pointermove', (ev) => { if (!cv._ro || cv._roX == null) return; cv._roX = at(ev); cv._roI = null; show(); });
-  cv.addEventListener('dblclick', () => { cv._roX = null; cv._roI = null; roShow(cv); });
+  // 459：鼠标在图上移动，十字光标就跟着走，自动套到最近的那一口；点一下＝锁定在那一口（红点）；按住拖动可以左右拉；双击或 Esc 解锁收起；手机上点一下就锁定，手指拖动跟着走
+  cv.addEventListener('pointerdown', (ev) => { if (!cv._ro) return; try { cv.setPointerCapture(ev.pointerId); } catch {} cv._roDown = true; cv._roDx = ev.clientX; cv._roX = at(ev); cv._roI = null; try { cv.focus({ preventScroll: true }); } catch {} show(); });
+  cv.addEventListener('pointermove', (ev) => { if (!cv._ro) return; if (cv._roLock && !cv._roDown) return; if (!cv._roDown && ev.pointerType !== 'mouse') return; cv._roX = at(ev); cv._roI = null; show(); });
+  cv.addEventListener('pointerup', (ev) => { if (!cv._ro) return; cv._roDown = false; cv._roLock = true; show(); });
+  cv.addEventListener('pointerleave', (ev) => { if (ev.pointerType === 'mouse' && !cv._roLock && !cv._roDown) { cv._roX = null; cv._roI = null; show(); } });
+  cv.addEventListener('dblclick', () => { cv._roX = null; cv._roI = null; cv._roLock = false; roShow(cv); });
   cv.addEventListener('keydown', (ev) => { const ro = cv._ro; if (!ro || !ro.pts.length) return;
-    if (ev.key === 'Escape') { cv._roX = null; cv._roI = null; roShow(cv); ev.preventDefault(); ev.stopPropagation(); return; }
+    if (ev.key === 'Escape') { cv._roX = null; cv._roI = null; cv._roLock = false; roShow(cv); ev.preventDefault(); ev.stopPropagation(); return; }
     const step = ev.key === 'ArrowLeft' ? -1 : ev.key === 'ArrowRight' ? 1 : ev.key === 'Home' ? -1e9 : ev.key === 'End' ? 1e9 : 0; if (!step) return;
     const i0 = cv._roI ?? roNear(ro, cv._roX ?? ro.pts[ro.pts.length - 1][0]), i = Math.max(0, Math.min(ro.pts.length - 1, i0 + step * (ev.shiftKey && Math.abs(step) === 1 ? 10 : 1)));
-    cv._roI = i; cv._roX = ro.pts[i][0]; show(); ev.preventDefault(); ev.stopPropagation(); });
+    cv._roI = i; cv._roX = ro.pts[i][0]; cv._roLock = true; show(); ev.preventDefault(); ev.stopPropagation(); });
 }
 function roNear(ro, x) { const P = ro.pts; let lo = 0, hi = P.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m][0] < x) lo = m; else hi = m; } return Math.abs(P[lo][0] - x) <= Math.abs(P[hi][0] - x) ? lo : hi; }
 function roShow(cv) { const c = cv.getContext('2d'); if (cv._base) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.putImageData(cv._base, 0, 0); c.restore(); roOverlay(cv); } else if (cv._ro) cv._ro.redraw(); }
@@ -3843,7 +3847,7 @@ function roOverlay(cv) {
   const bi = cv._roI ?? roNear(ro, cv._roX), best = ro.pts[bi]; const [px, py, raw] = best, lines = ro.read(raw);
   c.save(); c.strokeStyle = '#475569'; c.lineWidth = 1; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(px, ro.T); c.lineTo(px, ro.B); c.moveTo(ro.L ?? 0, py); c.lineTo(ro.R ?? ro.W, py); c.stroke(); c.setLineDash([]);   // 十字：竖线＋横线
   { c.font = 'bold 12px sans-serif'; const t = String(lines[0]), tw = c.measureText(t).width + 10, tx = Math.max(2, Math.min(ro.W - tw - 2, px - tw / 2)); c.fillStyle = '#334155'; c.fillRect(tx, ro.B + 2, tw, 17); c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(t, tx + 5, ro.B + 15); }   // 底下标出第几口
-  c.fillStyle = '#f59e0b'; c.strokeStyle = '#7c2d12'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, py, 5, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = cv._roLock ? '#dc2626' : '#f59e0b'; c.strokeStyle = '#7c2d12'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, py, cv._roLock ? 6 : 5, 0, 7); c.fill(); c.stroke();   // 锁定时红点
   c.font = 'bold 12px sans-serif'; c.textAlign = 'left'; const bw = Math.max(...lines.map((t) => c.measureText(t).width)), lh = 16, bh = lines.length * lh;
   let bx = px + 14 + bw + 12 < ro.W ? px + 14 : px - 14 - bw; bx = Math.max(6, bx); const by = Math.min(Math.max(ro.T, py - bh - 14), ro.B - bh);
   c.fillStyle = '#fffbea'; c.strokeStyle = '#b45309'; c.fillRect(bx - 6, by - 4, bw + 12, bh + 8); c.strokeRect(bx - 6, by - 4, bw + 12, bh + 8);
@@ -3902,7 +3906,7 @@ function fcDraw() {
   if (FC.tab === 'his') {
     const init = Number(book.initial) / 100, data = chartSeries(book, 'funds', 20000);
     $('fcInfo').textContent = '当前账户资产：' + roMoney(Number(view.funds) / 100, 0) + '　初始资金：' + roMoney(init, 0);
-    $('fcNote').textContent = '历史资金走势图：每一口记完后的账户资产；资金存取在同一口号处显示跳变。点曲线看那一口的读数。';
+    $('fcNote').textContent = '历史资金走势图：每一口记完后的账户资产；资金存取在同一口号处显示跳变。鼠标移到图上出现十字光标，点一下锁定那一口（红点），按住可以左右拉，键盘 ← → 一口一口走（Shift 一次10口），双击或 Esc 收起。';
     lineChart('fccv', 'fcc', [{ points: data, color: '#1367b2' }], '历史资金走势图', { refs: [[init, '初始资金：' + whole(book.initial) + '元', '#b51d36', [8, 4]]], readout: (p) => ['第' + p[0] + '口', '总资金：' + roMoney(p[1]), roOutcome(p[1] - init)] });
     return;
   }
@@ -3915,7 +3919,7 @@ function fcDraw() {
   if (!opts.some((o) => o[0] === FC.sel)) FC.sel = opts[0] ? opts[0][0] : 'cur';
   const sel = $('fcSel'), html = opts.map(([v, t]) => `<option value="${v}"${v === FC.sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
   if (sel.innerHTML !== html) sel.innerHTML = html; sel.value = FC.sel;
-  const note = '每次重启小回合就是一个新回合，结束的回合自动留下来，按第1、2、3……回合排好，打开时先显示当前回合。曲线只是小回合每口输赢的累加，只看不算，不影响本回合和历史的任何数字。' + (skipped ? `（有${skipped}个早期回合没有记下起点口号，画不出来。）` : '');
+  const note = '每次重启小回合就是一个新回合，结束的回合自动留下来，按第1、2、3……回合排好，打开时先显示当前回合。曲线只是小回合每口输赢的累加，只看不算，不影响本回合和历史的任何数字。鼠标移到图上出现十字光标，点一下锁定那一口，← → 一口一口走。' + (skipped ? `（有${skipped}个早期回合没有记下起点口号，画不出来。）` : '');
   $('fcNote').textContent = note;
   if (!opts.length) { $('fcInfo').textContent = '小回合还没有启动'; lineChart('fccv', 'fcc', [{ points: [], color: '#1367b2' }], '小回合资金曲线图', { empty: '小回合还没有启动：点“小回合 ▸”里的重启开始记录' }); return; }
   const ro = (p) => ['小回合第' + p[0] + '口（全局第' + p[2] + '口）', '小回合盈亏：' + roSigned(p[1], 0)];
