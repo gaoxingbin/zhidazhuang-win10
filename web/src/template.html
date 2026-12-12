@@ -217,7 +217,7 @@ tr.blank td{height:38px}
 .panel .agt.fx{margin-top:12px}
 /* 451：历史集锦的功能按钮也放进灰框格子里，跟上面的格子一样 */
 .ops.hops{margin-top:0;gap:3px;background:#cfcdc8;border:1px solid #9e9a91;padding:3px}.ops.hops button{border:1px solid #8e8b84;border-radius:0;background:#e5e5e5;font-weight:700;color:#2b2b2b;min-height:40px}
-/* 465：历史集锦 ⑦ 更正与撤销、⑧ 备份与恢复 用深灰色按钮、白字，跟上面浅灰色分开 */
+/* 465：历史集锦 更正与撤销、备份与恢复（466起编号⑥⑦） 用深灰色按钮、白字，跟上面浅灰色分开 */
 .ops.hops.hdk{background:#6b7280;border-color:#374151}.ops.hops.hdk button,body.desk .panel .ops.hops.hdk button{background:#4b5563;color:#fff;border-color:#2f353d}.ops.hops.hdk button:hover,body.desk .panel .ops.hops.hdk button:hover{background:#374151}
 #panelSmall h3:first-of-type,.pop #panelSr h3:first-of-type,.pop #panelCa h3:first-of-type{margin-top:4px}
 .kv b{white-space:nowrap}
@@ -2590,8 +2590,6 @@ function fillHis() {   // 287：做成格子；451：精简，只留重要的，
   const v = view, s = v.state, his = v.history, cur = v.current;
   const hs = ses.engine.assetStats().history, d = assetDisplay(hs, DIRECTION, true), d2 = assetDisplay({ ...hs, net: hs.account_assets - hs.initial }, DIRECTION, true);   /* 254：平均输＝（当前真实账户资产 − 启动真实账户资产）÷ 盈亏口数；452放回 */
   const diff = DIRECTION === 'P' ? -s.K : s.K, colr = (n) => (n > 0 ? '#bd1935' : n < 0 ? '#1767aa' : '#111'), sgn = (c) => `<span style="color:${colr(c > 0n ? 1 : c < 0n ? -1 : 0)}">${esc(W(c))}</span>`;
-  const maxA = new Map(v.asset_rounds.map((r) => [r.number, r.max_assets]));
-  const rows = cur.money_rounds.slice().reverse().map((r) => `<tr><td>第${r.number}回合</td><td>${r.hands}</td><td style="text-align:center">${r.type === 'manual' ? '手动' : '自动'}</td><td>${sgn(r.real_profit)}</td><td>${esc(W(r.virtual_goal))}</td><td>${esc(String(r.max_average ?? '—'))}</td><td>${maxA.has(r.number) ? esc(W(maxA.get(r.number))) : '—'}</td></tr>`).join('');
   const x = hisExtra(), U = MODE === 'U', bn = U ? '赢' : '庄', pn = U ? '输' : '闲';
   let hiA = v.max_assets; for (const r of v.asset_rounds) if (r.max_assets != null && r.max_assets > hiA) hiA = r.max_assets;   // 历史最大动用资产＝各资金回合和当前回合里最大的那个
   const up = x.up, dn = x.dn; let maxAvg = null;
@@ -2600,12 +2598,11 @@ function fillHis() {   // 287：做成格子；451：精简，只留重要的，
   ${agrp('① 口数', 'c3', [acell('历史总口数', esc(String(s.S))), acell(bn + ' / ' + pn, esc(s.J + ' / ' + (s.S - s.J))), acell('胜率', esc(d.rate)), acell(OWN + OTHER + '差', `<span style="color:${colr(diff)}">${diff > 0 ? '+' : ''}${diff}</span>`), acell('最长连' + bn, esc(x.streak.B + '口') + skAt(x.streak.Bf, x.streak.Bt)), acell('最长连' + pn, esc(x.streak.P + '口') + skAt(x.streak.Pf, x.streak.Pt))])}
   ${agrp('② 资产与回撤', '', [acell('启动真实账户资产', esc(d.initial)), acell('当前真实账户资产', esc(d.account_assets)), acell('历史真实盈亏', sgn(s.L)), acell('累计存取款', esc(W(s.V))), acell('历史最大动用资产', esc(W(hiA))), acell('历史最大回撤', x.dd ? `<span style="color:#1767aa">${esc(W(x.dd.v))}</span>${x.dd.at ? `<small style="font-weight:400;color:#5d6472">（第${x.dd.at}口）</small>` : ''}` : '—')])}
   ${agrp('③ 平均负与上下风', '', [acell('历史平均负', esc(his.average === null ? '—' : String(his.average))), acell('平均输', esc(d2.average)), acell('历史最大平均负', esc(maxAvg === null ? '—' : String(maxAvg))), acell('历史最大上风', esc(up + '口')), acell('历史最大下风', esc(dn + '口')), acell('回归零轴次数', esc(String(s.M))), acell('历史虚拟追加', esc(W(his.target + BigInt(book.histVirtOffset || 0))) + ' <button class="srtri" data-op="histvirt" title="修改历史虚拟追加">▸</button>')])}
-  <div class="ag"><div class="agt">④ 资金回合</div><div class="atabw"><table class="atab"><thead><tr><th>回合</th><th>口数</th><th>结束</th><th>真实盈亏</th><th>目标</th><th>最大平均负</th><th>最大动用资产</th></tr></thead><tbody>
-    <tr><td>当前第${cur.money_number}回合</td><td>${cur.money_hands}</td><td style="text-align:center">进行中</td><td>${sgn(cur.money_profit)}</td><td>—</td><td>—</td><td>${esc(W(v.max_assets))}</td></tr>${rows}</tbody></table></div></div>
-  <div class="agt fx">⑤ 资金走势、曲线图与时薪</div><div class="ops hops"><button data-op="graph">历史资金走势图</button><button data-op="closelog">历史资金曲线图（收盘日志）</button><button data-op="wagedet">计时与时薪明细</button><button data-op="wage">时薪统计口数</button></div>
-  <div class="agt fx">⑥ 回合与庄闲回归</div><div class="ops hops"><button data-op="mtable">资金回合明细表</button><button data-op="regraph">庄闲回归走势图</button><button data-op="rounds">庄闲回合（每回合最长庄闲）</button><button data-op="recovery">庄闲回归50%／100%</button><button data-op="interval">区间真实盈亏</button></div>
-  <div class="agt fx">⑦ 更正与撤销</div><div class="ops hops hdk"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button><button data-op="undon">撤销最近N口</button></div>
-  <div class="agt fx">⑧ 备份与恢复</div><div class="ops hops hdk"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button><button data-op="check">自检</button></div>
+  <!-- 466：④ 资金回合 小表格去掉（点不开，用户不要了）；数据还在，资金回合明细表照样能看 -->
+  <div class="agt fx">④ 资金走势、曲线图与时薪</div><div class="ops hops"><button data-op="graph">历史资金走势图</button><button data-op="closelog">历史资金曲线图（收盘日志）</button><button data-op="wagedet">计时与时薪明细</button><button data-op="wage">时薪统计口数</button></div>
+  <div class="agt fx">⑤ 回合与庄闲回归</div><div class="ops hops"><button data-op="mtable">资金回合明细表</button><button data-op="regraph">庄闲回归走势图</button><button data-op="rounds">庄闲回合（每回合最长庄闲）</button><button data-op="recovery">庄闲回归50%／100%</button><button data-op="interval">区间真实盈亏</button></div>
+  <div class="agt fx">⑥ 更正与撤销</div><div class="ops hops hdk"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button><button data-op="undon">撤销最近N口</button></div>
+  <div class="agt fx">⑦ 备份与恢复</div><div class="ops hops hdk"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button><button data-op="check">自检</button></div>
   <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-241 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
 }
 function openSheet(which, anchor) {
