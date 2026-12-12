@@ -4402,7 +4402,7 @@ function curAssetsHTML() {   // 286：本回合资产做成格子；“本回合
   const v = view, s = v.state, cur = v.current, dw = cur.money_max_downwind, ow = DIRECTION === 'P' ? s.G - s.H : s.H;
   const cap = capacityText(cur.money_max_capacity, cur.money_max_capacity_details, cur.money_capacity_partial).replace('（真实平均输', cur.money_max_capacity_details?.count ? '（第' + cur.money_max_capacity_details.count + '口达到，当时真实平均输' : '（当时真实平均输');
   return `${agrp('资产', '', [acell('本回合账户资产', esc(W(v.funds))), acell('初始账户资产', esc(W(v.initial))), acell('最大动用资产', esc(W(v.max_assets))), acell('做盘虚拟资产', esc(W(v.virtual.combined_assets)))])}
-  ${agrp('盈亏', '', [acell('账户回合实盈亏', esc(W(s.I))), acell('资金回合真实盈亏', esc(W(cur.money_profit))), acell('做盘盈亏', esc(W(v.virtual.combined_profit))), acell('2小时留存', esc(idleText()))])}
+  ${agrp('盈亏', '', [acell('账户回合实盈亏', esc(W(s.I))), acell('做盘盈亏', esc(W(v.virtual.combined_profit)))])}   // 463：去掉“资金回合真实盈亏”（账户纯净后与账户回合实盈亏重复）和“2小时留存”（不是自动收盘的一部分；本机记录照存）
   ${agrp('资金回合', '', [acell('资金回合', esc('第' + cur.money_number + '回合 · 已打' + cur.money_hands + '口')), acell('可动用注码余额', esc((cur.reserve.capacity === null ? '—' : cur.reserve.capacity) + '注')), acell('本回合最大可动用注码数（历史最高）', esc(cap), 'w col')])}
   ${agrp('上下风', '', [acell(OWN + OTHER + '差 / 胜率', esc($('g-diff').textContent)), acell(OWN + ' / ' + OTHER, esc(ow + ' / ' + (s.G - ow))), acell('最大下风', esc(dw ? OTHER + '多' + Math.abs(dw) + '口' : '0口')), acell('最大上风', esc(OWN + '多' + cur.money_max_upwind + '口'))], 'cur-wind')}`;
 }
