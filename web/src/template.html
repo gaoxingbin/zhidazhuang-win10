@@ -1457,7 +1457,7 @@ function scoreStake0(a) {
   SCR.small = false;
   if (sc.s <= -2 && avg) { SCR.small = true; SCR.why = '小注：分数低，平均负六成'; return (SCR.amt = String(Math.max(5, Number(floor5(avg * 0.6))))); }   // 422：信号明显不好打小注
   if (!won) { SCR.why = ai.kind === '平均负' && ai.value > 0 ? '平注：平均负' : avg ? '平注：起码' : '没有平均负，自己填'; return (SCR.amt = avg ? String(A) : ''); }
-  const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')), T = t > 0 ? Number(floor5(t)) : A, add = Number(st.xsAdd) > 0 ? Number(st.xsAdd) : 20;
+  const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')), T = t > 0 ? comboTen(a) : A, add = Number(st.xsAdd) > 0 ? Number(st.xsAdd) : 20;
   if (sc.s <= 0) { SCR.why = '赢了但分数低：平注'; return (SCR.amt = avg ? String(A) : ''); }
   if (sc.s <= 2) { SCR.why = '组合合计'; return (SCR.amt = T ? String(T) : ''); }
   if (sc.s === 3) { SCR.why = '合计＋20'; return (SCR.amt = T ? String(T + 20) : ''); }
@@ -1501,7 +1501,7 @@ function zhAdjust(a, v) {
   ZH.last = null; if (winChain(a.cm) !== 'formal') return v; const n = winChain.n, base = Number(v); if (!(base > 0)) return v;
   if (n !== 1) return v;   // 433：只加第二口庄，第三口起照注码组合
   const next = (view ? view.state.S : 0) + 1, cfg = fxCfg(a), z = zhCoef(a), parts = z.parts.slice(); let c = z.c;
-  const tc = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')), T0 = tc > 0 ? Number(floor5(tc)) : 0;
+  const tc = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')), T0 = tc > 0 ? comboTen(a) : 0;
   const xs = XS_HANDS.get(next) === base && base > T0; if (xs && c > 1) { c = 1; parts.push('消数只减不加'); }   // 436：消数金额比组合合计小、打的是合计 → 照常按系数加
   // 436：以注码组合（或消数金额）为底直接乘系数，凑成5的倍数，不再按级差取整——系数1.0就是组合原数，加只往上加，减最多减一成
   let out = c >= 1 ? Math.ceil((base * c) / 5 - 1e-9) * 5 : Math.max(Math.floor((base * c) / 5 + 1e-9) * 5, Math.ceil((base * 0.9) / 5 - 1e-9) * 5); if (c >= 1 && out < base) out = base;
@@ -1534,12 +1534,13 @@ function stakeCombo(a) {   // 425：只打庄——评分加注打勾时，赢�
   if (winChain(a.cm) !== 'formal') return v; if (winChain.n === 1 && XS_HANDS.get((view ? view.state.S : 0) + 1) === Number(v)) return v;   // 消数那一口不调
   return scAdjust(a, v);
 }
+function comboTen(a) { const t = a && a.combo ? a.combo.total : null; const r = t != null && t !== '—' && t !== '' ? roundTen(t) : '—'; const n = Number(r); return Number.isFinite(n) && n > 0 ? n : 0; }   // 437：注码组合合计跟面板上显示的一样，四舍五入到整十（137.59→140，不再往下凑成135）
 function stakeCombo0(a) {   // 第七章：正常买点第一注＝平均负；成功后胜进＝“下一口”组合资金；无信号买庄＝平均负一半，成功后不自动填；没有有效平均负就空着
   const cm = a.cm; if (!cm) return ''; if (MODE === 'S') return scoreStake(a);   // 421
   const ai = avgInfo(), avg = ai.kind === '平均负' && ai.value > 0 ? ai.value : null;
   const l = lastBetRow(), won = !!(l && Number(l.bet) > 0 && l.profit > 0n);
-  const ch = winChain(cm); if (ch === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); const n = winChain.n, st = stepAmt(a); let v = n >= 2 && winChain.base > 0 && !winChain.xs ? winChain.base : t > 0 ? Number(floor5(t)) : 0;
-    const T0 = t > 0 ? Number(floor5(t)) : 0;   // 436：胜进口一律以注码组合合计为底——消数、码差比算出来比合计小，就打合计
+  const ch = winChain(cm); if (ch === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); const n = winChain.n, st = stepAmt(a); let v = n >= 2 && winChain.base > 0 && !winChain.xs ? winChain.base : t > 0 ? comboTen(a) : 0;
+    const T0 = t > 0 ? comboTen(a) : 0;   // 436：胜进口一律以注码组合合计为底——消数、码差比算出来比合计小，就打合计
     if (n === 1) { const xp = xsPlan(a); if (xp && xp.amt > 0) { const amt = Math.max(xp.amt, T0); XS_HANDS.set((view ? view.state.S : 0) + 1, amt); try { const it = xsLossItems()[xp.k]; if (it) XS_TGT.set((view ? view.state.S : 0) + 1, it.eid); } catch {} return String(amt); } }   // 409：胜进口消数（436：不低于组合合计）
     if (n === 1 && a.combo && a.combo.settings && a.combo.settings.mcOn) { const d = mcDiag(a); if (d && d.sugg > 0) return String(Math.max(d.sugg, T0)); }   // 415：胜进口按码差比建议（436：不低于组合合计）
     if (!(v > 0)) return '';   // 408：第一次打合计以后，合计口一律恢复成那口的金额（130就是130，不会变125）
@@ -1547,7 +1548,7 @@ function stakeCombo0(a) {   // 第七章：正常买点第一注＝平均负；�
     if (n >= 3 && st) { const b3 = v - lockAmt(a), r = b3 + (n - 2) * st; return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 406：第四口＝第三口＋递增，第五口＝第四口＋递增……输一口重新开始
     const lk = n === 2 ? lockAmt(a) : 0; if (!lk) return String(v); const r = v - lk; return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 405：连赢两口后的第三口＝组合合计减锁利；没开递增时第四口起照常   // 404：从正式买点开始赢，连赢期间每一口都按注码组合合计打（这一口有没有买点都一样），输了才回到平均负
   if (cm.formal.length) {
-    if (won && cm.prevKind === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); return t > 0 ? floor5(t) : ''; }
+    if (won && cm.prevKind === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); return t > 0 ? String(comboTen(a)) : ''; }
     if (won && cm.prevKind === 'nosig') return '';
     const onlyP = !cm.formal.some((x) => x.side === 'B');   // 401：只有买闲、而且有拍拍闲 → 默认买平均负的一半
     if (onlyP && cm.formal.some((x) => x.name === '拍拍闲')) return avg ? floor5(avg * 0.5) : '';
