@@ -1255,7 +1255,7 @@ function winChain(cm) {   // 404：最近连赢几口，连赢的第一口当时
   for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if ((r.result !== 'B' && r.result !== 'P') || Number(r.bet) === 20) continue; if (Number(r.bet) > 0 && r.profit > 0n) { j++; won.push(r); } else break; }
   winChain.start = j && cm && cm.names ? cm.names[j - 1] || '' : '';   // 412：这一串连赢第一口当时的买点名字
   winChain.n = j; winChain.base = j >= 2 ? Number(won[j - 2].bet) / 100 : 0; winChain.xs = j >= 2 && XS_HANDS.get(won[j - 2].count) === winChain.base;   // 409：那一口打的是消数金额 → 后面合计口照常按组合合计   // 408：这一串连赢里第一次打组合合计那口实际打的金额（以后每口都以它为准，不跟着平均负变）
-  if (j >= 2 && ZF.base && ZF.base[won[j - 2].count] != null) { const b0 = Number(ZF.base[won[j - 2].count]); winChain.xs = XS_HANDS.get(won[j - 2].count) === b0; winChain.base = b0; }   // 433：第二口庄按系数加过的，第三口起回到注码组合原来的金额
+  if (j >= 2 && ZF.base && ZF.base[won[j - 2].count] != null) { const b0 = Number(ZF.base[won[j - 2].count]); winChain.xs = false; winChain.base = b0; }   // 437：第二口记下的是当时注码组合合计，第三口起就以它为准，不跟着平均负变（130就是130，不会变125）   // 433：第二口庄按系数加过的，第三口起回到注码组合原来的金额
   return j ? (kinds[j - 1] || '') : '';
 }
 function stepAmt(a) { const st = a && a.combo && a.combo.settings; if (!st || !st.stepOn) return 0; const v = Number(st.step); return Number.isFinite(v) && v > 0 ? v : 0; }   // 406：第四口起每口递增金额（打勾才算）
@@ -1508,7 +1508,7 @@ function zhAdjust(a, v) {
   const f = avgFloor(); if (f && out < f) { out = f; parts.push('不低于平均负' + f); }
   const top = Math.max(cfg.hi, base); if (out > top) out = top;   // 最高到“近6口纠正”的最高；组合本身比它大就照组合，不往下压
   const lc = limitCap(); if (lc !== null && out > lc) { out = lc; parts.push('限注' + lc); }
-  ZF.base = ZF.base || {}; ZF.base[next] = base; ZF.boost = ZF.boost || {}; ZF.boost[next] = c; { const ks = Object.keys(ZF.boost).map(Number).sort((x, y) => y - x); for (const k of ks.slice(30)) delete ZF.boost[k]; } zfSave();
+  ZF.base = ZF.base || {}; ZF.base[next] = T0 > 0 ? T0 : base; /* 437：记第二口当时的组合合计（不是消数金额） */ ZF.boost = ZF.boost || {}; ZF.boost[next] = c; { const ks = Object.keys(ZF.boost).map(Number).sort((x, y) => y - x); for (const k of ks.slice(30)) delete ZF.boost[k]; } zfSave();
   ZH.last = { n: a.cm.count, out, c, base, parts, xs }; return String(out);
 }
 // 433：每记一口查一次——第二口庄加了注（系数>1）却输了 → 这一段庄强不再加；消数那口赢了 → 记下“这口赢的要消标着的那一笔”，盈亏整理优先消它
