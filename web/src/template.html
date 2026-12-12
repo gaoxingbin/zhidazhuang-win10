@@ -2665,9 +2665,9 @@ function act(method, ...args) {   // 所有改动账本的操作都走这里
   if (VIEW_ONLY) throw Error('只看模式：这台设备不能记录或修改（顶部点“只看”可关闭）');
   if (!SYNC.ready) throw Error('共享账本还在连接，请稍等');
   const op = { id: SYNC.dev.id + '-' + Date.now().toString(36) + '-' + (SYNC.seq++).toString(36), dev: SYNC.dev.id, name: SYNC.dev.name, ct: Date.now(), m: method, a: enc(args), v: MY_VER };
-  if (method === 'record') { const res = args[0]; for (const o of SYNC.ops.values()) if (o.dev !== SYNC.dev.id && o.m === 'record' && dec(o.a)[0] === res && Math.abs(o.ct - op.ct) < 8000) { toast('⚠ 可能重复记录：' + (o.name || '另一台设备') + ' 几秒内也记了 ' + sym(res)); break; } }
+  if (method === 'record') { const res = args[0]; for (const o of SYNC.ops.values()) if (o.dev !== SYNC.dev.id && o.m === 'record' && Math.abs(o.ct - op.ct) < 8000 && dec(o.a)[0] === res) { toast('⚠ 可能重复记录：' + (o.name || '另一台设备') + ' 几秒内也记了 ' + sym(res)); break; } }
   const r = applyOp(op); op.atMs = Date.now() + 1e12; op.pending = true;   // 本机的新操作排在最后，确认后按服务器时间排
-  SYNC.ops.set(op.id, op); SYNC.order.push(op.id); SYNC.mine.set(op.id, op); SYNC.pending++; lightNow(); saveSHNow();
+  SYNC.ops.set(op.id, op); SYNC.order.push(op.id); SYNC.mine.set(op.id, op); SYNC.pending++; lightNow(); saveSH();   // 441：不再每记一口就把整份操作同步写本机（旧电脑上很慢），合并成1.5秒写一次；上传本身另有Firebase本机缓存
   SYNC.fb.writeOp(SYNC.uid, MODE, { id: op.id, dev: op.dev, name: op.name, ct: op.ct, m: op.m, a: op.a, v: op.v }).catch((e) => toast('上传失败，已存本机，联网后自动补传：' + (e.code || e.message)));
   return r;
 }
@@ -2694,7 +2694,7 @@ async function rebuildShared(list, label) {   // 顺序变了（几台设备同�
 }
 function remoteNotice(op) {
   const who = op.name || '另一台设备';
-  if (op.m === 'record') { const [res] = dec(op.a); for (const m of SYNC.mine.values()) { if (m.m === 'record' && dec(m.a)[0] === res && Math.abs(m.ct - op.ct) < 8000) { toast('⚠ 可能重复记录：' + who + ' 几秒内也记了 ' + sym(res)); break; } } }
+  if (op.m === 'record') { const [res] = dec(op.a); for (const m of SYNC.mine.values()) { if (m.m === 'record' && Math.abs(m.ct - op.ct) < 8000 && dec(m.a)[0] === res) { toast('⚠ 可能重复记录：' + who + ' 几秒内也记了 ' + sym(res)); break; } } }
   else if (SETTINGS_OPS[op.m]) toast(who + ' 修改了' + SETTINGS_OPS[op.m]);
   else if (op.m === 'setNotes') { const k = Object.keys(dec(op.a)[0] || {}).find((x) => NOTE_LABEL[x]); if (k) toast(who + ' 修改了' + NOTE_LABEL[k]); }
   else if (op.m === 'deleteIds' || op.m === 'editEvent' || op.m === 'restore') toast(who + ' ' + ({ deleteIds: '删除/撤销了记录', editEvent: '修改了记录', restore: '从回收站恢复了记录' })[op.m]);
@@ -2704,7 +2704,7 @@ async function onOpsInner(list) {
   const marker = SYNC.head ? String(SYNC.head.upToMs).padStart(15, '0') + '|' + SYNC.head.upToId : '';
   list = list.filter((o) => opKey(o) > marker);
   for (const o of list) { const known = SYNC.ops.get(o.id); if (known) { known.atMs = o.atMs; known.pending = o.pending; } }
-  list.sort((a, b) => (opKey(a) < opKey(b) ? -1 : 1));
+  { const K = new Map(list.map((o) => [o, opKey(o)])); list.sort((a, b) => (K.get(a) < K.get(b) ? -1 : 1)); }   // 441：排序时每条只算一次键
   SYNC.pending = list.filter((o) => o.pending).length; lightNow();
   const ids = list.map((o) => o.id), same = SYNC.order.every((id, i) => ids[i] === id);
   const fresh = list.filter((o) => !SYNC.ops.has(o.id));
