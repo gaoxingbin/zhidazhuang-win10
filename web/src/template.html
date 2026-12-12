@@ -1915,7 +1915,7 @@ const hcNum = (t) => Number(String(t).replace(/[^0-9.\-]/g, '')) || 0;
 function hcNums() {
   const A = Number(view && view.current.average_exact) || 0; const a10 = Math.round(A / 10) * 10;
   let hole, avgHole;
-  if (HC.src === 'R') { const st = ses.engine.assetStats().current; hole = -hcNum(codeHolePresent({ ...st, active: st.hands > 0 }, holeBase(), DIRECTION)[0]); avgHole = -hcNum(codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION)[0]); }
+  if (HC.src === 'R') { const st = realHole(ses.engine.assetStats().current); hole = -hcNum(codeHolePresent({ ...st, active: st.hands > 0 }, holeBase(), DIRECTION)[0]); avgHole = -hcNum(codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION)[0]); }
   else { const r = ses.engine.smallRound(); hole = -hcNum(codeHolePresent(r, srBase(), DIRECTION)[0]); avgHole = -hcNum(codeHoleAverage(r, srBase(), DIRECTION)[0]); }   // 305：码洞显示为负数＝省下来的钱（实际少输），取正数用；正数＝多输了，没有码洞
   return { A, base: a10 + Number(HC.add || 0), cap: Number(HC.cap || 0) || Infinity, hole: Math.max(0, hole), avgHole: Math.max(0, avgHole), ratio: Number(HC.ratio) || 0.9, win: HC.win === '' || HC.win == null ? null : Number(HC.win) };
 }
@@ -2398,7 +2398,7 @@ function dkGridFill(v) {
   $('d-net').textContent = n ? (n > 0 ? '+' : '') + n : '0';
   $('d-virt').textContent = W(v.virtual.combined_added);
   {   // 344：左列本回合——码洞 / 均洞（本资金回合，同快速盈亏里的码洞）、预赢 / 预输（同本回合“下注核心参考”，按下一注）
-    const st = ses.engine.assetStats().current; $('d-rbase').textContent = '起' + holeBase(); $('d-sbase').textContent = srBase() ? '起' + srBase() : '';
+    const st = realHole(ses.engine.assetStats().current); $('d-rbase').textContent = '起' + holeBase(); $('d-sbase').textContent = srBase() ? '起' + srBase() : '';
     $('d-rhole').textContent = hs(codeHolePresent({ ...st, active: st.hands > 0 }, holeBase(), DIRECTION)[0]);
     $('d-rahole').textContent = hs(codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION)[0]);
     $('d-rprev').innerHTML = holePrevText(st, holeBase());
@@ -4359,8 +4359,11 @@ $('rdLatest').onclick = () => { RD.first = null; rdDraw(); }; $('rdClose').oncli
 
 // ---------- 码洞（本资金回合，电脑版 CurrentCodeHole，基础注码默认150）----------
 const holeBase = () => book.notes?.codeHoleBase ?? '150';
+// 457：本回合码洞 / 均洞 / 预赢预输码洞按赌场账户真实盈亏算（跟平均负同一个口径：现在账户资产 − 本回合开始时的账户资产，含快速盈亏和存取款），不加任何虚拟资产、虚拟追加；
+//      以前用的是每口记录输赢合计（不含快速盈亏、存取款）。小回合码洞照旧用小回合自己的数据
+const realHole = (st) => ({ ...st, net: st.account_assets - st.initial });
 function holeRender() {
-  const st = ses.engine.assetStats().current, src = { ...st, active: st.hands > 0 };
+  const st = realHole(ses.engine.assetStats().current), src = { ...st, active: st.hands > 0 };
   const [t, col] = codeHolePresent(src, holeBase(), DIRECTION), [a, acol] = codeHoleAverage({ ...st, active: true }, holeBase(), DIRECTION);
   const [pw, pl] = codeHolePreviews(st, holeBase(), $('stake').value.trim(), DIRECTION);
   $('quicksum').innerHTML = ($('quickbox').open ? '▾' : '▸') + ` 快速盈亏 · 码洞 <b style="color:${col}">${esc(hs(t))}</b>`;

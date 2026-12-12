@@ -447,7 +447,7 @@ export class Engine {
       for (const w of [this.hw, this.aw]) { if (s.S <= w.start) continue; if (w.first === null) w.first = this.initial + s.L + s.V - s.D; if (s.E === 'B') w.b++; else w.p++; if (s.D > 0n) w.w++; else if (s.D < 0n) w.l++; w.net += s.D; }
       const r = this.sr;
       if (r && r.found && !r.lost && s.S > r.start) { if (s.E === 'B') r.b++; else r.p++; if (s.D !== 0n) { if (ev.b > 0n) { r.stakeSum += ev.b; r.stakeHands++; } } if (s.D > 0n) { r.w++; r.gained += s.D; } else if (s.D < 0n) { r.l++; r.lostAmt -= s.D; } else r.zero++; }
-      if (r && !r.found && ev.id === this.fixAnchor(r.marker.anchorId)) { r.found = true; r.start = s.S; r.initial = r.marker.initial + (s.L + s.V - r.marker.anchorDelta); }
+      if (r && !r.found && ev.id === this.fixAnchor(r.marker.anchorId)) { r.found = true; r.viaAnchor = true; r.start = s.S; r.initial = r.marker.initial + (s.L + s.V - r.marker.anchorDelta); }
       this.rows.push({ id: ev.id, count: s.S, result: s.E, side: ev.side, dev: this.book.store.dev[i] ? (this.book.devNames || [])[this.book.store.dev[i] - 1] || '' : '', bet: ev.b, profit: s.D, round: s.R, diff: s.F, roundProfit: s.I, funds: funds(s, this.initial), end: s.Y, t: ev.t });
       if (this.rows.length > 1200) this.rows.splice(0, 200);
       if (s.R !== this.currentRound || this.curStartFunds === null) this.curStartFunds = funds(s, this.initial) - s.D;   // 255：本庄闲回合开始时的账户资产
@@ -458,6 +458,8 @@ export class Engine {
       sum.history.record(s.E, s.D, extra, !cur.b9_enabled);
       if (s.F === 0) { sum.current.resetCurrent(); this.curVirt = []; this.curStartFunds = funds(s, this.initial); }
     } else if (ev.quick) { if (this.sr && ev.id > this.sr.marker.quickFrom) this.sr.quick += ev.u; for (const x of Object.values(sum)) { x.real += ev.u; x.real_for_average += ev.u; x.money_real += ev.u; if (-x.money_real > x.money_peak) x.money_peak = -x.money_real; } }
+    // 457：最后一口之后、重启小回合之前的存取款 / 快速盈亏，重启时已算进小回合启动资产；重算（刷新、重新打开）时也要算进去，否则启动资产会变
+    if (!valid && ev.u != null && this.sr && this.sr.viaAnchor && ev.id <= this.sr.marker.quickFrom) this.sr.initial += ev.u;
     // 电脑版是“记完这一口就观察一次资产”，之后挂在这一口上的操作（如结束资金回合）再观察一次
     if (this.timeline.has(ev.id)) { this.observeAssets(ev.id); this.anchored(ev.id); } else this.observeCapacity();
     this.observeAssets(ev.id);
