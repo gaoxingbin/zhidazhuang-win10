@@ -215,6 +215,8 @@ tr.blank td{height:38px}
 .ac .dkborrow{width:120px;text-align:right;font:inherit;font-weight:700}
 .atabw{overflow-x:auto;background:#cfcdc8;border:1px solid #9e9a91;padding:3px}.atab{width:100%;border-collapse:collapse;font-size:14px;background:#e5e5e5}.atab th,.atab td{border:1px solid #8e8b84;padding:5px 6px;text-align:right;white-space:nowrap;font-weight:700}.atab th{background:#d6d4cf;text-align:center;color:#2b2b2b}.atab td:first-child{text-align:left}
 .panel .agt.fx{margin-top:12px}
+/* 451：历史集锦的功能按钮也放进灰框格子里，跟上面的格子一样 */
+.ops.hops{margin-top:0;gap:3px;background:#cfcdc8;border:1px solid #9e9a91;padding:3px}.ops.hops button{border:1px solid #8e8b84;border-radius:0;background:#e5e5e5;font-weight:700;color:#2b2b2b;min-height:40px}
 #panelSmall h3:first-of-type,.pop #panelSr h3:first-of-type,.pop #panelCa h3:first-of-type{margin-top:4px}
 .kv b{white-space:nowrap}
 .kvw{flex-wrap:wrap}.kvw>span{flex:1 1 100%}.kvw b{white-space:normal;text-align:right;flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
@@ -1038,6 +1040,30 @@ html body.desk #dkGrid .dc.dcdg > .dg b{font-size:12.5px!important;font-weight:7
 #dlg .cch summary{cursor:pointer;color:#1558bb;font-weight:700;margin-top:6px}
 #dlg label.xsr{display:inline-flex!important;flex-direction:row!important;align-items:center!important;width:auto!important;margin:0 10px 3px 0!important;white-space:nowrap;font-weight:400}
 #dlg label.xsr input{width:auto!important;height:auto!important;margin:0 3px 0 0!important}   /* 425：只打庄、评分打庄——九宫格第三行整行拉高一点，评分、预赢、预输三行放得下 */
+/* 451：注码组合整页做成格子——跟灰色功能区九宫格一样（灰框、浅灰格子、左名称右数字），同类一组、按顺序编号 */
+#dlg .ccx .ccgp{margin:0 0 8px}
+#dlg .ccx .ccgt{font-size:14px;font-weight:700;color:#24507b;margin:0 0 3px 2px;letter-spacing:.05em}
+#dlg .ccx .ccgn{font-weight:400;color:#5d6472;font-size:12px;margin-left:8px;letter-spacing:0}
+#dlg .ccx .ccl{display:grid;grid-template-columns:1fr;gap:3px;background:#cfcdc8;border:1px solid #9e9a91;padding:3px}
+#dlg .ccx .cci{display:grid;grid-template-columns:minmax(128px,auto) 1fr auto;grid-template-areas:"nm vl sw";align-items:center;gap:4px 8px;border:1px solid #8e8b84;background:#e5e5e5;padding:4px 8px;min-height:34px;font-family:"Microsoft YaHei","微软雅黑","PingFang SC","Noto Sans SC",sans-serif}
+#dlg .ccx .ccnm{grid-area:nm;font-weight:700;color:#2b2b2b;font-size:14px;white-space:nowrap}
+#dlg .ccx .ccvl{grid-area:vl;text-align:right;min-width:0;font-size:14px}
+#dlg .ccx .ccsw{grid-area:sw;min-width:36px;text-align:right}
+#dlg .ccx .cci.ccw2{grid-template-columns:auto auto;grid-template-areas:"nm sw" "vl vl"}
+#dlg .ccx .cci.ccw2 .ccvl{text-align:left}
+#dlg .ccx .ccno{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:#24507b;color:#fff;font-style:normal;font-size:12px;font-weight:700;text-align:center;margin-right:6px;padding:0 3px;box-sizing:border-box}
+#dlg .ccx .ccbox{display:inline-block;min-width:76px;text-align:right;border:1px solid #333;background:#fff;padding:1px 5px;font-weight:700}
+#dlg .ccx input.ccin{display:inline-block;width:76px!important;text-align:right;font-size:15px!important;padding:3px 6px!important;margin:0!important;border-radius:4px}
+#dlg .ccx input.ccin.s{width:54px!important}
+#dlg .ccx select{display:inline-block;width:auto!important;font-size:14px!important;padding:3px 4px!important;margin:0 4px 0 0!important;border-radius:4px}
+#dlg .ccx label.cck{display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:3px;margin:0!important;white-space:nowrap;font-weight:700;width:auto!important}
+#dlg .ccx label.cck input{width:18px!important;height:18px!important;margin:0!important;padding:0!important}
+#dlg .ccx .cctot{background:#fff4dc}
+#dlg .ccx #cbTotal{color:#bd1935;font-size:18px;font-weight:900}
+#dlg .ccx .ccmu{color:#5d6472;font-size:13px}
+#dlg .ccx .ccdg{font-size:13px;line-height:1.5}
+#dlg .ccx #cbClear{font-size:13px;padding:2px 8px;margin-left:2px}
+@media (max-width:560px){#dlg .ccx .cci{grid-template-columns:1fr auto;grid-template-areas:"nm sw" "vl vl"}#dlg .ccx .ccvl{text-align:left}}
 /* 392：综合判断两行——第1行 方向·哪边长路/短路/横盘震荡，第2行 中期庄长路/中期闲长路（LSI60 有趋势才显示） */
 body.desk .dkverd b{display:flex!important;flex-direction:column;justify-content:center;align-items:center;white-space:nowrap}
 body.desk .dkverd b i{font-style:normal}
@@ -1206,7 +1232,7 @@ html:not(.phone) body.desk:not(.pop) #top .books #devName{padding:0 2px}
   <div class="kinfo" id="clCom"></div><div class="cltab" id="clComTab" hidden></div>
   <div class="cltab"><table><thead><tr><th>日期</th><th>昨日资产</th><th>今日资产</th><th>资金盈亏</th><th>昨日上下风</th><th>今日上下风</th><th>净口差变化</th><th>每口平均</th><th>当日加权均负</th><th>均负高低</th></tr></thead><tbody id="clRows"></tbody></table></div>
   <div class="kf" id="clDetail">连续两小时未新增有效牌局自动收盘，也可手动点“已收盘”；只读取真实账户余额，不计入虚拟资产、不影响任何原有计算。点一行看对比总结、写备注。</div></div>
-<div class="kl lt" id="sav"><div class="kh"><b>统计</b><button data-t="rounds" class="on">历史回合</button><button data-t="virtual">虚拟追加</button><button data-t="money">资金回合明细</button><button data-t="recovery">庄闲回归</button><button data-t="turn">流水</button><button data-t="region">1-2庄区域</button><button id="saClose">关闭</button></div>
+<div class="kl lt" id="sav"><div class="kh"><b>统计</b><button data-t="rounds" class="on">历史回合</button><button data-t="virtual">虚拟追加</button><button data-t="money">资金回合明细</button><button data-t="recovery">庄闲回归</button><button data-t="turn">流水</button><button data-t="region" style="display:none">1-2庄区域</button><button id="saClose">关闭</button></div>
   <div class="sabody" id="saBody"></div></div>
 <dialog id="dlg"><form method="dialog"><h3 id="dlgtitle" style="margin:0 0 6px"></h3><div id="dlgbody"></div><div class="dlgbtn" id="dlgbtns"></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -2534,23 +2560,38 @@ function curCols() {
   if (popped) { const g = popGeom('cur'), w = ZPOP.w.cur, want = two ? g.w * 2 : g.w, x = Math.max(screen.availLeft || 0, window.screenX - g.w * 2);
     try { if (Math.abs(w.outerWidth - want) > 8) { w.resizeTo(want, Math.max(g.h, w.outerHeight)); w.moveTo(x, g.y); } } catch {} }
 }
-function fillHis() {   // 287：做成格子；“历史有效口数/庄闲/庄闲差”和下面历史统计重复、“历史真实盈亏”和“实际盈亏”重复，各留一个；已结束资金回合和各回合最大动用资产合成一张表
+// 451：历史回合集锦精简——只留跟只打庄数据有关的：口数、连庄连闲、资产、最大动用资产、最大回撤、平均负、上下风、庄闲回归、资金回合表、资金走势图／资金曲线图、更正与备份；
+// 去掉的只是界面上的格子和按钮（代码、数据都还在），清单见 docs/精简移除功能存档_451.md，要哪个说一声就加回来
+const HX = { key: '', streak: null, dd: null };
+function hisExtra() {   // 最长连庄／连闲（数记录）、历史最大回撤（按历史真实盈亏从最高点往下跌的最大一段）——只显示，不参与任何计算
+  const st = book.store, key = st.length + ':' + st.lastId() + ':' + book.initial;
+  if (HX.key === key) return HX; HX.key = key;
+  let run = 0, side = 0, mB = 0, mP = 0; for (let i = 0; i < st.length; i++) { const k = st.kind[i]; if (k !== 1 && k !== 2) continue; run = k === side ? run + 1 : 1; side = k; if (k === 1) { if (run > mB) mB = run; } else if (run > mP) mP = run; }
+  HX.streak = { B: mB, P: mP };
+  let peak = 0n, dd = 0n, at = 0, kHi = 0, kLo = 0; try { eachState(book, (s1, valid) => { if (!valid) return; const L = s1.L; if (L > peak) peak = L; if (peak - L > dd) { dd = peak - L; at = s1.S; } const k = DIRECTION === 'P' ? -s1.K : s1.K; if (k > kHi) kHi = k; if (k < kLo) kLo = k; }); } catch { dd = null; }
+  HX.dd = dd === null ? null : { v: dd, at }; HX.up = kHi; HX.dn = -kLo;   // 历史最大上风／下风＝历史庄闲差到过的最高、最低
+  return HX;
+}
+function fillHis() {   // 287：做成格子；451：精简，只留重要的，一组一组排整齐
   const v = view, s = v.state, his = v.history, cur = v.current;
-  const hs = ses.engine.assetStats().history, d = assetDisplay(hs, DIRECTION, true), d2 = assetDisplay({ ...hs, net: hs.account_assets - hs.initial }, DIRECTION, true);   /* 254：平均输＝（当前真实账户资产 − 启动真实账户资产）÷ 盈亏口数 */
+  const hs = ses.engine.assetStats().history, d = assetDisplay(hs, DIRECTION, true);
   const diff = DIRECTION === 'P' ? -s.K : s.K, colr = (n) => (n > 0 ? '#bd1935' : n < 0 ? '#1767aa' : '#111'), sgn = (c) => `<span style="color:${colr(c > 0n ? 1 : c < 0n ? -1 : 0)}">${esc(W(c))}</span>`;
   const maxA = new Map(v.asset_rounds.map((r) => [r.number, r.max_assets]));
   const rows = cur.money_rounds.slice().reverse().map((r) => `<tr><td>第${r.number}回合</td><td>${r.hands}</td><td style="text-align:center">${r.type === 'manual' ? '手动' : '自动'}</td><td>${sgn(r.real_profit)}</td><td>${esc(W(r.virtual_goal))}</td><td>${esc(String(r.max_average ?? '—'))}</td><td>${maxA.has(r.number) ? esc(W(maxA.get(r.number))) : '—'}</td></tr>`).join('');
+  const x = hisExtra(), U = MODE === 'U', bn = U ? '赢' : '庄', pn = U ? '输' : '闲';
+  let hiA = v.max_assets; for (const r of v.asset_rounds) if (r.max_assets != null && r.max_assets > hiA) hiA = r.max_assets;   // 历史最大动用资产＝各资金回合和当前回合里最大的那个
+  const up = x.up, dn = x.dn; let maxAvg = null;
+  for (const r of cur.money_rounds) if (r.max_average != null && (maxAvg === null || Number(r.max_average) > Number(maxAvg))) maxAvg = r.max_average;
   $('panelHis').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">历史回合指标与功能集锦</h3>
-  ${agrp('口数', '', [acell('有效口数', esc(String(s.S))), acell('庄 / 闲', esc(s.J + ' / ' + (s.S - s.J))), acell('胜率', esc(d.rate)), acell(OWN + OTHER + '差', `<span style="color:${colr(diff)}">${diff > 0 ? '+' : ''}${diff}</span>`)])}
-  ${agrp('资产', '', [acell('启动真实账户资产', esc(d.initial)), acell('当前真实账户资产', esc(d.account_assets)), acell('历史真实盈亏', sgn(s.L)), acell('累计存取款', esc(W(s.V)))])}
-  ${agrp('平均与区间', '', [acell('历史平均负', esc(his.average === null ? '—' : String(his.average))), acell('平均输', esc(d2.average)), acell('回归零轴次数', esc(String(s.M))), acell('历史虚拟追加', esc(W(his.target + BigInt(book.histVirtOffset || 0))) + ' <button class="srtri" data-op="histvirt" title="修改历史虚拟追加">▸</button>'), acell('历史注码区间', esc(v.interval.history.text), 'w')])}
-  <div class="ag"><div class="agt">资金回合</div><div class="atabw"><table class="atab"><thead><tr><th>回合</th><th>口数</th><th>结束</th><th>真实盈亏</th><th>目标</th><th>最大平均负</th><th>最大动用资产</th></tr></thead><tbody>
+  ${agrp('① 口数', 'c3', [acell('历史总口数', esc(String(s.S))), acell(bn + ' / ' + pn, esc(s.J + ' / ' + (s.S - s.J))), acell('胜率', esc(d.rate)), acell(OWN + OTHER + '差', `<span style="color:${colr(diff)}">${diff > 0 ? '+' : ''}${diff}</span>`), acell('最长连' + bn, esc(x.streak.B + '口')), acell('最长连' + pn, esc(x.streak.P + '口'))])}
+  ${agrp('② 资产与回撤', '', [acell('启动真实账户资产', esc(d.initial)), acell('当前真实账户资产', esc(d.account_assets)), acell('历史真实盈亏', sgn(s.L)), acell('累计存取款', esc(W(s.V))), acell('历史最大动用资产', esc(W(hiA))), acell('历史最大回撤', x.dd ? `<span style="color:#1767aa">${esc(W(x.dd.v))}</span>${x.dd.at ? `<small style="font-weight:400;color:#5d6472">（第${x.dd.at}口）</small>` : ''}` : '—')])}
+  ${agrp('③ 平均负与上下风', '', [acell('历史平均负', esc(his.average === null ? '—' : String(his.average))), acell('历史最大平均负', esc(maxAvg === null ? '—' : String(maxAvg))), acell('历史最大上风', esc(up + '口')), acell('历史最大下风', esc(dn + '口')), acell('回归零轴次数', esc(String(s.M))), acell('历史虚拟追加', esc(W(his.target + BigInt(book.histVirtOffset || 0))) + ' <button class="srtri" data-op="histvirt" title="修改历史虚拟追加">▸</button>')])}
+  <div class="ag"><div class="agt">④ 资金回合</div><div class="atabw"><table class="atab"><thead><tr><th>回合</th><th>口数</th><th>结束</th><th>真实盈亏</th><th>目标</th><th>最大平均负</th><th>最大动用资产</th></tr></thead><tbody>
     <tr><td>当前第${cur.money_number}回合</td><td>${cur.money_hands}</td><td style="text-align:center">进行中</td><td>${sgn(cur.money_profit)}</td><td>—</td><td>—</td><td>${esc(W(v.max_assets))}</td></tr>${rows}</tbody></table></div></div>
-  <div class="agt fx">逐口记录与区间查询</div><div class="ops"><button data-op="selmode">选中区间统计</button><button data-op="selrange">按起末口统计</button><button data-op="interval">区间真实盈亏</button><button data-op="batch">批次查询</button></div>
-  <div class="agt fx">资金回合与庄闲回合</div><div class="ops"><button data-op="mtable">资金回合明细表</button><button data-op="rounds">普通庄闲回合</button><button data-op="recovery">庄闲回归50%／100%</button></div>
-  <div class="agt fx">更正与撤销</div><div class="ops"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button><button data-op="undon">撤销最近N口</button></div>
-  <div class="agt fx">流水、时薪与曲线图</div><div class="ops"><button data-op="wagedet">计时与时薪明细</button><button data-op="wage">时薪统计口速</button><button data-op="graph">走势图</button><button data-op="closelog">收盘日志 · 资金曲线</button><button data-op="srclose">小回合收盘</button><button data-op="stats">历史回合 · 流水 · 统计</button></div>
-  <div class="agt fx">备份与恢复</div><div class="ops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button><button data-op="check">自检</button></div>
+  <div class="agt fx">⑤ 资金走势与曲线图</div><div class="ops hops"><button data-op="graph">历史资金走势图</button><button data-op="closelog">历史资金曲线图（收盘日志）</button></div>
+  <div class="agt fx">⑥ 回合与庄闲回归</div><div class="ops hops"><button data-op="mtable">资金回合明细表</button><button data-op="rounds">历史庄闲回合</button><button data-op="recovery">庄闲回归50%／100%</button><button data-op="interval">区间真实盈亏</button></div>
+  <div class="agt fx">⑦ 更正与撤销</div><div class="ops hops"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button><button data-op="undon">撤销最近N口</button></div>
+  <div class="agt fx">⑧ 备份与恢复</div><div class="ops hops"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button><button data-op="check">自检</button></div>
   <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-241 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
 }
 function openSheet(which, anchor) {
@@ -3636,24 +3677,34 @@ const openCombo = guard(async () => {
   const box = 'display:inline-block;min-width:76px;text-align:right;border:1px solid #333;background:#fff;padding:1px 5px;font-weight:700';
   const sel = cm.settings, fdOpts = Array.from({ length: 13 }, (_, i) => `<option value="${i}"${sel.dynIndex === i ? ' selected' : ''}>第${i + 1}档 ×${((3 + i) / 10).toFixed(1)}</option>`).join(''), cdOpts = [90, 80, 70, 60, 50, 40].map((r) => `<option value="${r}"${sel.dynRate === r ? ' selected' : ''}>回收${r}%</option>`).join('');
   const pick = (k) => k === 'fund_dyn' ? `<select id="selFd" style="margin-right:4px">${fdOpts}</select>` : k === 'count_dyn' ? `<select id="selCd" style="margin-right:4px">${cdOpts}</select>` : '';
-  const row = ([k, t]) => `<tr><td style="font-weight:700;padding:3px 0">${esc(t)}</td><td style="text-align:right;padding:3px 8px">${k === 'increment' ? `<input id="f0" inputmode="decimal" value="${esc(cm.settings.increment)}" style="width:76px;text-align:right"> <button type="button" id="cbClear">清零</button>` : `${pick(k)}<span id="cv_${k}" style="${box}">${esc(comboShow(items[k]))}</span>`}</td><td><label style="margin:0"><input type="checkbox" data-ck="${k}"${chk[k] ? ' checked' : ''}>开</label></td></tr>`;
-  const html = `<label style="display:${cmOn() ? 'none' : 'block'};margin:0 0 6px;font-weight:700;color:#bd1935"><input type="checkbox" id="ccOn"${coverCombo ? ' checked' : ''}> 全买点接注码组合（关＝全买点只用平均负；开＝用下面合计）</label><div class="ccw"><div class="ccA"><table class="combo" style="width:100%;border-collapse:collapse"><tr style="color:#5d6472"><td>项目</td><td style="text-align:right;padding-right:8px">每口金额</td><td>开关</td></tr>${COMBO_ITEMS.map(row).join('')}
-    <tr><td colspan="3"><hr style="border:0;border-top:1px solid #999"></td></tr><tr><td colspan="2">合计（每口，四舍五入到整十）</td><td id="cbTotal" style="color:#bd1935;font-size:16px;font-weight:900">—</td></tr></table></div><div class="ccB"><table class="combo" style="width:100%;border-collapse:collapse">
-    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">第三口锁利</td><td style="text-align:right;padding:3px 8px">减 <input id="f1" inputmode="decimal" value="${esc(cm.settings.lock || '')}" style="width:76px;text-align:right"></td><td><label style="margin:0"><input type="checkbox" id="lkOn"${cm.settings.lockOn ? ' checked' : ''}>开</label></td></tr>
-    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">第四口起递增</td><td style="text-align:right;padding:3px 8px">加 <input id="f2" inputmode="decimal" value="${esc(cm.settings.step || '')}" style="width:76px;text-align:right"></td><td><label style="margin:0"><input type="checkbox" id="stOn"${cm.settings.stepOn ? ' checked' : ''}>开</label></td></tr>
-    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">交替锁利</td><td style="text-align:right;padding:3px 8px;color:#5d6472">用上面锁利金额</td><td><label style="margin:0"><input type="checkbox" id="alOn"${cm.settings.altOn ? ' checked' : ''}>开</label></td></tr>
-    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">消数加码</td><td style="text-align:right;padding:3px 8px">加 <input id="f3" inputmode="decimal" value="${esc(cm.settings.xsAdd || '')}" style="width:76px;text-align:right"></td><td><label style="margin:0"><input type="checkbox" id="xsOn"${cm.settings.xsOn ? ' checked' : ''}>开</label></td></tr>
-    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">消数从哪笔消</td><td colspan="2" style="padding:3px 0">${[['auto', '自动(按指标)'], ['0', '最大'], ['1', '第二大'], ['2', '第三大']].map(([k, t]) => `<label class="xsr"><input type="radio" name="xsT" value="${k}"${(cm.settings.xsTier || 'auto') === k ? ' checked' : ''}>${t}</label>`).join('')}</td></tr>
-    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">自动最高档</td><td colspan="2" style="padding:3px 0"><select id="xsMax">${[['0', '最大'], ['1', '第二大'], ['2', '第三大']].map(([k, t]) => `<option value="${k}"${(cm.settings.xsMax || '0') === k ? ' selected' : ''}>最高消到${t}</option>`).join('')}</select></td></tr>
-    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">交替行情消</td><td colspan="2" style="padding:3px 0">${[['0', '最大'], ['1', '第二大'], ['2', '第三大']].map(([k, t]) => `<label class="xsr"><input type="radio" name="xsA" value="${k}"${(cm.settings.xsAlt || '2') === k ? ' checked' : ''}>${t}</label>`).join('')}</td></tr>
-    <tr><td colspan="3"><hr style="border:0;border-top:1px solid #999"></td></tr>
-    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">码差比</td><td colspan="2" style="padding:3px 0;font-size:13px;line-height:1.5">${(() => { const d = mcDiag(view.entry); if (!d) return '本回合赢、输都要各有一口才算'; const c = d.lvl === 'r' ? '#bd1935' : d.lvl === 'y' ? '#b7791f' : '#16803c'; return `赢均${Math.round(d.m.wa)}（${d.m.nW}口）／输均${Math.round(d.m.la)}（${d.m.nL}口）<br><b style="color:${c}">${esc(d.head)}</b><br><b style="color:${c}">诊断：${esc(d.text)}</b>`; })()}</td></tr>
-    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">综合建议</td><td style="padding:3px 8px;font-size:13px;color:#5d6472">第二口庄以注码组合为最低，按系数1.0～1.5只加不减</td><td><label style="margin:0"><input type="checkbox" id="zhOn"${cm.settings.zhOn !== false ? ' checked' : ''}>开</label></td></tr>
-    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">近6口纠正</td><td colspan="2" style="padding:3px 0">最低 <input id="fxLo" inputmode="decimal" value="${esc(cm.settings.fxLo || '60')}" style="width:48px;text-align:right"> 最高 <input id="fxHi" inputmode="decimal" value="${esc(cm.settings.fxHi || '250')}" style="width:48px;text-align:right"> 每级差 <input id="fxSt" inputmode="decimal" value="${esc(cm.settings.fxStep || '20')}" style="width:40px;text-align:right"> <label style="margin:0"><input type="checkbox" id="fxOn"${cm.settings.fxOn !== false ? ' checked' : ''}>开</label></td></tr>
-    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">无信号买庄三注</td><td colspan="2" style="padding:3px 0">${['nsA', 'nsB', 'nsC'].map((k, i) => `第${i + 1}注 <input id="${k}" inputmode="decimal" value="${esc(cm.settings[k] || '')}" style="width:48px;text-align:right">`).join(' ')}</td></tr>
-    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">评分加注</td><td style="text-align:right;padding:3px 8px">每分 <input id="f5" inputmode="decimal" value="${esc(cm.settings.scStep || '10')}" style="width:60px;text-align:right"></td><td><label style="margin:0"><input type="checkbox" id="scOn"${cm.settings.scOn ? ' checked' : ''}>开</label></td></tr>
-    <tr><td style="font-weight:700;padding:3px 0;color:#bd1935">每注盈利</td><td style="text-align:right;padding:3px 8px">加 <input id="f4" inputmode="decimal" value="${esc(cm.settings.mcAdd || '')}" style="width:76px;text-align:right"></td><td><label style="margin:0"><input type="checkbox" id="mcOn"${cm.settings.mcOn ? ' checked' : ''}>开</label></td></tr>
-    </table></div></div>
+  // 451：注码组合整页改成一格一格（跟灰色功能区九宫格一样：灰框、浅灰格子、左名称右数字），同类放一组、按顺序编号；每个框、勾和原来的作用一模一样
+  let ccN = 0; const no = () => `<i class="ccno">${++ccN}</i>`;
+  const cell = (name, val, sw = '', cls = '') => `<div class="cci${cls ? ' ' + cls : ''}"><span class="ccnm">${no()}${name}</span><span class="ccvl">${val}</span><span class="ccsw">${sw}</span></div>`;
+  const onBox = (attrs) => `<label class="cck"><input type="checkbox" ${attrs}>开</label>`;
+  const grp = (n, t, cells, note = '') => `<div class="ccgp"><div class="ccgt">${n} ${t}${note ? `<span class="ccgn">${note}</span>` : ''}</div><div class="ccl">${cells.join('')}</div></div>`;
+  const row = ([k, t]) => cell(esc(t), k === 'increment' ? `<input id="f0" inputmode="decimal" value="${esc(cm.settings.increment)}" class="ccin"> <button type="button" id="cbClear">清零</button>` : `${pick(k)}<span id="cv_${k}" class="ccbox">${esc(comboShow(items[k]))}</span>`, `<label class="cck"><input type="checkbox" data-ck="${k}"${chk[k] ? ' checked' : ''}>开</label>`);
+  const radios = (nm, list, cur) => list.map(([k, t]) => `<label class="xsr"><input type="radio" name="${nm}" value="${k}"${cur === k ? ' checked' : ''}>${t}</label>`).join('');
+  const T3 = [['0', '最大'], ['1', '第二大'], ['2', '第三大']];
+  const mcText = (() => { const d = mcDiag(view.entry); if (!d) return '本回合赢、输都要各有一口才算'; const c = d.lvl === 'r' ? '#bd1935' : d.lvl === 'y' ? '#b7791f' : '#16803c'; return `赢均${Math.round(d.m.wa)}（${d.m.nW}口）／输均${Math.round(d.m.la)}（${d.m.nL}口）<br><b style="color:${c}">${esc(d.head)}</b><br><b style="color:${c}">诊断：${esc(d.text)}</b>`; })();
+  const gA = grp('①', '注码来源', [...COMBO_ITEMS.map(row), `<div class="cci cctot"><span class="ccnm">合计（开着的相加，每口，四舍五入到整十）</span><span class="ccvl"><b id="cbTotal">—</b></span><span class="ccsw"></span></div>`], '打勾的相加＝合计');
+  const gB = grp('②', '连赢打法', [
+    cell('第三口锁利', `减 <input id="f1" inputmode="decimal" value="${esc(cm.settings.lock || '')}" class="ccin">`, onBox(`id="lkOn"${cm.settings.lockOn ? ' checked' : ''}`)),
+    cell('第四口起递增', `加 <input id="f2" inputmode="decimal" value="${esc(cm.settings.step || '')}" class="ccin">`, onBox(`id="stOn"${cm.settings.stepOn ? ' checked' : ''}`)),
+    cell('交替锁利', '<span class="ccmu">用上面锁利金额</span>', onBox(`id="alOn"${cm.settings.altOn ? ' checked' : ''}`))], '递增和交替二选一');
+  const gC = grp('③', '消数', [
+    cell('消数加码', `加 <input id="f3" inputmode="decimal" value="${esc(cm.settings.xsAdd || '')}" class="ccin">`, onBox(`id="xsOn"${cm.settings.xsOn ? ' checked' : ''}`)),
+    cell('消数从哪笔消', radios('xsT', [['auto', '自动(按指标)'], ...T3], cm.settings.xsTier || 'auto'), '', 'ccw2'),
+    cell('自动最高档', `<select id="xsMax" class="ccsel">${T3.map(([k, t]) => `<option value="${k}"${(cm.settings.xsMax || '0') === k ? ' selected' : ''}>最高消到${t}</option>`).join('')}</select>`),
+    cell('交替行情消', radios('xsA', T3, cm.settings.xsAlt || '2'), '', 'ccw2')]);
+  const gD = grp('④', '自动调整', [
+    cell('综合建议', '<span class="ccmu">第二口庄以注码组合为最低，按系数1.0～1.5只加不减</span>', onBox(`id="zhOn"${cm.settings.zhOn !== false ? ' checked' : ''}`), 'ccw2'),
+    cell('评分加注', `每分 <input id="f5" inputmode="decimal" value="${esc(cm.settings.scStep || '10')}" class="ccin">`, onBox(`id="scOn"${cm.settings.scOn ? ' checked' : ''}`)),
+    cell('每注盈利', `加 <input id="f4" inputmode="decimal" value="${esc(cm.settings.mcAdd || '')}" class="ccin">`, onBox(`id="mcOn"${cm.settings.mcOn ? ' checked' : ''}`))]);
+  const gE = grp('⑤', '码差比与近6口', [
+    cell('码差比', `<span class="ccdg">${mcText}</span>`, '', 'ccw2'),
+    cell('近6口纠正', `最低 <input id="fxLo" inputmode="decimal" value="${esc(cm.settings.fxLo || '60')}" class="ccin s"> 最高 <input id="fxHi" inputmode="decimal" value="${esc(cm.settings.fxHi || '250')}" class="ccin s"> 级差 <input id="fxSt" inputmode="decimal" value="${esc(cm.settings.fxStep || '20')}" class="ccin s">`, onBox(`id="fxOn"${cm.settings.fxOn !== false ? ' checked' : ''}`), 'ccw2')]);
+  const gF = grp('⑥', '无信号买庄三注', [cell('三注金额', ['nsA', 'nsB', 'nsC'].map((k, i) => `第${i + 1}注 <input id="${k}" inputmode="decimal" value="${esc(cm.settings[k] || '')}" class="ccin s">`).join(' '), '', 'ccw2')], '第四注起自己手填');
+  const html = `<label style="display:${cmOn() ? 'none' : 'block'};margin:0 0 6px;font-weight:700;color:#bd1935"><input type="checkbox" id="ccOn"${coverCombo ? ' checked' : ''}> 全买点接注码组合（关＝全买点只用平均负；开＝用下面合计）</label><div class="ccw ccx"><div class="ccA">${gA}${gB}</div><div class="ccB">${gC}${gD}${gE}${gF}</div></div>
     <details class="cch"><summary>说明（点开看） ▸</summary><p class="sync" style="text-align:left">平均负、平均码洞、手动/自动虚拟追加自动填（虚拟追加按下风口数分摊成每口）；<br>增量资金手动填。<br>资金动态、注码动态：选好档位，只加比平均负多出的部分（资金动态＝平均负×0.3起，注码动态＝所选注码减平均负），有手气时打勾，没有就不勾。<br>${cmOn() ? '综合模式（现在用的具体名称买点）：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。全买点在综合模式里不用，那个勾已经收起来。' : '打开“全买点接注码组合”：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。关着就一直只打平均负。'}<br>第三口锁利（打勾才用）：连赢两口（两连庄）后的第三口＝合计减锁利金额，比如合计130、锁20 → 打110；没开递增时第四口起恢复合计。<br>第四口起递增（打勾才用）：第四口＝第三口＋递增，第五口＝第四口＋递增，以此类推，比如第三口110、递增20 → 130、150、170……输一口重新开始。<br>交替锁利（打勾才用，用上面锁利框的金额，跟递增二选一）：一口合计、一口锁利轮着打，比如平均负80、合计130、锁20 → 80、130、110、130、110……输一口重新开始。<br>消数（打勾才用）：赢了第一口以后那一口（胜进口）打盈亏整理里的输额＋消数加码。选“最大／第二大／第三大”就固定从那一笔消，比如输150、130、110，加20 → 170／150／130。选“自动”按指标打分：庄强长路+2、庄强+1、闲强−2、方向不明−1，庄路模仿走两个庄或三个庄+2、走单跳−2，这一口有买庄买点+1；4分以上消最大，2～3分消第二大，1分消第三大，0分以下不消，照常打组合。自动最高档：分数再高也只消到所选那一档，比如选“最高消到第二大”，4分以上也只消第二大。拍拍庄例外：只要这一串连赢是从拍拍庄买点开始的，自动档直接消最大（不受最高档限制）；但遇到交替行情（最近四列是拍拍庄和另一种轮着来，买点明细会显示“交替行情”），拍拍庄降到第三大。消数那一口以后照常按组合、锁利、递增走。<br>码差比＝本回合赢的那几口平均注额÷输的那几口平均注额；保本码差比按胜率算（庄赢扣5%）：胜率45%要1.29、40%要1.58、35%要1.96，高于它赚钱、低于它亏钱，目标＝保本＋0.2。胜进口保本金额＝平均负×保本码差比；“每注盈利”打勾后，胜进口＝保本金额＋您填的数（消数那一口还是按消数）。诊断每口自动查：连输两口、超一倍、输后多打、码差比低于保本或离目标不够，诊断变了弹字幕、读一遍，变红时买点明细后面写一小段。注意：胜率是已经打过的，后面胜率变了，保本线每口重新算。<br>评分加注（打勾才自动填）：赢了以后打组合金额的那几口，按评分每分加减（默认10）：5分加50、−2分减20；最低打到平均负下调一成（取整十，平均负80最低70）、不超过限注；消数那一口不调。评分显示在九宫格右下角小回合预赢预输那一格最上面，点它看分数怎么来的。<br>近6口纠正：码差比最近6口变红时，买点明细后面写“建议下一口多少、最快几口回绿”（只提示）；最低、最高、每级差在这里改，默认60、250、20；后面打勾＝开，不勾＝关（关了不提示、右边那列灯不亮）。<br>无信号买庄三注：无信号买庄出来以后，第一注、第二注、第三注按这三个框打（比如60、80、100），第四注起不填、自己手填；出闲这一组结束，下一组无信号买庄出来再从第一注开始。框里的数一直留着，自己改才变；三个都空着就照原来的打法。<br>综合建议（默认开）：第一口、输了以后照旧打平均负；436：胜进口一律以注码组合合计为底，消数或码差比算出来比合计小就打合计；系数只用在赢了以后的第一口胜进（第二口庄），第三口起照注码组合原来的金额，不再加。第二口庄以上面合计（消数那一口用消数金额）为底，乘综合系数：从1.0起，四个指标（强弱图、LSI60、CHOP、翻牌率）——刚转庄强的头6口里，四个全说庄强长路（强庄密集区）+0.3、庄密集区（庄强长路）+0.2、庄强+0.1；闲强−0.2、闲密集区−0.3、四个全说闲强长路（强闲密集区）−0.4；评分（扣掉庄强闲强那部分）3分以上+0.2、−1分以下−0.2；这串连赢开头的买点下注20口以上、赢55%以上+0.2、45%以下−0.2；近6口黄灯−0.1、红灯−0.3。不是刚转庄强（庄强走过6口、这段庄强里第二口庄加注输过一次、闲强或方向不明）只减不加，最多1.0；消数那一口最多1.0。437：第二口只增不减，系数最低1.0、最高1.5；以注码组合金额为底直接乘，凑成5的倍数，系数1.0就是组合原数，不低于平均负、不超过限注。<br>消数选“自动”且开着综合建议时，按同一个系数选：1.3以上消最大、1.15以上第二大、1.0第三大、不到1.0不消（自动最高档照样管）；拍拍庄开头的连赢消最大；交替行情按“交替行情消”选的那一档（默认第三大）。消数那口赢了，优先消标着“←消数”的那一笔；系数变小消不了它，就照原来的规则往下消（不超过这口金额的最大一笔，赢的不超过那笔一倍）。</p></details>`;
   $('dlg').classList.add('ccwide'); const pr = ask('注码组合｜开着的项目相加＝下一注金额', [], [['取消', ''], ['保存', 'ok', 'primary']], html); pr.finally(() => $('dlg').classList.remove('ccwide'));   // 426：注码组合框加宽、分左右两栏
   const inc = $('f0'), okInc = () => { const v = inc.value.trim(); return v && /^\d+(\.\d+)?$/.test(v) && Number(v) > 0 ? v : ''; };
@@ -3727,7 +3778,8 @@ async function applyImport(next) {   // 用导入的账本替换当前这本账
 }
 
 // ---------- 走势图（电脑版 graph）----------
-$('grSel').innerHTML = Object.keys(CHART_SERIES).map((k) => `<option${k === '总资金' ? ' selected' : ''}>${esc(k)}</option>`).join('');
+const GR_HIDE = new Set(['手动区间庄闲差', '已结算回合盈亏', '原版当前回合盈亏（归零为0）', '最近30局·各局结算盈亏', '最近30局·历史累计盈亏（双线）']);   // 451：走势图下拉只留重要的几条（重复、差不多的收起来，代码都在）
+$('grSel').innerHTML = Object.keys(CHART_SERIES).filter((k) => !GR_HIDE.has(k)).map((k) => `<option${k === '总资金' ? ' selected' : ''}>${esc(k)}</option>`).join('');
 function lineChart(canvasId, boxId, sets, title, opt = {}) {
   const cv = $(canvasId), box = $(boxId), dpr = window.devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight;
   cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
