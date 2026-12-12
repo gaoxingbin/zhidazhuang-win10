@@ -2011,7 +2011,7 @@ function dkAlignBet() {   // 326：记录庄/闲对齐定盘令，招财进宝�
     for (const e of [mz, bw, bl, mx]) { e.style.position = 'absolute'; e.style.top = '50%'; e.style.transform = 'translateY(-50%)'; e.style.margin = '0'; e.style.pointerEvents = 'auto'; }
     const cx = L.left + L.width / 2 - R0.left, bwW = bw.offsetWidth, blW = bl.offsetWidth;
     const bL = cx - 2 - bwW, pL = cx + 2; bw.style.left = bL + 'px'; bl.style.left = pL + 'px';
-    const zW = mz.offsetWidth, xW = mx.offsetWidth, zL = Math.min(D.left + D.width / 2 - R0.left - zW / 2, bL - 10 - zW), xL = Math.max(T.left + T.width / 2 - R0.left - xW / 2, pL + blW + 10);   // 448：招财进宝/金玉永藏和记录庄B/记录闲P至少隔10像素，不叠
+    const zW = mz.offsetWidth, xW = mx.offsetWidth, zL = bL - 4 - zW, xL = pL + blW + 4;   // 449：招财进宝/金玉永藏紧靠记录庄B/记录闲P两边（隔4像素，不叠）
     mz.style.left = zL + 'px'; mx.style.left = xL + 'px';
     const cap = $('stakeCap'), tg = $('dirTog'); $('stake').style.width = Math.max(40, Math.min(140, zL - 6 - cap.offsetWidth - (tg ? tg.offsetWidth : 0) - 10)) + 'px'; return;
   }
@@ -2019,6 +2019,12 @@ function dkAlignBet() {   // 326：记录庄/闲对齐定盘令，招财进宝�
   mid.style.gridTemplateColumns = `${L.left - A.left}px ${(L.width) / 2}px ${(L.width) / 2}px ${A.right - L.right}px`;
   const mz = mid.querySelector('.mz'), room = A.left - R0.left - (mz ? Math.max(0, mz.offsetWidth - D.width) / 2 : 0) - 6, cap = $('stakeCap'), tg = $('dirTog');
   $('stake').style.width = Math.max(48, Math.min(140, room - cap.offsetWidth - (tg ? tg.offsetWidth : 0) - 10)) + 'px';
+  {   // 449：手机——招财进宝/金玉永藏和记录庄B/记录闲P拉开6像素，不挤在一起（只往外挪这两个小牌，别的不动）
+    const mx = mid.querySelector('.mx'), bw = $('btnWin'), bl = $('btnLose');
+    for (const e of [mz, mx]) if (e) { e.style.position = 'relative'; e.style.left = '0px'; }
+    if (mz && bw) { const o = mz.getBoundingClientRect().right - bw.getBoundingClientRect().left + 6; if (o > 0) mz.style.left = -o + 'px'; }
+    if (mx && bl) { const o = bl.getBoundingClientRect().right - mx.getBoundingClientRect().left + 6; if (o > 0) mx.style.left = o + 'px'; }
+  }
 }
 function dkGeom() { const sw = screen.availWidth, sh = screen.availHeight, l = screen.availLeft || 0, t = screen.availTop || 0, w = Math.max(340, Math.round(sw / 3)), h = Math.max(500, sh - 12); return { w, h, x: l + Math.max(0, sw - w - 8), y: t + 6 }; }
 // 360：电脑网页版退回九格（同 353 排法），356–359 的十二格不用了
