@@ -1250,13 +1250,17 @@ function avgInfo(a = ses.engine.assetStats().current, extra = null) {   // 第�
   return { kind: '负溢出', value: yuan(abs), text: txt(abs) };              // 上风却亏钱：不除口数
 }
 function lastBetRow() { const rows = view ? view.rows : []; for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if ((r.result === 'B' || r.result === 'P') && Number(r.bet) !== 20) return r; } return null; }
+function lastRealRow() { const rows = view ? view.rows : []; for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if ((r.result !== 'B' && r.result !== 'P') || Number(r.bet) === 20) continue; if (Math.abs(Number(r.bet)) <= 20) { if (r.result === WIN) continue; return null; } return r; } return null; }   // 438：最近一口真下注（跳过开庄的试探小注；小注开闲＝没有）
 function winChain(cm) {   // 404：最近连赢几口，连赢的第一口当时是哪种买点（'formal' 正式买点 / 'nosig' 无信号 / ''）；最近一口没赢就是 ''
   const rows = view ? view.rows : [], kinds = cm && cm.kinds ? cm.kinds : [], won = []; let j = 0;
-  for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if ((r.result !== 'B' && r.result !== 'P') || Number(r.bet) === 20) continue; if (Number(r.bet) > 0 && r.profit > 0n) { j++; won.push(r); } else break; }
-  winChain.start = j && cm && cm.names ? cm.names[j - 1] || '' : '';   // 412：这一串连赢第一口当时的买点名字
+  let pos = 0, pLast = -1;   // 438：零、0.1 这种试探小注开庄不算数（不算第一口，也不打断）；只有真下注（平均负那一口起）赢了才算。小注开闲＝这一串结束
+  for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if ((r.result !== 'B' && r.result !== 'P') || Number(r.bet) === 20) continue; const k = pos++, small = Math.abs(Number(r.bet)) <= 20;
+    if (small) { if (r.result === WIN) continue; break; }
+    if (Number(r.bet) > 0 && r.profit > 0n) { j++; won.push(r); pLast = k; } else break; }
+  winChain.start = j && cm && cm.names ? cm.names[pLast] || '' : '';   // 412：这一串连赢第一口当时的买点名字
   winChain.n = j; winChain.base = j >= 2 ? Number(won[j - 2].bet) / 100 : 0; winChain.xs = j >= 2 && XS_HANDS.get(won[j - 2].count) === winChain.base;   // 409：那一口打的是消数金额 → 后面合计口照常按组合合计   // 408：这一串连赢里第一次打组合合计那口实际打的金额（以后每口都以它为准，不跟着平均负变）
   if (j >= 2 && ZF.base && ZF.base[won[j - 2].count] != null) { const b0 = Number(ZF.base[won[j - 2].count]); winChain.xs = false; winChain.base = b0; }   // 437：第二口记下的是当时注码组合合计，第三口起就以它为准，不跟着平均负变（130就是130，不会变125）   // 433：第二口庄按系数加过的，第三口起回到注码组合原来的金额
-  return j ? (kinds[j - 1] || '') : '';
+  return j ? (kinds[pLast] || '') : '';
 }
 function stepAmt(a) { const st = a && a.combo && a.combo.settings; if (!st || !st.stepOn) return 0; const v = Number(st.step); return Number.isFinite(v) && v > 0 ? v : 0; }   // 406：第四口起每口递增金额（打勾才算）
 function altOn(a) { const st = a && a.combo && a.combo.settings; return !!(st && st.altOn && Number(st.lock) > 0); }   // 407：交替锁利（用第三口锁利框里的金额）
@@ -1538,7 +1542,7 @@ function comboTen(a) { const t = a && a.combo ? a.combo.total : null; const r = 
 function stakeCombo0(a) {   // 第七章：正常买点第一注＝平均负；成功后胜进＝“下一口”组合资金；无信号买庄＝平均负一半，成功后不自动填；没有有效平均负就空着
   const cm = a.cm; if (!cm) return ''; if (MODE === 'S') return scoreStake(a);   // 421
   const ai = avgInfo(), avg = ai.kind === '平均负' && ai.value > 0 ? ai.value : null;
-  const l = lastBetRow(), won = !!(l && Number(l.bet) > 0 && l.profit > 0n);
+  const l = lastRealRow(), won = !!(l && Number(l.bet) > 0 && l.profit > 0n);   // 438：试探小注（零、0.1）开庄不算赢
   const ch = winChain(cm); if (ch === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); const n = winChain.n, st = stepAmt(a); let v = n >= 2 && winChain.base > 0 && !winChain.xs ? winChain.base : t > 0 ? comboTen(a) : 0;
     const T0 = t > 0 ? comboTen(a) : 0;   // 436：胜进口一律以注码组合合计为底——消数、码差比算出来比合计小，就打合计
     if (n === 1) { const xp = xsPlan(a); if (xp && xp.amt > 0) { const amt = Math.max(xp.amt, T0); XS_HANDS.set((view ? view.state.S : 0) + 1, amt); try { const it = xsLossItems()[xp.k]; if (it) XS_TGT.set((view ? view.state.S : 0) + 1, it.eid); } catch {} return String(amt); } }   // 409：胜进口消数（436：不低于组合合计）
