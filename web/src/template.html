@@ -1403,6 +1403,7 @@ const MC = { k: null, n: -1 };   // 诊断变了的那一口弹字幕、读一�
 function mcAlert(a) {
   const d = mcDiag(a), n = a && a.cm ? a.cm.count : 0, k = d ? d.lvl + d.key : '';
   if (MC.k === null || n <= MC.n) { MC.k = k; MC.n = n; return; } const ch = k !== MC.k; MC.k = k; MC.n = n; if (!ch || !d || d.lvl === 'g') return;
+  DG.n = n; DG.d = d; try { diagShow(); } catch {}   // 435：诊断出现的那一口才占综合判断那一格
   const t = '打法诊断：' + d.text; toast(t); try { winChime(); } catch {}
   try { const sy = window.speechSynthesis; if (!sy) return; sy.cancel(); const u = new SpeechSynthesisUtterance(t.replaceAll('｜', '，')); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 350); } catch {}
 }
@@ -2271,9 +2272,11 @@ function dkVerdict(sv, sig) {   // 374/392：方向（庄强／闲强／方向�
 }
 // 434：打法诊断放在综合判断这一格——有诊断（红、黄）时把庄强·庄长路这几个字藏起来，换成打法诊断；诊断过了（绿）自动恢复。语音照旧
 const DIAG_SHORT = { stop: '连输两口 停打', dbl: '超一倍负追 回平均负', lossbig: '输注偏大 只打平均负', low: '码差比低于保本', mid: '码差比刚过保本' };
+// 435：只在诊断出现（或变了）、语音读出来的那一口显示；再记下一口就恢复庄强·庄长路（诊断还在也恢复，不一直占着）
+const DG = { n: -1, d: null };
 function diagShow() {
-  const t = $('dkVTxt'), box = $('dkVerd'); if (!t || !box) return; let d = null; try { d = cmOn() && view && view.entry ? mcDiag(view.entry) : null; } catch {}
-  if (!d || d.lvl === 'g') return; const col = d.lvl === 'r' ? '#bd1935' : '#b7791f';
+  const t = $('dkVTxt'), box = $('dkVerd'); if (!t || !box) return; const cur = advice && advice.cm ? advice.cm.count : -2, d = DG.d;
+  if (!d || DG.n !== cur || !cmOn()) return; const col = d.lvl === 'r' ? '#bd1935' : '#b7791f';
   t.style.color = col; t.innerHTML = `<span class="vl1"><i style="color:${col}">打法诊断</i></span><span class="vl2" style="color:${col}">${esc(DIAG_SHORT[d.key] || '看码差比')}</span>`;
   box.title = '打法诊断：' + d.text + '（点码差比灯看原因和改法）';
 }
