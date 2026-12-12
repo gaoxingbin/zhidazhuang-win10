@@ -2588,7 +2588,7 @@ function hisExtra() {   // 最长连庄／连闲（数记录）、历史最大�
 const skAt = (f, t) => (f && t ? `<small style="font-weight:400;color:#5d6472">（第${f}～${t}口）</small>` : '');
 function fillHis() {   // 287：做成格子；451：精简，只留重要的，一组一组排整齐
   const v = view, s = v.state, his = v.history, cur = v.current;
-  const hs = ses.engine.assetStats().history, d = assetDisplay(hs, DIRECTION, true), d2 = assetDisplay({ ...hs, net: hs.account_assets - hs.initial }, DIRECTION, true);   /* 254：平均输＝（当前真实账户资产 − 启动真实账户资产）÷ 盈亏口数；452放回 */
+  const hs = ses.engine.assetStats().history, d = assetDisplay(hs, DIRECTION, true);   /* 468：平均输这一格去掉（用户不要了），只是不显示 */
   const diff = DIRECTION === 'P' ? -s.K : s.K, colr = (n) => (n > 0 ? '#bd1935' : n < 0 ? '#1767aa' : '#111'), sgn = (c) => `<span style="color:${colr(c > 0n ? 1 : c < 0n ? -1 : 0)}">${esc(W(c))}</span>`;
   const x = hisExtra(), U = MODE === 'U', bn = U ? '赢' : '庄', pn = U ? '输' : '闲';
   let hiA = v.max_assets; for (const r of v.asset_rounds) if (r.max_assets != null && r.max_assets > hiA) hiA = r.max_assets;   // 历史最大动用资产＝各资金回合和当前回合里最大的那个
@@ -2597,7 +2597,7 @@ function fillHis() {   // 287：做成格子；451：精简，只留重要的，
   $('panelHis').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">历史回合指标与功能集锦</h3>
   ${agrp('① 口数', 'c3', [acell('历史总口数', esc(String(s.S))), acell(bn + ' / ' + pn, esc(s.J + ' / ' + (s.S - s.J))), acell('胜率', esc(d.rate)), acell(OWN + OTHER + '差', `<span style="color:${colr(diff)}">${diff > 0 ? '+' : ''}${diff}</span>`), acell('最长连' + bn, esc(x.streak.B + '口') + skAt(x.streak.Bf, x.streak.Bt)), acell('最长连' + pn, esc(x.streak.P + '口') + skAt(x.streak.Pf, x.streak.Pt))])}
   ${agrp('② 资产与回撤', '', [acell('启动真实账户资产', esc(d.initial)), acell('当前真实账户资产', esc(d.account_assets)), acell('历史真实盈亏', sgn(s.L)), acell('累计存取款', esc(W(s.V))), acell('历史最大动用资产', esc(W(hiA))), acell('历史最大回撤', x.dd ? `<span style="color:#1767aa">${esc(W(x.dd.v))}</span>${x.dd.at ? `<small style="font-weight:400;color:#5d6472">（第${x.dd.at}口）</small>` : ''}` : '—')])}
-  ${agrp('③ 平均负与上下风', '', [acell('历史平均负', esc(his.average === null ? '—' : String(his.average))), acell('平均输', esc(d2.average)), acell('历史最大平均负', esc(maxAvg === null ? '—' : String(maxAvg))), acell('历史最大上风', esc(up + '口')), acell('历史最大下风', esc(dn + '口')), acell('回归零轴次数', esc(String(s.M)))])}   <!-- 467：历史虚拟追加 这一格去掉（用户不要了）；功能和数据不动 -->
+  ${agrp('③ 平均负与上下风', '', [acell('历史平均负', esc(his.average === null ? '—' : String(his.average))), acell('历史最大平均负', esc(maxAvg === null ? '—' : String(maxAvg))), acell('历史最大上风', esc(up + '口')), acell('历史最大下风', esc(dn + '口')), acell('回归零轴次数', esc(String(s.M)))])}   <!-- 467：历史虚拟追加 这一格去掉（用户不要了）；功能和数据不动 -->
   <!-- 466：④ 资金回合 小表格去掉（点不开，用户不要了）；数据还在，资金回合明细表照样能看 -->
   <div class="agt fx">④ 资金走势、曲线图与时薪</div><div class="ops hops"><button data-op="graph">历史资金走势图</button><button data-op="closelog">历史资金曲线图（收盘日志）</button><button data-op="wagedet">计时与时薪明细</button><button data-op="wage">时薪统计口数</button></div>
   <div class="agt fx">⑤ 回合与庄闲回归</div><div class="ops hops"><button data-op="mtable">资金回合明细表</button><button data-op="regraph">庄闲回归走势图</button><button data-op="rounds">庄闲回合（每回合最长庄闲）</button><button data-op="recovery">庄闲回归50%／100%</button><button data-op="interval">区间真实盈亏</button></div>
