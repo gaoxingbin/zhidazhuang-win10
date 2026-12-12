@@ -2580,7 +2580,7 @@ function hisExtra() {   // 最长连庄／连闲（数记录）、历史最大�
   HX.dd = dd === null ? null : { v: dd, at }; HX.up = kHi; HX.dn = -kLo;   // 历史最大上风／下风＝历史庄闲差到过的最高、最低
   return HX;
 }
-const skAt = (f, t) => (f && t ? `<small style="font-weight:400;color:#5d6472">（第${f}～${t}口）</small>` : '');   // 457：胜率在集锦里不带负号
+const skAt = (f, t) => (f && t ? `<small style="font-weight:400;color:#5d6472">（第${f}～${t}口）</small>` : '');
 function fillHis() {   // 287：做成格子；451：精简，只留重要的，一组一组排整齐
   const v = view, s = v.state, his = v.history, cur = v.current;
   const hs = ses.engine.assetStats().history, d = assetDisplay(hs, DIRECTION, true), d2 = assetDisplay({ ...hs, net: hs.account_assets - hs.initial }, DIRECTION, true);   /* 254：平均输＝（当前真实账户资产 − 启动真实账户资产）÷ 盈亏口数；452放回 */
@@ -2592,7 +2592,7 @@ function fillHis() {   // 287：做成格子；451：精简，只留重要的，
   const up = x.up, dn = x.dn; let maxAvg = null;
   for (const r of cur.money_rounds) if (r.max_average != null && (maxAvg === null || Number(r.max_average) > Number(maxAvg))) maxAvg = r.max_average;
   $('panelHis').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">历史回合指标与功能集锦</h3>
-  ${agrp('① 口数', 'c3', [acell('历史总口数', esc(String(s.S))), acell(bn + ' / ' + pn, esc(s.J + ' / ' + (s.S - s.J))), acell('胜率', esc(String(d.rate).replace(/^-/, ''))), acell(OWN + OTHER + '差', `<span style="color:${colr(diff)}">${diff > 0 ? '+' : ''}${diff}</span>`), acell('最长连' + bn, esc(x.streak.B + '口') + skAt(x.streak.Bf, x.streak.Bt)), acell('最长连' + pn, esc(x.streak.P + '口') + skAt(x.streak.Pf, x.streak.Pt))])}
+  ${agrp('① 口数', 'c3', [acell('历史总口数', esc(String(s.S))), acell(bn + ' / ' + pn, esc(s.J + ' / ' + (s.S - s.J))), acell('胜率', esc(d.rate)), acell(OWN + OTHER + '差', `<span style="color:${colr(diff)}">${diff > 0 ? '+' : ''}${diff}</span>`), acell('最长连' + bn, esc(x.streak.B + '口') + skAt(x.streak.Bf, x.streak.Bt)), acell('最长连' + pn, esc(x.streak.P + '口') + skAt(x.streak.Pf, x.streak.Pt))])}
   ${agrp('② 资产与回撤', '', [acell('启动真实账户资产', esc(d.initial)), acell('当前真实账户资产', esc(d.account_assets)), acell('历史真实盈亏', sgn(s.L)), acell('累计存取款', esc(W(s.V))), acell('历史最大动用资产', esc(W(hiA))), acell('历史最大回撤', x.dd ? `<span style="color:#1767aa">${esc(W(x.dd.v))}</span>${x.dd.at ? `<small style="font-weight:400;color:#5d6472">（第${x.dd.at}口）</small>` : ''}` : '—')])}
   ${agrp('③ 平均负与上下风', '', [acell('历史平均负', esc(his.average === null ? '—' : String(his.average))), acell('平均输', esc(d2.average)), acell('历史最大平均负', esc(maxAvg === null ? '—' : String(maxAvg))), acell('历史最大上风', esc(up + '口')), acell('历史最大下风', esc(dn + '口')), acell('回归零轴次数', esc(String(s.M))), acell('历史虚拟追加', esc(W(his.target + BigInt(book.histVirtOffset || 0))) + ' <button class="srtri" data-op="histvirt" title="修改历史虚拟追加">▸</button>')])}
   <div class="ag"><div class="agt">④ 资金回合</div><div class="atabw"><table class="atab"><thead><tr><th>回合</th><th>口数</th><th>结束</th><th>真实盈亏</th><th>目标</th><th>最大平均负</th><th>最大动用资产</th></tr></thead><tbody>
@@ -3815,17 +3815,34 @@ function lineChart(canvasId, boxId, sets, title, opt = {}) {
   c.fillStyle = '#333'; c.fillText(Math.round(hi).toString(), 2, T + 4); c.fillText(Math.round(lo).toString(), 2, B);
   c.textAlign = 'center'; c.fillText(opt.time ? new Date(xmin).toLocaleDateString() : String(xmin), L, H - 8); c.fillText(opt.time ? new Date(xmax).toLocaleDateString() : String(xmax), R - 10, H - 8);
   // 220：点曲线任一位置，显示那一口（那一刻）的读数：资金、输赢（赢为正、输为负）
-  if (opt.readout) { cv._ro = { pts: sets[0].points.map((p) => [x(p[0]), y(p[1]), opt.readout(p)]), T, B, W, redraw: () => lineChart(canvasId, boxId, sets, title, opt) };
-    if (!cv._roBound) { cv._roBound = true; cv.addEventListener('click', (ev) => { const r = cv.getBoundingClientRect(); cv._roX = ev.clientX - r.left; cv._ro.redraw(); }); } }
+  if (opt.readout) { cv._ro = { pts: sets[0].points.map((p) => [x(p[0]), y(p[1]), p]), read: opt.readout, T, B, W, L, R, redraw: () => lineChart(canvasId, boxId, sets, title, opt) }; if (cv._roI != null && cv._roI >= cv._ro.pts.length) cv._roI = null; roBind(cv); }
   else cv._ro = null;
   if (opt.endLabels) { const f = sets[0].points[0], l = sets[0].points[sets[0].points.length - 1]; c.fillStyle = '#b51d36'; c.textAlign = 'left'; c.fillText('起 ' + f[1].toFixed(2), x(f[0]) + 4, y(f[1]) + 14); c.textAlign = 'right'; c.fillText('末 ' + l[1].toFixed(2), x(l[0]) - 4, y(l[1]) - 6);
     c.strokeStyle = '#b51d36'; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(L, y(l[1])); c.lineTo(R, y(l[1])); c.stroke(); c.setLineDash([]); }
+  try { cv._base = c.getImageData(0, 0, cv.width, cv.height); } catch { cv._base = null; }   // 458：先存一张底图，十字光标移动时只重画光标，拉起来顺
   roOverlay(cv);
 }
+// 458：十字光标——在图上点一下出现，鼠标（或手指）左右移动就跟着走，按住拖也行；← → 一口一口走，Shift 加速；Esc 或双击收起
+function roBind(cv) {
+  if (cv._roBound) return; cv._roBound = true; cv.tabIndex = 0; cv.style.touchAction = 'none'; cv.style.outline = 'none'; cv.style.cursor = 'crosshair';
+  const win = () => cv.ownerDocument.defaultView || window, at = (ev) => ev.clientX - cv.getBoundingClientRect().left;
+  const show = () => { if (cv._raf) return; cv._raf = win().requestAnimationFrame(() => { cv._raf = 0; roShow(cv); }); };
+  cv.addEventListener('pointerdown', (ev) => { if (!cv._ro) return; try { cv.setPointerCapture(ev.pointerId); } catch {} cv._roX = at(ev); cv._roI = null; try { cv.focus({ preventScroll: true }); } catch {} show(); });
+  cv.addEventListener('pointermove', (ev) => { if (!cv._ro || cv._roX == null) return; cv._roX = at(ev); cv._roI = null; show(); });
+  cv.addEventListener('dblclick', () => { cv._roX = null; cv._roI = null; roShow(cv); });
+  cv.addEventListener('keydown', (ev) => { const ro = cv._ro; if (!ro || !ro.pts.length) return;
+    if (ev.key === 'Escape') { cv._roX = null; cv._roI = null; roShow(cv); ev.preventDefault(); ev.stopPropagation(); return; }
+    const step = ev.key === 'ArrowLeft' ? -1 : ev.key === 'ArrowRight' ? 1 : ev.key === 'Home' ? -1e9 : ev.key === 'End' ? 1e9 : 0; if (!step) return;
+    const i0 = cv._roI ?? roNear(ro, cv._roX ?? ro.pts[ro.pts.length - 1][0]), i = Math.max(0, Math.min(ro.pts.length - 1, i0 + step * (ev.shiftKey && Math.abs(step) === 1 ? 10 : 1)));
+    cv._roI = i; cv._roX = ro.pts[i][0]; show(); ev.preventDefault(); ev.stopPropagation(); });
+}
+function roNear(ro, x) { const P = ro.pts; let lo = 0, hi = P.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m][0] < x) lo = m; else hi = m; } return Math.abs(P[lo][0] - x) <= Math.abs(P[hi][0] - x) ? lo : hi; }
+function roShow(cv) { const c = cv.getContext('2d'); if (cv._base) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.putImageData(cv._base, 0, 0); c.restore(); roOverlay(cv); } else if (cv._ro) cv._ro.redraw(); }
 function roOverlay(cv) {
   const ro = cv._ro; if (!ro || cv._roX == null || !ro.pts.length) return; const c = cv.getContext('2d');
-  let best = ro.pts[0]; for (const p of ro.pts) if (Math.abs(p[0] - cv._roX) < Math.abs(best[0] - cv._roX) || (Math.abs(p[0] - cv._roX) === Math.abs(best[0] - cv._roX) && p[0] < best[0])) best = p;
-  const [px, py, lines] = best; c.save(); c.strokeStyle = '#64748b'; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(px, ro.T); c.lineTo(px, ro.B); c.stroke(); c.setLineDash([]);
+  const bi = cv._roI ?? roNear(ro, cv._roX), best = ro.pts[bi]; const [px, py, raw] = best, lines = ro.read(raw);
+  c.save(); c.strokeStyle = '#475569'; c.lineWidth = 1; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(px, ro.T); c.lineTo(px, ro.B); c.moveTo(ro.L ?? 0, py); c.lineTo(ro.R ?? ro.W, py); c.stroke(); c.setLineDash([]);   // 十字：竖线＋横线
+  { c.font = 'bold 12px sans-serif'; const t = String(lines[0]), tw = c.measureText(t).width + 10, tx = Math.max(2, Math.min(ro.W - tw - 2, px - tw / 2)); c.fillStyle = '#334155'; c.fillRect(tx, ro.B + 2, tw, 17); c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(t, tx + 5, ro.B + 15); }   // 底下标出第几口
   c.fillStyle = '#f59e0b'; c.strokeStyle = '#7c2d12'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, py, 5, 0, 7); c.fill(); c.stroke();
   c.font = 'bold 12px sans-serif'; c.textAlign = 'left'; const bw = Math.max(...lines.map((t) => c.measureText(t).width)), lh = 16, bh = lines.length * lh;
   let bx = px + 14 + bw + 12 < ro.W ? px + 14 : px - 14 - bw; bx = Math.max(6, bx); const by = Math.min(Math.max(ro.T, py - bh - 14), ro.B - bh);
@@ -3841,7 +3858,7 @@ function grDraw() {
   const title = $('grSel').value, series = CHART_SERIES[title], fundsLike = series === 'funds' || series === 'settled_funds';
   $('grInfo').textContent = fundsLike ? '当前账户资产：' + Number(view.funds) / 100 : '';
   const refs = series.endsWith('rate') ? [[50, '50%回归参考', '#b51d36', [7, 4]]] : [[0, '0轴：0', '#293241']].concat(fundsLike ? [[Number(book.initial) / 100, '初始资金：' + whole(book.initial) + '元', '#b51d36', [8, 4]]] : []);
-  const data = chartSeries(book, series);
+  const data = chartSeries(book, series, 20000);   // 458：两万口以内每一口一个点
   const sets = series === 'recent_settled_history' ? [{ points: data[0], color: '#1367b2', label: '本局盈亏' }, { points: data[1], color: '#c35713', label: '历史累计盈亏' }] : [{ points: data, color: '#1367b2' }];
   const rate = series.endsWith('rate'), init = fundsLike ? Number(book.initial) / 100 : null, unit = title.startsWith('最近30局') ? '局' : '口';
   const places = !rate && init === null && sets[0].points.every((p) => Number.isInteger(p[1])) ? 0 : 2, others = new Map((sets[1]?.points || []).map((p) => [p[0], p[1]]));
@@ -3854,7 +3871,7 @@ function grOpen() { $('grv').classList.add('on'); grDraw(); }
 // ---------- 456：资金曲线图（主界面只打庄81858左边）：① 历史资金走势图 ② 小回合资金曲线图 ----------
 // 小回合曲线只是把每次重启之间每一口的输赢累加起来画图，只读，不进本回合、历史或任何计算。
 const FC = { tab: 'his', sel: 'cur', cache: null };
-function fcThin(pts, max = 1600) {   // 点太多时每段留首、尾、最高、最低
+function fcThin(pts, max = 20000) {   // 点太多时每段留首、尾、最高、最低
   if (pts.length <= max) return pts; const n = Math.ceil(pts.length / (max / 4)), out = [];
   for (let i = 0; i < pts.length; i += n) { const seg = pts.slice(i, i + n); let lo = seg[0], hi = seg[0]; for (const p of seg) { if (p[1] < lo[1]) lo = p; if (p[1] > hi[1]) hi = p; } const keep = [...new Set([seg[0], lo, hi, seg[seg.length - 1]])].sort((a, b) => a[0] - b[0]); out.push(...keep); }
   return out;
@@ -3883,7 +3900,7 @@ function fcDraw() {
   if (!$('fcv').classList.contains('on')) return;
   $('fcHis').classList.toggle('on', FC.tab === 'his'); $('fcSr').classList.toggle('on', FC.tab === 'sr'); $('fcSel').hidden = FC.tab !== 'sr';
   if (FC.tab === 'his') {
-    const init = Number(book.initial) / 100, data = chartSeries(book, 'funds');
+    const init = Number(book.initial) / 100, data = chartSeries(book, 'funds', 20000);
     $('fcInfo').textContent = '当前账户资产：' + roMoney(Number(view.funds) / 100, 0) + '　初始资金：' + roMoney(init, 0);
     $('fcNote').textContent = '历史资金走势图：每一口记完后的账户资产；资金存取在同一口号处显示跳变。点曲线看那一口的读数。';
     lineChart('fccv', 'fcc', [{ points: data, color: '#1367b2' }], '历史资金走势图', { refs: [[init, '初始资金：' + whole(book.initial) + '元', '#b51d36', [8, 4]]], readout: (p) => ['第' + p[0] + '口', '总资金：' + roMoney(p[1]), roOutcome(p[1] - init)] });
@@ -4362,7 +4379,7 @@ function srSection() {   // 286：做成格子，同类放一组；“累计盈�
   ${agrp('上小回合', 'c3', [acell('胜负', L ? L.windHtml : '—'), acell('平均码洞', L ? esc(L.avg) : '—'), acell('盈亏', L ? L.netHtml : '—')])}
   ${srHistHTML()}
   ${agrp('资产', '', [acell('启动资产', esc(d.initial) + (r.active ? ' <button class="srtri" data-op="srInit" title="修改启动真实账户资产">▸</button>' : '')), acell('当前资产', esc(d.account_assets) + ' <button class="srtri" data-op="setfunds" title="修改当前真实账户资产">▸</button>'), acell('实际盈亏', cv(d.net)), acell('累计盈利', esc(money(r.cumulative_profit || 0n)))])}
-  ${agrp('口数', '', [acell('有效口数', esc(d.hands)), acell('庄 / 闲', esc(d.bp)), acell('胜率', esc(String(d.rate).replace(/^-/, ''))), acell('盈亏口数', cv(d.net_hands))])}
+  ${agrp('口数', '', [acell('有效口数', esc(d.hands)), acell('庄 / 闲', esc(d.bp)), acell('胜率', esc(d.rate)), acell('盈亏口数', cv(d.net_hands))])}
   ${agrp('码洞', 'c3', [acell('码洞', `<span style="color:${hc}">${esc(ht)}</span>`), acell('均洞', `<span style="color:${hac}">${esc(ha)}</span>`), acell('平均盈亏', cv(d.average))])}
   ${agrp('预赢 / 预输（按下一注）', 'c1', [acell('赢后 / 输后小回合平均负', (() => { const q = predSmall(stakeCents()); return `<span style="color:#bd1935">${esc(q[0])}</span> / <span style="color:#1558bb">${esc(q[1])}</span>`; })()), acell('赢后 / 输后小回合实际盈亏', srIf), acell('预赢 / 预输码洞' + (srBase() ? '' : '（基础码' + holeBase() + '）'), `<span style="color:#bd1935">${esc(hs(pw[0]))}</span> / <span style="color:#1558bb">${esc(hs(pl[0]))}</span>`)])}
   ${agrp('抽水（本时段）', 'c1', [acell('口数 ｜ 抽水 ｜ 口均', `${cm.count}口 ｜ $${cm.amount} ｜ $${cm.average}`)])}
