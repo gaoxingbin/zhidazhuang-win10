@@ -902,6 +902,7 @@ export class ComboTracker {
   consume(sym) {   // sym：'B' 本方（只打庄＝庄）/ 'P' 对方
     const before = this.signals(!!this.playerOn); this.kinds[this.count] = before.formal.length ? 'formal' : before.nosig ? 'nosig' : ''; this.names = this.names || []; this.names[this.count] = before.formal.map((x) => x.name + '|' + x.side).join(',');   /* 420：名字|方向，给买点成绩单用 */   // 412：记下每口当时的正式买点名字
     if (this.kinds.length > 4000) { this.kinds = this.kinds.slice(-2000); this.names = (this.names || []).slice(-2000); this.kindBase = (this.kindBase || 0) + 2000; }
+    { const b0 = this.boll(); this.prevOS = !!(b0 && b0.close <= b0.low + 1e-9) && !!this.open && this.open.s === 'P'; }   // 436：上一口（闲）收盘时是不是在布林线下轨超卖
     if (this.open && this.open.s === sym) this.open.L++;
     else { if (this.open) { this.groups.push(this.open); if (this.groups.length > 60) this.groups.shift(); } this.open = { s: sym, L: 1 }; this.groupSig = false; }
     if (before.formal.some((x) => x.side === 'B') && sym === 'B') this.groupSig = true;   // 这一组庄里正式买点已经出过（成功后由使用者手动跟进，不再提示无信号）
@@ -946,7 +947,7 @@ export class ComboTracker {
     if (playerOn) COMBO_CASINO_P.forEach((p, i) => { if (t.endsWith(p) && !(i === 1 && out.some((x) => x.name === '两庄买闲'))) add('赌场买闲第' + '一二三四五'[i] + '式（' + p + '）', 'P'); });   // 闲闲庄庄与两庄买闲重叠时只算两庄买闲
     const bb = this.boll();
     if (bb && o.s === 'B' && o.L === 1 && this.groups.length && bb.close > bb.up + 1e-9) add('布林线上轨突破', 'B');   // 第五章：闲后第一颗庄强势突破上轨，只管下一口
-    if (bb && bb.close <= bb.low + 1e-9) add('布林线超跌反弹', 'B');                                                     // 第五章：在下轨或下轨以下持续提示，回到下轨以内就退出
+    if (o.s === 'B' && o.L === 1 && this.prevOS) add('布林线超跌反弹', 'B');   // 436：超卖时先等；出庄那一口的上一口闲还在下轨超卖 → 出庄这一口提示，下一口买庄（超卖先消失就作废）
     let formal = out;
     if (o.s === 'P' && o.L >= 3) formal = formal.filter((x) => x.side !== 'B');      // 第六章①：连续三颗闲以后屏蔽第四口买庄
     const nosig = o.s === 'B' && !formal.length && !this.groupSig;                 // 无信号买庄：出庄、没有正式买点、这一组庄里正式买点没出过
@@ -1804,12 +1805,14 @@ export function oversoldTrack(symbols) {
     if (i >= 20) { const o = closes[i - 20]; bs -= o; bq -= o * o; } bs += close; bq += close * close;
     if (i >= 19) { const m = bs / 20, sg = Math.sqrt(Math.max(0, bq / 20 - m * m)); if (close <= m - 2 * sg + 1e-9) os[i] = 1; }
   }
+  // 436：超卖时先等，不马上买；出庄那一口的上一口（闲）还在超卖 → 出庄这一口就是买点，下一口买庄。出庄前超卖已经消失就作废，等下一次。
+  const sig = new Uint8Array(n); for (let i = 1; i < n; i++) if (symbols[i] === 'B' && symbols[i - 1] === 'P' && os[i - 1]) sig[i] = 1;
   let count = 0, lastIdx = -1, lastOk = false;
-  for (let i = 1; i < n; i++) { if (!os[i - 1]) continue; lastIdx = i; if (symbols[i] === 'B') { count = 0; lastOk = true; marks.set(i, 0); } else { count++; lastOk = false; marks.set(i, count); } }
-  return { n, os, marks, count, now: n > 0 && !!os[n - 1], lastIdx, lastOk };
+  for (let i = 1; i < n; i++) { if (!sig[i - 1]) continue; lastIdx = i; if (symbols[i] === 'B') { count = 0; lastOk = true; marks.set(i, 0); } else { count++; lastOk = false; marks.set(i, count); } }
+  return { n, os, sig, marks, count, now: n > 0 && !!sig[n - 1], wait: n > 0 && !!os[n - 1] && symbols[n - 1] === 'P', lastIdx, lastOk };
 }
 export const ALERT_NAMES = ['庄闲强弱', 'LSI60', 'CHOP', '翻牌率', '布林线下轨', '布林线上轨'];
-const ALERT_LABELS = [['庄强', '闲强'], ['偏庄', '偏闲'], ['长路', '短路'], ['长路', '短路']], BOLL_NOTICES = ['下轨超卖', '强势突破上轨｜下一口买第二个庄'];
+const ALERT_LABELS = [['庄强', '闲强'], ['偏庄', '偏闲'], ['长路', '短路'], ['长路', '短路']], BOLL_NOTICES = ['下轨超卖｜等出庄再买', '强势突破上轨｜下一口买第二个庄'];
 // 393：布林线上轨强势突破只认闲后第一口庄（前面几口闲都可以，和局不算）；第二口、第三口及以上连庄才突破的一律过滤，不提示、不响
 export function upperFirstBanker(tail) { const t = String(tail || ''); return t.length >= 2 && t[t.length - 1] === 'B' && t[t.length - 2] === 'P'; }
 export class TransitionTracker {   // road 用 (口数, 滚动校验, 最后21口) 代替整条字符串，判断规则相同

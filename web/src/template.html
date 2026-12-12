@@ -1155,7 +1155,7 @@ body.desk .dkverd b .vl2{font-size:12px;line-height:13px;font-weight:800}
       <label><input type="checkbox" data-ko="frame">中轨参考框（青虚线.25/.75，灰实线.50）</label>
       <div class="krow">方向启动：横盘口数 <select id="kSide"><option>3</option><option>4</option><option selected>5</option></select></div>
       <div class="krow">LSI 周期 ▾ <select id="kLsiP"><option>120</option><option>60</option></select></div>
-      <button id="kBollHelp">▸ 布林线使用说明</button><div class="khelp" id="kBollBox" hidden>深红色↑：双六成庄强＋K线沿上轨，或下轨反弹两口并转为庄强。<br>深绿色↓：双六成闲强＋K线沿下轨，或上轨回落两口并转为闲强。<br>沿轨：最近5口至少3口接近对应轨道；反转追溯最多20口。<br>中轨反复震荡、指标方向相反时不出箭头。<br>只有当根K线结束才确认，只作观察，不自动下注；百家乐历史走势不保证下一口结果。<br>方向启动：先连续3/4/5口 %B 在0.25～0.75，本口 &gt;0.75 红色◆向上启动，&lt;0.25 蓝色◆向下启动。<br>方向信号只画红/蓝菱形，不画上下文字；原庄闲箭头保留。<br>B138青色虚线框：上限%B=0.75、灰色实线中线0.50、下限0.25；灰线随布林带移动，显示横盘K线在框内的位置。<br>只有越界且满足横盘口数才画菱形；不再叠加重复箭头。<br>布林线上下轨与中轨已加粗，信号仅供观察。这是横盘脱离标记，不是后续趋势保证。<br>364 超卖计数：紫色▲＝K线碰到/跌破下轨（超卖），下一口买庄；输了标蓝字“输1、输2…”（次数累加），赢了标红字“✓归零”，重新开始数。主界面胜进提示前面同时显示，跟“布林线下轨超卖提醒”开关走。</div>
+      <button id="kBollHelp">▸ 布林线使用说明</button><div class="khelp" id="kBollBox" hidden>深红色↑：双六成庄强＋K线沿上轨，或下轨反弹两口并转为庄强。<br>深绿色↓：双六成闲强＋K线沿下轨，或上轨回落两口并转为闲强。<br>沿轨：最近5口至少3口接近对应轨道；反转追溯最多20口。<br>中轨反复震荡、指标方向相反时不出箭头。<br>只有当根K线结束才确认，只作观察，不自动下注；百家乐历史走势不保证下一口结果。<br>方向启动：先连续3/4/5口 %B 在0.25～0.75，本口 &gt;0.75 红色◆向上启动，&lt;0.25 蓝色◆向下启动。<br>方向信号只画红/蓝菱形，不画上下文字；原庄闲箭头保留。<br>B138青色虚线框：上限%B=0.75、灰色实线中线0.50、下限0.25；灰线随布林带移动，显示横盘K线在框内的位置。<br>只有越界且满足横盘口数才画菱形；不再叠加重复箭头。<br>布林线上下轨与中轨已加粗，信号仅供观察。这是横盘脱离标记，不是后续趋势保证。<br>364/436 超卖计数：紫色▲＝K线碰到/跌破下轨（超卖），先等不买；超卖的闲后面出第一颗庄，那根K线下面标红字“买”，下一口买庄（出庄前超卖消失就作废，等下一次）；输了标蓝字“输1、输2…”（次数累加），赢了标红字“✓归零”，重新开始数。主界面胜进提示前面同时显示，跟“布林线下轨超卖提醒”开关走。</div>
       <button id="kHideAll">关闭全部指标</button></div>
     <hr><button data-kz="0.7">放大 +</button><button data-kz="1.4">缩小 -</button><button id="kLatest">回到最新</button><button id="kCursor">隐藏十字光标</button><button id="kRangeB">区间统计：选两根K线</button><button id="kRangeC">清除区间统计</button><button id="kRefresh">刷新庄闲历史</button>
     <p class="khint">滚轮缩放｜右键拖动平移（手机：手指左右拖动）<br>选“查看/移动”可拖动线条<br>右键取消当前画线<br>每110有效口 = 1小时<br>和牌不产生K线<br>↑放大 ↓缩小｜←左移 →右移<br>Ctrl+←/→逐口选择｜Home/End跳首尾<br>轻点白线隐藏，双击K线恢复｜双击放大/还原副图</p>
@@ -1583,7 +1583,7 @@ function cmGuide() {
   const t = `<div style="text-align:left;line-height:1.75">
 <b>庄六式（买庄）</b><br>① 打不同：上一列是单庄、多庄（参照），这一列出了单庄，多庄组第一颗庄 → 买第二颗。<br>② 二加一：上一列是单庄、单庄、多庄（参照），这一列又两个单庄，第三组第一颗庄 → 买第二颗。<br>（所有模式都要有参照，只认紧挨的上一列；这一列跟上一列不一样就算换了模式，以这一列为新参照。）<br>③ 拍拍庄：连续两组以上多庄，下一组第一颗庄 → 买第二颗；被单庄打断后（隔几个单庄都算）再来一组新多庄，下一组第一颗庄 → 第二买点。拍拍闲同样。<br>④ 闲转庄：单闲、多闲、单闲成立后再重复，最后一组第一颗闲 → 买庄。<br>⑤ 两闲买庄：多庄后连续两颗闲，第二颗闲出现 → 买庄（第三颗闲就退出）。<br>⑥ 单跳转连庄：单跳被两颗连庄打破，第二颗庄出现 → 买第三颗。<br>
 <b>买闲三式</b><br>① 二加一突破打单跳：连续三个单庄确认，第四组第一颗庄 → 买闲。<br>② 庄转闲：单庄、多庄、单庄成立后再重复，最后一组第一颗庄 → 买闲。<br>③ 拍拍闲：拍拍庄的镜像，两个买点，直接打开；默认买平均负的一半。<br>④ 两庄买闲：两闲买庄的镜像——多闲后连续两颗庄，第二颗庄出现 → 买闲（第三颗庄就退出）。<br>
-<b>其他</b>：赌场图形十条（买闲五条受买闲总开关控制）；单闲买庄（多庄、单闲、多庄成立后，多庄结束出第一颗闲）；布林线上轨突破（闲后第一颗庄）、布林线超跌反弹（在下轨或以下一直提示，回到下轨以内退出）。连续三颗闲以后不提示买庄。<br>
+<b>其他</b>：赌场图形十条（买闲五条受买闲总开关控制）；单闲买庄（多庄、单闲、多庄成立后，多庄结束出第一颗闲）；布林线上轨突破（闲后第一颗庄）、布林线超跌反弹（436：在下轨超卖时先等；超卖的那口闲后面出第一颗庄才提示，下一口买庄；出庄前超卖消失就作废）。连续三颗闲以后不提示买庄。<br>
 <b>无信号买庄</b>：出庄但没有正式买点时提示；这一组庄里正式买点已经出过就不再提示。<br>
 <b>注码</b>：正式买点第一注＝平均负；没赢之前一直平均负；赢了以后＝“下一口”组合资金。无信号买庄＝平均负一半，赢了下一口不自动填；注码组合里填了“无信号买庄三注”就按框里的第一、二、三注打，第四注起自己填，出闲这一组结束。没有有效平均负（溢出、口差为零）就空着自己填。全部向下取整到5。<br>
 <b>声音</b>：综合买点“咚—咚”再读名字；辅助功能（指标、庄路模仿、胜进等）“叮-叮-叮”。<br>
@@ -1815,15 +1815,16 @@ function boHint() {
   if (!AL.on.lo) { BO.n = null; return ''; }
   let t; try { t = boTrack(); } catch (e) { console.warn(e); return ''; }
   const buy = mirrorText('买庄', DIRECTION);
-  if (BO.n !== null && t.n === BO.n + 1) {   // 刚记了一口：这一口正好是超卖后的那一口
+  if (BO.n !== null && t.n === BO.n + 1) {   // 刚记了一口
     const m = t.marks.get(t.n - 1); let msg = '';
     if (m !== undefined) msg = m ? `布林线超卖：${buy}第${m}次未成功` : '布林线超卖：反弹成功，归零';
-    if (t.now) msg += (msg ? '｜' : '布林线超卖：') + `下一口${buy}` + (t.count ? `（已输${t.count}次）` : '');
+    if (t.now) msg += (msg ? '｜' : '布林线超卖：') + `出${mirrorText('庄', DIRECTION)}了，下一口${buy}` + (t.count ? `（已输${t.count}次）` : '');   // 436：超卖后出第一颗庄才提示
     if (msg) boSay(msg);
   }
   BO.n = t.n;
   let txt = '';
-  if (t.now) txt = `超卖${buy}` + (t.count ? `·已输${t.count}次` : '');
+  if (t.now) txt = `超卖出${mirrorText('庄', DIRECTION)}·${buy}` + (t.count ? `·已输${t.count}次` : '');
+  else if (t.wait) txt = `超卖·等出${mirrorText('庄', DIRECTION)}` + (t.count ? `·已输${t.count}次` : '');   // 436：超卖还在开闲，一直等，不提示买
   else if (t.count) txt = `超卖输${t.count}次·待反弹`;
   else if (t.lastOk && t.lastIdx === t.n - 1) txt = '超卖反弹·归零';
   return txt ? `<span class="bo${t.count ? ' bol' : ''}">${esc(txt)}</span>` : '';
@@ -3048,6 +3049,7 @@ function klPaint() {
       { const ot = k.ot || (k.ot = oversoldTrack(k.symbols));   // 364：布林线超卖标志——超卖K线下面紫色▲；下一口买庄输了标“输1/输2…”，赢了标“✓归零”
         for (let i = first; i < last; i++) { const x = kx(i), yl = ky(k.lows[i]);
           if (ot.os[i] && yl + 9 <= bottom) txt('▲', x, yl + 8, '#7b2fbf', 'center', 'middle', 'bold 10px');
+          if (ot.sig && ot.sig[i] && yl + 9 <= bottom) txt('买', x, yl + (ot.os[i] ? 20 : 9), '#c92336', 'center', 'middle', 'bold 11px');   // 436：超卖后出庄那一口＝买点
           if (ot.marks.has(i)) { const m = ot.marks.get(i), y = yl + (ot.os[i] ? 20 : 9); if (y <= bottom) txt(m ? '输' + m : '✓归零', x, y, m ? '#1558bb' : '#c92336', 'center', 'middle', 'bold 11px'); } } }
       if (o.frame) { const tr = { upper: [], middle: [], lower: [] }, latest = {}; const flush = (key) => { if (tr[key].length >= 2) lineP(tr[key], key === 'middle' ? '#7a6a90' : '#0a8f9c', key === 'middle' ? 1.9 : 2.6, key === 'middle' ? [] : [5, 4]); tr[key] = []; };
         for (let i = first; i < last; i++) { const lo = k.bbLow[i], up = k.bbUp[i], ok = Number.isFinite(lo) && Number.isFinite(up) && up > lo, w = up - lo, v = { lower: lo + 0.25 * w, middle: lo + 0.5 * w, upper: lo + 0.75 * w };
