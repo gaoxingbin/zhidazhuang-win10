@@ -2572,12 +2572,15 @@ const HX = { key: '', streak: null, dd: null };
 function hisExtra() {   // 最长连庄／连闲（数记录）、历史最大回撤（按历史真实盈亏从最高点往下跌的最大一段）——只显示，不参与任何计算
   const st = book.store, key = st.length + ':' + st.lastId() + ':' + book.initial;
   if (HX.key === key) return HX; HX.key = key;
-  let run = 0, side = 0, mB = 0, mP = 0; for (let i = 0; i < st.length; i++) { const k = st.kind[i]; if (k !== 1 && k !== 2) continue; run = k === side ? run + 1 : 1; side = k; if (k === 1) { if (run > mB) mB = run; } else if (run > mP) mP = run; }
-  HX.streak = { B: mB, P: mP };
+  // 457：最长连庄＝中间没有闲、一口接一口全是庄的最长一段（和局不记录，不打断）；最长连闲同理。顺便记下是第几口到第几口，可以到B/P表里核对
+  let run = 0, side = '', from = 0; const sk = { B: 0, P: 0, Bf: 0, Bt: 0, Pf: 0, Pt: 0 };
+  try { eachState(book, (s1, valid, ev) => { if (!valid) return; const a = ev.a; if (a === side) run++; else { run = 1; side = a; from = s1.S; } if (run > sk[a]) { sk[a] = run; sk[a + 'f'] = from; sk[a + 't'] = s1.S; } }); } catch {}
+  HX.streak = sk;
   let peak = 0n, dd = 0n, at = 0, kHi = 0, kLo = 0; try { eachState(book, (s1, valid) => { if (!valid) return; const L = s1.L; if (L > peak) peak = L; if (peak - L > dd) { dd = peak - L; at = s1.S; } const k = DIRECTION === 'P' ? -s1.K : s1.K; if (k > kHi) kHi = k; if (k < kLo) kLo = k; }); } catch { dd = null; }
   HX.dd = dd === null ? null : { v: dd, at }; HX.up = kHi; HX.dn = -kLo;   // 历史最大上风／下风＝历史庄闲差到过的最高、最低
   return HX;
 }
+const skAt = (f, t) => (f && t ? `<small style="font-weight:400;color:#5d6472">（第${f}～${t}口）</small>` : '');   // 457：胜率在集锦里不带负号
 function fillHis() {   // 287：做成格子；451：精简，只留重要的，一组一组排整齐
   const v = view, s = v.state, his = v.history, cur = v.current;
   const hs = ses.engine.assetStats().history, d = assetDisplay(hs, DIRECTION, true), d2 = assetDisplay({ ...hs, net: hs.account_assets - hs.initial }, DIRECTION, true);   /* 254：平均输＝（当前真实账户资产 − 启动真实账户资产）÷ 盈亏口数；452放回 */
@@ -2589,7 +2592,7 @@ function fillHis() {   // 287：做成格子；451：精简，只留重要的，
   const up = x.up, dn = x.dn; let maxAvg = null;
   for (const r of cur.money_rounds) if (r.max_average != null && (maxAvg === null || Number(r.max_average) > Number(maxAvg))) maxAvg = r.max_average;
   $('panelHis').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">历史回合指标与功能集锦</h3>
-  ${agrp('① 口数', 'c3', [acell('历史总口数', esc(String(s.S))), acell(bn + ' / ' + pn, esc(s.J + ' / ' + (s.S - s.J))), acell('胜率', esc(d.rate)), acell(OWN + OTHER + '差', `<span style="color:${colr(diff)}">${diff > 0 ? '+' : ''}${diff}</span>`), acell('最长连' + bn, esc(x.streak.B + '口')), acell('最长连' + pn, esc(x.streak.P + '口'))])}
+  ${agrp('① 口数', 'c3', [acell('历史总口数', esc(String(s.S))), acell(bn + ' / ' + pn, esc(s.J + ' / ' + (s.S - s.J))), acell('胜率', esc(String(d.rate).replace(/^-/, ''))), acell(OWN + OTHER + '差', `<span style="color:${colr(diff)}">${diff > 0 ? '+' : ''}${diff}</span>`), acell('最长连' + bn, esc(x.streak.B + '口') + skAt(x.streak.Bf, x.streak.Bt)), acell('最长连' + pn, esc(x.streak.P + '口') + skAt(x.streak.Pf, x.streak.Pt))])}
   ${agrp('② 资产与回撤', '', [acell('启动真实账户资产', esc(d.initial)), acell('当前真实账户资产', esc(d.account_assets)), acell('历史真实盈亏', sgn(s.L)), acell('累计存取款', esc(W(s.V))), acell('历史最大动用资产', esc(W(hiA))), acell('历史最大回撤', x.dd ? `<span style="color:#1767aa">${esc(W(x.dd.v))}</span>${x.dd.at ? `<small style="font-weight:400;color:#5d6472">（第${x.dd.at}口）</small>` : ''}` : '—')])}
   ${agrp('③ 平均负与上下风', '', [acell('历史平均负', esc(his.average === null ? '—' : String(his.average))), acell('平均输', esc(d2.average)), acell('历史最大平均负', esc(maxAvg === null ? '—' : String(maxAvg))), acell('历史最大上风', esc(up + '口')), acell('历史最大下风', esc(dn + '口')), acell('回归零轴次数', esc(String(s.M))), acell('历史虚拟追加', esc(W(his.target + BigInt(book.histVirtOffset || 0))) + ' <button class="srtri" data-op="histvirt" title="修改历史虚拟追加">▸</button>')])}
   <div class="ag"><div class="agt">④ 资金回合</div><div class="atabw"><table class="atab"><thead><tr><th>回合</th><th>口数</th><th>结束</th><th>真实盈亏</th><th>目标</th><th>最大平均负</th><th>最大动用资产</th></tr></thead><tbody>
@@ -4359,7 +4362,7 @@ function srSection() {   // 286：做成格子，同类放一组；“累计盈�
   ${agrp('上小回合', 'c3', [acell('胜负', L ? L.windHtml : '—'), acell('平均码洞', L ? esc(L.avg) : '—'), acell('盈亏', L ? L.netHtml : '—')])}
   ${srHistHTML()}
   ${agrp('资产', '', [acell('启动资产', esc(d.initial) + (r.active ? ' <button class="srtri" data-op="srInit" title="修改启动真实账户资产">▸</button>' : '')), acell('当前资产', esc(d.account_assets) + ' <button class="srtri" data-op="setfunds" title="修改当前真实账户资产">▸</button>'), acell('实际盈亏', cv(d.net)), acell('累计盈利', esc(money(r.cumulative_profit || 0n)))])}
-  ${agrp('口数', '', [acell('有效口数', esc(d.hands)), acell('庄 / 闲', esc(d.bp)), acell('胜率', esc(d.rate)), acell('盈亏口数', cv(d.net_hands))])}
+  ${agrp('口数', '', [acell('有效口数', esc(d.hands)), acell('庄 / 闲', esc(d.bp)), acell('胜率', esc(String(d.rate).replace(/^-/, ''))), acell('盈亏口数', cv(d.net_hands))])}
   ${agrp('码洞', 'c3', [acell('码洞', `<span style="color:${hc}">${esc(ht)}</span>`), acell('均洞', `<span style="color:${hac}">${esc(ha)}</span>`), acell('平均盈亏', cv(d.average))])}
   ${agrp('预赢 / 预输（按下一注）', 'c1', [acell('赢后 / 输后小回合平均负', (() => { const q = predSmall(stakeCents()); return `<span style="color:#bd1935">${esc(q[0])}</span> / <span style="color:#1558bb">${esc(q[1])}</span>`; })()), acell('赢后 / 输后小回合实际盈亏', srIf), acell('预赢 / 预输码洞' + (srBase() ? '' : '（基础码' + holeBase() + '）'), `<span style="color:#bd1935">${esc(hs(pw[0]))}</span> / <span style="color:#1558bb">${esc(hs(pl[0]))}</span>`)])}
   ${agrp('抽水（本时段）', 'c1', [acell('口数 ｜ 抽水 ｜ 口均', `${cm.count}口 ｜ $${cm.amount} ｜ $${cm.average}`)])}
