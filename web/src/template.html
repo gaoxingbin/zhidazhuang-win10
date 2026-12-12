@@ -1232,6 +1232,8 @@ html:not(.phone) body.desk:not(.pop) #top .books #devName{padding:0 2px}
   <div class="kinfo" id="clCom"></div><div class="cltab" id="clComTab" hidden></div>
   <div class="cltab"><table><thead><tr><th>日期</th><th>昨日资产</th><th>今日资产</th><th>资金盈亏</th><th>昨日上下风</th><th>今日上下风</th><th>净口差变化</th><th>每口平均</th><th>当日加权均负</th><th>均负高低</th></tr></thead><tbody id="clRows"></tbody></table></div>
   <div class="kf" id="clDetail">连续两小时未新增有效牌局自动收盘，也可手动点“已收盘”；只读取真实账户余额，不计入虚拟资产、不影响任何原有计算。点一行看对比总结、写备注。</div></div>
+<div class="kl lt" id="fcv"><div class="kh"><b>资金曲线图</b><button id="fcHis" class="on">历史资金走势图</button><button id="fcSr">小回合资金曲线图</button><select id="fcSel" hidden></select><button id="fcClose">关闭</button></div>
+  <div class="kinfo" id="fcInfo"></div><div class="kc" id="fcc"><canvas id="fccv"></canvas></div><div class="kf" id="fcNote"></div></div>
 <div class="kl lt" id="sav"><div class="kh"><b>统计</b><button data-t="rounds" class="on">历史回合</button><button data-t="virtual">虚拟追加</button><button data-t="money">资金回合明细</button><button data-t="recovery">庄闲回归</button><button data-t="turn">流水</button><button data-t="region" style="display:none">1-2庄区域</button><button id="saClose">关闭</button></div>
   <div class="sabody" id="saBody"></div></div>
 <dialog id="dlg"><form method="dialog"><h3 id="dlgtitle" style="margin:0 0 6px"></h3><div id="dlgbody"></div><div class="dlgbtn" id="dlgbtns"></div></form></dialog>
@@ -2089,6 +2091,7 @@ if (DESK) {
   {   // 235：定盘令两侧放功能按钮（左：本回合功能、小回合 / 结束、重启；右：历史回合功能、放大字号 / 目标），省掉一整行，B/P 表多几排
     const pl = top.querySelector('.plaque'), mkc = (c) => { const d = document.createElement('div'); d.className = c; return d; }, L = mkc('pls pll'), R = mkc('pls plr'), C = mkc('plc');
     const r = () => mkc('plr2'), l1 = r(), l2 = r(), r1 = r(), r2 = r(); L.append(l1, l2); R.append(r1, r2);
+    { const fb = document.createElement('button'); fb.className = 'dkb'; fb.id = 'dkFc'; fb.textContent = '资金曲线图 ▸'; l2.append(fb); }   // 456：只打庄81858左边加“资金曲线图”，跟右边“历史回合功能”同样字号，左右对称
     l1.append($('dkCurF'), $('dkSmall')); r1.append($('dkHisF'), $('shrink')); r2.append($('dkRestart'), $('ended')); $('dkHidden').append($('dkTarget').closest('.dkt'));   // 324：去掉目标，结束、重启放到右边原来目标那一行；352：重启在里面，结束靠边框
     C.append(pl.querySelector('.name'), $('plaqueArt')); pl.prepend(L, C, R); $('dkSR').remove();
   }
@@ -2099,7 +2102,7 @@ const DK_NOTE = 'zdz81858-grey-note-' + MODE, DK_TARGET = CACHE + '/sr-target';
 function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调用）
   if (!DESK) return;
   $('shrink').onclick = () => { DKBIG = !DKBIG; $('shrink').textContent = DKBIG ? '常规字号' : '放大字号'; document.body.classList.toggle('dkbig', DKBIG); dkFit(); fillBlank(); };
-  $('dkSmall').onclick = () => { if (!popOpen('sr')) openSmall(); }; $('dkRestart').onclick = () => OPS.srRestart(); $('dkCurF').onclick = () => { if (!popOpen('cur')) openSheet('cur'); }; $('dkHisF').onclick = () => openSheet('his');
+  $('dkSmall').onclick = () => { if (!popOpen('sr')) openSmall(); }; $('dkRestart').onclick = () => OPS.srRestart(); $('dkCurF').onclick = () => { if (!popOpen('cur')) openSheet('cur'); }; $('dkHisF').onclick = () => openSheet('his'); if ($('dkFc')) $('dkFc').onclick = () => OPS.fcOpen();
   const tg = $('dkTarget'); tg.value = localStorage.getItem(DK_TARGET) || ''; tg.oninput = () => { tg.value = tg.value.replace(/[^0-9.]/g, ''); localStorage.setItem(DK_TARGET, tg.value); }; tg.onchange = () => uiPush();   // 电脑版：目标只作提醒，不进账本
   // 339：预盈框可以清空——清空后框里不显示数字（只是不显示；里面存的预盈和所有计算都不动），再填数字就恢复显示
   const GH_KEY = 'zdz81858-goal-hide-' + MODE, goalHidden = () => { try { if (SYNC && book && book.notes && book.notes.ui && 'gh' in book.notes.ui) return !!book.notes.ui.gh; } catch {} try { return localStorage.getItem(GH_KEY) === '1'; } catch { return false; } }, goalHide = (on) => { try { localStorage.setItem(GH_KEY, on ? '1' : '0'); } catch {} uiPush({ gh: !!on }); };
@@ -2426,7 +2429,7 @@ function render() {
   const v = view, s = v.state, cur = v.current;
   ses.engine.strengthMode = typeof ST !== 'undefined' && ST.mode === '85' ? '85版' : '86版';
   if (!skipEntry) { entryFill(v.entry); chimeCheck(s.S); } skipEntry = false; winHintRender(v.rows); halfChaseRender(v.rows);   // 301：半追；记 0.2 不刷新买点（与电脑版相同）
-  if (typeof stMain === 'function') { stMain(ses.engine.strengthView()); dkStrength(); holeRender(); stDraw(); rdDraw(); grDraw(); clDraw(); saDraw(); rcDraw(); }
+  if (typeof stMain === 'function') { stMain(ses.engine.strengthView()); dkStrength(); holeRender(); stDraw(); rdDraw(); grDraw(); clDraw(); saDraw(); rcDraw(); fcDraw(); }
   const b9 = book.b9[book.b9.length - 1]; $('startStake').textContent = money(b9.stake);
   $('g-avg').textContent = cur.average === null ? '—' : String(cur.average);
   $('g-vp').textContent = W(v.virtual.combined_profit);
@@ -2657,7 +2660,7 @@ function leftPop(el, key, o = {}) {
   w.focus(); return true;
 }
 function dlgPop() { const d = $('dlg'); if (d.ownerDocument !== document) { ZPOP.w.dlg?.focus(); return; } leftPop(d, 'dlg', { width: 620, height: 820, title: $('dlgtitle').textContent || '设置', onHide: () => { if (d.open) d.close(''); } }); }
-{ const LP = { sheetHis: ['历史回合指标与功能集锦', () => fillHis()], stv: ['统计图', () => stDraw()], rdv: ['路单', () => rdDraw()], rcv: ['本回合曲线', () => rcDraw()], grv: ['资金曲线', () => grDraw()], clv: ['收盘日志', () => clDraw()], sav: ['统计分析', () => saDraw()] };
+{ const LP = { sheetHis: ['历史回合指标与功能集锦', () => fillHis()], stv: ['统计图', () => stDraw()], rdv: ['路单', () => rdDraw()], rcv: ['本回合曲线', () => rcDraw()], grv: ['资金曲线', () => grDraw()], clv: ['收盘日志', () => clDraw()], fcv: ['资金曲线图', () => fcDraw()], sav: ['统计分析', () => saDraw()] };
   for (const [id, [title, redraw]] of Object.entries(LP)) { const el = $(id); if (!el) continue;
     new MutationObserver(() => { const on = el.classList.contains('on');
       if (on && el.ownerDocument === document && DESK) { if (leftPop(el, id, { title, redraw })) setTimeout(() => { try { redraw(); } catch {} }, 30); }
@@ -2668,7 +2671,7 @@ function popRefresh() {
   if (ZPOP.isOpen('ca')) { const p = ZPOP.find('panelCa'); if (p) p.innerHTML = `<button class="close" data-close>关闭</button><h3>本回合资产</h3>${curAssetsHTML()}${CA_OPS()}`; }   // 307：左边小窗口也有修改按钮
 }
 let SMALL_CA_OPEN = false;   // 286：手机上小回合资产从屏幕盖下来，本回合资产平常收起，点开才看
-function fillSmall() { $('panelSmall').innerHTML = `<button class="close" data-close>关闭</button>${srSection()}<details id="small-ca"${SMALL_CA_OPEN ? ' open' : ''}><summary class="assum" style="font-weight:700;font-size:15px;color:#24507b;cursor:pointer;padding:8px 0;border-top:1px solid #d7dde6;margin-top:8px">本回合资产（点开查看）</summary>${curAssetsHTML()}</details>`; }
+function fillSmall() { $('panelSmall').innerHTML = `<button class="close" data-close>关闭</button>${srSection()}<div class="ops" style="grid-template-columns:1fr"><button data-op="fcOpen">资金曲线图（历史 / 小回合）▸</button></div><details id="small-ca"${SMALL_CA_OPEN ? ' open' : ''}><summary class="assum" style="font-weight:700;font-size:15px;color:#24507b;cursor:pointer;padding:8px 0;border-top:1px solid #d7dde6;margin-top:8px">本回合资产（点开查看）</summary>${curAssetsHTML()}</details>`; }
 function openSmall() { fillSmall(); $('sheetSmall').classList.add('on'); }
 addEventListener('pagehide', () => { for (const w of Object.values(ZPOP.w)) try { w.close(); } catch {} });
 for (const id of ['sheetCur', 'sheetHis', 'sheetSmall']) $(id).addEventListener('click', (e) => {
@@ -3631,6 +3634,7 @@ const OPS = {
   _oldDownload: guard(async () => { const dl = await claude.use('downloads'); if (!dl) return toast('这里不能下载，请用“复制备份文字”'); try { await dl.save({ filename: `只打${OWN}81858手机版备份-${new Date().toISOString().slice(0, 10)}.json`, data: serialize(book) }); } catch { toast('下载被取消'); } }),
   stats: () => { hisAside(); saOpen(); },
   graph: () => { hisAside(); grOpen(); }, regraph: () => { hisAside(); $('grSel').value = '当前回合庄闲差'; grOpen(); },   // 453：庄闲回归走势图＝每回合庄闲差，回到零轴就是一个回合
+  fcOpen: () => { hisAside(); fcOpen(); },   // 456：资金曲线图（历史资金走势图 / 小回合资金曲线图）
   closelog: () => { hisAside(); clOpen(); }, srclose: () => { hisAside(); srcOpen(); },   // 454：453把这两个按钮误写进了上一行的注释里，点了没反应；现在恢复
   caOpen: () => { if (ZPOP.isOpen('ca')) { ZPOP.w.ca.close(); return; } if (!popOpen('ca')) { if (DESK && !PHONE && !dockMode()) toast('本回合资产窗口没打开：请允许本网站弹出窗口'); else openSheet('cur', 'cur-assets'); } popRefresh(); },   // 304：从小回合窗口点开时由小回合窗口自己开新窗口（不被拦截），开在小回合左边；电脑上不再盖住主界面
   srInit: guard(async () => { const r0 = ses.engine.smallRound(); const r = await ask('修改小回合启动真实账户资产', [{ label: '启动真实账户资产（元）', value: money(r0.initial) }], undefined, '<p class="sync" style="text-align:left">只改小回合的起点，之后的实际盈亏照常计算；不改变账户和历史记录。</p>'); if (r) await apply(act('setSmallRoundInitial', r.values[0]), '小回合启动资产已修改'); }),
@@ -3801,6 +3805,7 @@ function lineChart(canvasId, boxId, sets, title, opt = {}) {
   const xmin = Math.min(...xs), xmax = Math.max(...xs); let lo = Math.min(...ys), hi = Math.max(...ys); const span = Math.max(1, hi - lo); lo -= span * .08; hi += span * .14;
   const L = 52, R = W - 12, T = 44, B = H - 26, y = (v) => T + (hi - v) / (hi - lo) * (B - T), x = (v) => L + (v - xmin) / Math.max(opt.time ? 1e-9 : 1, xmax - xmin) * (R - L);
   c.textAlign = 'left'; for (const [v, label, color, dash] of refs) { c.strokeStyle = color; c.setLineDash(dash || []); c.lineWidth = 1.5; c.beginPath(); c.moveTo(L, y(v)); c.lineTo(R, y(v)); c.stroke(); c.setLineDash([]); c.fillStyle = color; c.fillText(label, L + 4, y(v) - 5); }
+  for (const [v, label] of opt.marks || []) { const px = x(v); c.strokeStyle = '#9a6b00'; c.setLineDash([4, 3]); c.lineWidth = 1; c.beginPath(); c.moveTo(px, T); c.lineTo(px, B); c.stroke(); c.setLineDash([]); c.fillStyle = '#9a6b00'; c.textAlign = 'left'; c.fillText(label, px + 3, T + 12); }   // 456：小回合分界线
   sets.forEach((s, n) => { c.strokeStyle = s.color; c.lineWidth = 2; c.beginPath(); s.points.forEach((p, i) => (i ? c.lineTo(x(p[0]), y(p[1])) : c.moveTo(x(p[0]), y(p[1])))); c.stroke();
     if (s.points.length === 1) { c.fillStyle = s.color; c.beginPath(); c.arc(x(s.points[0][0]), y(s.points[0][1]), 3, 0, 7); c.fill(); }
     if (sets.length > 1) { c.fillStyle = s.color; c.fillRect(L + n * 130, 33, 18, 2); c.fillText(s.label, L + n * 130 + 22, 38); } });
@@ -3843,6 +3848,72 @@ function grDraw() {
 }
 $('grSel').onchange = grDraw; $('grClose').onclick = () => $('grv').classList.remove('on');
 function grOpen() { $('grv').classList.add('on'); grDraw(); }
+// ---------- 456：资金曲线图（主界面只打庄81858左边）：① 历史资金走势图 ② 小回合资金曲线图 ----------
+// 小回合曲线只是把每次重启之间每一口的输赢累加起来画图，只读，不进本回合、历史或任何计算。
+const FC = { tab: 'his', sel: 'cur', cache: null };
+function fcThin(pts, max = 1600) {   // 点太多时每段留首、尾、最高、最低
+  if (pts.length <= max) return pts; const n = Math.ceil(pts.length / (max / 4)), out = [];
+  for (let i = 0; i < pts.length; i += n) { const seg = pts.slice(i, i + n); let lo = seg[0], hi = seg[0]; for (const p of seg) { if (p[1] < lo[1]) lo = p; if (p[1] > hi[1]) hi = p; } const keep = [...new Set([seg[0], lo, hi, seg[seg.length - 1]])].sort((a, b) => a[0] - b[0]); out.push(...keep); }
+  return out;
+}
+function fcRounds() {
+  const sr = ses.engine.smallRound(), m = book.notes?.smallRound, hist = book.notes?.srHist || [];
+  const key = [book.store.length, book.store.lastId(), hist.length, m ? m.count : '', sr.active ? sr.start_count : ''].join('|');
+  if (FC.cache && FC.cache.key === key) return FC.cache.v;
+  const list = []; hist.forEach((r, i) => { const st = r.start == null || r.start === '' ? NaN : Number(r.start); if (Number.isFinite(st)) list.push({ no: i + 1, start: st, end: r.end == null ? null : Number(r.end), net: r.net, at: r.closed_at }); });
+  const curStart = sr.active && Number.isFinite(Number(sr.start_count)) ? Number(sr.start_count) : null;
+  list.forEach((r, k) => { if (!Number.isFinite(r.end)) r.end = k + 1 < list.length ? list[k + 1].start : curStart ?? Infinity; });
+  const skipped = hist.length - list.length;
+  if (curStart !== null) list.push({ no: 0, start: curStart, end: Infinity, cur: true, quickFrom: m ? Number(m.quickFrom) : null });
+  for (const r of list) { r.pts = []; r.cum = 0; r.k = 0; }
+  let p = 0;
+  eachState(book, (s, valid, ev) => {
+    if (valid) { while (p < list.length && s.S > list[p].end) p++; const r = list[p]; if (r && s.S > r.start && s.S <= r.end) { r.k++; r.cum += Number(s.D) / 100; r.pts.push([r.k, r.cum, s.S]); } }
+    else if (ev.quick && ev.u) {   // 快速盈亏也算进小回合（跟小回合面板一样）
+      const u = Number(ev.u) / 100, r = list.find((x) => (x.cur ? x.quickFrom != null && ev.id > x.quickFrom : s.S >= x.start && s.S < x.end));
+      if (r) { r.cum += u; r.pts.push([r.k, r.cum, s.S]); } }
+  });
+  const v = { list, skipped, sr }; FC.cache = { key, v }; return v;
+}
+const fcMoney = (v) => (v > 0 ? '赢 ' : v < 0 ? '输 ' : '持平 ') + roMoney(Math.abs(v), 0);
+function fcDraw() {
+  if (!$('fcv').classList.contains('on')) return;
+  $('fcHis').classList.toggle('on', FC.tab === 'his'); $('fcSr').classList.toggle('on', FC.tab === 'sr'); $('fcSel').hidden = FC.tab !== 'sr';
+  if (FC.tab === 'his') {
+    const init = Number(book.initial) / 100, data = chartSeries(book, 'funds');
+    $('fcInfo').textContent = '当前账户资产：' + roMoney(Number(view.funds) / 100, 0) + '　初始资金：' + roMoney(init, 0);
+    $('fcNote').textContent = '历史资金走势图：每一口记完后的账户资产；资金存取在同一口号处显示跳变。点曲线看那一口的读数。';
+    lineChart('fccv', 'fcc', [{ points: data, color: '#1367b2' }], '历史资金走势图', { refs: [[init, '初始资金：' + whole(book.initial) + '元', '#b51d36', [8, 4]]], readout: (p) => ['第' + p[0] + '口', '总资金：' + roMoney(p[1]), roOutcome(p[1] - init)] });
+    return;
+  }
+  const { list, skipped } = fcRounds(), done = list.filter((r) => !r.cur), cur = list.find((r) => r.cur), pad = (n) => String(n).padStart(2, '0');
+  const when = (r) => { const t = new Date(r.at); return isNaN(t) ? '' : ` ${t.getMonth() + 1}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}`; };
+  const opts = [];
+  if (cur) opts.push(['cur', '当前回合（进行中）' + (cur.k ? '｜' + cur.k + '口 ' + fcMoney(cur.cum) : '')]);
+  for (const r of done.slice().reverse()) opts.push(['n' + r.no, `第${r.no}回合${when(r)}｜${r.k}口 ${fcMoney(r.cum)}`]);
+  if (list.length > 1) opts.push(['all', '全部回合连起来（累计）']);
+  if (!opts.some((o) => o[0] === FC.sel)) FC.sel = opts[0] ? opts[0][0] : 'cur';
+  const sel = $('fcSel'), html = opts.map(([v, t]) => `<option value="${v}"${v === FC.sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  if (sel.innerHTML !== html) sel.innerHTML = html; sel.value = FC.sel;
+  const note = '每次重启小回合就是一个新回合，结束的回合自动留下来，按第1、2、3……回合排好，打开时先显示当前回合。曲线只是小回合每口输赢的累加，只看不算，不影响本回合和历史的任何数字。' + (skipped ? `（有${skipped}个早期回合没有记下起点口号，画不出来。）` : '');
+  $('fcNote').textContent = note;
+  if (!opts.length) { $('fcInfo').textContent = '小回合还没有启动'; lineChart('fccv', 'fcc', [{ points: [], color: '#1367b2' }], '小回合资金曲线图', { empty: '小回合还没有启动：点“小回合 ▸”里的重启开始记录' }); return; }
+  const ro = (p) => ['小回合第' + p[0] + '口（全局第' + p[2] + '口）', '小回合盈亏：' + roSigned(p[1], 0)];
+  if (FC.sel === 'all') {
+    let off = 0, base = 0; const pts = [[0, 0, list[0].start]], marks = [];
+    for (const r of list) { marks.push([off, r.cur ? '当前' : '第' + r.no]); for (const q of r.pts) pts.push([off + q[0], base + q[1], q[2]]); off += r.k; base += r.cum; }
+    $('fcInfo').textContent = `${list.length}个回合 · 共${off}口 · 累计 ${fcMoney(base)}`;
+    lineChart('fccv', 'fcc', [{ points: fcThin(pts), color: '#1367b2' }], '小回合资金曲线图 · 全部回合连起来', { refs: [[0, '0轴', '#293241']], marks, readout: (p) => ['连起来第' + p[0] + '口（全局第' + p[2] + '口）', '累计盈亏：' + roSigned(p[1], 0)] });
+    return;
+  }
+  const r = FC.sel === 'cur' ? cur : done.find((x) => 'n' + x.no === FC.sel), pts = [[0, 0, r.start], ...r.pts];
+  const t = r.cur ? '小回合资金曲线图 · 当前回合（进行中）' : '小回合资金曲线图 · 第' + r.no + '回合';
+  let hi = 0, lo = 0; for (const q of r.pts) { if (q[1] > hi) hi = q[1]; if (q[1] < lo) lo = q[1]; }
+  $('fcInfo').textContent = `从全局第${r.start + 1}口起 · ${r.k}口 · ${fcMoney(r.cum)}　最高 ${roSigned(hi, 0)}　最低 ${roSigned(lo, 0)}`;
+  lineChart('fccv', 'fcc', [{ points: fcThin(pts), color: r.cur ? '#c35713' : '#1367b2' }], t, { refs: [[0, '0轴', '#293241']], readout: ro });
+}
+function fcOpen(tab) { if (tab) FC.tab = tab; $('fcv').classList.add('on'); fcDraw(); }
+$('fcHis').onclick = () => { FC.tab = 'his'; fcDraw(); }; $('fcSr').onclick = () => { FC.tab = 'sr'; fcDraw(); }; $('fcSel').onchange = (e) => { FC.sel = e.target.value; fcDraw(); }; $('fcClose').onclick = () => $('fcv').classList.remove('on');
 // 220：本回合资金曲线（重启旁的“本回合曲线”），只读
 function rcDraw() {
   if (!$('rcv').classList.contains('on')) return;
@@ -3937,7 +4008,7 @@ function srcSummary(rows, i) {   // 自动收盘总结：看口数（胜率）�
 }
 function srLastKeep(source) {   // 315：重启前自动记下当前小回合（小回合启动且有效口数大于0才记）
   const snap = srcSnap(new Date()); if (!snap.active || !(snap.hands > 0)) return;
-  const row = { ...snap, source }, hist = (book.notes?.srHist || []).slice(-1999);   // 316：每次重启都记进历史小回合（最多留2000条）
+  const row = { ...snap, source, end: ses.engine.state.S }, hist = (book.notes?.srHist || []).slice(-1999);   // 456：多记一个结束口号，只给小回合资金曲线图分段用   // 316：每次重启都记进历史小回合（最多留2000条）
   act('setNotes', { srLast: row, srHist: [...hist, row] });
 }
 let SR_HIST_OPEN = false;   // 316：历史小回合 ▸ 隐藏框，平常收起
