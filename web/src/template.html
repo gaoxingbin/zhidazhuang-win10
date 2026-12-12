@@ -1019,6 +1019,13 @@ html body.desk #dkGrid.sc3 > .dkcol > .dc:nth-of-type(3){min-height:50px!importa
 html body.desk #dkGrid .dc.dc3s{justify-content:flex-end!important}
 html body.desk #dkGrid .dc.dc3s > .dg{flex:0 1 auto;margin:0 0 auto 0!important;padding:1px 0 0!important;font-size:12.5px!important;line-height:15px!important;max-height:30px;overflow:hidden;text-align:left;color:#94a3b8;word-break:break-all}
 html body.desk #dkGrid .dc.dc3s > .dg b{font-size:12.5px!important;font-weight:700;color:inherit}
+/* 445：限注在这一格上半部分；打法诊断在原来限注那一格 */
+html body.desk #dkGrid .dc > .ntw{display:flex;align-items:center;gap:3px;margin:0 0 auto 0!important;padding:2px 0 0!important;flex:0 0 auto}
+html body.desk #dkGrid .dc > .ntw .dknote{display:flex!important;flex-direction:column;align-items:center;justify-content:center;line-height:1.1!important;font-size:12px!important;flex:none;padding:0 1px!important;color:#111!important;font-weight:800;white-space:nowrap}
+html body.desk #dkGrid .dc > .ntw #dkNote{flex:1;min-width:0;height:22px!important;font-size:12px!important;border:1px solid #8e8b84!important;background:#fff;text-align:center;padding:0}
+html body.desk .dkcells .dknote3.dgcell > .dg{display:flex;align-items:center;gap:4px;flex:1;min-width:0;height:100%;overflow:hidden;color:#94a3b8;font-weight:700}
+html body.desk .dkcells .dknote3.dgcell > .dg > b.vlab{font-size:13px!important;flex:none;color:inherit;padding:0 1px}
+html body.desk .dkcells .dknote3.dgcell > .dg > #dkDiagT{flex:1;min-width:0;font-size:13px;line-height:1.2;max-height:100%;overflow:hidden;word-break:break-all;text-align:left}
 html body.desk #dkGrid .dc.dcdg{display:flex!important;flex-direction:column!important;justify-content:flex-end!important;overflow:hidden}   /* 444：只打闲、庄闲通用——同一格上面打法诊断，预赢、预输在下面 */
 html body.desk #dkGrid .dc.dcdg > .dg{flex:0 1 auto;margin:0 0 auto 0!important;padding:1px 0 0!important;font-size:12.5px!important;line-height:15px!important;max-height:30px;overflow:hidden;text-align:left;color:#94a3b8;word-break:break-all}
 html body.desk #dkGrid .dc.dcdg > .dg b{font-size:12.5px!important;font-weight:700;color:inherit}
@@ -2020,6 +2027,10 @@ queueMicrotask(() => { if (!DESK) return;   // 365：手机版也一样（格子
   const r1 = document.createElement('div'), r2 = document.createElement('div'); r1.className = r2.className = 'r'; r1.append(...c1.childNodes); r2.append(...c2.childNodes);
   c1.className = 'dc dc2'; c1.append(r1, r2);
   c2.className = 'dc dc2' + (MODE === 'S' || MODE === 'B' ? ' dc3s' : ' dcdg'); if (MODE === 'S' || MODE === 'B') $('dkGrid').classList.add('sc3'); c2.innerHTML = '<div class="dg" id="dkDiag" title="打法诊断：只在诊断出现或变了的那一口显示（语音照读）"><b>打法诊断</b> <span id="dkDiagT">—</span></div>' + (MODE === 'S' || MODE === 'B' ? '<div class="r" id="dkScoreRow" title="点一下看评分明细" style="cursor:pointer"><b class="t">评分</b><span class="v" id="d-score">—</span></div>' : '') + '<div class="r"><b class="t">预赢</b><span class="v" id="d-spwin" style="color:#bd1935">—</span></div><div class="r"><b class="t">预输</b><span class="v" id="d-splose" style="color:#1558bb">—</span></div>';
+  {   // 445：限注和打法诊断对调——打法诊断放进原来限注那一格（紧挨下面的红绿灯），限注（输入框照旧）放到这一格上半部分
+    const nc = document.querySelector('#dkAn .dknote3'), dg = $('dkDiag');
+    if (nc && dg) { const w = document.createElement('div'); w.className = 'ntw'; w.append(...nc.childNodes); c2.insertBefore(w, dg); nc.classList.add('dgcell'); nc.title = ''; dg.querySelector('b').innerHTML = '<span>打法</span><span>诊断</span>'; dg.querySelector('b').className = 'vlab'; nc.append(dg); }
+  }
   try { render(); } catch {}
 });
 if (DESK) {
@@ -2307,7 +2318,11 @@ function diagShow() {
   if (!d || DG.n !== cur || !cmOn()) { if (box.dataset.k !== '') { box.dataset.k = ''; box.style.color = '#94a3b8'; t.textContent = '—'; box.title = '打法诊断：只在诊断出现或变了的那一口显示（语音照读）'; } return; }
   const col = d.lvl === 'r' ? '#bd1935' : '#b7791f', k = d.lvl + d.key + cur; if (box.dataset.k === k) return; box.dataset.k = k;
   box.style.color = col; t.textContent = DIAG_SHORT[d.key] || '看码差比';
-  box.title = '打法诊断：' + d.text + '（点码差比灯看原因和改法）';
+  box.title = '打法诊断：' + d.text + '（点码差比灯看原因和改法）'; diagFit();
+}
+function diagFit() {   // 445：限注那一格里跟限注一样大（13px）；放不下就自动缩小一点（最小10px）
+  const t = $('dkDiagT'), box = $('dkDiag'); if (!t || !box || !box.closest('.dgcell')) return; let f = 13; t.style.fontSize = f + 'px';
+  while (f > 10 && (t.scrollHeight > box.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1)) { f -= 0.5; t.style.fontSize = f + 'px'; }
 }
 // 373：打闲假如赢 / 假如输——在只打庄里打一口闲（只看，不记账）。本回合、小回合各算各的，不混。
 // 打闲输＝开庄：输的钱加上去，下风口数少一口（例：输1000、下风10口，打闲100输了 → 1100 ÷ 9 ≈ 122）；打闲赢＝开闲：输的钱减掉，下风口数多一口。
