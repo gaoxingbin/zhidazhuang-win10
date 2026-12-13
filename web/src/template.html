@@ -49,7 +49,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .betrow .right{display:flex;justify-content:flex-start;padding-left:6px}
 .betrow .left b{flex:none}
 .betrow b{font-size:15px}
-#stake.pxs,body.desk #top #stake.pxs{color:#1558bb}   /* 474：拍拍闲／庄转闲的下一注蓝色＝打闲 */
+#stake.pxs,body.desk #top #stake.pxs{color:#1558bb}.betrow .left{position:relative}#pxTag[hidden]{display:none!important}html body #stake.pxd,html body.desk #top #stake.pxd{padding-right:30px}html body #pxTag,html body.desk #top #pxTag{position:absolute;top:2px;right:3px;z-index:5;font:inherit;font-size:11px;line-height:13px;font-weight:800;padding:0 3px;margin:0;min-height:0;height:auto;border:1px solid #1558bb;border-radius:4px;background:#fff;color:#1558bb;cursor:pointer;white-space:nowrap}html body #pxTag.b,html body.desk #top #pxTag.b{color:#bd1935;border-color:#bd1935}   /* 475：庄闲买点同时出现，下一注右上角小标签 */   /* 474：拍拍闲／庄转闲的下一注蓝色＝打闲 */
 #stake{width:100%;min-width:3.2em;font-weight:900;font-size:20px;font-family:inherit;text-align:center;border:1px solid var(--cellb);border-radius:6px;padding:8px 2px;min-height:44px}
 .rec{border:0;border-radius:6px;color:#fff;font-weight:900;font-size:clamp(13px,3.9vw,17px);font-family:inherit;min-height:44px;white-space:nowrap;padding:0 2px}
 .rec.w{background:var(--win)}.rec.l{background:var(--lose)}
@@ -1127,7 +1127,7 @@ html:not(.phone) body.desk:not(.pop) #top .books #devName{padding:0 2px}
     <div class="rb"><button id="rulesEditBtn">修改条文</button><button id="rulesSave" hidden>保存条文</button><button id="rulesClose">收起</button></div>
   </div>
   <div class="betrow">
-    <div class="left"><b id="stakeCap" class="tap" title="点一下打开注码组合">注额▸</b><input id="stake" inputmode="decimal" autocomplete="off" value="15" aria-label="注额"></div>
+    <div class="left"><b id="stakeCap" class="tap" title="点一下打开注码组合">注额▸</b><input id="stake" inputmode="decimal" autocomplete="off" value="15" aria-label="注额"><button id="pxTag" type="button" hidden></button></div>
     <div class="mid" id="manualKeys"><span class="mot2 mz" aria-hidden="true">招财进宝</span><button class="rec w" id="btnWin">记录赢 B</button><button class="rec l" id="btnLose">记录输 P</button><span class="mot2 mx" aria-hidden="true">金玉永藏</span></div>
     <div class="mid rnd" id="randomKeys" hidden><button class="rec rbtn" id="btnRandom">随机</button><button class="rec w" data-res="B">庄</button><button class="rec l" data-res="P">闲</button><button class="rec t" data-res="T">和</button></div>
     <div class="right"><span class="dk dkgoal"><b>预盈：</b><input id="dkGoal" inputmode="decimal" autocomplete="off" aria-label="预盈"></span><select id="dir" aria-label="预览方向"><option>%%SIDE%%</option><option>%%OTHER%%</option></select><button id="rndMode" hidden aria-label="随机打庄或打闲">随机</button></div>
@@ -1616,6 +1616,11 @@ function pxStake(a) {   // 474：只有买闲买点（拍拍闲、庄转闲）�
   const st = (a.combo && a.combo.settings) || {}, nm = cm.formal.map((x) => x.name), L = [['拍拍闲', st.pxPat], ['庄转闲', st.pxZzx]].filter(([n]) => nm.includes(n));
   if (!L.length) return null; const f = L.find(([, v]) => Number(v) > 0); return f ? String(f[1]).trim() : '';
 }
+let PX_DUAL = null;   // 475：同一口庄有买点、又有拍拍闲／庄转闲（框里填了数）→ 下一注照旧按庄，右上角蓝色小标签“买闲 50”，点一下两个对换
+function pxDual(a) { const cm = a && a.cm; if (!cm || !cm.formal.some((x) => x.side === 'B')) return null; const st = (a.combo && a.combo.settings) || {}, nm = cm.formal.map((x) => x.name);
+  const f = [['拍拍闲', st.pxPat], ['庄转闲', st.pxZzx]].find(([n, v]) => nm.includes(n) && Number(v) > 0); return f ? String(f[1]).trim() : null; }
+function pxTagShow() { const t = $('pxTag'); if (!t) return; const d = PX_DUAL; $('stake').classList.toggle('pxd', !!d); if (!d) { t.hidden = true; return; } const side = d.sw ? OWN : OTHER; t.hidden = false; t.textContent = side + ((d.sw ? d.own : d.oth) || '—'); t.className = side === '闲' ? '' : 'b'; t.title = '点一下换成' + mirrorText('买' + side, 'B'); }
+function pxSwap() { const d = PX_DUAL; if (!d) return; d.sw = !d.sw; const v = d.sw ? d.oth : d.own; $('stake').value = v; capLast = v; $('stake').classList.toggle('pxs', d.sw && OTHER === '闲'); $('dir').value = d.sw ? OTHER : OWN; pxTagShow(); render(); }
 function stakeCombo(a) {   // 425：只打庄——评分加注打勾时，赢了以后打组合的那几口按评分加减
   PX_HIT = false; { const px = pxStake(a); if (px !== null) { PX_HIT = px !== ''; return px; } }
   SCADJ.low = false; { const ns0 = MODE !== 'S' ? nsStake(a) : null; if (ns0) return ns0.v; }   // 429：无信号买庄三注
@@ -1689,10 +1694,10 @@ function cmGuide() {
 function entryFill(a) {
   advice = a;
   // 259：每出新的一口：出现买点 → 平均负；没有买点、刚记的是庄 → 小回合平均码洞；其他不填。同一口里你自己改的金额不动。
-  if (a.count !== follow.hand) { follow.hand = a.count; let v = cmOn() ? stakeCombo(a) : stake244(a); { const c = overCap(v); if (c !== null) { v = String(c); toast('建议注额超过限注，按限注 ' + c + ' 填'); } } if ($('stake').value !== v) $('stake').value = v; capLast = v; $('stake').classList.toggle('pxs', cmOn() && PX_HIT && v !== '' && OTHER === '闲'); }
+  if (a.count !== follow.hand) { follow.hand = a.count; let v = cmOn() ? stakeCombo(a) : stake244(a); { const c = overCap(v); if (c !== null) { v = String(c); toast('建议注额超过限注，按限注 ' + c + ' 填'); } } if ($('stake').value !== v) $('stake').value = v; capLast = v; $('stake').classList.toggle('pxs', cmOn() && PX_HIT && v !== '' && OTHER === '闲'); { const p = cmOn() ? pxDual(a) : null; PX_DUAL = p ? { own: v, oth: p, sw: false } : null; } pxTagShow(); }
   $('dir').value = (cmOn() ? a.cm && !a.cm.formal.some((x) => x.side === 'B') && a.cm.formal.some((x) => x.side === 'P') : a.direction === 'P') ? OTHER : OWN;
   if (MODE === 'U' && pick) $('dir').value = pick === 'B' ? '庄' : '闲';   // 随机打：预览方向跟随机结果
-  if (cmOn() && MODE !== 'S' && MODE !== 'U' && a.cm && nsStake(a)) $('dir').value = OWN;   // 429：无信号买庄三注这一组里方向一直是庄
+  if (cmOn() && MODE !== 'S' && MODE !== 'U' && a.cm && nsStake(a)) $('dir').value = OWN; if (PX_DUAL && PX_DUAL.sw) $('dir').value = OTHER;   // 475：点了小标签换成买闲，方向跟着   // 429：无信号买庄三注这一组里方向一直是庄
   $('entryTier').textContent = a.stake && a.quotes.length ? '胜进' + (a.tier + 1) + '档' : '';
   entryCaption();
 }
@@ -3815,7 +3820,7 @@ const openCombo = guard(async () => {
   $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { checks[x.dataset.ck] = x.checked; });
   follow.sig = null; await apply(act('setCombo', { checks, increment, dynIndex: Number(fdSel.value), dynRate: Number(cdSel.value), lockOn: $('lkOn').checked, lock: $('f1').value.trim(), stepOn: $('stOn').checked, step: $('f2').value.trim(), altOn: $('alOn').checked, xsOn: $('xsOn').checked, xsAdd: $('f3').value.trim(), xsTier: ($('dlgbody').querySelector('input[name=xsT]:checked') || {}).value || 'auto', xsMax: $('xsMax').value, mcOn: $('mcOn').checked, mcAdd: $('f4').value.trim(), scOn: $('scOn').checked, scStep: $('f5').value.trim(), nsA: $('nsA').value.trim(), nsB: $('nsB').value.trim(), nsC: $('nsC').value.trim(), pxPat: $('pxPat').value.trim(), pxZzx: $('pxZzx').value.trim(), fxLo: $('fxLo').value.trim(), fxHi: $('fxHi').value.trim(), fxStep: $('fxSt').value.trim(), fxReset: cm.settings.fxReset || 0, fxOn: $('fxOn').checked, zhOn: $('zhOn').checked, xsAlt: ($('dlgbody').querySelector('input[name=xsA]:checked') || {}).value || '2' }), '注码组合已保存');
 });
-$('stakeCap').onclick = openCombo;
+$('stakeCap').onclick = openCombo; $('pxTag').onclick = (e) => { e.stopPropagation(); pxSwap(); };   // 475
 ['mcLc', 'mcLc6'].forEach((id) =>   /* 439→440：近6口那组灯挪到右边小回合旁边，20口留左边 */ { if ($(id)) $(id).onclick = () => mcGuide(); });   // 416：点三盏灯看原因和改法
 $('startStake').onclick = OPS.start;
 $('tUndo').onclick = guard(async () => {
