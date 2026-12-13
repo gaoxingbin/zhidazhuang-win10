@@ -594,6 +594,7 @@ body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align
 .cur2 .c2blk{margin:0 0 4px}.cur2 .ag{margin:4px 0 0}.cur2 .agt{font-size:13px;margin:4px 0 2px 2px}.cur2 .ag>.agt{margin-top:0}
 .cur2 .agc{gap:2px;padding:2px}.cur2 .ac{min-height:27px;padding:2px 7px}.cur2 .ac>span{font-size:13px}.cur2 .ac>b{font-size:14px}.cur2 .ac.col>b{font-size:13px}
 .cur2 .ac .dkborrow{width:100px;font-size:13px}
+.hwage{border:1px solid #d7dde6;border-radius:6px;padding:4px 8px;margin:4px 0 8px;background:#fff;text-align:left}.hwage h3{margin:6px 0 2px;font-size:14px}
 .cur2 .agc,.srg .agc,.hsg .agc{grid-template-columns:repeat(3,minmax(0,1fr))}.cur2 .agc.c1,.srg .agc.c1{grid-template-columns:1fr}.cur2 .ac,.srg .ac,.hsg .ac{flex-direction:column;align-items:stretch;justify-content:center;gap:1px}.cur2 .ac>b,.srg .ac>b,.hsg .ac>b{text-align:left;white-space:normal;overflow-wrap:anywhere}.srg .ac.ed>b,.hsg .ac.ed>b{flex:none}.hsg .ac.w2{grid-column:span 2}.hsg .hsk{display:block;font-weight:400;color:#5d6472}.ac .ed2{display:flex;align-items:center;gap:4px}.ac .ed2 i{font-style:normal}.srlast{font-size:14px;font-weight:700;color:#333;padding:3px 8px 5px}   /* 481：小回合也排成九宫格；上小回合一行 */.cur2 .ac .dkborrow{width:100%;text-align:left}   /* 480：本回合格子排成九宫格，名字在上、数字在下，数字头对齐（左对齐） */
 .ac.ed>b{flex:0 1 55%;min-width:0}.cur2 .ac.ed>b{flex:none}.ac .edin{width:100%;box-sizing:border-box;font:inherit;font-weight:700;color:#0b3d75;text-align:left;border:1px solid #6b8fb5;border-radius:3px;background:#fff;padding:1px 4px;min-width:0}.ac .edin:focus{outline:2px solid #2f6fb3;background:#fffbe6}.ac.ed>span::after{content:'（直接填）';font-weight:400;color:#5a7a99;font-size:.85em}   /* 480：可以直接改的框：白底蓝边，名字旁边写“直接填” */
 body.viewonly .ac .edin{background:#eee;color:#666;pointer-events:none}
@@ -1034,7 +1035,7 @@ body.desk .dkcells .dkxw{grid-column:17/25!important;margin-left:2px!important;b
 body.desk .dkqbox .dkrow{gap:2px!important}
 body.desk .dkqbox .dkq{flex:1 1 0!important;padding-left:0!important}
 body.desk .dkqbox .dkq input{padding:0 3px!important}
-body.desk .dkqbox .dkq.x{flex:1.3 1 0!important;border:1px solid #8e8b84!important;height:24px!important}
+body.desk .dkqbox .dkq.x{flex:1 1 0!important;border:1px solid #8e8b84!important;height:24px!important}
 body.desk .dkcells .dkq input::placeholder{font-weight:800;opacity:1}
 body.desk .dkcells .dkq.w input::placeholder{color:#bd1935}
 body.desk .dkcells .dkq.l input::placeholder{color:#1558bb}
@@ -1190,7 +1191,7 @@ html:not(.phone) body.desk:not(.pop) #top .books #devName{padding:0 2px}
       <div class="dkc dkstrip" id="dkStrip"><div class="dkl"><b class="vlab"><span>买点</span><span>明细</span></b></div></div>
       <div class="dkc dkverd" id="dkVerd" title="374：强弱图、LSI60、CHOP、翻牌率四个指标合在一起的判断；点 ▸ 看五个指标（含百家乐K线图）"><div class="vbar" id="dkVBar"></div><b id="dkVTxt">等待</b><button class="dkb dkn" id="dkVTog" aria-expanded="false" aria-label="展开五个指标">▸</button></div>
       <div class="dkc dkrow dknoteC dknote3"><b class="dknote vlab"><span>限</span><span>注</span></b><input id="dkNote" autocomplete="off" placeholder="如 10 20 80" aria-label="限注：填几个数，最大的那个就是下一注的上限"></div>
-      <div class="dkc dkqbox"><div class="dkrow"><label class="dkq w" style="display:none"><input id="dkQW" inputmode="decimal" autocomplete="off" placeholder="赢"></label><label class="dkq l" style="display:none"><input id="dkQL" inputmode="decimal" autocomplete="off" placeholder="输"></label><button class="dkb" id="dkQOk">确定</button><button class="xdot" id="dkXT0" title="打闲" hidden>●</button><span class="xt" id="dkXT0n" hidden>打闲</span><span class="xs" id="dkXS" hidden>闲</span><label class="dkq x" id="dkXL"><input id="dkX" inputmode="decimal" autocomplete="off" placeholder="闲" aria-label="打闲金额：只看预赢、预输，不记账"></label></div></div>
+      <div class="dkc dkqbox"><div class="dkrow"><label class="dkq w"><input id="dkQW" inputmode="decimal" autocomplete="off" placeholder="赢"></label><label class="dkq l"><input id="dkQL" inputmode="decimal" autocomplete="off" placeholder="输"></label><button class="dkb" id="dkQOk">确定</button><button class="xdot" id="dkXT0" title="打闲" hidden>●</button><span class="xt" id="dkXT0n" hidden>打闲</span><span class="xs" id="dkXS" hidden>闲</span><label class="dkq x" id="dkXL"><input id="dkX" inputmode="decimal" autocomplete="off" placeholder="闲" aria-label="打闲金额：只看预赢、预输，不记账"></label></div></div>
       <div class="dkc dkxw">
         <div class="xp xpl"><span class="tl tl2" id="mcLc" title="码差比：本回合最近20口（点灯看原因和纠正建议）"><span class="tc" id="mcL20"><i class="g"></i><i class="y"></i><i class="r"></i></span></span><div class="xpt"><div class="xt2" id="dkXT1">本回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXCw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXCl">—</span></div></div></div>
         <div class="xp xpl"><div class="xpt"><div class="xt2" id="dkXT2">小回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXSw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXSl">—</span></div></div><span class="tl tl2" id="mcLc6" title="码差比：最近6口（点灯看原因和纠正建议）"><span class="tc" id="mcL6"><i class="g"></i><i class="y"></i><i class="r"></i></span></span></div></div>
@@ -1641,7 +1642,7 @@ function nxWhy() {   // 434：原来写在买点明细后面的注码说明，�
   const a = advice; if (!a || !a.cm) return ''; const cm = a.cm, L = [];
   try { if (winChain(cm) === 'formal') { const n = winChain.n, xp = n === 1 ? xsPlan(a) : null; L.push(mirrorText(xp ? xp.text : altOn(a) ? (n % 2 ? '交替锁利 第' + (n + 1) + '口打合计' : '交替锁利 第' + (n + 1) + '口减' + lockAmt(a)) : n === 2 && lockAmt(a) ? '第三口锁利 减' + lockAmt(a) : n >= 3 && stepAmt(a) ? '第' + (n + 1) + '口递增 加' + stepAmt(a) : '连赢第' + (n + 1) + '口：照注码组合金额', DIRECTION)); } } catch {}
   try { const zt = zhText(a); if (zt) L.push(zt); } catch {}
-  try { const px = sgPx(a), ns = px && !a.cm.formal.some((x) => x.side === 'B') ? null : sgNs(a); if (px) L.push(mirrorText('打闲第' + (px.k + 1) + '口 ' + (px.v || '—') + '（蓝色）', DIRECTION)); if (ns) L.push(mirrorText('无信号买庄第' + (ns.k + 1) + '口 ' + (ns.v || '—'), DIRECTION)); } catch {}   // 482：原来的无信号三注说明（nsStake）不再用
+  try { const px = sgPx(a), ns = px && !a.cm.formal.some((x) => x.side === 'B') ? null : MODE !== 'S' ? nsStake(a) : null; if (px) L.push(mirrorText('打闲第' + (px.k + 1) + '口 ' + (px.v || '—') + '（蓝色）', DIRECTION)); if (ns) L.push(mirrorText('无信号第' + (ns.k + 1) + '注 ' + (ns.v || '自己填'), DIRECTION)); } catch {}   // 485：无信号买庄恢复原来三注说明（nsStake，跟479一样）
   try { const ft = fxOn(a) ? fxText(fxRun(a)) : ''; if (ft) L.push(ft); } catch {}
   return '<p><b>下一注怎么来的：</b>' + (L.length ? L.map(esc).join('<br>') : '第一口／输了以后：平均负') + '</p>';
 }
@@ -1659,7 +1660,7 @@ function pxSwap() { const d = PX_DUAL; if (!d) return; d.sw = !d.sw; const v = d
 function stakeCombo(a) {   // 425：只打庄——评分加注打勾时，赢了以后打组合的那几口按评分加减
   PX_HIT = false; SG_DUAL = null; if (!sgSet()) { const cm = a.cm; if (cm && cm.formal.length && !cm.formal.some((x) => x.side === 'B') && cm.formal.some((x) => x.name === '拍拍闲' || x.name === '庄转闲')) return ''; }   // 484：共用注码空着时跟479一样——只有拍拍闲／庄转闲买点那一口不写（原来框空着就不写）
   { const px = sgPx(a); if (px) { if (a.cm.formal.some((x) => x.side === 'B')) SG_DUAL = px.v || null; else { PX_HIT = px.v !== ''; return px.v; } } }   // 482：打闲共用注码（原来474 pxStake 留着不用）
-  SCADJ.low = false; { const ns0 = sgNs(a); if (ns0) return ns0.v; }   // 482：无信号买庄共用注码（原来429三注 nsStake 留着不用）
+  SCADJ.low = false; { const ns0 = MODE !== 'S' ? nsStake(a) : null; if (ns0) return ns0.v; }   // 429：无信号买庄三注（485：恢复，跟479一样；482共用注码 sgNs 留着不用）
    const v = stakeCombo0(a); if (MODE !== 'B' || v === '' || !a.cm) return v; const st = (a.combo && a.combo.settings) || {}; if (st.zhOn !== false) return zhAdjust(a, v);   // 431：综合建议打开时，评分加注合进系数里，不再单独加减
   if (!st.scOn) return v;
   if (winChain(a.cm) !== 'formal') return v; if (winChain.n === 1 && XS_HANDS.get((view ? view.state.S : 0) + 1) === Number(v)) return v;   // 消数那一口不调
@@ -1733,7 +1734,7 @@ function entryFill(a) {
   if (a.count !== follow.hand) { follow.hand = a.count; let v = cmOn() ? stakeCombo(a) : stake244(a); { const c = overCap(v); if (c !== null) { v = String(c); toast('建议注额超过限注，按限注 ' + c + ' 填'); } } if ($('stake').value !== v) $('stake').value = v; capLast = v; $('stake').classList.toggle('pxs', cmOn() && PX_HIT && v !== '' && OTHER === '闲'); { const p = cmOn() ? SG_DUAL : null; PX_DUAL = p ? { own: v, oth: p, sw: false } : null; } pxTagShow(); }
   $('dir').value = (cmOn() ? a.cm && !a.cm.formal.some((x) => x.side === 'B') && a.cm.formal.some((x) => x.side === 'P') : a.direction === 'P') ? OTHER : OWN;
   if (MODE === 'U' && pick) $('dir').value = pick === 'B' ? '庄' : '闲';   // 随机打：预览方向跟随机结果
-  if (cmOn() && PX_HIT) $('dir').value = OTHER; else if (cmOn() && MODE !== 'S' && MODE !== 'U' && a.cm && sgNs(a)) $('dir').value = OWN; if (PX_DUAL && PX_DUAL.sw) $('dir').value = OTHER;   // 482：打闲这一组里方向一直是闲   // 475：点了小标签换成买闲，方向跟着   // 429：无信号买庄三注这一组里方向一直是庄
+  if (cmOn() && PX_HIT) $('dir').value = OTHER; else if (cmOn() && MODE !== 'S' && MODE !== 'U' && a.cm && nsStake(a)) $('dir').value = OWN; if (PX_DUAL && PX_DUAL.sw) $('dir').value = OTHER;   // 482：打闲这一组里方向一直是闲   // 475：点了小标签换成买闲，方向跟着   // 429：无信号买庄三注这一组里方向一直是庄
   $('entryTier').textContent = a.stake && a.quotes.length ? '胜进' + (a.tier + 1) + '档' : '';
   entryCaption();
 }
@@ -2208,7 +2209,7 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
     if (!vals.length && $('dkX').value.trim()) { dkXianFill(); return; }   // 373：只填了打闲金额 → 只刷新打闲假如赢/假如输，不记账
     if (vals.length !== 1) return toast('请只在赢或输其中一框填写金额');
     if (!/^[0-9]+(?:\.[0-9]{1,2})?$/.test(vals[0][1])) return toast('请输入非负金额，最多两位小数');
-    $('qamt').value = vals[0][1]; $(vals[0][0] === 'W' ? 'qWin' : 'qLose').click(); $('dkQW').value = $('dkQL').value = '';
+    const won = vals[0][0] === 'W'; guard(async () => { await apply(act('quick', won, vals[0][1], $('dir').value === '闲' ? 'P' : 'B', true), (won ? '赢 ' : '输 ') + vals[0][1] + ' 已记入账户'); $('dkQW').value = $('dkQL').value = ''; })();   // 485：赢、输两个框放回来（用户要求）：赢填多少账户就加多少，输填多少就减多少，不记口
   };
   $('dkK').onclick = klOpen;
   $('dkX').oninput = dkXianFill; $('dkX').onkeydown = (e) => { if (e.key === 'Enter') dkXianFill(); };   // 373：打闲金额一边打一边算
@@ -2710,7 +2711,7 @@ function fillHis() {   // 287：做成格子；451：精简，只留重要的，
   ${agrp('② 资产与回撤', '', [edCell('启动真实账户资产', 'hisInit', edv(v.initial)), edCell('当前真实账户资产', 'hisFunds', edv(v.funds)), acell('历史真实盈亏', sgn(s.L)), acell('累计存取款', esc(W(s.V))), acell('历史最大动用资产', esc(W(hiA))), acell('历史最大回撤' + since, x.dd ? `<span style="color:#1767aa">${esc(W(x.dd.v))}</span>${x.dd.at ? `<small style="font-weight:400;color:#5d6472">（第${x.dd.at}口）</small>` : ''}` : '—')])}
   ${agrp('③ 平均负与上下风', '', [acell('历史平均负 / 最大', esc((his.average === null ? '—' : String(his.average)) + ' / ' + (maxAvg === null ? '—' : String(maxAvg)))), acell('历史最大上风 / 下风', esc(up + '口 / ' + dn + '口')), acell('回归零轴次数', esc(String(s.M)))])}</div>   <!-- 467：历史虚拟追加 这一格去掉（用户不要了）；功能和数据不动 -->
   <!-- 466：④ 资金回合 小表格去掉（点不开，用户不要了）；数据还在，资金回合明细表照样能看 -->
-  <div class="agt fx">④ 资金走势、曲线图与时薪</div><div class="ops hops"><button data-op="graph">历史资金走势图</button><button data-op="closelog">历史资金曲线图（收盘日志）</button><button data-op="wagedet">计时与时薪明细</button></div>
+  <div class="agt fx">④ 资金走势、曲线图与时薪</div><div class="ops hops"><button data-op="graph">历史资金走势图</button><button data-op="closelog">历史资金曲线图（收盘日志）</button><button data-op="wagedet">${HIS_WAGE_OPEN ? '▾' : '▸'} 计时与时薪明细</button></div>${HIS_WAGE_OPEN ? `<div class="hwage">${hisWage()}</div>` : ''}
   <div class="agt fx">⑤ 回合与庄闲回归</div><div class="ops hops"><button data-op="mtable">资金回合明细表</button><button data-op="regraph">庄闲回归走势图</button><button data-op="rounds">庄闲回合（每回合最长庄闲）</button><button data-op="recovery">庄闲回归50%／100%</button><button data-op="interval">区间真实盈亏</button></div>
   <details id="hisFix"${HIS_FIX_OPEN ? ' open' : ''}><summary class="hfsum">⑥ 更正与撤销　⑦ 备份与恢复（点开）</summary>
   <div class="agt fx">⑥ 更正与撤销</div><div class="ops hops hdk"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button></div>
@@ -2718,7 +2719,9 @@ function fillHis() {   // 287：做成格子；451：精简，只留重要的，
   </details>
   <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-241 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
 }
-var HIS_OLD = null;   // 483：历史回合原来的单格和隐藏框里重复的两个按钮（不显示，留着以后要用）
+var HIS_OLD = null;
+let HIS_WAGE_OPEN = false;   // 485：历史回合里“计时与时薪明细”直接在下面展开（以前弹对话框，电脑版历史集锦开在左边小窗口时对话框弹到主窗口后面，看起来点了没反应）
+const hisWage = () => { try { return wageHtml().replace('（点“时薪统计口数”）', '（在时薪框里填口/小时）'); } catch (e) { return '<p class="sync" style="text-align:left">时薪明细读不出来：' + esc(e.message || String(e)) + '</p>'; } };   // 483：历史回合原来的单格和隐藏框里重复的两个按钮（不显示，留着以后要用）
 function openSheet(which, anchor) {
   const sh = $(which === 'his' ? 'sheetHis' : 'sheetCur'); (which === 'his' ? fillHis : fillCur)(); sh.classList.add('on');
   if (anchor === 'cur-assets' || anchor === 'cur-wind') { CUR_ASSETS_OPEN = true; $('cur-assets').open = true; }
@@ -3775,7 +3778,7 @@ const OPS = {
   crate: guard(async () => { const r = await ask('设置每小时口数', [{ label: '一小时＝多少口（空＝不填）', value: book.clockRate || '' }]); if (!r) return; await apply(act('setClockRate', r.values[0]), '每小时口数已保存'); if ($('sheetCur').classList.contains('on')) fillCur(); }),
   cend: guard(async () => { const c = ses.engine.clockView().clock[0]; const r = await ask('结束计时回合', [{ label: '一小时＝多少口', value: book.clockRate || '' }], undefined, '<p>' + esc(clockLabel(c)) + '</p>'); if (!r) return; await apply(act('finishClock', r.values[0]), '第' + c.number + '回合计时已结束'); if ($('sheetCur').classList.contains('on')) fillCur(); }),
   wage: guard(async () => { const ws = book.wageSegs || []; const r = await ask('时薪统计', [{ label: '一小时＝多少口；修改后开启新阶段', value: ws.length ? ws[ws.length - 1].rate : '' }]); if (!r) return; await apply(act('setWageRate', r.values[0]), '时薪口数已保存'); }),
-  wagedet: () => ask('计时与时薪明细', [], [['关闭', '']], wageHtml()),
+  wagedet: () => { const sh = $('sheetHis'); if (sh && sh.classList.contains('on')) { HIS_WAGE_OPEN = !HIS_WAGE_OPEN; fillHis(); return; } return ask('计时与时薪明细', [], [['关闭', '']], hisWage()); },   // 485
   wagewin: guard(async () => {   // 479：时薪一个大框——口/小时（计时、时薪、回归统计共用这一个数）、计时、时薪明细
     const rateNow = () => { const ws = book.wageSegs || []; return book.clockRate || (ws.length ? ws[ws.length - 1].rate : '') || book.recoveryRate || ''; };
     const clockTxt = () => { const c = ses.engine.clockView().clock[0]; let t = null; try { t = clockDuration(c.count, c.rate); } catch {} return '第' + c.number + '回合｜' + c.count + '口' + (t ? '｜' + t.hours + '小时' + String(t.minutes.roundTo(0)) + '分' : ''); };
@@ -3905,18 +3908,18 @@ const openCombo = guard(async () => {
   const gE = grp('⑤', '码差比与近6口', [
     cell('码差比', `<span class="ccdg">${mcText}</span>`, '', 'ccw2'),
     cell('近6口纠正', `最低 <input id="fxLo" inputmode="decimal" value="${esc(cm.settings.fxLo || '60')}" class="ccin s"> 最高 <input id="fxHi" inputmode="decimal" value="${esc(cm.settings.fxHi || '250')}" class="ccin s"> 级差 <input id="fxSt" inputmode="decimal" value="${esc(cm.settings.fxStep || '20')}" class="ccin s">`, onBox(`id="fxOn"${cm.settings.fxOn !== false ? ' checked' : ''}`), 'ccw2')]);
-  // 482：原来⑥无信号买庄三注、⑦买闲注码（gF0、gG0）不显示，框里的数留着；换成下面一组共用注码，九宫格排，数字靠左对齐
+  // 482：原来⑦买闲注码（gG0）不显示，框里的数留着；换成下面一组打闲注码，九宫格排，数字靠左对齐
+  // 485：用户要求无信号买庄不跟打闲共用，恢复原来⑥无信号买庄三注（gF0，跟479一样）；打闲那套注码改成⑦
+  const gF0 = grp('⑥', '无信号买庄三注', [cell('三注金额', ['nsA', 'nsB', 'nsC'].map((k, i) => `第${i + 1}注 <input id="${k}" inputmode="decimal" value="${esc(cm.settings[k] || '')}" class="ccin s">`).join(' '), '', 'ccw2')], '第四注起自己手填');
   const sgN = book.notes || {}, sgM0 = ['alt', 'inc', 'flat'].includes(sgN.sgMode) ? sgN.sgMode : 'inc';
   const sgc = (cls, name, val, id = '') => `<div class="sgc ${cls}"><span>${no()}${name}</span><b${id ? ` id="${id}"` : ''}>${val}</b></div>`;
-  const gF = `<div class="ccgp"><div class="ccgt">⑥ ${mirrorText('打闲 · 无信号买庄注码', DIRECTION)}<span class="ccgn">两个共用；输了这一组结束，下个信号从第一口重来</span></div><div class="ccl sgg">${[
+  const gF = `<div class="ccgp"><div class="ccgt">⑦ ${mirrorText('打闲注码', DIRECTION)}<span class="ccgn">输了这一组结束，下个信号从第一口重来</span></div><div class="ccl sgg">${[
     sgc('', '注码', `<input id="sgX" inputmode="decimal" value="${esc(sgN.sgX || '')}" class="ccin">`),
     sgc('', '锁利（递增额）', `<input id="sgL" inputmode="decimal" value="${esc(sgN.sgL || '')}" class="ccin">`),
     sgc('sgm', '第四口起（打勾选一种）', radios('sgM', [['alt', '交替'], ['inc', '递增'], ['flat', '平注']], sgM0)),
-    sgc('sgw ns', mirrorText('无信号买庄（红色）', DIRECTION), '—', 'sgNsV'),
     sgc('sgw px', mirrorText('打闲：拍拍闲 · 突破打单跳 · 庄转闲（蓝色）', DIRECTION), '—', 'sgPxV')].join('')}</div></div>`;
-  const gF0 = grp('⑥', '无信号买庄三注', [cell('三注金额', ['nsA', 'nsB', 'nsC'].map((k, i) => `第${i + 1}注 <input id="${k}" inputmode="decimal" value="${esc(cm.settings[k] || '')}" class="ccin s">`).join(' '), '', 'ccw2')], '第四注起自己手填');
   const gG0 = grp('⑦', mirrorText('买闲注码', DIRECTION), [cell(mirrorText('拍拍闲 ／ 庄转闲', DIRECTION), `${mirrorText('拍拍闲', DIRECTION)} <input id="pxPat" inputmode="decimal" value="${esc(cm.settings.pxPat || '')}" class="ccin s"> ${mirrorText('庄转闲', DIRECTION)} <input id="pxZzx" inputmode="decimal" value="${esc(cm.settings.pxZzx || '')}" class="ccin s">`, '', 'ccw2')], mirrorText('出这个买点下一注就打框里的数（蓝色）；空着不写', DIRECTION));   // 474：两个放在同一格
-  const html = `<label style="display:${cmOn() ? 'none' : 'block'};margin:0 0 6px;font-weight:700;color:#bd1935"><input type="checkbox" id="ccOn"${coverCombo ? ' checked' : ''}> 全买点接注码组合（关＝全买点只用平均负；开＝用下面合计）</label><div class="ccw ccx"><div class="ccA">${gA}${gB}</div><div class="ccB">${gC}${gD}${gE}${gF}</div></div>
+  const html = `<label style="display:${cmOn() ? 'none' : 'block'};margin:0 0 6px;font-weight:700;color:#bd1935"><input type="checkbox" id="ccOn"${coverCombo ? ' checked' : ''}> 全买点接注码组合（关＝全买点只用平均负；开＝用下面合计）</label><div class="ccw ccx"><div class="ccA">${gA}${gB}</div><div class="ccB">${gC}${gD}${gE}${gF0}${gF}</div></div>
     <details class="cch"><summary>说明（点开看） ▸</summary><p class="sync" style="text-align:left">平均负、平均码洞、虚拟追加自动填（虚拟追加按下风口数分摊成每口）；<br>增量资金手动填。<br>资金动态、注码动态：选好档位，只加比平均负多出的部分（资金动态＝平均负×0.3起，注码动态＝所选注码减平均负），有手气时打勾，没有就不勾。<br>${cmOn() ? '综合模式（现在用的具体名称买点）：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。全买点在综合模式里不用，那个勾已经收起来。' : '打开“全买点接注码组合”：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。关着就一直只打平均负。'}<br>第三口锁利（打勾才用）：连赢两口（两连庄）后的第三口＝合计减锁利金额，比如合计130、锁20 → 打110；没开递增时第四口起恢复合计。<br>第四口起递增（打勾才用）：第四口＝第三口＋递增，第五口＝第四口＋递增，以此类推，比如第三口110、递增20 → 130、150、170……输一口重新开始。<br>交替锁利（打勾才用，用上面锁利框的金额，跟递增二选一）：一口合计、一口锁利轮着打，比如平均负80、合计130、锁20 → 80、130、110、130、110……输一口重新开始。<br>消数（打勾才用）：赢了第一口以后那一口（胜进口）打盈亏整理里的输额＋消数加码。选“最大／第二大／第三大”就固定从那一笔消，比如输150、130、110，加20 → 170／150／130。选“自动”按指标打分：庄强长路+2、庄强+1、闲强−2、方向不明−1，庄路模仿走两个庄或三个庄+2、走单跳−2，这一口有买庄买点+1；4分以上消最大，2～3分消第二大，1分消第三大，0分以下不消，照常打组合。自动最高档：分数再高也只消到所选那一档，比如选“最高消到第二大”，4分以上也只消第二大。拍拍庄例外：只要这一串连赢是从拍拍庄买点开始的，自动档直接消最大（不受最高档限制）；但遇到交替行情（最近四列是拍拍庄和另一种轮着来，买点明细会显示“交替行情”），拍拍庄降到第三大。消数那一口以后照常按组合、锁利、递增走。<br>码差比＝本回合赢的那几口平均注额÷输的那几口平均注额；保本码差比按胜率算（庄赢扣5%）：胜率45%要1.29、40%要1.58、35%要1.96，高于它赚钱、低于它亏钱，目标＝保本＋0.2。胜进口保本金额＝平均负×保本码差比；“每注盈利”打勾后，胜进口＝保本金额＋您填的数（消数那一口还是按消数）。诊断每口自动查：连输两口、超一倍、输后多打、码差比低于保本或离目标不够，诊断变了弹字幕、读一遍，变红时买点明细后面写一小段。注意：胜率是已经打过的，后面胜率变了，保本线每口重新算。<br>评分加注（打勾才自动填）：赢了以后打组合金额的那几口，按评分每分加减（默认10）：5分加50、−2分减20；最低打到平均负下调一成（取整十，平均负80最低70）、不超过限注；消数那一口不调。评分显示在九宫格右下角小回合预赢预输那一格最上面，点它看分数怎么来的。<br>近6口纠正：码差比最近6口变红时，买点明细后面写“建议下一口多少、最快几口回绿”（只提示）；最低、最高、每级差在这里改，默认60、250、20；后面打勾＝开，不勾＝关（关了不提示、右边那列灯不亮）。<br>无信号买庄三注：无信号买庄出来以后，第一注、第二注、第三注按这三个框打（比如60、80、100），第四注起不填、自己手填；出闲这一组结束，下一组无信号买庄出来再从第一注开始。框里的数一直留着，自己改才变；三个都空着就照原来的打法。<br>综合建议（默认开）：第一口、输了以后照旧打平均负；436：胜进口一律以注码组合合计为底，消数或码差比算出来比合计小就打合计；系数只用在赢了以后的第一口胜进（第二口庄），第三口起照注码组合原来的金额，不再加。第二口庄以上面合计（消数那一口用消数金额）为底，乘综合系数：从1.0起，四个指标（强弱图、LSI60、CHOP、翻牌率）——刚转庄强的头6口里，四个全说庄强长路（强庄密集区）+0.3、庄密集区（庄强长路）+0.2、庄强+0.1；闲强−0.2、闲密集区−0.3、四个全说闲强长路（强闲密集区）−0.4；评分（扣掉庄强闲强那部分）3分以上+0.2、−1分以下−0.2；这串连赢开头的买点下注20口以上、赢55%以上+0.2、45%以下−0.2；近6口黄灯−0.1、红灯−0.3。不是刚转庄强（庄强走过6口、这段庄强里第二口庄加注输过一次、闲强或方向不明）只减不加，最多1.0；消数那一口最多1.0。437：第二口只增不减，系数最低1.0、最高1.5；以注码组合金额为底直接乘，凑成5的倍数，系数1.0就是组合原数，不低于平均负、不超过限注。<br>消数选“自动”且开着综合建议时，按同一个系数选：1.3以上消最大、1.15以上第二大、1.0第三大、不到1.0不消（自动最高档照样管）；拍拍庄开头的连赢消最大；交替行情按“交替行情消”选的那一档（默认第三大）。消数那口赢了，优先消标着“←消数”的那一笔；系数变小消不了它，就照原来的规则往下消（不超过这口金额的最大一笔，赢的不超过那笔一倍）。</p></details>`;
   $('dlg').classList.add('ccwide'); const pr = ask('注码组合｜开着的项目相加＝下一注金额', [], [['取消', ''], ['保存', 'ok', 'primary']], html); pr.finally(() => $('dlg').classList.remove('ccwide'));   // 426：注码组合框加宽、分左右两栏
   const inc = $('f0'), okInc = () => { const v = inc.value.trim(); return v && /^\d+(\.\d+)?$/.test(v) && Number(v) > 0 ? v : ''; };
@@ -3925,7 +3928,7 @@ const openCombo = guard(async () => {
     const it = { ...items, increment: okInc() ? comboValues({}, null, '', okInc(), DIRECTION).increment : null }, c = {};
     $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { c[x.dataset.ck] = x.checked; }); const t = comboTotal(it, c); $('cbTotal').textContent = t === '—' ? '—' : roundTen(t); };
   $('alOn').onchange = () => { if ($('alOn').checked) $('stOn').checked = false; }; $('stOn').onchange = () => { if ($('stOn').checked) $('alOn').checked = false; };   // 407：交替锁利和递增二选一
-  const sgShow = () => { const x = Number($('sgX').value), l = Number($('sgL').value), m = ($('dlgbody').querySelector('input[name=sgM]:checked') || {}).value || 'inc', t = x > 0 ? sgList({ x, l: l > 0 ? l : 0, mode: m }) : '空着＝不自动填'; $('sgNsV').textContent = t; $('sgPxV').textContent = t; };   // 482
+  const sgShow = () => { const x = Number($('sgX').value), l = Number($('sgL').value), m = ($('dlgbody').querySelector('input[name=sgM]:checked') || {}).value || 'inc', t = x > 0 ? sgList({ x, l: l > 0 ? l : 0, mode: m }) : '空着＝不自动填'; $('sgPxV').textContent = t; };   // 482
   ['sgX', 'sgL'].forEach((id) => { $(id).oninput = sgShow; }); $('dlgbody').querySelectorAll('input[name=sgM]').forEach((x) => { x.onchange = sgShow; }); sgShow();
   $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { x.onchange = live; }); inc.oninput = live; fdSel.onchange = live; cdSel.onchange = live; $('cbClear').onclick = () => { inc.value = ''; live(); }; live();
   const r = await pr; if (!r) return; const checks = {}, increment = inc.value.trim();
@@ -3934,7 +3937,7 @@ const openCombo = guard(async () => {
     act('setNotes', { sgX: sx, sgL: sl, sgMode: sm }); }
   coverCombo = $('ccOn').checked; try { localStorage.setItem(CC_KEY, coverCombo ? '1' : '0'); } catch {} uiPush();   // 299
   $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { checks[x.dataset.ck] = x.checked; });
-  follow.sig = null; await apply(act('setCombo', { checks, increment, dynIndex: Number(fdSel.value), dynRate: Number(cdSel.value), lockOn: $('lkOn').checked, lock: $('f1').value.trim(), stepOn: $('stOn').checked, step: $('f2').value.trim(), altOn: $('alOn').checked, xsOn: $('xsOn').checked, xsAdd: $('f3').value.trim(), xsTier: ($('dlgbody').querySelector('input[name=xsT]:checked') || {}).value || 'auto', xsMax: $('xsMax').value, mcOn: $('mcOn').checked, mcAdd: $('f4').value.trim(), scOn: $('scOn').checked, scStep: $('f5').value.trim(), nsA: cm.settings.nsA || '', nsB: cm.settings.nsB || '', nsC: cm.settings.nsC || '', pxPat: cm.settings.pxPat || '', pxZzx: cm.settings.pxZzx || '', fxLo: $('fxLo').value.trim(), fxHi: $('fxHi').value.trim(), fxStep: $('fxSt').value.trim(), fxReset: cm.settings.fxReset || 0, fxOn: $('fxOn').checked, zhOn: $('zhOn').checked, xsAlt: ($('dlgbody').querySelector('input[name=xsA]:checked') || {}).value || '2' }), '注码组合已保存');
+  follow.sig = null; await apply(act('setCombo', { checks, increment, dynIndex: Number(fdSel.value), dynRate: Number(cdSel.value), lockOn: $('lkOn').checked, lock: $('f1').value.trim(), stepOn: $('stOn').checked, step: $('f2').value.trim(), altOn: $('alOn').checked, xsOn: $('xsOn').checked, xsAdd: $('f3').value.trim(), xsTier: ($('dlgbody').querySelector('input[name=xsT]:checked') || {}).value || 'auto', xsMax: $('xsMax').value, mcOn: $('mcOn').checked, mcAdd: $('f4').value.trim(), scOn: $('scOn').checked, scStep: $('f5').value.trim(), nsA: $('nsA').value.trim(), nsB: $('nsB').value.trim(), nsC: $('nsC').value.trim(), pxPat: cm.settings.pxPat || '', pxZzx: cm.settings.pxZzx || '', fxLo: $('fxLo').value.trim(), fxHi: $('fxHi').value.trim(), fxStep: $('fxSt').value.trim(), fxReset: cm.settings.fxReset || 0, fxOn: $('fxOn').checked, zhOn: $('zhOn').checked, xsAlt: ($('dlgbody').querySelector('input[name=xsA]:checked') || {}).value || '2' }), '注码组合已保存');
 });
 $('stakeCap').onclick = openCombo; $('pxTag').onclick = (e) => { e.stopPropagation(); pxSwap(); };   // 475
 ['mcLc', 'mcLc6'].forEach((id) =>   /* 439→440：近6口那组灯挪到右边小回合旁边，20口留左边 */ { if ($(id)) $(id).onclick = () => mcGuide(); });   // 416：点三盏灯看原因和改法

@@ -321,7 +321,7 @@ export class EventStore {
   get(i) { const k = KCH[this.kind[i]], amt = BigInt(this.amt[i]);
     if (k === 'B' || k === 'P') return { id: this.id[i], a: k, b: amt, c: this.flag[i] & 1, side: this.flag[i] & 2 ? 'P' : 'B', t: this.t[i] };
     // 462：纯净账户——快速盈亏全部不算；改之前的存取款 / 修改账户资产不算（记录都还在，只是不计入，book.pure 去掉就恢复）
-    const off = k === 'Q' ? this.noQuick : this.pureCut > 0 && this.id[i] <= this.pureCut;
+    const off = k === 'Q' ? this.noQuick || (this.quickCut > 0 && this.id[i] <= this.quickCut) : this.pureCut > 0 && this.id[i] <= this.pureCut;   // 485：赢、输框放回来以后新记的快速盈亏照常计入，462以前的照旧不算
     return { id: this.id[i], a: null, b: null, u: off ? 0n : amt, quick: k === 'Q', t: this.t[i] }; }
   isValid(i) { return this.kind[i] === 1 || this.kind[i] === 2; }
   lastId() { return this.n ? this.id[this.n - 1] : 0; }
@@ -350,7 +350,7 @@ export function newBook(direction, initialYuan = '2000') {
 // 240 升级（电脑版 modification_one 第一次打开时）：自动追加从现有最后一口以后默认关闭；平均负从现有最后一个有效口以后只算真实输赢
 // 462：纯净账户（用户要求）：账户资产＝初始资金＋每口输赢；去掉快速盈亏；这次改之前的存取款 / 修改账户资产都不再计入（之后新记的照常计入）。
 // 只记一个标记 book.pure，账本里的记录一条不删；把 book.pure 去掉就能恢复原来的算法
-export function applyPure(book) { const p = book.pure, st = book.store; if (!st) return; st.noQuick = !!(p && p.quick); st.pureCut = p && p.cash ? Number(p.cut) || 0 : 0; }
+export function applyPure(book) { const p = book.pure, st = book.store; if (!st) return; st.noQuick = !!(p && p.quick); st.pureCut = p && p.cash ? Number(p.cut) || 0 : 0; st.quickCut = p && !p.quick ? Number(p.qcut) || 0 : 0; }
 export function upgrade462(book, cash = true) {
   if (book.pure) return false;
   book.pure = { cut: book.store.length ? book.store.lastId() : 0, cash: !!cash, quick: true }; applyPure(book); return true;
@@ -586,11 +586,12 @@ export class Session {
     const i = this.book.store.push({ id: this.book.nextId++, k: result, amt: stake, flag: restart, side: this.book.direction === 'U' && result === 'B' ? side : 'B', t: now(), src, dev: devIndex(this.book) }); this.engine.catchUp(); return { from: i };
   }
   cash(yuan) { const v = cents(yuan); const i = this.book.store.push({ id: this.book.nextId++, k: 'U', amt: v, t: now() }); this.engine.catchUp(); return { from: i }; }
-  quick(won, yuan, side = 'B') {
-    if (this.book.pure && this.book.pure.quick) throw Error('快速盈亏已经去掉了');
+  quick(won, yuan, side = 'B', exact = false) {
     const stake = cents(yuan); if (stake < 0n) throw Error('请输入非负金额');
+    // 485：电脑版赢、输两个框放回来（用户要求）：第一次再记快速盈亏时打开，以前（462去掉时）的快速盈亏记录照旧不算，从这一条起照常计入
+    if (this.book.pure && this.book.pure.quick) { this.book.pure.quick = false; this.book.pure.qcut = this.book.store.length ? this.book.store.lastId() : 0; applyPure(this.book); }
     const banker = this.book.direction === 'B' || (this.book.direction === 'U' && side !== 'P');
-    const delta = won ? (banker ? (stake * 95n + 50n) / 100n : stake) : -stake;
+    const delta = won ? (exact ? stake : banker ? (stake * 95n + 50n) / 100n : stake) : -stake;   // 485：赢框填多少就加多少（exact），输框填多少就减多少
     const i = this.book.store.push({ id: this.book.nextId++, k: 'Q', amt: delta, t: now() }); this.engine.catchUp(); return { from: i };
   }
   _anchorItem(list, item, kind, value) {   // 新条目挂在最后一口上：引擎已算到最后一口，直接补上这一条即可
