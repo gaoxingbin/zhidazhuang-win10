@@ -4656,7 +4656,7 @@ function curAssetsCells() {   // 469：本回合资产各组的格子单独拿�
   const round = [acell('资金回合', esc('第' + cur.money_number + '回合 · 已打' + cur.money_hands + '口'))], capC = [acell('可动用注码余额', esc((cur.reserve.capacity === null ? '—' : cur.reserve.capacity) + '注')), acell('本回合最大可动用注码数（历史最高）', esc(cap), 'w col')];
   // 480：本回合账户资产、初始账户资产、最大动用资产直接在框里填（填多少就是多少，跟账户联动）；做盘虚拟资产、做盘盈亏不显示（hidden 里留着，算法不变）；最大下风 / 上风并成一格
   const dwT = dw ? OTHER + '多' + Math.abs(dw) + '口' : '0口', uwT = OWN + '多' + cur.money_max_upwind + '口';
-  return { assets: [edCell('本回合账户资产', 'funds', edv(v.funds)), edCell('初始账户资产', 'initial', edv(v.initial)), edCell('最大动用资产', 'peak', edv(v.max_assets))], pl: [acell('账户回合实盈亏', esc(W(s.I)))], round, cap: capC,
+  return { assets: [edCell('本回合账户资产', 'funds', edv(v.funds)), edCell('初始账户资产', 'initial', edv(v.initial)), edCell('最大动用资产', 'peak', edv(v.max_assets))], pl: [acell('账户回合实盈亏', esc(W((() => { const a = ses.engine.assetStats().current; return a.account_assets - a.initial; })())))] /* 497：实盈亏＝本回合账户资产－本回合开始时的账户资产（跟平均负同一个口径，含快速盈亏、资金存取），框里一改马上跟着变；原来只算每口记录的输赢（s.I），不含存取 */, round, cap: capC,
     wind: [acell(OWN + OTHER + '差 / 胜率', esc($('g-diff').textContent)), acell(OWN + ' / ' + OTHER, esc(ow + ' / ' + (s.G - ow))), acell('最大下风 / 上风', esc(dwT + ' / ' + uwT))],
     hidden: { assets: [acell('做盘虚拟资产', esc(W(v.virtual.combined_assets)))], pl: [acell('做盘盈亏', esc(W(v.virtual.combined_profit)))], wind: [acell('最大下风', esc(dwT)), acell('最大上风', esc(uwT))] } };
 }
