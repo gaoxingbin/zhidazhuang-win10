@@ -590,7 +590,7 @@ export class Session {
     const stake = cents(yuan); if (stake < 0n) throw Error('请输入非负金额');
     // 485：电脑版赢、输两个框放回来（用户要求）：第一次再记快速盈亏时打开，以前（462去掉时）的快速盈亏记录照旧不算，从这一条起照常计入
     if (this.book.pure && this.book.pure.quick) { this.book.pure.quick = false; this.book.pure.qcut = this.book.store.length ? this.book.store.lastId() : 0; applyPure(this.book); }
-    const banker = this.book.direction === 'B' || (this.book.direction === 'U' && side !== 'P');
+    const banker = this.book.direction === 'B' || this.book.direction === 'S' || (this.book.direction === 'U' && side !== 'P');   // 486：评分打庄也是打庄，赢了扣5%（跟记一口庄赢一样；461以前评分打庄没扣）
     const delta = won ? (exact ? stake : banker ? (stake * 95n + 50n) / 100n : stake) : -stake;   // 485：赢框填多少就加多少（exact），输框填多少就减多少
     const i = this.book.store.push({ id: this.book.nextId++, k: 'Q', amt: delta, t: now() }); this.engine.catchUp(); return { from: i };
   }

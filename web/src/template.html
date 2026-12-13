@@ -2209,7 +2209,7 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
     if (!vals.length && $('dkX').value.trim()) { dkXianFill(); return; }   // 373：只填了打闲金额 → 只刷新打闲假如赢/假如输，不记账
     if (vals.length !== 1) return toast('请只在赢或输其中一框填写金额');
     if (!/^[0-9]+(?:\.[0-9]{1,2})?$/.test(vals[0][1])) return toast('请输入非负金额，最多两位小数');
-    const won = vals[0][0] === 'W'; guard(async () => { await apply(act('quick', won, vals[0][1], $('dir').value === '闲' ? 'P' : 'B', true), (won ? '赢 ' : '输 ') + vals[0][1] + ' 已记入账户'); $('dkQW').value = $('dkQL').value = ''; })();   // 485：赢、输两个框放回来（用户要求）：赢填多少账户就加多少，输填多少就减多少，不记口
+    const won = vals[0][0] === 'W'; guard(async () => { await apply(act('quick', won, vals[0][1], $('dir').value === '闲' ? 'P' : 'B'), (won ? '快速赢' : '快速输') + '已记入'); $('dkQW').value = $('dkQL').value = ''; })();   // 485：赢、输两个框放回来（用户要求），不记口；486：跟以前一样，赢庄扣5%抽水（赢40加38），输填多少减多少
   };
   $('dkK').onclick = klOpen;
   $('dkX').oninput = dkXianFill; $('dkX').onkeydown = (e) => { if (e.key === 'Enter') dkXianFill(); };   // 373：打闲金额一边打一边算
