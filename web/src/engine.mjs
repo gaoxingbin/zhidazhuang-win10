@@ -1315,7 +1315,7 @@ export function noSignalAmount(sr) {
 }
 export function noSignalLabel(sr, lastBanker) { if (!lastBanker) return ''; const a = noSignalAmount(sr && sr.active ? sr : null); return NO_SIGNAL + (a ? ' ' + a : ''); }
 // ---------- 241 注码组合（stake_combo_241，下一注▸）：开着的项目相加＝下一注联动金额 ----------
-export const COMBO_ITEMS = [['real', '平均负'], ['code_hole', '平均码洞'], ['manual', '手动虚拟追加'], ['auto', '自动虚拟追加'], ['increment', '增量资金'], ['fund_dyn', '资金动态'], ['count_dyn', '注码动态']];
+export const COMBO_ITEMS = [['real', '平均负'], ['code_hole', '平均码洞'], ['manual', '虚拟追加'], ['increment', '增量资金'], ['fund_dyn', '资金动态'], ['count_dyn', '注码动态']];   // 476：手动、自动虚拟追加合成一项“虚拟追加”
 const COMBO_CHECKS = { real: true, code_hole: true, manual: true, auto: false, increment: true, fund_dyn: false, count_dyn: false };   // 338：资金动态、注码动态默认关（有手气时自己打勾）   // 241：自动虚拟追加默认关，其余四项默认开
 const posQ = (v) => { if (v == null) return null; const q = v instanceof Q ? v : qOf(v); return q && q.sign() > 0 ? q : null; };
 export function comboSettings(c) { const checks = { ...COMBO_CHECKS }; for (const k of Object.keys(COMBO_CHECKS)) if (c && c.checks && k in c.checks) checks[k] = !!c.checks[k];
@@ -1340,7 +1340,8 @@ export function dynItems(cur, dynIndex, dynRate) {
 export function comboValues(cur, sr, base, increment, dir, dyn) { let hole = null;   // 241：下风时平均码洞是负数，按金额大小计入（-50 → 50）；负溢出、— 不计
   try { const raw = String(codeHoleAverage(sr, base, dir)[0]); const q = raw === '—' || raw === '' ? null : qOf(raw); hole = q ? posQ(q.sign() < 0 ? q.neg() : q) : null; } catch { hole = null; }
   const dv = dynItems(cur, dyn ? dyn.dynIndex : 0, dyn ? dyn.dynRate : 80);
-  return { real: posQ(cur.average_exact), code_hole: hole, manual: posQ(cur.manual_average), auto: posQ(cur.auto_average), increment: posQ(increment), fund_dyn: dv.fund_dyn, count_dyn: dv.count_dyn }; }
+  return { real: posQ(cur.average_exact), code_hole: hole, manual: virtAvg(cur), auto: posQ(cur.auto_average), increment: posQ(increment), fund_dyn: dv.fund_dyn, count_dyn: dv.count_dyn }; }
+export function virtAvg(cur) { const m = posQ(cur && cur.manual_average), a = posQ(cur && cur.auto_average); return m && a ? m.add(a) : m || a; }   // 476：每口虚拟追加＝手动＋自动（只留一个虚拟追加）
 export function roundTen(v) { const q = v instanceof Q ? v : qOf(v); return q ? String(q.div(10).roundTo(0) * 10n) : '—'; }   // 241：合计四舍五入到整十
 export function comboTotal(items, checks) { const parts = COMBO_ITEMS.map(([k]) => k).filter((k) => checks[k] && items[k]); if (!parts.length) return '—'; let t = new Q(0n); for (const k of parts) t = t.add(items[k]); return decimalText(t); }
 export function comboShow(v) { if (v == null || v === '—') return '—'; const q = v instanceof Q ? v : qOf(v); if (!q) return '—'; const t = decimalText(new Q(q.roundTo(2), 100n)); return t.includes('.') ? t.replace(/\.?0+$/, '') || '0' : t; }   // 两位小数，去掉末尾的0
