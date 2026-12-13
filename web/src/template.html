@@ -1063,6 +1063,12 @@ html body.desk #dkGrid .dc > .ntw #dkNote{flex:1;min-width:0;height:22px!importa
 html body.desk .dkcells .dknote3.dgcell > .dg{display:flex;align-items:center;gap:4px;flex:1;min-width:0;height:100%;overflow:hidden;color:#94a3b8;font-weight:700}
 html body.desk .dkcells .dknote3.dgcell > .dg > b.vlab{font-size:13px!important;flex:none;color:inherit;padding:0 1px}
 html body.desk .dkcells .dknote3.dgcell > .dg > #dkDiagT{flex:1;min-width:0;font-size:13px;line-height:1.2;max-height:100%;overflow:hidden;word-break:break-all;text-align:left}
+/* 488：第三栏（限注／评分参考／预赢／预输）只改小字、不加粗，四行都显示得下；排版和计算不动 */
+html body.desk #dkGrid .dc.dc3s > .r{flex:0 0 13px!important;height:13px!important;line-height:13px!important}
+html body.desk #dkGrid .dc.dc3s > .r .t,html body.desk #dkGrid .dc.dc3s > .r .v{font-size:11px!important;line-height:13px!important;font-weight:400!important}
+html body.desk #dkGrid .dc > .ntw{padding:1px 0 0!important;gap:2px}
+html body.desk #dkGrid .dc > .ntw .dknote{font-size:10px!important;line-height:1!important;font-weight:400!important}
+html body.desk #dkGrid .dc > .ntw #dkNote{height:17px!important;font-size:11px!important;font-weight:400!important}
 html body.desk #dkGrid .dc.dcdg{display:flex!important;flex-direction:column!important;justify-content:flex-end!important;overflow:hidden}   /* 444：只打闲、庄闲通用——同一格上面打法诊断，预赢、预输在下面 */
 html body.desk #dkGrid .dc.dcdg > .dg{flex:0 1 auto;margin:0 0 auto 0!important;padding:1px 0 0!important;font-size:12.5px!important;line-height:15px!important;max-height:30px;overflow:hidden;text-align:left;color:#94a3b8;word-break:break-all}
 html body.desk #dkGrid .dc.dcdg > .dg b{font-size:12.5px!important;font-weight:700;color:inherit}
