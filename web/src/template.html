@@ -1353,6 +1353,7 @@ let follow = new BetFollower(), advice = null, skipEntry = false;
 // 默认打开；关掉就回到原来的买点（全买点、三珠路等原功能都保留）。庄闲通用（随机打）照旧不用。
 const CMODE_KEY = 'zdz81858-combo400-' + MODE; let comboMode = (() => { try { return localStorage.getItem(CMODE_KEY) !== '0'; } catch { return true; } })();
 const cmOn = () => comboMode && MODE !== 'U';
+const up5 = (x) => { const n = Math.ceil(Math.round(Number(x)) / 5) * 5; return Number.isFinite(n) && n > 0 ? String(n) : ''; };   // 495：输了回平均负——先按显示四舍五入成整数，再往上进到5（71—75打75，76—80打80；79.61→80）
 const floor5 = (x) => { const n = Math.floor(Number(x) / 5) * 5; return Number.isFinite(n) && n > 0 ? String(n) : ''; };   // 第七章④：一律向下取整到 5（93→90，96→95，99→95，100→100）
 const AVG4_KEY = 'zdz81858-avg4-' + MODE, avg4On = () => { try { return localStorage.getItem(AVG4_KEY) !== '0'; } catch { return true; } };   // 401：平均盈利／正溢出／负溢出显示开关（默认开）
 function avgInfo(a = ses.engine.assetStats().current, extra = null) {   // 第十章：平均负 / 平均盈利 / 正溢出 / 负溢出 / 口差为零
@@ -1601,7 +1602,7 @@ function scoreStake0(a) {
   const ai = avgInfo(), hb = Number(holeBase()), avg = ai.kind === '平均负' && ai.value > 0 ? ai.value : hb > 0 ? hb : null, st = (a.combo && a.combo.settings) || {}, sc = scScore(a);   // 没有平均负（赚钱的时候）就用本回合起码
   SCR.s = sc.s; SCR.parts = sc.parts;
   if (scStopped()) { SCR.why = '连输两口，停，出庄再进'; return (SCR.amt = ''); }
-  const l = lastBetRow(), won = !!(l && Math.abs(Number(l.bet)) > 20 && l.profit > 0n), A = avg ? Number(floor5(avg)) : 0;
+  const l = lastBetRow(), won = !!(l && Math.abs(Number(l.bet)) > 20 && l.profit > 0n), A = avg ? Number(up5(avg)) : 0;   // 495：评分打庄回平均负也往上进到5
   SCR.small = false;
   if (sc.s <= -2 && avg) { SCR.small = true; SCR.why = '小注：分数低，平均负六成'; return (SCR.amt = String(Math.max(5, Number(floor5(avg * 0.6))))); }   // 422：信号明显不好打小注
   if (!won) { SCR.why = ai.kind === '平均负' && ai.value > 0 ? '平注：平均负' : avg ? '平注：起码' : '没有平均负，自己填'; return (SCR.amt = avg ? String(A) : ''); }
@@ -1713,7 +1714,7 @@ function stakeCombo0(a) {   // 第七章：正常买点第一注＝平均负；�
     if (won && cm.prevKind === 'nosig') return '';
     const onlyP = !cm.formal.some((x) => x.side === 'B');   // 401：只有买闲、而且有拍拍闲 → 默认买平均负的一半
     if (onlyP && cm.formal.some((x) => x.name === '拍拍闲')) return avg ? floor5(avg * 0.5) : '';
-    return avg ? floor5(avg) : '';
+    return avg ? up5(avg) : '';   // 495：原来往下取整（79.61→75），改成往上进到5
   }
   if (cm.nosig) { if (won && cm.prevKind === 'nosig') return ''; return avg ? floor5(avg * 0.5) : ''; }
   return '';
