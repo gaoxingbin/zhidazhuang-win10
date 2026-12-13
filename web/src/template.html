@@ -594,7 +594,7 @@ body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align
 .cur2 .c2blk{margin:0 0 4px}.cur2 .ag{margin:4px 0 0}.cur2 .agt{font-size:13px;margin:4px 0 2px 2px}.cur2 .ag>.agt{margin-top:0}
 .cur2 .agc{gap:2px;padding:2px}.cur2 .ac{min-height:27px;padding:2px 7px}.cur2 .ac>span{font-size:13px}.cur2 .ac>b{font-size:14px}.cur2 .ac.col>b{font-size:13px}
 .cur2 .ac .dkborrow{width:100px;font-size:13px}
-.cur2 .agc{grid-template-columns:repeat(3,minmax(0,1fr))}.cur2 .agc.c1{grid-template-columns:1fr}.cur2 .ac{flex-direction:column;align-items:stretch;justify-content:center;gap:1px}.cur2 .ac>b{text-align:left;white-space:normal;overflow-wrap:anywhere}.cur2 .ac .dkborrow{width:100%;text-align:left}   /* 480：本回合格子排成九宫格，名字在上、数字在下，数字头对齐（左对齐） */
+.cur2 .agc,.srg .agc{grid-template-columns:repeat(3,minmax(0,1fr))}.cur2 .agc.c1,.srg .agc.c1{grid-template-columns:1fr}.cur2 .ac,.srg .ac{flex-direction:column;align-items:stretch;justify-content:center;gap:1px}.cur2 .ac>b,.srg .ac>b{text-align:left;white-space:normal;overflow-wrap:anywhere}.srg .ac.ed>b{flex:none}.ac .ed2{display:flex;align-items:center;gap:4px}.ac .ed2 i{font-style:normal}.srlast{font-size:14px;font-weight:700;color:#333;padding:3px 8px 5px}   /* 481：小回合也排成九宫格；上小回合一行 */.cur2 .ac .dkborrow{width:100%;text-align:left}   /* 480：本回合格子排成九宫格，名字在上、数字在下，数字头对齐（左对齐） */
 .ac.ed>b{flex:0 1 55%;min-width:0}.cur2 .ac.ed>b{flex:none}.ac .edin{width:100%;box-sizing:border-box;font:inherit;font-weight:700;color:#0b3d75;text-align:left;border:1px solid #6b8fb5;border-radius:3px;background:#fff;padding:1px 4px;min-width:0}.ac .edin:focus{outline:2px solid #2f6fb3;background:#fffbe6}.ac.ed>span::after{content:'（直接填）';font-weight:400;color:#5a7a99;font-size:.85em}   /* 480：可以直接改的框：白底蓝边，名字旁边写“直接填” */
 body.viewonly .ac .edin{background:#eee;color:#666;pointer-events:none}
 body.desk .panel .cur2 .ops{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:3px}body.desk .panel .cur2 .ops button{min-height:28px;font-size:13px;padding:2px 4px;line-height:1.2}
@@ -2764,11 +2764,12 @@ function dlgPop() { const d = $('dlg'); if (d.ownerDocument !== document) { ZPOP
       else if (!on && el.ownerDocument !== document && ZPOP.isOpen(id)) ZPOP.w[id].close();
       else if (!on && el.dataset.guest) { delete el.dataset.guest; if (el.ownerDocument !== document) document.body.appendChild(document.adoptNode(el)); } }).observe(el, { attributes: true, attributeFilter: ['class'] }); } }
 function popRefresh() {
-  if (ZPOP.isOpen('sr')) { const p = ZPOP.find('panelSr'); if (p) p.innerHTML = `<button class="close" data-close>关闭</button>${srSection()}<div class="ops" style="grid-template-columns:1fr"><button data-op="caOpen">${ZPOP.isOpen('ca') ? '收起本回合资产 ▸' : '◂ 本回合资产（在左边打开）'}</button></div>`; }
+  if (ZPOP.isOpen('sr')) { const p = ZPOP.find('panelSr'); if (p) p.innerHTML = `<button class="close" data-close>关闭</button>${srSection()}`; }   // 481：“◂ 本回合资产（在左边打开）”按钮跟本回合页面重复，不显示（caOpen 留着）
   if (ZPOP.isOpen('ca')) { const p = ZPOP.find('panelCa'); if (p) p.innerHTML = `<button class="close" data-close>关闭</button><h3>本回合资产</h3>${curAssetsHTML()}${CA_OPS()}`; }   // 307：左边小窗口也有修改按钮
 }
 let SMALL_CA_OPEN = false;   // 286：手机上小回合资产从屏幕盖下来，本回合资产平常收起，点开才看
-function fillSmall() { $('panelSmall').innerHTML = `<button class="close" data-close>关闭</button>${srSection()}<details id="small-ca"${SMALL_CA_OPEN ? ' open' : ''}><summary class="assum" style="font-weight:700;font-size:15px;color:#24507b;cursor:pointer;padding:8px 0;border-top:1px solid #d7dde6;margin-top:8px">本回合资产（点开查看）</summary>${curAssetsHTML()}</details>`; }
+function fillSmall() { $('panelSmall').innerHTML = `<button class="close" data-close>关闭</button>${srSection()}`; }   // 481：底下“本回合资产（点开查看）”跟本回合页面重复，不显示（smallCaHTML 留着）
+function smallCaHTML() { return `<details id="small-ca"${SMALL_CA_OPEN ? ' open' : ''}><summary class="assum" style="font-weight:700;font-size:15px;color:#24507b;cursor:pointer;padding:8px 0;border-top:1px solid #d7dde6;margin-top:8px">本回合资产（点开查看）</summary>${curAssetsHTML()}</details>`; }
 function openSmall() { fillSmall(); $('sheetSmall').classList.add('on'); }
 addEventListener('pagehide', () => { for (const w of Object.values(ZPOP.w)) try { w.close(); } catch {} });
 for (const id of ['sheetCur', 'sheetHis', 'sheetSmall']) $(id).addEventListener('click', (e) => {
@@ -3100,11 +3101,18 @@ const ED_OPS = {   // 480：框里直接改——填多少就是多少，跟账�
   initial: { name: '初始账户资产', run: (v) => apply(act('setInitial', v), '初始账户资产已改成 ' + v) },
   peak: { name: '最大动用资产', min0: true, run: (v) => apply(act('setAssetPeak', v), '最大动用资产已改成 ' + v) },
   virt: { name: '本回合虚拟追加', min0: true, run: (v) => vsetTo(v) },
+  srInit: { name: '小回合启动资产', run: (v) => apply(act('setSmallRoundInitial', v), '小回合启动资产已改成 ' + v) },   // 481：小回合
+  srNet: { name: '小回合实际盈亏', run: (v) => apply(act('setSmallRoundStats', { net: v }), '小回合实际盈亏已改成 ' + v) },
+  srCum: { name: '累计盈利', run: (v) => apply(act('setSmallRoundStats', { cumulative: v }), '累计盈利已改成 ' + v + (Number(v) === 0 ? '（清空）' : '')) },
+  srB: { name: '庄口数', int: true, run: (v) => apply(act('setSmallRoundStats', { banker: v }), '小回合庄口数已改成 ' + v) },
+  srP: { name: '闲口数', int: true, run: (v) => apply(act('setSmallRoundStats', { player: v }), '小回合闲口数已改成 ' + v) },
+  srBase: { name: '小回合基础码', base: true, run: async (v) => { act('setNotes', { smallRoundHoleBase: v }); save(); render(); toast(v ? '小回合基础码已改成 ' + v : '小回合基础码已清空'); } },
 };
 const edCommit = guard(async (el) => {
   const k = el.getAttribute('data-ed'), o = ED_OPS[k]; if (!o || el.dataset.busy === '1') return; const raw = el.value.trim().replace(/[,，\s]/g, ''), old = el.getAttribute('data-v') || '';
   if (raw === old) return; if (VIEW_ONLY) { el.value = old; throw Error('只看模式：不能修改'); }
-  if (!/^-?[0-9]{1,12}(?:\.[0-9]{0,2})?$/.test(raw) || (o.min0 && raw.startsWith('-'))) { el.value = old; throw Error(o.name + '请填' + (o.min0 ? '0或正数' : '数字')); }
+  const okNum = o.int ? /^[0-9]{1,9}$/.test(raw) : o.base ? raw === '' || (/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) && Number(raw) > 0) : /^-?[0-9]{1,12}(?:\.[0-9]{0,2})?$/.test(raw) && !(o.min0 && raw.startsWith('-'));
+  if (!okNum) { el.value = old; throw Error(o.name + '请填' + (o.int ? '0或正整数' : o.base ? '正数（空着＝不填）' : o.min0 ? '0或正数' : '数字')); }
   el.dataset.busy = '1'; try { await o.run(raw); el.setAttribute('data-v', raw); } catch (e) { el.value = old; throw e; } finally { el.dataset.busy = ''; }
   try { if ($('sheetCur').classList.contains('on')) fillCur(); if ($('sheetSmall').classList.contains('on')) fillSmall(); popRefresh(); } catch {}
 });
@@ -4188,18 +4196,19 @@ function srLastKeep(source) {   // 315：重启前自动记下当前小回合（
   act('setNotes', { srLast: row, srHist: [...hist, row] });
 }
 let SR_HIST_OPEN = false;   // 316：历史小回合 ▸ 隐藏框，平常收起
-function srHistHTML() {   // 316：每次重启小回合记下的盈亏、平均盈亏、上风/下风口数，新的在上面
+function srHistHTML(extra = '') {   // 481：上小回合并进来（标题下面一行）；316：每次重启小回合记下的盈亏、平均盈亏、上风/下风口数，新的在上面
   const rows = (book.notes?.srHist || []).slice().reverse(), n = rows.length;
   let sNet = 0n, sHands = 0, sWind = 0; for (const r of rows) { try { sNet += BigInt(r.net || '0'); } catch {} sHands += Number(r.hands) || 0; sWind += Number(r.wind) || 0; }   // 443：历史小回合合计（所有记录的盈亏加起来）
   const sTxt = sNet > 0n ? '赢 ' + shownYuan(sNet) : sNet < 0n ? '输 ' + shownYuan(-sNet) : '持平 0';
   const head = `<button class="srtri" data-op="srHistToggle" style="width:100%;text-align:left;padding:6px 8px;font-size:15px;color:#24507b;font-weight:700">${SR_HIST_OPEN ? '▾' : '▸'} 历史小回合（每次重启自动记录 · ${n}次${n ? ' · 合计 <span style="color:' + (sNet > 0n ? '#bd1935' : sNet < 0n ? '#1767aa' : '#222') + '">' + esc(sTxt) + '</span>' : ''}）</button>`;
-  if (!SR_HIST_OPEN) return `<div class="ag">${head}</div>`;
-  if (!n) return `<div class="ag">${head}<p class="sync" style="text-align:left">还没有记录。以后每次重启小回合（有效口数大于0）都会自动记一条。</p></div>`;
+  const ex = extra ? `<div class="srlast">${extra}</div>` : '';
+  if (!SR_HIST_OPEN) return `<div class="ag">${head}${ex}</div>`;
+  if (!n) return `<div class="ag">${head}${ex}<p class="sync" style="text-align:left">还没有记录。以后每次重启小回合（有效口数大于0）都会自动记一条。</p></div>`;
   const cl = (v) => (v > 0 ? '#bd1935' : v < 0 ? '#1767aa' : '#222'), pad = (x) => String(x).padStart(2, '0');
   const tr = rows.map((r, i) => { const t = new Date(r.closed_at), net = BigInt(r.net || '0'), w = Number(r.wind) || 0, a = Number(r.avg);
     const ts = isNaN(t) ? esc(r.day || '') : `${t.getMonth() + 1}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
     return `<tr><td>${n - i}</td><td>${ts}</td><td>${esc(String(r.hands))}口</td><td style="color:${cl(w)}">${esc(srcWind(w))}</td><td style="color:${cl(net > 0n ? 1 : net < 0n ? -1 : 0)}">${net > 0n ? '赢 ' + esc(shownYuan(net)) : net < 0n ? '输 ' + esc(shownYuan(-net)) : '持平 0'}</td><td style="color:${cl(isNaN(a) ? 0 : a)}">${esc(r.avg || '—')}</td></tr>`; }).join('');
-  return `<div class="ag">${head}<div style="max-height:260px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;text-align:center"><thead><tr style="color:#555;background:#fff;position:sticky;top:0"><th>次</th><th>重启时间</th><th>有效口数</th><th>上风/下风</th><th>盈亏</th><th>平均盈亏</th></tr></thead><tbody>${tr}</tbody><tfoot><tr style="font-weight:800;background:#eef2f7;position:sticky;bottom:0"><td>合计</td><td>${n}次</td><td>${esc(String(sHands))}口</td><td style="color:${cl(sWind)}">${esc(srcWind(sWind))}</td><td style="color:${cl(sNet > 0n ? 1 : sNet < 0n ? -1 : 0)}">${esc(sTxt)}</td><td>—</td></tr></tfoot></table></div></div>`;   // 443：最下面一行合计，滚动时一直看得见
+  return `<div class="ag">${head}${ex}<div style="max-height:260px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;text-align:center"><thead><tr style="color:#555;background:#fff;position:sticky;top:0"><th>次</th><th>重启时间</th><th>有效口数</th><th>上风/下风</th><th>盈亏</th><th>平均盈亏</th></tr></thead><tbody>${tr}</tbody><tfoot><tr style="font-weight:800;background:#eef2f7;position:sticky;bottom:0"><td>合计</td><td>${n}次</td><td>${esc(String(sHands))}口</td><td style="color:${cl(sWind)}">${esc(srcWind(sWind))}</td><td style="color:${cl(sNet > 0n ? 1 : sNet < 0n ? -1 : 0)}">${esc(sTxt)}</td><td>—</td></tr></tfoot></table></div></div>`;   // 443：最下面一行合计，滚动时一直看得见
 }
 function srcLastRow() {   // 315：上小回合 = 收盘记录里口数>0的最后一条，和重启自动记录比，取较新的
   const rows = srcRows().filter((x) => (Number(x.hands) || 0) > 0), c = rows[rows.length - 1] || null, k = book.notes?.srLast || null;
@@ -4524,17 +4533,22 @@ function srSection() {   // 286：做成格子，同类放一组；“累计盈�
   const p = codeHoleProjection(r, srBase(), DIRECTION);
   const detail = !p ? '小回合未启动或数据不可用' : p.net_losses <= 0 ? `盈亏口数：${-p.net_losses}｜实际盈亏：${money(p.net)}　码洞：${ht}` : p.theoretical === null ? '请输入基础码' : `净输口数：${p.net_losses}｜实际盈亏：${money(p.net)}｜理论亏损：${money(p.theoretical)}｜码洞：${ht}`;
   const cm = commissionStats(book).session, L = srcLast(), cv = (t) => `<span style="color:${col(t)}">${esc(t)}</span>`;
-  return `<h3 id="cur-small">小回合资产 <small style="font-size:13px;color:#666;font-weight:400">${esc(r.status)}</small></h3>
-  ${agrp('上小回合', 'c3', [acell('胜负', L ? L.windHtml : '—'), acell('平均码洞', L ? esc(L.avg) : '—'), acell('盈亏', L ? L.netHtml : '—')])}
-  ${srHistHTML()}
-  ${agrp('资产', '', [acell('启动资产', esc(d.initial) + (r.active ? ' <button class="srtri" data-op="srInit" title="修改启动真实账户资产">▸</button>' : '')), acell('当前资产', esc(d.account_assets) + ' <button class="srtri" data-op="setfunds" title="修改当前真实账户资产">▸</button>'), acell('实际盈亏', cv(d.net)), acell('累计盈利', esc(money(r.cumulative_profit || 0n)))])}
-  ${agrp('口数', '', [acell('有效口数', esc(d.hands)), acell('庄 / 闲', esc(d.bp)), acell('胜率', esc(d.rate)), acell('盈亏口数', cv(d.net_hands))])}
-  ${agrp('码洞', 'c3', [acell('码洞', `<span style="color:${hc}">${esc(ht)}</span>`), acell('均洞', `<span style="color:${hac}">${esc(ha)}</span>`), acell('平均盈亏', cv(d.average))])}
+  // 481：上小回合并进历史小回合（标题下一行）；启动资产、当前资产、实际盈亏、累计盈利、庄 / 闲口数、小回合基础码都直接在框里改（跟原来“修改小回合数据”“▸”用的是同一个方法）；灰字说明行去掉，只留理论亏损一格。旧的格子、按钮在 SR_OLD 里留着
+  const lastLine = '上小回合　胜负 ' + (L ? L.windHtml : '—') + '　·　平均码洞 ' + (L ? esc(L.avg) : '—') + '　·　盈亏 ' + (L ? L.netHtml : '—');
+  const theo = !p ? '—' : p.net_losses <= 0 ? '0' : p.theoretical === null ? '请输入基础码' : money(p.theoretical);
+  const A = r.active, cumV = edv(r.cumulative_profit || 0n);
+  const bpCell = A ? `<div class="ac ed"><span>庄 / 闲</span><b class="ed2"><input class="edin" data-ed="srB" inputmode="numeric" aria-label="庄口数" value="${r.banker}" data-v="${r.banker}"><i>/</i><input class="edin" data-ed="srP" inputmode="numeric" aria-label="闲口数" value="${r.player}" data-v="${r.player}"></b></div>` : acell('庄 / 闲', esc(d.bp));
+  SR_OLD = { last: agrp('上小回合', 'c3', [acell('胜负', L ? L.windHtml : '—'), acell('平均码洞', L ? esc(L.avg) : '—'), acell('盈亏', L ? L.netHtml : '—')]), detail, fold: opFold('sredit', '修改小回合数据', `<div class="ops"><button data-op="srEdit">修改小回合数据</button><button data-op="srRestart">重启小回合</button><button data-op="srClear">清空累计盈利</button><button data-op="srBase">小回合基础码 ${esc(srBase() || '未设')}</button></div>`) };
+  return `<div class="srg"><h3 id="cur-small">小回合资产 <small style="font-size:13px;color:#666;font-weight:400">${esc(r.status)}</small></h3>
+  ${srHistHTML(lastLine)}
+  ${agrp('资产', '', [A ? edCell('启动资产', 'srInit', edv(r.initial)) : acell('启动资产', esc(d.initial)), edCell('当前资产', 'funds', edv(view.funds)), A ? edCell('实际盈亏', 'srNet', edv(r.net)) : acell('实际盈亏', cv(d.net)), A ? edCell('累计盈利', 'srCum', cumV) : acell('累计盈利', esc(money(r.cumulative_profit || 0n)))])}
+  ${agrp('口数', '', [acell('有效口数', esc(d.hands)), bpCell, acell('胜率', esc(d.rate)), acell('盈亏口数', cv(d.net_hands))])}
+  ${agrp('码洞', 'c3', [acell('码洞', `<span style="color:${hc}">${esc(ht)}</span>`), acell('均洞', `<span style="color:${hac}">${esc(ha)}</span>`), acell('平均盈亏', cv(d.average)), acell('理论亏损', esc(theo)), edCell('小回合基础码', 'srBase', srBase() || '')])}
   ${agrp('预赢 / 预输（按下一注）', 'c1', [acell('赢后 / 输后小回合平均负', (() => { const q = predSmall(stakeCents()); return `<span style="color:#bd1935">${esc(q[0])}</span> / <span style="color:#1558bb">${esc(q[1])}</span>`; })()), acell('赢后 / 输后小回合实际盈亏', srIf), acell('预赢 / 预输码洞' + (srBase() ? '' : '（基础码' + holeBase() + '）'), `<span style="color:#bd1935">${esc(hs(pw[0]))}</span> / <span style="color:#1558bb">${esc(hs(pl[0]))}</span>`)])}
   ${agrp('抽水（本时段）', 'c1', [acell('口数 ｜ 抽水 ｜ 口均', `${cm.count}口 ｜ $${cm.amount} ｜ $${cm.average}`)])}
-  <p class="sync" style="text-align:left">${esc(detail)}</p>
-  ${opFold('sredit', '修改小回合数据', `<div class="ops"><button data-op="srEdit">修改小回合数据</button><button data-op="srRestart">重启小回合</button><button data-op="srClear">清空累计盈利</button><button data-op="srBase">小回合基础码 ${esc(srBase() || '未设')}</button></div>`)}`;
+  </div>`;
 }
+var SR_OLD = null;   // 481：小回合旧的上小回合格子、灰字说明、隐藏框（不显示，留着以后要用）
 const acell = (t, v, cls = '') => `<div class="ac ${cls}"><span>${esc(t)}</span><b>${v}</b></div>`;   // 286：一格（v 是已转义的 HTML）
 const edv = (c) => { if (c === null || c === undefined) return ''; const x = money(c); return x.includes('.') ? x.replace(/\.?0+$/, '') : x; };   // 480：框里显示的数（整数不带小数点）
 const edCell = (t, k, val, cls = '') => `<div class="ac ed ${cls}"><span>${esc(t)}</span><b><input class="edin" data-ed="${k}" inputmode="decimal" aria-label="${esc(t)}" value="${esc(val)}" data-v="${esc(val)}"></b></div>`;   // 480：直接在框里改（名字写在框旁边，一直看得见）
