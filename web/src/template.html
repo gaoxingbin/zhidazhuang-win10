@@ -1353,7 +1353,7 @@ let follow = new BetFollower(), advice = null, skipEntry = false;
 // 默认打开；关掉就回到原来的买点（全买点、三珠路等原功能都保留）。庄闲通用（随机打）照旧不用。
 const CMODE_KEY = 'zdz81858-combo400-' + MODE; let comboMode = (() => { try { return localStorage.getItem(CMODE_KEY) !== '0'; } catch { return true; } })();
 const cmOn = () => comboMode && MODE !== 'U';
-const up5 = (x) => { const n = Math.ceil(Math.round(Number(x)) / 5) * 5; return Number.isFinite(n) && n > 0 ? String(n) : ''; };   // 495：输了回平均负——先按显示四舍五入成整数，再往上进到5（71—75打75，76—80打80；79.61→80）
+const up5 = (x) => { if (!(Number(x) >= 5)) return '';   /* 498：平均负不到5（1—4块）留空，跟479一样 */ const n = Math.ceil(Math.round(Number(x)) / 5) * 5; return Number.isFinite(n) && n > 0 ? String(n) : ''; };   // 495：输了回平均负——先按显示四舍五入成整数，再往上进到5（71—75打75，76—80打80；79.61→80）
 const floor5 = (x) => { const n = Math.floor(Number(x) / 5) * 5; return Number.isFinite(n) && n > 0 ? String(n) : ''; };   // 第七章④：一律向下取整到 5（93→90，96→95，99→95，100→100）
 const AVG4_KEY = 'zdz81858-avg4-' + MODE, avg4On = () => { try { return localStorage.getItem(AVG4_KEY) !== '0'; } catch { return true; } };   // 401：平均盈利／正溢出／负溢出显示开关（默认开）
 function avgInfo(a = ses.engine.assetStats().current, extra = null) {   // 第十章：平均负 / 平均盈利 / 正溢出 / 负溢出 / 口差为零
