@@ -220,7 +220,7 @@ tr.blank td{height:38px}
 /* 465：历史集锦 更正与撤销、备份与恢复（466起编号⑥⑦） 用深灰色按钮、白字，跟上面浅灰色分开 */
 .ops.hops.hdk{background:#6b7280;border-color:#374151}.ops.hops.hdk button,body.desk .panel .ops.hops.hdk button{background:#4b5563;color:#fff;border-color:#2f353d}.ops.hops.hdk button:hover,body.desk .panel .ops.hops.hdk button:hover{background:#374151}
 /* 470：深灰色两组收在小三角里 */
-#hisFix{margin-top:8px}#hisFix>summary.hfsum{list-style:none;cursor:pointer;font-size:13px;font-weight:700;color:#4b5563;padding:4px 2px;user-select:none}#hisFix>summary.hfsum::-webkit-details-marker{display:none}#hisFix>summary.hfsum::before{content:'▸ ';color:#374151}#hisFix[open]>summary.hfsum::before{content:'▾ '}
+#hisFix{margin-top:8px}.opfold{margin-top:6px}.opfold>summary.hfsum{list-style:none;cursor:pointer;font-size:13px;font-weight:700;color:#4b5563;padding:4px 2px;user-select:none}.opfold>summary.hfsum::-webkit-details-marker{display:none}.opfold>summary.hfsum::before{content:'▸ ';color:#374151}.opfold[open]>summary.hfsum::before{content:'▾ '}#hisFix>summary.hfsum{list-style:none;cursor:pointer;font-size:13px;font-weight:700;color:#4b5563;padding:4px 2px;user-select:none}#hisFix>summary.hfsum::-webkit-details-marker{display:none}#hisFix>summary.hfsum::before{content:'▸ ';color:#374151}#hisFix[open]>summary.hfsum::before{content:'▾ '}
 #panelSmall h3:first-of-type,.pop #panelSr h3:first-of-type,.pop #panelCa h3:first-of-type{margin-top:4px}
 .kv b{white-space:nowrap}
 .kvw{flex-wrap:wrap}.kvw>span{flex:1 1 100%}.kvw b{white-space:normal;text-align:right;flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
@@ -2567,7 +2567,7 @@ function fillCur() {
   ${blk(`<div class="agt">⑩ 按口数回收（下风满20口后）</div><div class="tiers">${cur.count_dynamic.map((r) => `<div>回收${r.rate}%<b>${r.stake === null ? '—' : esc(whole(cents(r.stake)))}</b></div>`).join('')}</div>`)}
   ${blk(agrp('⑪ 可动用注码', '', ca.cap) + ops(bt('reserve', '可动用注码设置 ▸'), bt('tiers', '四档注码')))}
   ${blk(coreN)}
-  ${blk(agrp('⑬ 虚拟追加', '', [acell('本回合虚拟追加', esc(W(v.virtual.combined_added)), 'w'), acell('自动追加', esc(W(v.virtual.auto_added))), acell('手动追加', esc(W(v.virtual.manual_added))), acell('虚拟利润自动追加', cur.auto_enabled ? '开启' : '关闭'), acell('B9比例追加', esc(cur.b9.enabled ? '开（起始注 ' + money(cur.b9.stake) + '）' : '关')), acell('本回合预盈', esc(whole(book.goal))), acell('历史预盈', esc(whole(book.goalHis ?? book.goal)))], 'cur-virtual') + `<div class="ops"><button data-op="add">＋/− 手动虚拟追加</button><button data-op="vcomb">修改本回合虚拟追加（合计）</button><button data-op="vtotal">修改手动追加（可加可减）</button><button data-op="auto">修改自动追加</button><button data-op="b9">B9比例追加</button></div>`)}
+  ${blk(agrp('⑬ 虚拟追加', '', [acell('本回合虚拟追加', esc(W(v.virtual.combined_added)), 'w'), acell('自动追加', esc(W(v.virtual.auto_added))), acell('手动追加', esc(W(v.virtual.manual_added))), acell('虚拟利润自动追加', cur.auto_enabled ? '开启' : '关闭'), acell('B9比例追加', esc(cur.b9.enabled ? '开（起始注 ' + money(cur.b9.stake) + '）' : '关')), acell('本回合预盈', esc(whole(book.goal))), acell('历史预盈', esc(whole(book.goalHis ?? book.goal)))], 'cur-virtual') + opFold('vadd', '手动虚拟追加', `<div class="ops"><button data-op="add">＋/− 手动虚拟追加</button><button data-op="vcomb">修改本回合虚拟追加（合计）</button><button data-op="vtotal">修改手动追加（可加可减）</button><button data-op="auto">修改自动追加</button><button data-op="b9">B9比例追加</button></div>`))}
   </div></div>`;
     curCols(); return;
   }
@@ -2615,6 +2615,9 @@ function curFit(two = false) {
 // 451：历史回合集锦精简——只留跟只打庄数据有关的：口数、连庄连闲、资产、最大动用资产、最大回撤、平均负、上下风、庄闲回归、资金回合表、资金走势图／资金曲线图、更正与备份；
 // 去掉的只是界面上的格子和按钮（代码、数据都还在），清单见 docs/精简移除功能存档_451.md，要哪个说一声就加回来
 const HX = { key: '', streak: null, dd: null };
+const FOLD_OPEN = {};   // 473：电脑版本回合／小回合里两组修改按钮默认收起，点小三角展开
+function foldTrack(e) { const f = e.target?.dataset?.fold; if (f) FOLD_OPEN[f] = e.target.open; }   // 473：记住展开／收起（主窗口和左边弹出窗口都记）
+const opFold = (id, label, inner) => (DESK && !PHONE) ? `<details class="opfold" data-fold="${id}"${FOLD_OPEN[id] ? ' open' : ''}><summary class="hfsum">${esc(label)}（点开）</summary>${inner}</details>` : inner;
 let HIS_FIX_OPEN = false;   // 470：历史集锦里深灰色的更正与撤销、备份与恢复默认收起，点小三角才展开
 // 470：用户要求最长连庄／连闲、历史最大回撤从今天（2026-12-12）重新算：以前的52口／70口、19785 不要了（原数存在 notes.hisReset 里备查）；
 // 从打开470这一刻（已录的最后一口）起重新数连庄连闲，以后出现多长就是多长；历史最大回撤从12700起，以后从今天起的回撤超过12700才更新
@@ -2694,7 +2697,7 @@ function dockSync() {
 function popOpen(kind) {
   if (!DESK || PHONE) return false; if (dockMode() && !ZPOP.isOpen(kind)) return false; if (ZPOP.isOpen(kind)) { ZPOP.w[kind].focus(); if (kind === 'cur') fillCur(); else popRefresh(); return true; }
   const g = popGeom(kind), gw = kind === 'cur' && !ZPOP.isOpen('sr') ? g.w * 2 : g.w, opener = kind === 'ca' && ZPOP.isOpen('sr') ? ZPOP.w.sr : window, w = opener.open('', 'zdz81858-' + MODE + '-' + kind, `popup=yes,width=${gw},height=${g.h},left=${g.x},top=${g.y}`); if (!w) return false;
-  const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${kind === 'sr' ? '小回合' : kind === 'ca' ? '本回合资产' : '本回合功能'} · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"></body></html>`); d.close();
+  const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${kind === 'sr' ? '小回合' : kind === 'ca' ? '本回合资产' : '本回合功能'} · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"></body></html>`); d.close(); d.addEventListener('toggle', foldTrack, true);
   ZPOP.w[kind] = w;
   if (kind === 'cur') {
     const sh = document.getElementById('sheetCur') || ZPOP.find('sheetCur'); d.body.appendChild(d.adoptNode(sh)); fillCur(); sh.classList.add('on');
@@ -3135,7 +3138,7 @@ function klPop() {
   const h = screen.availHeight;   // 253：从屏幕最上面开到底，占满主界面左边整块（电脑左边三分之二）
   const w = actWin().open('', 'zdz81858-' + MODE + '-kl', `popup=yes,width=${room},height=${h},left=${L},top=${T}`); if (!w) return false;
   try { w.moveTo(L, T); w.resizeTo(room, h); } catch {}
-  const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>百家乐K线图 · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"></body></html>`); d.close();
+  const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>百家乐K线图 · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"></body></html>`); d.close(); d.addEventListener('toggle', foldTrack, true);
   ZPOP.w.kl = w; d.body.appendChild(d.adoptNode(kl));
   d.addEventListener('keydown', (e) => { if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; const ev = new KeyboardEvent('keydown', { key: e.key, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, metaKey: e.metaKey, cancelable: true }); document.dispatchEvent(ev); if (ev.defaultPrevented) e.preventDefault(); });
   w.addEventListener('resize', () => klDraw());
@@ -3438,6 +3441,7 @@ $('panelCur').addEventListener('click', (e) => {
 $('panelSmall').addEventListener('toggle', (e) => { if (e.target.id === 'small-ca') SMALL_CA_OPEN = e.target.open; }, true);
 $('panelCur').addEventListener('toggle', (e) => { if (e.target.id === 'cur-assets') CUR_ASSETS_OPEN = e.target.open; }, true);
 $('panelHis').addEventListener('toggle', (e) => { if (e.target.id === 'hisFix') HIS_FIX_OPEN = e.target.open; }, true);   // 470
+document.addEventListener('toggle', foldTrack, true);   // 473
 $('panelCur').addEventListener('change', (e) => { if (e.target.classList.contains('dkborrow')) { $('borrowed').value = e.target.value; $('borrowed').onchange(); } });   // 234：已借搬进本回合面板
 $('qWin').onclick = guard(() => { apply(act('quick', true, $('qamt').value || '0', $('dir').value === '闲' ? 'P' : 'B'), '快速赢已记入'); $('qamt').value = ''; });
 $('qLose').onclick = guard(() => { apply(act('quick', false, $('qamt').value || '0'), '快速输已记入'); $('qamt').value = ''; });
@@ -4455,7 +4459,7 @@ function srSection() {   // 286：做成格子，同类放一组；“累计盈�
   ${agrp('预赢 / 预输（按下一注）', 'c1', [acell('赢后 / 输后小回合平均负', (() => { const q = predSmall(stakeCents()); return `<span style="color:#bd1935">${esc(q[0])}</span> / <span style="color:#1558bb">${esc(q[1])}</span>`; })()), acell('赢后 / 输后小回合实际盈亏', srIf), acell('预赢 / 预输码洞' + (srBase() ? '' : '（基础码' + holeBase() + '）'), `<span style="color:#bd1935">${esc(hs(pw[0]))}</span> / <span style="color:#1558bb">${esc(hs(pl[0]))}</span>`)])}
   ${agrp('抽水（本时段）', 'c1', [acell('口数 ｜ 抽水 ｜ 口均', `${cm.count}口 ｜ $${cm.amount} ｜ $${cm.average}`)])}
   <p class="sync" style="text-align:left">${esc(detail)}</p>
-  <div class="ops"><button data-op="srEdit">修改小回合数据</button><button data-op="srRestart">重启小回合</button><button data-op="srClear">清空累计盈利</button><button data-op="srBase">小回合基础码 ${esc(srBase() || '未设')}</button></div>`;
+  ${opFold('sredit', '修改小回合数据', `<div class="ops"><button data-op="srEdit">修改小回合数据</button><button data-op="srRestart">重启小回合</button><button data-op="srClear">清空累计盈利</button><button data-op="srBase">小回合基础码 ${esc(srBase() || '未设')}</button></div>`)}`;
 }
 const acell = (t, v, cls = '') => `<div class="ac ${cls}"><span>${esc(t)}</span><b>${v}</b></div>`;   // 286：一格（v 是已转义的 HTML）
 const agrp = (t, cls, cells, id = '') => `<div class="ag"${id ? ` id="${id}"` : ''}><div class="agt">${esc(t)}</div><div class="agc ${cls}">${cells.join('')}</div></div>`;
