@@ -3925,7 +3925,8 @@ const openCombo = guard(async () => {
   const gB = grp('②', '连赢打法', [
     cell('第三口锁利', `减 <input id="f1" inputmode="decimal" value="${esc(cm.settings.lock || '')}" class="ccin">`, onBox(`id="lkOn"${cm.settings.lockOn ? ' checked' : ''}`)),
     cell('第四口起递增', `加 <input id="f2" inputmode="decimal" value="${esc(cm.settings.step || '')}" class="ccin">`, onBox(`id="stOn"${cm.settings.stepOn ? ' checked' : ''}`)),
-    cell('交替锁利', '<span class="ccmu">用上面锁利金额</span>', onBox(`id="alOn"${cm.settings.altOn ? ' checked' : ''}`))], '递增和交替二选一');
+    cell('交替锁利', '<span class="ccmu">用上面锁利金额</span>', onBox(`id="alOn"${cm.settings.altOn ? ' checked' : ''}`)),
+    cell('平注', '<span class="ccmu">第四口起都打合计</span>', onBox(`id="flOn"${!cm.settings.stepOn && !cm.settings.altOn ? ' checked' : ''}`))], '递增、交替、平注三选一');   // 491：打庄连赢打法补上平注（就是递增、交替都不勾——原来就是这样算的，计算没改）
   const gC = grp('③', '消数', [
     cell('消数加码', `加 <input id="f3" inputmode="decimal" value="${esc(cm.settings.xsAdd || '')}" class="ccin">`, onBox(`id="xsOn"${cm.settings.xsOn ? ' checked' : ''}`)),
     cell('消数从哪笔消', radios('xsT', [['auto', '自动(按指标)'], ...T3], cm.settings.xsTier || 'auto'), '', 'ccw2'),
@@ -3957,7 +3958,8 @@ const openCombo = guard(async () => {
   const live = () => { const dv = dynItems(view.current, Number(fdSel.value), Number(cdSel.value)); items.fund_dyn = dv.fund_dyn; items.count_dyn = dv.count_dyn; $('cv_fund_dyn').textContent = comboShow(dv.fund_dyn); $('cv_count_dyn').textContent = comboShow(dv.count_dyn);
     const it = { ...items, increment: okInc() ? comboValues({}, null, '', okInc(), DIRECTION).increment : null }, c = {};
     $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { c[x.dataset.ck] = x.checked; }); const t = comboTotal(it, c); $('cbTotal').textContent = t === '—' ? '—' : roundTen(t); };
-  $('alOn').onchange = () => { if ($('alOn').checked) $('stOn').checked = false; }; $('stOn').onchange = () => { if ($('stOn').checked) $('alOn').checked = false; };   // 407：交替锁利和递增二选一
+  { const tri = (keep) => { for (const id of ['stOn', 'alOn', 'flOn']) if (id !== keep) $(id).checked = false; if (!$('stOn').checked && !$('alOn').checked) $('flOn').checked = true; };   // 491：递增、交替、平注三选一；都不勾就是平注
+    $('alOn').onchange = () => tri($('alOn').checked ? 'alOn' : null); $('stOn').onchange = () => tri($('stOn').checked ? 'stOn' : null); $('flOn').onchange = () => tri('flOn'); }   // 407：交替锁利和递增二选一
   const sgShow = () => { const x = Number($('sgX').value), l = Number($('sgL').value), m = ($('dlgbody').querySelector('input[name=sgM]:checked') || {}).value || 'inc', t = x > 0 ? sgList({ x, l: l > 0 ? l : 0, mode: m }) : '空着＝不自动填'; $('sgPxV').textContent = t; };   // 482
   ['sgX', 'sgL'].forEach((id) => { $(id).oninput = sgShow; }); $('dlgbody').querySelectorAll('input[name=sgM]').forEach((x) => { x.onchange = sgShow; }); sgShow();
   $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { x.onchange = live; }); inc.oninput = live; fdSel.onchange = live; cdSel.onchange = live; $('cbClear').onclick = () => { inc.value = ''; live(); }; live();
