@@ -1077,6 +1077,11 @@ html body.desk #dkGrid .dc.dc3s > .r .t,html body.desk #dkGrid .dc.dc3s > .r .v{
 html body.desk #dkGrid .dc > .ntw{padding:1px 0 0!important;gap:2px}
 html body.desk #dkGrid .dc > .ntw .dknote{font-size:10px!important;line-height:1!important;font-weight:400!important}
 html body.desk #dkGrid .dc > .ntw #dkNote{height:17px!important;font-size:11px!important;font-weight:400!important}
+/* 492：买点明细这一格字改小、不加粗（跟第三栏限注、评分参考一样），内容全部显示得出来；格子不动 */
+html body.desk .dkcells .dkstrip #entryCap{font-size:10.5px!important;line-height:12px!important;font-weight:400!important;letter-spacing:0;word-break:break-all;align-items:center;overflow:hidden}
+html body.desk .dkcells .dkstrip #entryCap span{font-weight:400!important}
+html body.desk .dkcells .dkstrip .dkl b{font-size:10.5px!important;font-weight:400!important;line-height:12px}
+html body.desk .dkcells #dkCapD{height:16px!important;line-height:14px!important;font-size:10px!important;padding:0 2px!important}
 html body.desk #dkGrid .dc.dcdg{display:flex!important;flex-direction:column!important;justify-content:flex-end!important;overflow:hidden}   /* 444：只打闲、庄闲通用——同一格上面打法诊断，预赢、预输在下面 */
 html body.desk #dkGrid .dc.dcdg > .dg{flex:0 1 auto;margin:0 0 auto 0!important;padding:1px 0 0!important;font-size:12.5px!important;line-height:15px!important;max-height:30px;overflow:hidden;text-align:left;color:#94a3b8;word-break:break-all}
 html body.desk #dkGrid .dc.dcdg > .dg b{font-size:12.5px!important;font-weight:700;color:inherit}
@@ -1719,8 +1724,10 @@ function cmCaption(a) {   // 第六章：主界面写具体买点名称，几个
   const top1 = (L, pri) => { if (L.length <= 1) return L; for (const n of pri) { const f = L.find((x) => x === n || x.startsWith(n)); if (f) return [f]; } return [L[0]]; };   // 439：同一边几个买点只写最有代表性的一个（拍拍庄优先），庄闲各一个
   const bAll = b, pAll = p; b = top1(b, CM_PRI_B); p = top1(p, CM_PRI_P); cap.title = (bAll.length > 1 || pAll.length > 1) ? '同时成立：' + [...bAll, ...pAll].join('、') : '';
   const bt = b.length ? mirrorText(b.join(' / ') + ' 买庄', DIRECTION) : '', pt = p.length ? mirrorText(p.join(' / ') + ' 买闲', DIRECTION) : '', ns = !b.length && !p.length && cm.nosig ? mirrorText(NO_SIGNAL_TXT, DIRECTION) : '';
-  const cf = bt && pt ? mirrorText('庄闲冲突｜', DIRECTION) : '';   // 401：庄闲同时有买点，全部列出来，方向先按庄，自己判断
-  cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt ? '<span class="en">  ｜  </span>' : '') + (pt ? '<span class="ep">' + esc(pt) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || '等待信号';   // 434：买点明细只写走势图形名称，注码怎么来的移到“评分参考”点开看
+  let cf = bt && pt ? mirrorText('庄闲冲突｜', DIRECTION) : '';   // 401：庄闲同时有买点，全部列出来，方向先按庄，自己判断
+  const ppB = b.some((x) => x.startsWith('拍拍庄')), ppP = p.some((x) => x.startsWith('拍拍闲'));   // 492：庄闲冲突里出现拍拍庄，买点明细只写拍拍庄（方向本来就是庄，只改显示）
+  let pt2 = pt; if (cf && ppB && !ppP) { cf = ''; pt2 = ''; cap.title = '同时成立：' + [...bAll, ...pAll].join('、'); }
+  cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt ? '<span class="eb">' + esc(bt) + '</span>' : '') + (bt && pt2 ? '<span class="en">  ｜  </span>' : '') + (pt2 ? '<span class="ep">' + esc(pt2) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || '等待信号';   // 434：买点明细只写走势图形名称，注码怎么来的移到“评分参考”点开看
   altAlert(cm); mcAlert(a);
   if (MODE === 'B') { try { scoreStake(a); scShow(); schSave((view ? view.state.S : 0) + 1, SCR.s); } catch {} }   // 425：只打庄——显示评分和按评分该加减多少
   if (MODE === 'S') { scoreStake(a); try { scShow(); schSave((view ? view.state.S : 0) + 1, SCR.s); } catch {} }   // 421；434：分数和打法只在评分那一行，买点明细不写
