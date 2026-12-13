@@ -594,7 +594,7 @@ body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align
 .cur2 .c2blk{margin:0 0 4px}.cur2 .ag{margin:4px 0 0}.cur2 .agt{font-size:13px;margin:4px 0 2px 2px}.cur2 .ag>.agt{margin-top:0}
 .cur2 .agc{gap:2px;padding:2px}.cur2 .ac{min-height:27px;padding:2px 7px}.cur2 .ac>span{font-size:13px}.cur2 .ac>b{font-size:14px}.cur2 .ac.col>b{font-size:13px}
 .cur2 .ac .dkborrow{width:100px;font-size:13px}
-.cur2 .agc,.srg .agc{grid-template-columns:repeat(3,minmax(0,1fr))}.cur2 .agc.c1,.srg .agc.c1{grid-template-columns:1fr}.cur2 .ac,.srg .ac{flex-direction:column;align-items:stretch;justify-content:center;gap:1px}.cur2 .ac>b,.srg .ac>b{text-align:left;white-space:normal;overflow-wrap:anywhere}.srg .ac.ed>b{flex:none}.ac .ed2{display:flex;align-items:center;gap:4px}.ac .ed2 i{font-style:normal}.srlast{font-size:14px;font-weight:700;color:#333;padding:3px 8px 5px}   /* 481：小回合也排成九宫格；上小回合一行 */.cur2 .ac .dkborrow{width:100%;text-align:left}   /* 480：本回合格子排成九宫格，名字在上、数字在下，数字头对齐（左对齐） */
+.cur2 .agc,.srg .agc,.hsg .agc{grid-template-columns:repeat(3,minmax(0,1fr))}.cur2 .agc.c1,.srg .agc.c1{grid-template-columns:1fr}.cur2 .ac,.srg .ac,.hsg .ac{flex-direction:column;align-items:stretch;justify-content:center;gap:1px}.cur2 .ac>b,.srg .ac>b,.hsg .ac>b{text-align:left;white-space:normal;overflow-wrap:anywhere}.srg .ac.ed>b,.hsg .ac.ed>b{flex:none}.hsg .ac.w2{grid-column:span 2}.hsg .hsk{display:block;font-weight:400;color:#5d6472}.ac .ed2{display:flex;align-items:center;gap:4px}.ac .ed2 i{font-style:normal}.srlast{font-size:14px;font-weight:700;color:#333;padding:3px 8px 5px}   /* 481：小回合也排成九宫格；上小回合一行 */.cur2 .ac .dkborrow{width:100%;text-align:left}   /* 480：本回合格子排成九宫格，名字在上、数字在下，数字头对齐（左对齐） */
 .ac.ed>b{flex:0 1 55%;min-width:0}.cur2 .ac.ed>b{flex:none}.ac .edin{width:100%;box-sizing:border-box;font:inherit;font-weight:700;color:#0b3d75;text-align:left;border:1px solid #6b8fb5;border-radius:3px;background:#fff;padding:1px 4px;min-width:0}.ac .edin:focus{outline:2px solid #2f6fb3;background:#fffbe6}.ac.ed>span::after{content:'（直接填）';font-weight:400;color:#5a7a99;font-size:.85em}   /* 480：可以直接改的框：白底蓝边，名字旁边写“直接填” */
 body.viewonly .ac .edin{background:#eee;color:#666;pointer-events:none}
 body.desk .panel .cur2 .ops{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:3px}body.desk .panel .cur2 .ops button{min-height:28px;font-size:13px;padding:2px 4px;line-height:1.2}
@@ -2701,19 +2701,23 @@ function fillHis() {   // 287：做成格子；451：精简，只留重要的，
   let hiA = v.max_assets; for (const r of v.asset_rounds) if (r.max_assets != null && r.max_assets > hiA) hiA = r.max_assets;   // 历史最大动用资产＝各资金回合和当前回合里最大的那个
   const up = x.up, dn = x.dn; let maxAvg = null;
   for (const r of cur.money_rounds) if (r.max_average != null && (maxAvg === null || Number(r.max_average) > Number(maxAvg))) maxAvg = r.max_average;
+  // 483：历史回合也排成九宫格：启动／当前真实账户资产直接在框里改（跟本回合、小回合联动）；最长连庄＋连闲、最大上风＋下风、平均负＋最大平均负各并成一格（17格变14格）；隐藏框里重复的“资金存取”“撤销最近N口”不显示。原来的格子存在 HIS_OLD 里
+  const skL = [x.streak.Bf && x.streak.Bt ? bn + '第' + x.streak.Bf + '～' + x.streak.Bt + '口' : '', x.streak.Pf && x.streak.Pt ? pn + '第' + x.streak.Pf + '～' + x.streak.Pt + '口' : ''].filter(Boolean).join('；');
+  HIS_OLD = { cells: [acell('启动真实账户资产', esc(d.initial)), acell('当前真实账户资产', esc(d.account_assets)), acell('最长连' + bn + since, esc(x.streak.B + '口') + skAt(x.streak.Bf, x.streak.Bt)), acell('最长连' + pn + since, esc(x.streak.P + '口') + skAt(x.streak.Pf, x.streak.Pt)), acell('历史平均负', esc(his.average === null ? '—' : String(his.average))), acell('历史最大平均负', esc(maxAvg === null ? '—' : String(maxAvg))), acell('历史最大上风', esc(up + '口')), acell('历史最大下风', esc(dn + '口'))], ops: '<button data-op="undon">撤销最近N口</button><button data-op="cash">资金存取</button>' };
   $('panelHis').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">历史回合指标与功能集锦</h3>
-  ${agrp('① 口数', 'c3', [acell('历史总口数', esc(String(s.S))), acell(bn + ' / ' + pn, esc(s.J + ' / ' + (s.S - s.J))), acell('胜率', esc(d.rate)), acell(OWN + OTHER + '差', `<span style="color:${colr(diff)}">${diff > 0 ? '+' : ''}${diff}</span>`), acell('最长连' + bn + since, esc(x.streak.B + '口') + skAt(x.streak.Bf, x.streak.Bt)), acell('最长连' + pn + since, esc(x.streak.P + '口') + skAt(x.streak.Pf, x.streak.Pt))])}
-  ${agrp('② 资产与回撤', '', [acell('启动真实账户资产', esc(d.initial)), acell('当前真实账户资产', esc(d.account_assets)), acell('历史真实盈亏', sgn(s.L)), acell('累计存取款', esc(W(s.V))), acell('历史最大动用资产', esc(W(hiA))), acell('历史最大回撤' + since, x.dd ? `<span style="color:#1767aa">${esc(W(x.dd.v))}</span>${x.dd.at ? `<small style="font-weight:400;color:#5d6472">（第${x.dd.at}口）</small>` : ''}` : '—')])}
-  ${agrp('③ 平均负与上下风', '', [acell('历史平均负', esc(his.average === null ? '—' : String(his.average))), acell('历史最大平均负', esc(maxAvg === null ? '—' : String(maxAvg))), acell('历史最大上风', esc(up + '口')), acell('历史最大下风', esc(dn + '口')), acell('回归零轴次数', esc(String(s.M)))])}   <!-- 467：历史虚拟追加 这一格去掉（用户不要了）；功能和数据不动 -->
+  <div class="hsg">${agrp('① 口数', 'c3', [acell('历史总口数', esc(String(s.S))), acell(bn + ' / ' + pn, esc(s.J + ' / ' + (s.S - s.J))), acell('胜率', esc(d.rate)), acell(OWN + OTHER + '差', `<span style="color:${colr(diff)}">${diff > 0 ? '+' : ''}${diff}</span>`), acell('最长连' + bn + ' / 连' + pn + since, esc(x.streak.B + '口 / ' + x.streak.P + '口') + (skL ? `<small class="hsk">（${esc(skL)}）</small>` : ''), 'w2')])}
+  ${agrp('② 资产与回撤', '', [edCell('启动真实账户资产', 'hisInit', edv(v.initial)), edCell('当前真实账户资产', 'hisFunds', edv(v.funds)), acell('历史真实盈亏', sgn(s.L)), acell('累计存取款', esc(W(s.V))), acell('历史最大动用资产', esc(W(hiA))), acell('历史最大回撤' + since, x.dd ? `<span style="color:#1767aa">${esc(W(x.dd.v))}</span>${x.dd.at ? `<small style="font-weight:400;color:#5d6472">（第${x.dd.at}口）</small>` : ''}` : '—')])}
+  ${agrp('③ 平均负与上下风', '', [acell('历史平均负 / 最大', esc((his.average === null ? '—' : String(his.average)) + ' / ' + (maxAvg === null ? '—' : String(maxAvg)))), acell('历史最大上风 / 下风', esc(up + '口 / ' + dn + '口')), acell('回归零轴次数', esc(String(s.M)))])}</div>   <!-- 467：历史虚拟追加 这一格去掉（用户不要了）；功能和数据不动 -->
   <!-- 466：④ 资金回合 小表格去掉（点不开，用户不要了）；数据还在，资金回合明细表照样能看 -->
   <div class="agt fx">④ 资金走势、曲线图与时薪</div><div class="ops hops"><button data-op="graph">历史资金走势图</button><button data-op="closelog">历史资金曲线图（收盘日志）</button><button data-op="wagedet">计时与时薪明细</button></div>
   <div class="agt fx">⑤ 回合与庄闲回归</div><div class="ops hops"><button data-op="mtable">资金回合明细表</button><button data-op="regraph">庄闲回归走势图</button><button data-op="rounds">庄闲回合（每回合最长庄闲）</button><button data-op="recovery">庄闲回归50%／100%</button><button data-op="interval">区间真实盈亏</button></div>
   <details id="hisFix"${HIS_FIX_OPEN ? ' open' : ''}><summary class="hfsum">⑥ 更正与撤销　⑦ 备份与恢复（点开）</summary>
-  <div class="agt fx">⑥ 更正与撤销</div><div class="ops hops hdk"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button><button data-op="undon">撤销最近N口</button></div>
-  <div class="agt fx">⑦ 备份与恢复</div><div class="ops hops hdk"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="cash">资金存取</button><button data-op="check">自检</button></div>
+  <div class="agt fx">⑥ 更正与撤销</div><div class="ops hops hdk"><button data-op="correct">按口号更正</button><button data-op="seledit">修改选中记录</button><button data-op="seldel">删除选中记录</button></div>
+  <div class="agt fx">⑦ 备份与恢复</div><div class="ops hops hdk"><button data-op="download">下载备份文件</button><button data-op="copy">复制备份文字</button><button data-op="csv">导出历史表格（CSV）</button><button data-op="import">导入备份文件</button><button data-op="check">自检</button></div>
   </details>
   <p class="sync" style="text-align:left">计算规则与电脑版 只打${OWN}81858-241 一致（已逐口对照）。数据只存在你自己的账号里。</p>`;
 }
+var HIS_OLD = null;   // 483：历史回合原来的单格和隐藏框里重复的两个按钮（不显示，留着以后要用）
 function openSheet(which, anchor) {
   const sh = $(which === 'his' ? 'sheetHis' : 'sheetCur'); (which === 'his' ? fillHis : fillCur)(); sh.classList.add('on');
   if (anchor === 'cur-assets' || anchor === 'cur-wind') { CUR_ASSETS_OPEN = true; $('cur-assets').open = true; }
@@ -3116,6 +3120,8 @@ async function vsetTo(raw) {   // 476/480：本回合虚拟追加改成填的数
 const ED_OPS = {   // 480：框里直接改——填多少就是多少，跟账户数据联动（同一个数在本回合、小回合、历史回合一起变）；算法不变，用的还是原来的修改方法
   funds: { name: '本回合账户资产', run: (v) => apply(act('setFunds', v), '本回合账户资产已改成 ' + v + '（差额记成一笔资金存取）') },
   initial: { name: '初始账户资产', run: (v) => apply(act('setInitial', v), '初始账户资产已改成 ' + v) },
+  hisInit: { name: '启动真实账户资产', run: (v) => apply(act('setInitial', v), '启动真实账户资产已改成 ' + v + '（跟初始账户资产是同一个数）') },   // 483：历史回合
+  hisFunds: { name: '当前真实账户资产', run: (v) => apply(act('setFunds', v), '当前真实账户资产已改成 ' + v + '（跟本回合账户资产是同一个数，差额记成一笔资金存取）') },
   peak: { name: '最大动用资产', min0: true, run: (v) => apply(act('setAssetPeak', v), '最大动用资产已改成 ' + v) },
   virt: { name: '本回合虚拟追加', min0: true, run: (v) => vsetTo(v) },
   srInit: { name: '小回合启动资产', run: (v) => apply(act('setSmallRoundInitial', v), '小回合启动资产已改成 ' + v) },   // 481：小回合
