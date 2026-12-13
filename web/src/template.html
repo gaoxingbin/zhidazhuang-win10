@@ -1078,6 +1078,12 @@ html body.desk #dkGrid .dc > .ntw{padding:1px 0 0!important;gap:2px}
 html body.desk #dkGrid .dc > .ntw .dknote{font-size:10px!important;line-height:1!important;font-weight:400!important}
 html body.desk #dkGrid .dc > .ntw #dkNote{height:17px!important;font-size:11px!important;font-weight:400!important}
 /* 492：买点明细这一格字改小、不加粗（跟第三栏限注、评分参考一样），内容全部显示得出来；格子不动 */
+/* 494：限注跟有效口数放一格——上面有效口数，下面限注（小字、横排），输入框照旧 */
+html body.desk #dkGrid .dc.dcnt{justify-content:center!important;gap:1px!important}
+html body.desk #dkGrid .dc.dcnt > .ntw{margin:0!important;padding:0!important;gap:3px!important;flex:0 0 auto;min-width:0}
+html body.desk #dkGrid .dc.dcnt > .ntw .dknote{flex-direction:row!important;font-size:10.5px!important;font-weight:400!important;line-height:1!important;white-space:nowrap}
+html body.desk #dkGrid .dc.dcnt > .ntw #dkNote{height:17px!important;font-size:11px!important;font-weight:400!important}
+html body.desk #dkGrid.nt0 .dc.dc3s{justify-content:center!important}
 html body.desk .dkcells .dkstrip #entryCap{font-size:10.5px!important;line-height:12px!important;font-weight:400!important;letter-spacing:0;word-break:break-all;align-items:center;overflow:hidden}
 html body.desk .dkcells .dkstrip #entryCap span{font-weight:400!important}
 html body.desk .dkcells .dkstrip .dkl b{font-size:10.5px!important;font-weight:400!important;line-height:12px}
@@ -2160,13 +2166,13 @@ function dkAlignBet() {   // 326：记录庄/闲对齐定盘令，招财进宝�
 function dkGeom() { const sw = screen.availWidth, sh = screen.availHeight, l = screen.availLeft || 0, t = screen.availTop || 0, w = Math.max(340, Math.round(sw / 3)), h = Math.max(500, sh - 12); return { w, h, x: l + Math.max(0, sw - w - 8), y: t + 6 }; }
 // 360：电脑网页版退回九格（同 353 排法），356–359 的十二格不用了
 queueMicrotask(() => { if (!DESK) return;   // 365：手机版也一样（格子数不变，布局不动）；363：电脑网页版——实际盈亏、平均盈亏合成一格（同庄闲差/胜率）；空出来的格放小回合预赢/预输（按下一注算小回合平均负，同本回合预赢/预输）
-  const col = document.querySelectorAll('#dkGrid > .dkcol')[2]; if (!col) return; const [, c1, c2] = col.querySelectorAll(':scope > .dc'); if (!c1 || !c2) return;
+  const col = document.querySelectorAll('#dkGrid > .dkcol')[2]; if (!col) return; const [c0, c1, c2] = col.querySelectorAll(':scope > .dc'); if (!c1 || !c2) return;
   const r1 = document.createElement('div'), r2 = document.createElement('div'); r1.className = r2.className = 'r'; r1.append(...c1.childNodes); r2.append(...c2.childNodes);
   c1.className = 'dc dc2'; c1.append(r1, r2);
   c2.className = 'dc dc2' + (MODE === 'S' || MODE === 'B' ? ' dc3s' : ' dcdg'); if (MODE === 'S' || MODE === 'B') $('dkGrid').classList.add('sc3'); c2.innerHTML = '<div class="dg" id="dkDiag" title="打法诊断：只在诊断出现或变了的那一口显示（语音照读）"><b>打法诊断</b> <span id="dkDiagT">—</span></div>' + (MODE === 'S' || MODE === 'B' ? '<div class="r" id="dkScoreRow" title="点一下看评分明细" style="cursor:pointer"><b class="t">评分</b><span class="v" id="d-score">—</span></div>' : '') + '<div class="r"><b class="t">预赢</b><span class="v" id="d-spwin" style="color:#bd1935">—</span></div><div class="r"><b class="t">预输</b><span class="v" id="d-splose" style="color:#1558bb">—</span></div>';
   {   // 445：限注和打法诊断对调——打法诊断放进原来限注那一格（紧挨下面的红绿灯），限注（输入框照旧）放到这一格上半部分
     const nc = document.querySelector('#dkAn .dknote3'), dg = $('dkDiag');
-    if (nc && dg) { const w = document.createElement('div'); w.className = 'ntw'; w.append(...nc.childNodes); c2.insertBefore(w, dg); nc.classList.add('dgcell'); nc.title = ''; dg.querySelector('b').innerHTML = '<span>打法</span><span>诊断</span>'; dg.querySelector('b').className = 'vlab'; nc.append(dg); }
+    if (nc && dg) { const w = document.createElement('div'); w.className = 'ntw'; w.append(...nc.childNodes); if (c0) { const r0 = document.createElement('div'); r0.className = 'r'; r0.append(...c0.childNodes); c0.className = 'dc dc2 dcnt'; c0.append(r0, w); $('dkGrid').classList.add('nt0'); } else c2.insertBefore(w, dg); /* 494：限注挪到第三栏最上面“有效口数”那一格（小字），评分／预赢／预输那一格空出来 */ nc.classList.add('dgcell'); nc.title = ''; dg.querySelector('b').innerHTML = '<span>打法</span><span>诊断</span>'; dg.querySelector('b').className = 'vlab'; nc.append(dg); }
   }
   try { render(); } catch {}
 });
