@@ -2,7 +2,7 @@
 // 用法：node web/src/build.mjs   → 输出到 web/dist/
 import fs from 'fs';
 const here = (p) => new URL(p, import.meta.url);
-export const VERSION = '486';
+export const VERSION = '487';
 const engine = fs.readFileSync(here('./engine.mjs'), 'utf8').replace(/^export /gm, '');
 const tpl = fs.readFileSync(here('./template.html'), 'utf8');
 const b64 = (f) => fs.readFileSync(here(f)).toString('base64');
@@ -56,5 +56,5 @@ const page=e.request.mode==='navigate'||u.pathname.endsWith('.html')||u.pathname
 if(page){e.respondWith(fetch(e.request,{cache:'no-store'}).then(r=>{if(r.ok){const k=r.clone();caches.open(CACHE).then(c=>c.put(e.request,k))}return r}).catch(()=>caches.open(CACHE).then(c=>c.match(e.request,{ignoreSearch:true})).then(h=>h||caches.match('index.html'))));return}
 e.respondWith(caches.open(CACHE).then(c=>c.match(e.request,{ignoreSearch:true}).then(hit=>{const net=fetch(e.request).then(r=>{if(r.ok)c.put(e.request,r.clone());return r}).catch(()=>hit);return hit||net})))});
 `);
-for (const f of ['icon-192.png', 'icon-512.png']) fs.copyFileSync(new URL('./' + f, import.meta.url), new URL(f, out));
+for (const f of ['icon-192.png', 'icon-512.png', 'zhidazhuang.ico']) fs.copyFileSync(new URL('./' + f, import.meta.url), new URL(f, out));
 console.log('dist ready:', files.join(' '));
