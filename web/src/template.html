@@ -194,6 +194,14 @@ body.selmode #selBar{display:flex}
 #selBar b{flex:1;min-width:80px;font-size:14px}
 #selBar button{font:inherit;font-size:14px;min-height:34px;border:0;border-radius:6px;padding:0 10px;background:#fff;color:#24507b}
 #selBar button.danger{background:#c92336;color:#fff}
+/* 490：选中横条做小（矮一点、字小一点），表格下面留空，最后几行能拉到横条上面露出来 */
+#selBar{padding:2px 6px!important;gap:4px!important;flex-wrap:nowrap!important}
+#selBar b{font-size:12px!important;font-weight:600;min-width:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#selBar button{font-size:12px!important;min-height:22px!important;height:22px;padding:0 7px!important;border-radius:4px!important;flex:none}
+body.selmode #tbl{margin-bottom:30px}
+body.pop #selBar{display:flex!important;position:static!important;flex-wrap:wrap!important;padding:8px!important;gap:6px!important}
+body.pop #selBar b{flex:1 1 100%!important;font-size:14px!important;white-space:normal!important}
+body.pop #selBar button{font-size:13px!important;height:26px!important;min-height:26px!important}
 .ireport{white-space:pre-wrap;font:inherit;font-size:15px;line-height:1.6;margin:4px 0}
 .rv{max-height:45vh;overflow:auto}.rv table{width:100%;border-collapse:collapse;font-size:14px}.rv td,.rv th{border:1px solid #d7dce3;padding:3px 6px;text-align:right}
 .empty{padding:20px;color:var(--mute);text-align:center}
@@ -3548,7 +3556,12 @@ function selPaint() {
   const rs = selRows(); $('selText').textContent = rs.length ? '已选' + rs.length + '口' + (rs.length > 1 ? '（第' + rs[0].count + '—' + rs[rs.length - 1].count + '口）' : '（第' + rs[0].count + '口）') : '点一口开始，再点一口选中一段';
   $('selDel').textContent = '删除' + (rs.length ? rs.length + '口' : '');
 }
-function selMode(on) { SEL.on = on; document.body.classList.toggle('selmode', on); $('rangeStats').textContent = on ? '退出选择' : '区间统计'; if (!on) { SEL.ids.clear(); SEL.anchor = null; } selPaint(); }
+function selMode(on) { SEL.on = on; document.body.classList.toggle('selmode', on); $('rangeStats').textContent = on ? '退出选择' : '区间统计'; if (!on) { SEL.ids.clear(); SEL.anchor = null; } selPaint(); 
+  if (!on && ZPOP.isOpen('selbar')) ZPOP.w.selbar.close(); if (on) { if (SEL.drag) SEL.wantPop = true; else selBarPop(); } }
+function selBarPop() {   // 490：电脑上“已选N口 / 统计 / 起末口 / 删除 / 退出”这一条开在主界面左边的小窗口里，不挡记录表；左边放不下就照旧在表格下面（做小了）
+  if (!DESK || PHONE || !SEL.on) return; const b = document.getElementById('selBar'); if (!b) return; const home = b.parentNode;
+  leftPop(b, 'selbar', { width: 380, height: 150, title: '已选', onHide: () => { if (b.ownerDocument !== document) home.appendChild(document.adoptNode(b)); if (SEL.on) selMode(false); } }); }
+window.addEventListener('pointerup', () => { if (SEL.wantPop) { SEL.wantPop = false; setTimeout(selBarPop, 0); } });
 function selBetween(a, b) { const lo = Math.min(a, b), hi = Math.max(a, b); SEL.ids = new Set(view.rows.filter((r) => r.count >= lo && r.count <= hi).map((r) => r.id)); }
 $('rangeStats').onclick = () => { selMode(!SEL.on); if (SEL.on) toast('点一口开始，再点一口选中一段；电脑上可拖选、右键'); };
 $('selExit').onclick = () => selMode(false);
@@ -3587,9 +3600,18 @@ $('rows').addEventListener('contextmenu', (ev) => {
     else orgReorder(orgSortSelected(ORG.lay.display, sel, r.action)); })();
 }, true);
 function rowOf(ev) { const tr = ev.target.closest('#rows tr[data-id]'); return tr ? { id: Number(tr.dataset.id), count: Number(tr.dataset.c) } : null; }
+const scrollBox = (el) => { for (let n = el && el.parentElement; n; n = n.parentElement) { const oy = getComputedStyle(n).overflowY; if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight) return n; } return document.scrollingElement || document.documentElement; };
 $('rows').addEventListener('pointerdown', (ev) => { if ((!SEL.on && !DESK) || ev.pointerType !== 'mouse' || ev.button !== 0) return; const r = rowOf(ev); if (!r) return;
-  if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; SEL.drag = { start: r.count, moved: false }; });
-$('rows').addEventListener('pointerover', (ev) => { if (!SEL.drag) return; const r = rowOf(ev); if (!r || r.count === SEL.drag.start && !SEL.drag.moved) return; SEL.drag.moved = true; if (!SEL.on) selMode(true); selBetween(SEL.drag.start, r.count); SEL.anchor = null; selPaint(); });
+  if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+  if (SEL.ids.size > 1 && SEL.ids.has(r.id)) { const cs = selRows().map((x) => x.count), lo = Math.min(...cs), hi = Math.max(...cs); SEL.drag = { start: r.count - lo <= hi - r.count ? hi : lo, from: r.count, moved: false, cont: true }; return; }   // 490：在已选的那一段上按住接着拉＝接着选，原来选的不丢（按在下半截就从上头那口接着往下选）
+  SEL.drag = { start: r.count, from: r.count, moved: false }; });
+const selDragTo = (c) => { const d = SEL.drag; if (!d || (c === d.from && !d.moved)) return; d.moved = true; if (!SEL.on) selMode(true); selBetween(d.start, c); SEL.anchor = null; selPaint(); };
+$('rows').addEventListener('pointerover', (ev) => { if (!SEL.drag) return; const r = rowOf(ev); if (r) selDragTo(r.count); });
+{ let auto = null, last = null; const stop = () => { if (auto) { clearInterval(auto); auto = null; } };   // 490：拖到表格最下面（最上面）自动往下（往上）滚，不用松手就能一直选下去
+  window.addEventListener('pointermove', (ev) => { if (!SEL.drag) return stop(); last = { x: ev.clientX, y: ev.clientY }; const box = scrollBox($('rows')), rc = box === document.scrollingElement || box === document.documentElement ? { top: 0, bottom: window.innerHeight } : box.getBoundingClientRect(), dir = ev.clientY > rc.bottom - 30 ? 1 : ev.clientY < rc.top + 30 ? -1 : 0;
+    if (!dir) return stop(); if (auto) return; auto = setInterval(() => { if (!SEL.drag || !last) return stop(); const r2 = box === document.scrollingElement || box === document.documentElement ? { top: 0, bottom: window.innerHeight } : box.getBoundingClientRect(), dn = last.y > r2.bottom - 30 ? 1 : last.y < r2.top + 30 ? -1 : 0; if (!dn) return stop(); box.scrollTop += dn * 14;
+      const el = document.elementFromPoint(last.x, Math.min(Math.max(last.y, r2.top + 34), r2.bottom - 34)), tr = el && el.closest && el.closest('#rows tr[data-id]'); if (tr) selDragTo(Number(tr.dataset.c)); }, 50); });
+  window.addEventListener('pointerup', stop); }
 window.addEventListener('pointerup', () => { if (SEL.drag && SEL.drag.moved) SEL.justDragged = true; SEL.drag = null; });
 $('rows').addEventListener('contextmenu', (ev) => { const r = rowOf(ev); if (!r) return; ev.preventDefault(); if (!SEL.on) selMode(true); if (!SEL.ids.has(r.id)) { SEL.ids = new Set([r.id]); SEL.anchor = r.count; } selPaint(); quickMenu(); });   // 334：右键/长按直接出“删除N口”
 async function quickMenu() {   // 334：简化——删除放第一位，点了直接删（先进回收站，可恢复），不再多一张确认表
@@ -3660,6 +3682,7 @@ $('rows').onclick = guard(async (ev) => {
   if (!SEL.on) selMode(true);
   if (ev.ctrlKey || ev.metaKey) { if (SEL.ids.has(id)) SEL.ids.delete(id); else SEL.ids.add(id); SEL.anchor = count; }
   else if (SEL.ids.size === 1 && SEL.ids.has(id)) { selMode(false); return; }
+  else if (SEL.ids.size > 1 && SEL.ids.has(id) && !ev.shiftKey) { selPaint(); return; }   // 490：点（或按住没拉动就松手）已选那一段里的口，选中不取消
   else if (SEL.anchor !== null && (ev.shiftKey || SEL.ids.size === 1)) { selBetween(SEL.anchor, count); SEL.anchor = null; }
   else { SEL.ids = new Set([id]); SEL.anchor = count; }
   if (!SEL.ids.size) { selMode(false); return; }
