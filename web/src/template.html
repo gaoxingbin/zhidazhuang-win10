@@ -597,6 +597,9 @@ body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align
 body.desk .panel .cur2 .ops{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:3px}body.desk .panel .cur2 .ops button{min-height:28px;font-size:13px;padding:2px 4px;line-height:1.2}
 .cur2 .tiers{gap:2px;padding:2px;grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}.cur2 .tiers div{padding:1px;font-size:11px}.cur2 .tiers div b{font-size:14px}
 .cur2 .atabw{padding:2px}.cur2 .atab{font-size:13px}.cur2 .atab th,.cur2 .atab td{padding:2px 5px}
+/* 477：手机版本回合功能内容跟电脑版一样，但字和格子保持手机原来的大小（手机整页是缩小显示的，电脑版那套小字在手机上看不清） */
+html.phone .cur2 .ac{min-height:36px;padding:5px 8px}html.phone .cur2 .ac>span{font-size:14px}html.phone .cur2 .ac>b{font-size:16px}html.phone .cur2 .ac.col>b{font-size:15px}html.phone .cur2 .agt{font-size:13px}
+html.phone body.desk .panel .cur2 .ops button{min-height:38px;font-size:14px}html.phone .cur2 .tiers div{font-size:12px;padding:4px 2px}html.phone .cur2 .tiers div b{font-size:16px}html.phone .cur2 .atab{font-size:14px}html.phone .cur2 .ac .dkborrow{font-size:14px}
 #refreshBtn{flex:none;font:inherit;font-size:12px;font-weight:700;padding:0 8px;margin-left:4px;border:1px solid #c9a24a;border-radius:4px;background:#f0c66e;color:#111;cursor:pointer}
 .srtri{border:1px solid #c9d1db;background:#f4f6f9;border-radius:4px;padding:0 6px;margin-left:4px;font-size:12px;cursor:pointer;color:#555}
 .books a[hidden]{display:none!important}
@@ -2561,7 +2564,7 @@ function fillCur() {
   const v = view, s = v.state, cur = v.current;
   const stake = stakeCents(), side = predSide(); const p = stake && stake > 0n ? preview(v.strategy, stake, side) : null;
   const dw = cur.money_max_downwind;
-  if (DESK && !PHONE) {   // 469：电脑上本回合功能单独一页、分左右两栏（左：资金与记录；右：注码），字小一点、行距紧一点，一屏放下不用往下拉；小回合另开自己的窗口
+  if (DESK) {   // 477：手机版本回合功能内容也跟电脑版一样（手机上自动排成一栏）；469：电脑上本回合功能单独一页、分左右两栏（左：资金与记录；右：注码），字小一点、行距紧一点，一屏放下不用往下拉；小回合另开自己的窗口
     const ca = curAssetsCells(), blk = (h) => `<div class="c2blk">${h}</div>`, ops = (...b) => `<div class="ops">${b.join('')}</div>`, bt = (op, t) => `<button data-op="${op}">${t}</button>`;
     const core = (() => { const pc = predCur(stake); return agrp('下注核心参考（' + side + '，注额 ' + ($('stake').value || '0') + '）', '', p ? [acell('预赢（赢后平均负）', `<span style="color:#bd1935">${esc(pc[0])}</span>`), acell('赢后盈亏', esc(W(v.strategy.I + p.B9))), acell('预输（输后平均负）', `<span style="color:#1558bb">${esc(pc[1])}</span>`), acell('输后盈亏', esc(W(v.strategy.I - stake)))] : [acell('预赢 / 预输', '请在下一注里填注额', 'w')]); })(), coreN = core.replace('<div class="agt">下注核心参考', '<div class="agt">⑫ 下注核心参考');
     $('panelCur').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">当前回合指标与功能集锦</h3>
@@ -2631,7 +2634,7 @@ function curFit(two = false) {
 const HX = { key: '', streak: null, dd: null };
 const FOLD_OPEN = {};   // 473：电脑版本回合／小回合里两组修改按钮默认收起，点小三角展开
 function foldTrack(e) { const f = e.target?.dataset?.fold; if (f) FOLD_OPEN[f] = e.target.open; }   // 473：记住展开／收起（主窗口和左边弹出窗口都记）
-const opFold = (id, label, inner) => (DESK && !PHONE) ? `<details class="opfold" data-fold="${id}"${FOLD_OPEN[id] ? ' open' : ''}><summary class="hfsum">${esc(label)}（点开）</summary>${inner}</details>` : inner;
+const opFold = (id, label, inner) => DESK ?   /* 477：手机版也一样折叠 */ `<details class="opfold" data-fold="${id}"${FOLD_OPEN[id] ? ' open' : ''}><summary class="hfsum">${esc(label)}（点开）</summary>${inner}</details>` : inner;
 let HIS_FIX_OPEN = false;   // 470：历史集锦里深灰色的更正与撤销、备份与恢复默认收起，点小三角才展开
 // 470：用户要求最长连庄／连闲、历史最大回撤从今天（2026-12-12）重新算：以前的52口／70口、19785 不要了（原数存在 notes.hisReset 里备查）；
 // 从打开470这一刻（已录的最后一口）起重新数连庄连闲，以后出现多长就是多长；历史最大回撤从12700起，以后从今天起的回撤超过12700才更新
@@ -2754,7 +2757,7 @@ function popRefresh() {
   if (ZPOP.isOpen('ca')) { const p = ZPOP.find('panelCa'); if (p) p.innerHTML = `<button class="close" data-close>关闭</button><h3>本回合资产</h3>${curAssetsHTML()}${CA_OPS()}`; }   // 307：左边小窗口也有修改按钮
 }
 let SMALL_CA_OPEN = false;   // 286：手机上小回合资产从屏幕盖下来，本回合资产平常收起，点开才看
-function fillSmall() { $('panelSmall').innerHTML = `<button class="close" data-close>关闭</button>${srSection()}<div class="ops" style="grid-template-columns:1fr"><button data-op="fcOpen">资金曲线图（历史 / 小回合）▸</button></div><details id="small-ca"${SMALL_CA_OPEN ? ' open' : ''}><summary class="assum" style="font-weight:700;font-size:15px;color:#24507b;cursor:pointer;padding:8px 0;border-top:1px solid #d7dde6;margin-top:8px">本回合资产（点开查看）</summary>${curAssetsHTML()}</details>`; }
+function fillSmall() { $('panelSmall').innerHTML = `<button class="close" data-close>关闭</button>${srSection()}<details id="small-ca"${SMALL_CA_OPEN ? ' open' : ''}><summary class="assum" style="font-weight:700;font-size:15px;color:#24507b;cursor:pointer;padding:8px 0;border-top:1px solid #d7dde6;margin-top:8px">本回合资产（点开查看）</summary>${curAssetsHTML()}</details>`; }
 function openSmall() { fillSmall(); $('sheetSmall').classList.add('on'); }
 addEventListener('pagehide', () => { for (const w of Object.values(ZPOP.w)) try { w.close(); } catch {} });
 for (const id of ['sheetCur', 'sheetHis', 'sheetSmall']) $(id).addEventListener('click', (e) => {
