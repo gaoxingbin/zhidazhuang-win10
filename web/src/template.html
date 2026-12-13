@@ -1377,6 +1377,7 @@ function winChain(cm) {   // 404：最近连赢几口，连赢的第一口当时
     if (Number(r.bet) > 0 && r.profit > 0n) { j++; won.push(r); pLast = k; } else break; }
   winChain.start = j && cm && cm.names ? cm.names[pLast] || '' : '';   // 412：这一串连赢第一口当时的买点名字
   winChain.n = j; winChain.base = j >= 2 ? Number(won[j - 2].bet) / 100 : 0; winChain.xs = j >= 2 && XS_HANDS.get(won[j - 2].count) === winChain.base;   // 409：那一口打的是消数金额 → 后面合计口照常按组合合计   // 408：这一串连赢里第一次打组合合计那口实际打的金额（以后每口都以它为准，不跟着平均负变）
+  if (MODE === 'S' && j >= 2 && !(ZF.base && ZF.base[won[j - 2].count] != null)) { winChain.base = 0; winChain.xs = false; }   // 496：评分打庄第二口是按评分加过的，没记下组合合计时第三口起就按当时的组合合计
   if (j >= 2 && ZF.base && ZF.base[won[j - 2].count] != null) { const b0 = Number(ZF.base[won[j - 2].count]); winChain.xs = false; winChain.base = b0; }   // 437：第二口记下的是当时注码组合合计，第三口起就以它为准，不跟着平均负变（130就是130，不会变125）   // 433：第二口庄按系数加过的，第三口起回到注码组合原来的金额
   return j ? (kinds[pLast] || '') : '';
 }
@@ -1592,6 +1593,7 @@ function scShow() {   // 422：九宫格加一行评分——424：放在右下�
     { let two = false; try { two = !!(advice && advice.cm && winChain(advice.cm) === 'formal' && winChain.n === 1); } catch {} if (!two) { $('d-score').innerHTML = '<span style="color:#94a3b8">—</span>'; return; } }   // 489：评分只用在第二口（第一笔真钱注赢了以后那一口；0.1这种小注不算）——第一口、第三口起评分参考空白
     { const z = ZH.last, own = z && advice && advice.cm && z.n === advice.cm.count && zhOnA(advice), sv = String($('stake').value || '').trim(), sc2 = SCR.s >= 3 ? '#dc2626' : SCR.s >= 1 ? '#b7791f' : '#1558bb';   // 434：评分已经并进综合建议（下一注），这里只写分数和下一注实际金额，不再另算一个金额
       $('d-score').innerHTML = '<span style="color:' + sc2 + '">' + SCR.s + '/' + SC_MAX + ' · ' + (own ? '×' + z.c.toFixed(2) + ' ' : '') + (sv ? '下一注' + esc(sv) : '并入下一注') + '</span>'; } return; }
+  if (MODE === 'S') { let three = false; try { three = !!(advice && advice.cm && winChain(advice.cm) === 'formal' && winChain.n >= 2); } catch {} if (three) { $('d-score').innerHTML = '<span style="color:#94a3b8">—</span>'; return; } }   // 496：评分打庄第三口起不用评分
   const [t, col] = scTier(); $('d-score').innerHTML = '<span style="color:' + col + '">' + SCR.s + '/' + SC_MAX + ' · ' + t + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '</span>';   // 422：直接写金额
 }
 function scoreStake(a) {   // 422：金额凑成5的倍数；超过限注框里最大的数就按限注封顶
@@ -1693,12 +1695,14 @@ function stakeCombo(a) {   // 425：只打庄——评分加注打勾时，赢�
   SCADJ.low = false; { const ns0 = MODE !== 'S' ? nsStake(a) : null; if (ns0) return ns0.v; }   // 429：无信号买庄三注（485：恢复，跟479一样；482共用注码 sgNs 留着不用）
    const v = stakeCombo0(a); if (MODE !== 'B' || v === '' || !a.cm) return v; const st = (a.combo && a.combo.settings) || {}; if (st.zhOn !== false) return zhAdjust(a, v);   // 431：综合建议打开时，评分加注合进系数里，不再单独加减
   if (!st.scOn) return v;
-  if (winChain(a.cm) !== 'formal') return v; if (winChain.n !== 1) return v; /* 489：评分加注只加第二口，第三口起不加 */ if (winChain.n === 1 && XS_HANDS.get((view ? view.state.S : 0) + 1) === Number(v)) return v;   // 消数那一口不调
+  if (winChain(a.cm) !== 'formal') return v; if (winChain.n !== 1) return v; /* 489：评分加注只加第二口，第三口起不加 */ { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')), T0 = t > 0 ? comboTen(a) : 0; ZF.base = ZF.base || {}; ZF.base[(view ? view.state.S : 0) + 1] = T0 > 0 ? T0 : Number(v); zfSave(); } /* 496：第二口记下组合合计，第三口起从组合合计算起（不从加了评分的金额算） */ if (winChain.n === 1 && XS_HANDS.get((view ? view.state.S : 0) + 1) === Number(v)) return v;   // 消数那一口不调
   return scAdjust(a, v);
 }
 function comboTen(a) { const t = a && a.combo ? a.combo.total : null; const r = t != null && t !== '—' && t !== '' ? roundTen(t) : '—'; const n = Number(r); return Number.isFinite(n) && n > 0 ? n : 0; }   // 437：注码组合合计跟面板上显示的一样，四舍五入到整十（137.59→140，不再往下凑成135）
 function stakeCombo0(a) {   // 第七章：正常买点第一注＝平均负；成功后胜进＝“下一口”组合资金；无信号买庄＝平均负一半，成功后不自动填；没有有效平均负就空着
-  const cm = a.cm; if (!cm) return ''; if (MODE === 'S') return scoreStake(a);   // 421
+  const cm = a.cm; if (!cm) return ''; if (MODE === 'S') { let three = false; try { three = winChain(cm) === 'formal' && winChain.n >= 2; } catch {}   // 496：评分打庄——评分只用在第二口（真钱第一口赢了以后那一口），第三口起照注码组合原来的打法（组合合计、锁利、递增／交替／平注）
+    if (!three) { const sv = scoreStake(a); try { if (winChain(cm) === 'formal' && winChain.n === 1) { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')), T0 = t > 0 ? comboTen(a) : 0; if (T0 > 0) { ZF.base = ZF.base || {}; ZF.base[(view ? view.state.S : 0) + 1] = T0; zfSave(); } } } catch {} return sv; }   // 第二口记下当时的组合合计，第三口起以它为准（跟只打庄437一样）
+    SCR.amt = ''; SCR.why = '第三口起按注码组合'; }   // 421
   const ai = avgInfo(), avg = ai.kind === '平均负' && ai.value > 0 ? ai.value : null;
   const l = lastRealRow(), won = !!(l && Number(l.bet) > 0 && l.profit > 0n);   // 438：试探小注（零、0.1）开庄不算赢
   const ch = winChain(cm); if (ch === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); const n = winChain.n, st = stepAmt(a); let v = n >= 2 && winChain.base > 0 && !winChain.xs ? winChain.base : t > 0 ? comboTen(a) : 0;
