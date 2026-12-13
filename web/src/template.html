@@ -1657,7 +1657,8 @@ function pxDual(a) { const cm = a && a.cm; if (!cm || !cm.formal.some((x) => x.s
 function pxTagShow() { const t = $('pxTag'); if (!t) return; const d = PX_DUAL; $('stake').classList.toggle('pxd', !!d); if (!d) { t.hidden = true; return; } const side = d.sw ? OWN : OTHER; t.hidden = false; t.textContent = side + ((d.sw ? d.own : d.oth) || '—'); t.className = side === '闲' ? '' : 'b'; t.title = '点一下换成' + mirrorText('买' + side, 'B'); }
 function pxSwap() { const d = PX_DUAL; if (!d) return; d.sw = !d.sw; const v = d.sw ? d.oth : d.own; $('stake').value = v; capLast = v; $('stake').classList.toggle('pxs', d.sw && OTHER === '闲'); $('dir').value = d.sw ? OTHER : OWN; pxTagShow(); render(); }
 function stakeCombo(a) {   // 425：只打庄——评分加注打勾时，赢了以后打组合的那几口按评分加减
-  PX_HIT = false; SG_DUAL = null; { const px = sgPx(a); if (px) { if (a.cm.formal.some((x) => x.side === 'B')) SG_DUAL = px.v || null; else { PX_HIT = px.v !== ''; return px.v; } } }   // 482：打闲共用注码（原来474 pxStake 留着不用）
+  PX_HIT = false; SG_DUAL = null; if (!sgSet()) { const cm = a.cm; if (cm && cm.formal.length && !cm.formal.some((x) => x.side === 'B') && cm.formal.some((x) => x.name === '拍拍闲' || x.name === '庄转闲')) return ''; }   // 484：共用注码空着时跟479一样——只有拍拍闲／庄转闲买点那一口不写（原来框空着就不写）
+  { const px = sgPx(a); if (px) { if (a.cm.formal.some((x) => x.side === 'B')) SG_DUAL = px.v || null; else { PX_HIT = px.v !== ''; return px.v; } } }   // 482：打闲共用注码（原来474 pxStake 留着不用）
   SCADJ.low = false; { const ns0 = sgNs(a); if (ns0) return ns0.v; }   // 482：无信号买庄共用注码（原来429三注 nsStake 留着不用）
    const v = stakeCombo0(a); if (MODE !== 'B' || v === '' || !a.cm) return v; const st = (a.combo && a.combo.settings) || {}; if (st.zhOn !== false) return zhAdjust(a, v);   // 431：综合建议打开时，评分加注合进系数里，不再单独加减
   if (!st.scOn) return v;
