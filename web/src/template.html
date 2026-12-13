@@ -594,6 +594,9 @@ body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align
 .cur2 .c2blk{margin:0 0 4px}.cur2 .ag{margin:4px 0 0}.cur2 .agt{font-size:13px;margin:4px 0 2px 2px}.cur2 .ag>.agt{margin-top:0}
 .cur2 .agc{gap:2px;padding:2px}.cur2 .ac{min-height:27px;padding:2px 7px}.cur2 .ac>span{font-size:13px}.cur2 .ac>b{font-size:14px}.cur2 .ac.col>b{font-size:13px}
 .cur2 .ac .dkborrow{width:100px;font-size:13px}
+.cur2 .agc{grid-template-columns:repeat(3,minmax(0,1fr))}.cur2 .agc.c1{grid-template-columns:1fr}.cur2 .ac{flex-direction:column;align-items:stretch;justify-content:center;gap:1px}.cur2 .ac>b{text-align:left;white-space:normal;overflow-wrap:anywhere}.cur2 .ac .dkborrow{width:100%;text-align:left}   /* 480：本回合格子排成九宫格，名字在上、数字在下，数字头对齐（左对齐） */
+.ac.ed>b{flex:0 1 55%;min-width:0}.cur2 .ac.ed>b{flex:none}.ac .edin{width:100%;box-sizing:border-box;font:inherit;font-weight:700;color:#0b3d75;text-align:left;border:1px solid #6b8fb5;border-radius:3px;background:#fff;padding:1px 4px;min-width:0}.ac .edin:focus{outline:2px solid #2f6fb3;background:#fffbe6}.ac.ed>span::after{content:'（直接填）';font-weight:400;color:#5a7a99;font-size:.85em}   /* 480：可以直接改的框：白底蓝边，名字旁边写“直接填” */
+body.viewonly .ac .edin{background:#eee;color:#666;pointer-events:none}
 body.desk .panel .cur2 .ops{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:3px}body.desk .panel .cur2 .ops button{min-height:28px;font-size:13px;padding:2px 4px;line-height:1.2}
 .cur2 .tiers{gap:2px;padding:2px;grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}.cur2 .tiers div{padding:1px;font-size:11px}.cur2 .tiers div b{font-size:14px}
 .cur2 .atabw{padding:2px}.cur2 .atab{font-size:13px}.cur2 .atab th,.cur2 .atab td{padding:2px 5px}
@@ -2570,33 +2573,29 @@ function wageHtml() {
 const rebateMoney = (c) => { const [i, f] = money(c).split('.'); return '$' + i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + f; };   // 电脑版 f"${x:,.2f}"
 const rebateTime = (t) => { const d = new Date(t * 1000), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
 let CUR_ASSETS_OPEN = false;   // 235：本回合资产默认收起，放在小回合资产下面，点开再看
-const CA_OPS = () => `<div class="ops"><button data-op="source">计算来源</button><button data-op="usage">动用统计 ▸</button><button data-op="peakfix">校正最大动用资产</button><button data-op="vassets">修改做盘虚拟资产</button><button data-op="setfunds">修改本回合账户资产</button><button data-op="reserve">可动用注码设置 ▸</button></div>
-  <div class="ops"><button data-op="kline">百家乐K线</button><button data-op="close">结束资金回合</button><button data-op="cash">资金存取</button><button data-op="initial">初始资金</button><button data-op="tiers">四档注码</button></div>`;   // 307：本回合资产的按钮（集锦和左边小窗口共用）
+const CA_OPS = () => `<div class="ops"><button data-op="assetdet">资产明细 ▸</button><button data-op="reserve">可动用注码设置 ▸</button><button data-op="kline">百家乐K线</button><button data-op="close">结束资金回合</button><button data-op="tiers">四档注码</button></div>`;   // 480：修改按钮去掉（改成框里直接填；OPS 里的代码留着）；计算来源 + 动用统计 合成 资产明细   // 307：本回合资产的按钮（集锦和左边小窗口共用）
 function fillCur() {
   const v = view, s = v.state, cur = v.current;
   const stake = stakeCents(), side = predSide(); const p = stake && stake > 0n ? preview(v.strategy, stake, side) : null;
   const dw = cur.money_max_downwind;
   if (DESK) {   // 477：手机版本回合功能内容也跟电脑版一样（手机上自动排成一栏）；469：电脑上本回合功能单独一页、分左右两栏（左：资金与记录；右：注码），字小一点、行距紧一点，一屏放下不用往下拉；小回合另开自己的窗口
     const ca = curAssetsCells(), blk = (h) => `<div class="c2blk">${h}</div>`, ops = (...b) => `<div class="ops">${b.join('')}</div>`, bt = (op, t) => `<button data-op="${op}">${t}</button>`;
-    const core = (() => { const pc = predCur(stake); return agrp('下注核心参考（' + side + '，注额 ' + ($('stake').value || '0') + '）', '', p ? [acell('预赢（赢后平均负）', `<span style="color:#bd1935">${esc(pc[0])}</span>`), acell('赢后盈亏', esc(W(v.strategy.I + p.B9))), acell('预输（输后平均负）', `<span style="color:#1558bb">${esc(pc[1])}</span>`), acell('输后盈亏', esc(W(v.strategy.I - stake)))] : [acell('预赢 / 预输', '请在下一注里填注额', 'w')]); })(), coreN = core.replace('<div class="agt">下注核心参考', '<div class="agt">⑫ 下注核心参考');
+    const core = (() => { const pc = predCur(stake); return agrp('下注核心参考（' + side + '，注额 ' + ($('stake').value || '0') + '）', '', p ? [acell('预赢（赢后平均负）', `<span style="color:#bd1935">${esc(pc[0])}</span>`), acell('赢后盈亏', esc(W(v.strategy.I + p.B9))), acell('预输（输后平均负）', `<span style="color:#1558bb">${esc(pc[1])}</span>`), acell('输后盈亏', esc(W(v.strategy.I - stake)))] : [acell('预赢 / 预输', '请在下一注里填注额', 'w')]); })(), coreN = core.replace('<div class="agt">下注核心参考', '<div class="agt">⑨ 下注核心参考');
     $('panelCur').innerHTML = `<button class="close" data-close>关闭</button><h3 style="margin-top:4px">当前回合指标与功能集锦</h3>
   <div class="cur2"><div class="cur2a" id="cur-assets"><div class="c2h">资金 · 记录</div>
-  ${blk(agrp('① 资产', '', ca.assets) + ops(bt('setfunds', '修改本回合账户资产'), bt('initial', '初始资金'), bt('cash', '资金存取'), bt('peakfix', '校正最大动用资产'), bt('vassets', '修改做盘虚拟资产'), bt('source', '计算来源'), bt('usage', '动用统计 ▸')))}
-  ${blk(agrp('② 盈亏', '', ca.pl))}
-  ${blk(agrp('③ 资金回合', '', ca.round) + ops(bt('close', '结束资金回合')))}
-  ${blk(agrp('④ 上下风', '', ca.wind, 'cur-wind') + ops(bt('rcurve', '本回合曲线 ▸'), bt('kline', '百家乐K线')))}
-  ${blk(agrp('返水资金转出', 'c1', [acell('转出总金额', esc(rebateMoney((book.rebates || []).reduce((t, r) => t + r.cents, 0n))))], 'cur-rebate').replace('<div class="agt">返水资金转出', '<div class="agt">⑤ 返水资金转出') + `<div class="atabw" style="margin-top:3px"><table class="atab"><thead><tr><th>记录时间</th><th>转出金额</th><th>操作</th></tr></thead><tbody>${(book.rebates || []).slice().sort((a, b) => b.id - a.id).map((r) => `<tr><td>${esc(rebateTime(r.t))}</td><td>${esc(rebateMoney(r.cents))}</td><td><button data-rbe="${r.id}">修改</button> <button data-rbd="${r.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="3" style="text-align:center;font-weight:400;color:#666">还没有返水转出记录</td></tr>'}</tbody></table></div>` + `<div class="ops"><button data-op="rebadd">新增转出</button></div>`)}
-  ${blk(`<div class="agt" id="cur-clock">⑥ 庄闲录入与时薪</div><div class="ops"><button data-op="tie">和局 T（不计口）</button><button data-op="undon">撤销最近N口</button><button data-op="wagewin">时薪 ▸</button></div>`)}
-  ${blk(`<div class="agt">⑦ 买点 · 三珠路 · 提示音</div><div class="ops"><button data-op="entryOpen">买点设置 ▾</button><button data-op="roadOpen">三珠路</button><button data-op="sndToggle">${$('snd').checked ? '☑' : '☐'} 买点提示音</button><button data-op="evMenu">买点语音 ▾</button></div>`)}
+  ${blk(agrp('① 资产与盈亏', '', [...ca.assets, ...ca.pl, ...ca.round]) + ops(bt('assetdet', '资产明细 ▸'), bt('close', '结束资金回合')))}
+  ${blk(agrp('② 上下风', '', ca.wind, 'cur-wind') + ops(bt('rcurve', '本回合曲线 ▸'), bt('kline', '百家乐K线')))}
+  ${blk(agrp('返水资金转出', 'c1', [acell('转出总金额', esc(rebateMoney((book.rebates || []).reduce((t, r) => t + r.cents, 0n))))], 'cur-rebate').replace('<div class="agt">返水资金转出', '<div class="agt">③ 返水资金转出') + `<div class="atabw" style="margin-top:3px"><table class="atab"><thead><tr><th>记录时间</th><th>转出金额</th><th>操作</th></tr></thead><tbody>${(book.rebates || []).slice().sort((a, b) => b.id - a.id).map((r) => `<tr><td>${esc(rebateTime(r.t))}</td><td>${esc(rebateMoney(r.cents))}</td><td><button data-rbe="${r.id}">修改</button> <button data-rbd="${r.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="3" style="text-align:center;font-weight:400;color:#666">还没有返水转出记录</td></tr>'}</tbody></table></div>` + `<div class="ops"><button data-op="rebadd">新增转出</button></div>`)}
+  ${blk(`<div class="agt" id="cur-clock">④ 庄闲录入与时薪</div><div class="ops"><button data-op="tie">和局 T（不计口）</button><button data-op="undon">撤销最近N口</button><button data-op="wagewin">时薪 ▸</button></div>`)}
+  ${blk(`<div class="agt">⑤ 买点 · 三珠路 · 提示音</div><div class="ops"><button data-op="entryOpen">买点设置 ▾</button><button data-op="roadOpen">三珠路</button><button data-op="sndToggle">${$('snd').checked ? '☑' : '☐'} 买点提示音</button><button data-op="evMenu">买点语音 ▾</button></div>`)}
   </div><div class="cur2b"><div class="c2h">注码</div>
-  ${blk(agrp('⑧ 平均负', '', [acell('平均负', esc(cur.average === null ? '—' : String(cur.average)), 'w'), acell('每口虚拟追加', esc(virtAvg(cur) === null ? '—' : virtAvg(cur).roundTo(0).toString())),
+  ${blk(agrp('⑥ 平均负', '', [acell('平均负', esc(cur.average === null ? '—' : String(cur.average)), 'w'), acell('每口虚拟追加', esc(virtAvg(cur) === null ? '—' : virtAvg(cur).roundTo(0).toString())),
     ...(DESK ? (() => { const a = ses.engine.assetStats().current, n = DIRECTION === 'P' ? a.player - a.banker : a.banker - a.player, t = (c) => { const x = money(c); return x.includes('.') ? x.replace(/\.?0+$/, '') : x; };
       return [acell('主界面平均负 =（开始资产 − 现在资产）÷ 下风口数', esc(`（${t(a.initial)} − ${t(a.account_assets)}）÷ ${Math.abs(n)} = ${n ? t(new Q(a.initial - a.account_assets, BigInt(Math.abs(n))).roundTo(0)) : '—'}`), 'w col'), acell('已借', `<input class="dkborrow" aria-label="已借" value="${esc(book.notes?.borrowed || '')}">`, 'w')]; })() : [])], 'cur-dyn') + ops(bt('avghis', '均负历史')))}
-  ${blk(`<div class="agt">⑨ 动态注码</div><div class="tiers">${cur.dynamic.length ? cur.dynamic.map((t, i) => `<div>${(13 + i) / 10}倍<b>${t}</b></div>`).join('') : '<div style="grid-column:1/-1">处于下风、且有追加目标时显示</div>'}</div>` + ops(bt('combo', '下一注▸注码组合')))}
-  ${blk(`<div class="agt">⑩ 按口数回收（下风满20口后）</div><div class="tiers">${cur.count_dynamic.map((r) => `<div>回收${r.rate}%<b>${r.stake === null ? '—' : esc(whole(cents(r.stake)))}</b></div>`).join('')}</div>`)}
-  ${blk(agrp('⑪ 可动用注码', '', ca.cap) + ops(bt('reserve', '可动用注码设置 ▸'), bt('tiers', '四档注码')))}
+  ${blk(`<div class="agt">⑦ 动态注码 · 按口数回收（下风满20口后）</div><div class="tiers">${cur.dynamic.length ? cur.dynamic.map((t, i) => `<div>${(13 + i) / 10}倍<b>${t}</b></div>`).join('') : '<div style="grid-column:1/-1">处于下风、且有追加目标时显示</div>'}</div><div class="tiers" style="margin-top:2px">${cur.count_dynamic.map((r) => `<div>回收${r.rate}%<b>${r.stake === null ? '—' : esc(whole(cents(r.stake)))}</b></div>`).join('')}</div>` + ops(bt('combo', '下一注▸注码组合')))}
+  ${blk(agrp('⑧ 可动用注码', '', ca.cap) + ops(bt('reserve', '可动用注码设置 ▸'), bt('tiers', '四档注码')))}
   ${blk(coreN)}
-  ${blk(agrp('⑬ 虚拟追加', '', [acell('本回合虚拟追加', esc(W(v.virtual.combined_added)), 'w'), acell('本回合预盈', esc(whole(book.goal))), acell('历史预盈', esc(whole(book.goalHis ?? book.goal)))], 'cur-virtual') + ops(bt('vset', '修改虚拟追加')))}
+  ${blk(agrp('⑩ 虚拟追加', '', [edCell('本回合虚拟追加', 'virt', edv(v.virtual.combined_added)), acell('本回合预盈', esc(whole(book.goal))), acell('历史预盈', esc(whole(book.goalHis ?? book.goal)))], 'cur-virtual'))}
   </div></div>`;
     curCols(); return;
   }
@@ -2727,7 +2726,7 @@ function popOpen(kind) {
   if (!DESK || PHONE) return false; if (dockMode() && !ZPOP.isOpen(kind)) return false; if (ZPOP.isOpen(kind)) { ZPOP.w[kind].focus(); if (kind === 'cur') fillCur(); else popRefresh(); return true; }
   const g = popGeom(kind), gw = kind === 'cur' && !ZPOP.isOpen('sr') ? g.w * 2 : g.w, opener = kind === 'ca' && ZPOP.isOpen('sr') ? ZPOP.w.sr : window, w = opener.open('', 'zdz81858-' + MODE + '-' + kind, `popup=yes,width=${gw},height=${g.h},left=${g.x},top=${g.y}`); if (!w) return false;
   const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${kind === 'sr' ? '小回合' : kind === 'ca' ? '本回合资产' : '本回合功能'} · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"></body></html>`); d.close(); d.addEventListener('toggle', foldTrack, true);
-  ZPOP.w[kind] = w;
+  ZPOP.w[kind] = w; d.addEventListener('change', edListen); d.addEventListener('keydown', edKey);   // 480：弹出窗口里的框也能直接改
   if (kind === 'cur') {
     const sh = document.getElementById('sheetCur') || ZPOP.find('sheetCur'); d.body.appendChild(d.adoptNode(sh)); fillCur(); sh.classList.add('on');
     w.addEventListener('pagehide', () => { guestHome(d); if (sh.ownerDocument !== document) { document.body.appendChild(document.adoptNode(sh)); sh.classList.remove('on'); } delete ZPOP.w.cur; });
@@ -3090,6 +3089,28 @@ function downloadBackup() { saveFile(`${BOOK_NAME}备份-${new Date().toISOStrin
 function backupReminder() { const last = Number(localStorage.getItem(BACKUP_KEY) || 0); if (!book.store.length || Date.now() - last < 7 * 86400000) return;
   $('backupTipText').textContent = last ? '已经' + Math.floor((Date.now() - last) / 86400000) + '天没有下载备份了，建议现在下载一份。' : '还没有下载过备份，建议现在下载一份（换设备或浏览器时可导入）。'; $('backupTip').classList.add('on'); }
 const guard = (fn) => async (...a) => { if (busy) return toast('正在计算，请稍等'); try { await fn(...a); } catch (e) { toast(e.message || String(e)); } };
+async function vsetTo(raw) {   // 476/480：本回合虚拟追加改成填的数（填多少就是多少，不分手动、自动）
+  const tot = view.virtual.combined_added; let c; try { c = cents(String(raw).trim()); } catch { throw Error('请填数字'); } if (c < 0n) throw Error('虚拟追加不能小于0'); if (c === tot) return;
+  if (view.current.auto_enabled) await apply(act('setAutoEnabled', false));
+  if (view.virtual.auto_added !== 0n) await apply(act('setAutoTarget', '0'));
+  const d = c - view.virtual.manual_added; if (d > 0n) await apply(act('addVirtual', money(d)), '本回合虚拟追加已改成 ' + whole(c)); else if (d < 0n) await apply(act('setVirtualTotal', money(c)), '本回合虚拟追加已改成 ' + whole(c));
+}
+const ED_OPS = {   // 480：框里直接改——填多少就是多少，跟账户数据联动（同一个数在本回合、小回合、历史回合一起变）；算法不变，用的还是原来的修改方法
+  funds: { name: '本回合账户资产', run: (v) => apply(act('setFunds', v), '本回合账户资产已改成 ' + v + '（差额记成一笔资金存取）') },
+  initial: { name: '初始账户资产', run: (v) => apply(act('setInitial', v), '初始账户资产已改成 ' + v) },
+  peak: { name: '最大动用资产', min0: true, run: (v) => apply(act('setAssetPeak', v), '最大动用资产已改成 ' + v) },
+  virt: { name: '本回合虚拟追加', min0: true, run: (v) => vsetTo(v) },
+};
+const edCommit = guard(async (el) => {
+  const k = el.getAttribute('data-ed'), o = ED_OPS[k]; if (!o || el.dataset.busy === '1') return; const raw = el.value.trim().replace(/[,，\s]/g, ''), old = el.getAttribute('data-v') || '';
+  if (raw === old) return; if (VIEW_ONLY) { el.value = old; throw Error('只看模式：不能修改'); }
+  if (!/^-?[0-9]{1,12}(?:\.[0-9]{0,2})?$/.test(raw) || (o.min0 && raw.startsWith('-'))) { el.value = old; throw Error(o.name + '请填' + (o.min0 ? '0或正数' : '数字')); }
+  el.dataset.busy = '1'; try { await o.run(raw); el.setAttribute('data-v', raw); } catch (e) { el.value = old; throw e; } finally { el.dataset.busy = ''; }
+  try { if ($('sheetCur').classList.contains('on')) fillCur(); if ($('sheetSmall').classList.contains('on')) fillSmall(); popRefresh(); } catch {}
+});
+function edListen(e) { const el = e.target; if (el && el.classList && el.classList.contains('edin')) edCommit(el); }
+function edKey(e) { const el = e.target; if (el && el.classList && el.classList.contains('edin') && e.key === 'Enter') { e.preventDefault(); el.blur(); } }
+document.addEventListener('change', edListen); document.addEventListener('keydown', edKey);   // 小窗口（电脑版弹出窗口）在 popOpen 里另外挂上
 async function rec(side) {
   const stake = $('stake').value.trim() || '0';
   { const c = overCap(stake); if (c !== null) { toast('限注：最高只能打 ' + c + '，这口没有记录'); return; } }   // 351
@@ -3668,6 +3689,7 @@ const OPS = {
   evMenu: () => entryVoiceMenu(),
   sndToggle: () => { $('snd').checked = !$('snd').checked; $('snd').onchange(); fillCur(); },
   source: () => showSource(), usage: () => showUsage(), reserve: guard(reserveDialog),
+  assetdet: guard(async () => { const r = await ask('资产明细', [], [['关闭', ''], ['计算来源', 'src'], ['动用统计', 'use']], '<p class="sync" style="text-align:left">计算来源：本回合资产是怎么算出来的。<br>动用统计：各资金回合最大动用资产。</p>'); if (r && r.action === 'src') showSource(); else if (r && r.action === 'use') showUsage(); }),   // 480：计算来源 + 动用统计 合成一个
   tie: () => tieHand(), undon: guard(undoRecent), correct: guard(correctByCount),
   selmode: () => { closeSheets(); selMode(true); toast('点一口开始，再点一口选中一段；电脑上可拖选、右键'); },
   selrange: () => { closeSheets(); $('selRange').onclick(); },
@@ -3694,6 +3716,8 @@ const OPS = {
     await apply(act('setVirtualTotal', money(m)), '本回合虚拟追加已改成 ' + money(c)); }),
   vset: guard(async () => { const tot = view.virtual.combined_added;   // 476：只留一个虚拟追加——填多少，本回合虚拟追加就是多少（不分手动、自动）
     const r = await ask('虚拟追加', [{ label: '本回合虚拟追加改成（填多少就是多少）', value: whole(tot) }], [['取消', ''], ['保存', 'ok', 'primary']], '<p class="sync" style="text-align:left">只改虚拟做盘，真实账户不变。</p>'); if (!r) return;
+    await vsetTo(r.values[0]); }),
+  vsetOld: guard(async () => { const tot = view.virtual.combined_added, r = { values: [''] };   // 480：旧写法留着不用
     let c; try { c = cents(r.values[0]); } catch { toast('请填数字'); return; } if (c < 0n) { toast('虚拟追加不能小于0'); return; } if (c === tot) return;
     if (view.current.auto_enabled) await apply(act('setAutoEnabled', false));
     if (view.virtual.auto_added !== 0n) await apply(act('setAutoTarget', '0'));
@@ -4317,7 +4341,7 @@ function saDraw() {
     const fields = (r) => [['回合状态', r.state], ['最大下风峰值', r.peak + '口'], ['到达最高峰值：实际口数', cnt(r.to_peak)], ['到达最高峰值：折算时间', hrs(r.to_peak)], ['峰值到回归50%：实际口数', cnt(r.peak_to_half)], ['峰值到回归50%：折算时间', hrs(r.peak_to_half)],
       ['本轮累计回归50%：实际口数', cnt(r.total_half)], ['本轮累计回归50%：折算时间', hrs(r.total_half)], ['峰值到回归100%：实际口数', cnt(r.peak_to_zero)], ['峰值到回归100%：折算时间', hrs(r.peak_to_zero)], ['本轮累计回归100%：实际口数', cnt(r.total_zero)], ['本轮累计回归100%：折算时间', hrs(r.total_zero)]];
     const per = 50, pages = Math.max(1, Math.ceil(rows.length / per)); SA.page = Math.min(SA.page, pages - 1);
-    h = `<h3>下风总口数回归50%与100%统计</h3><div class="ops">${[['latest', '最新回合'], ['small', '从小到大'], ['large', '从大到小']].map(([k, t]) => `<button data-ro="${k}"${order === k ? ' class="on"' : ''}>${t}</button>`).join('')}<span>每小时 ${esc(rate)} 口（在本回合 ⑥ 时薪 ▸ 里改）</span></div>
+    h = `<h3>下风总口数回归50%与100%统计</h3><div class="ops">${[['latest', '最新回合'], ['small', '从小到大'], ['large', '从大到小']].map(([k, t]) => `<button data-ro="${k}"${order === k ? ' class="on"' : ''}>${t}</button>`).join('')}<span>每小时 ${esc(rate)} 口（在本回合 ④ 时薪 ▸ 里改）</span></div>
     <p>共 ${rows.length} 轮${rows.length && rows[0].state !== '100%已完成' && order === 'latest' ? '（最新一轮进行中）' : ''}。点回合展开逐项口数和小时。</p>
     ${rows.slice(SA.page * per, SA.page * per + per).map((r) => `<details${SA.ropen?.has(r.number) ? ' open' : ''} data-rn="${r.number}"><summary>第${r.number}轮｜峰值${r.peak}口｜${esc(r.state)}</summary>${fields(r).map(([a, b]) => kv(a, b)).join('')}</details>`).join('')}
     <div class="ops"><button data-pg="-1"${SA.page ? '' : ' disabled'}>上一页</button><span>第 ${SA.page + 1}/${pages} 页</span><button data-pg="1"${SA.page < pages - 1 ? '' : ' disabled'}>下一页</button></div>`;
@@ -4512,19 +4536,24 @@ function srSection() {   // 286：做成格子，同类放一组；“累计盈�
   ${opFold('sredit', '修改小回合数据', `<div class="ops"><button data-op="srEdit">修改小回合数据</button><button data-op="srRestart">重启小回合</button><button data-op="srClear">清空累计盈利</button><button data-op="srBase">小回合基础码 ${esc(srBase() || '未设')}</button></div>`)}`;
 }
 const acell = (t, v, cls = '') => `<div class="ac ${cls}"><span>${esc(t)}</span><b>${v}</b></div>`;   // 286：一格（v 是已转义的 HTML）
+const edv = (c) => { if (c === null || c === undefined) return ''; const x = money(c); return x.includes('.') ? x.replace(/\.?0+$/, '') : x; };   // 480：框里显示的数（整数不带小数点）
+const edCell = (t, k, val, cls = '') => `<div class="ac ed ${cls}"><span>${esc(t)}</span><b><input class="edin" data-ed="${k}" inputmode="decimal" aria-label="${esc(t)}" value="${esc(val)}" data-v="${esc(val)}"></b></div>`;   // 480：直接在框里改（名字写在框旁边，一直看得见）
 const agrp = (t, cls, cells, id = '') => `<div class="ag"${id ? ` id="${id}"` : ''}><div class="agt">${esc(t)}</div><div class="agc ${cls}">${cells.join('')}</div></div>`;
 function curAssetsCells() {   // 469：本回合资产各组的格子单独拿出来，电脑版两栏和原来的排法共用（内容、算法不变）
   const v = view, s = v.state, cur = v.current, dw = cur.money_max_downwind, ow = DIRECTION === 'P' ? s.G - s.H : s.H;
   const cap = capacityText(cur.money_max_capacity, cur.money_max_capacity_details, cur.money_capacity_partial).replace('（真实平均输', cur.money_max_capacity_details?.count ? '（第' + cur.money_max_capacity_details.count + '口达到，当时真实平均输' : '（当时真实平均输');
   // 463：盈亏组去掉“资金回合真实盈亏”（账户纯净后与账户回合实盈亏重复）和“2小时留存”（不是自动收盘的一部分；本机记录照存）。注释不能写进下面的模板字符串里，会显示在页面上
   const round = [acell('资金回合', esc('第' + cur.money_number + '回合 · 已打' + cur.money_hands + '口'))], capC = [acell('可动用注码余额', esc((cur.reserve.capacity === null ? '—' : cur.reserve.capacity) + '注')), acell('本回合最大可动用注码数（历史最高）', esc(cap), 'w col')];
-  return { assets: [acell('本回合账户资产', esc(W(v.funds))), acell('初始账户资产', esc(W(v.initial))), acell('最大动用资产', esc(W(v.max_assets))), acell('做盘虚拟资产', esc(W(v.virtual.combined_assets)))], pl: [acell('账户回合实盈亏', esc(W(s.I))), acell('做盘盈亏', esc(W(v.virtual.combined_profit)))], round, cap: capC, wind: [acell(OWN + OTHER + '差 / 胜率', esc($('g-diff').textContent)), acell(OWN + ' / ' + OTHER, esc(ow + ' / ' + (s.G - ow))), acell('最大下风', esc(dw ? OTHER + '多' + Math.abs(dw) + '口' : '0口')), acell('最大上风', esc(OWN + '多' + cur.money_max_upwind + '口'))] };
+  // 480：本回合账户资产、初始账户资产、最大动用资产直接在框里填（填多少就是多少，跟账户联动）；做盘虚拟资产、做盘盈亏不显示（hidden 里留着，算法不变）；最大下风 / 上风并成一格
+  const dwT = dw ? OTHER + '多' + Math.abs(dw) + '口' : '0口', uwT = OWN + '多' + cur.money_max_upwind + '口';
+  return { assets: [edCell('本回合账户资产', 'funds', edv(v.funds)), edCell('初始账户资产', 'initial', edv(v.initial)), edCell('最大动用资产', 'peak', edv(v.max_assets))], pl: [acell('账户回合实盈亏', esc(W(s.I)))], round, cap: capC,
+    wind: [acell(OWN + OTHER + '差 / 胜率', esc($('g-diff').textContent)), acell(OWN + ' / ' + OTHER, esc(ow + ' / ' + (s.G - ow))), acell('最大下风 / 上风', esc(dwT + ' / ' + uwT))],
+    hidden: { assets: [acell('做盘虚拟资产', esc(W(v.virtual.combined_assets)))], pl: [acell('做盘盈亏', esc(W(v.virtual.combined_profit)))], wind: [acell('最大下风', esc(dwT)), acell('最大上风', esc(uwT))] } };
 }
 function curAssetsHTML() {   // 286：本回合资产做成格子；“本回合庄闲差”与“庄闲差/胜率”、“口数/庄赢”与“庄/闲”重复，各留一个
   const c = curAssetsCells();
-  return `${agrp('资产', '', c.assets)}
-  ${agrp('盈亏', '', c.pl)}
-  ${agrp('资金回合', '', [...c.round, ...c.cap])}
+  return `${agrp('资产与盈亏', '', [...c.assets, ...c.pl, ...c.round])}
+  ${agrp('可动用注码', '', c.cap)}
   ${agrp('上下风', '', c.wind, 'cur-wind')}`;
 }
 
