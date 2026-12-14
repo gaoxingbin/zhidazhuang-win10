@@ -92,7 +92,7 @@ export async function registerDevice(uid, devId, name, limit = 10) {
   return { ok: true, me: { ...(old || {}), id: devId, name, status }, list: list.filter((d) => d.id !== devId).concat([{ id: devId, name, status }]) };
 }
 export async function listDevices(uid) { const all = await getDocs(collection(db, 'users', uid, 'devices')); return all.docs.map((d) => ({ id: d.id, ...d.data(), seen: tsMs(d.data().lastSeen) })); }
-export function watchDevice(uid, devId, cb) { return onSnapshot(doc(db, 'users', uid, 'devices', devId), (d) => cb(d.exists() ? d.data() : null, d.metadata.fromCache), () => {}); }
+export function watchDevice(uid, devId, cb) { return onSnapshot(doc(db, 'users', uid, 'devices', devId), { includeMetadataChanges: true }, (d) => cb(d.exists() ? d.data() : null, d.metadata.fromCache || d.metadata.hasPendingWrites), () => cb(null, true)); }
 export function watchDevices(uid, cb) { return onSnapshot(collection(db, 'users', uid, 'devices'), (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => {}); }
 export const setDevice = (uid, devId, patch) => setDoc(doc(db, 'users', uid, 'devices', devId), patch, { merge: true });
 export const removeDevice = (uid, devId) => deleteDoc(doc(db, 'users', uid, 'devices', devId));
