@@ -38,5 +38,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist
+      - name: 等待 GitHub Pages 部署包可见
+        run: sleep 20
       - id: deployment
         uses: actions/deploy-pages@v4
