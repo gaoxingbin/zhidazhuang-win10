@@ -592,7 +592,7 @@ body.desk #top .betrow .right{grid-column:3}
 body.desk #top .betrow .left{position:relative;padding-right:0}
 body.desk #top #dir{display:none;position:absolute;left:100%;top:50%;transform:translateY(-50%);z-index:5}
 body.desk.dirOn #top #dir{display:block}
-body.desk #dirTog{flex:none;width:16px;height:calc(var(--dg0)*1.2);padding:0;border:1px solid #9e9a91;background:var(--dk-btn);border-radius:2px;font-size:11px;line-height:1;cursor:pointer;color:#333}
+body.desk #dirTog{flex:none;width:16px;height:calc(var(--dg0)*1.2);padding:0;border:0;background:transparent;border-radius:0;box-shadow:none;transform:translateX(-4px);font-size:11px;line-height:1;cursor:pointer;color:#333}
 body.desk.pop .pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}body.desk.pop .pcB{border-left:3px solid #9aa4b2;padding-left:12px;position:sticky;top:0}
 /* 469：电脑上“当前回合指标与功能集锦”分左右两栏（左：资金与记录；右：注码），字小一点、行距紧一点，尽量一屏放下；窗口窄时自动变成一栏 */
 .cur2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:start}.cur2b{border-left:3px solid #9aa4b2;padding-left:12px}
