@@ -2028,11 +2028,27 @@ function boSay(t) { if (!auxOn()) return;   // 晚一点再响，不盖掉同一
 // 513：仅在本机成功录入后启动，按综合判断显示的实际庄闲方向判定。
 let stepSession = null, stepActive = false, stepVoice = null;
 const stepQueue = [];
+// 515：普通设备隔离；仅实时确认的管理员可用新增形态，不改变下注计算。
+let private515Admin = false;
+function private515Device(d, fromCache) {
+  private515Admin = !fromCache && !!(d && d.admin && ['ok','mine'].includes(d.status || 'ok'));
+  stepCheck();
+}
+function smallStep515(tail) {
+  const t = String(tail || '').replace(/[^BP]/g, '');
+  if (t.length < 20 || (t.slice(-20).match(/B/g)||[]).length < 12 || (t.slice(-10).match(/B/g)||[]).length < 6) return false;
+  const g = t.match(/B+|P+/g) || [];
+  if (g.length < 7) return false;
+  return g.slice(-7).every(x => x.length <= (x[0] === 'B' ? 4 : 2));
+}
 function stepState() {
   const sv = ses.engine.strengthView();
   const v = verdictOf(sv, ST.mode === '86' ? sv.double_signal : sv.fusion_signal);
   const dir = v ? v.dir * (DIRECTION === 'P' ? -1 : 1) : 0;
-  return { dir, target: dir === 1 && verdictRoad(sv, v).road === '闲短路' };
+  const tail = String(sv.tail || '');
+  const actualTail = DIRECTION === 'P' ? tail.replace(/[BP]/g, x => x === 'B' ? 'P' : 'B') : tail;
+  if (private515Admin) return {dir, target: smallStep515(actualTail), private515: true};
+  return { dir, target: dir === 1 && verdictRoad(sv, v).road === '闲短路', private515: false };
 }
 function stepStop() {
   stepActive = false;
@@ -2050,7 +2066,7 @@ function stepRecord(side, before) {
   if (stepSession !== ses) { stepStop(); stepSession = ses; }
   const after = stepState();
   if (!after.target) { stepStop(); return; }
-  stepActive = before.dir === -1 || (stepActive && before.target);
+  stepActive = after.private515 || before.dir === -1 || (stepActive && before.target);
   if (!stepActive || AL.on.step === false) return;
   const ticket = {};
   stepQueue.push(ticket);
@@ -2063,7 +2079,7 @@ function stepRecord(side, before) {
     if (AL.on.step === false || !sy) { stepQueue.length = 0; return; }
     if (stepQueue[0] !== ticket || sy.pending || sy.speaking) { setTimeout(play, 150); return; }
     stepQueue.shift();
-    const u = new SpeechSynthesisUtterance('庄强闲短路');
+    const u = new SpeechSynthesisUtterance(stepState().private515 ? '庄强小碎步' : '庄强闲短路');
     const voices = sy.getVoices().filter(x => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name));
     u.lang = 'zh-CN';
     if (voices.length) u.voice = voices[1] || voices[0];
@@ -2311,7 +2327,7 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   $('dkStrMenu').onclick = async () => {
     const ck = (on) => (on ? '☑ ' : '☐ ');
     const r = await ask('庄闲强弱', [], [['86版主强弱' + (ST.mode === '86' ? ' ✓' : ''), '86'], ['85版融合' + (ST.mode === '85' ? ' ✓' : ''), '85'], ['庄闲强弱统计 ▸', 'cyc'], ['翻牌率使用说明', 'help'],
-      [ck(cmOn()) + '81858综合买点模式（关掉＝用原来的买点）', 'cmode'], ['81858综合模型说明', 'cmhelp'], [ck(avg4On()) + '平均盈利／正溢出／负溢出显示', 'avg4'], [ck($('snd').checked) + '综合买点提示音（咚—咚＋读买点名）', 'snd'], [ck(auxOn()) + '辅助功能提示音（叮-叮-叮：指标、庄路模仿、胜进等）', 'aux'], ['买点语音（逐个开关，只管原来的买点） ▸', 'ev'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.mm) + '庄路模仿语音提醒', 'mm'], [ck(AL.on.win) + '胜进语音提醒', 'win'], [ck(AL.on.dir) + '庄闲强转向语音提醒', 'dir'], [ck(AL.on.shape) + '长路短路转换语音提醒', 'shape'], [ck(AL.on.step !== false) + '庄强闲短路语音提醒（闲强转庄强后逐口播报）', 'step'], ['胜进提示使用说明', 'winhelp'], ['庄路模仿 ▸', 'mmhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
+      [ck(cmOn()) + '81858综合买点模式（关掉＝用原来的买点）', 'cmode'], ['81858综合模型说明', 'cmhelp'], [ck(avg4On()) + '平均盈利／正溢出／负溢出显示', 'avg4'], [ck($('snd').checked) + '综合买点提示音（咚—咚＋读买点名）', 'snd'], [ck(auxOn()) + '辅助功能提示音（叮-叮-叮：指标、庄路模仿、胜进等）', 'aux'], ['买点语音（逐个开关，只管原来的买点） ▸', 'ev'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.mm) + '庄路模仿语音提醒', 'mm'], [ck(AL.on.win) + '胜进语音提醒', 'win'], [ck(AL.on.dir) + '庄闲强转向语音提醒', 'dir'], [ck(AL.on.shape) + '长路短路转换语音提醒', 'shape'], [ck(AL.on.step !== false) + (private515Admin ? '庄强小碎步语音提醒（逐口播报）' : '庄强闲短路语音提醒（闲强转庄强后逐口播报）'), 'step'], ['胜进提示使用说明', 'winhelp'], ['庄路模仿 ▸', 'mmhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
       AL.warn.length ? '' : '<p style="color:#94a3b8">连错提醒（无）</p>');
     if (!r) return; if (r.action === '86' || r.action === '85') { ST.mode = r.action; render(); }
     else if (r.action === 'snd') { $('snd').checked = !$('snd').checked; $('snd').onchange(); }
@@ -2546,6 +2562,7 @@ function dkVerdict(sv, sig) {   // 374/392：方向（庄强／闲强／方向�
   const dName = v.dir === 1 ? M('庄强') : v.dir === -1 ? M('闲强') : '方向不明', col = v.dir === 1 ? RED : v.dir === -1 ? BLUE : AMB, r = verdictRoad(sv, v);
   t.style.color = col; bar.style.background = col;
   t.innerHTML = `<span class="vl1"><i style="color:${col}">${esc(dName)}</i><i class="vsep">·</i><i class="vroad${r.code ? '' : ' vflat'}" style="color:${r.rc}">${esc(r.road)}</i></span>` + (r.mid ? `<span class="vl2" style="color:${r.mc}">${esc(r.mid)}</span>` : '');
+  if (private515Admin && stepState().target) t.insertAdjacentHTML('beforeend', '<span class="vl2" style="color:#bd1935">庄强小碎步</span>');
   box.title = `综合判断：${dName}，${r.road}${r.mid ? '，' + r.mid : ''}（只描述已开出的牌，不是预测）`;
   verdictTurn(sv, v.dir, dName + r.road, r.code);
   diagShow();
@@ -3114,7 +3131,7 @@ async function startShared() {
   await SYNC.fb.init(cfg, emu); FBM = SYNC.fb;
   let stop = [];
   SYNC.fb.onUser(async (user) => {
-    stop.forEach((f) => f()); stop = []; SYNC.ready = false; SYNC.uid = user ? user.uid : null; lightNow();
+    stop.forEach((f) => f()); stop = []; SYNC.ready = false; private515Admin = false; stepStop(); SYNC.uid = user ? user.uid : null; lightNow();
     $('logout').hidden = !user;
     if (!user) { gateShow('login'); sharedLogin(); return; }
     const reg = await SYNC.fb.registerDevice(SYNC.uid, SYNC.dev.id, SYNC.dev.name).catch((e) => ({ ok: true, err: e }));
@@ -3149,6 +3166,7 @@ async function startShared() {
     if (known === 'ok' || (reg.err && !known)) { opened = true; gateHide(); await proceed(); } else await decide(known || 'pending');
     stop.push(SYNC.fb.watchDevice(SYNC.uid, SYNC.dev.id, (d, fromCache) => {
       if (!d && fromCache) return; const st = !d ? 'removed' : d.status || 'ok';
+      private515Device(d, fromCache);
       SYNC.admin = !!(d && d.admin); $('tDevices').textContent = SYNC.admin ? '设备·管理' : '设备';
       if (SYNC.admin && !adminWatch) { const seen = new Set(); adminWatch = SYNC.fb.watchDevices(SYNC.uid, (list) => { for (const x of list) if (x.status === 'pending' && !seen.has(x.id)) { seen.add(x.id); toast('有新设备申请加入共享账本：' + (x.name || x.id) + '（点“设备·管理”批准）'); } }); stop.push(adminWatch); }
       if (st === 'ok' && opened) return; decide(st).catch((e) => console.warn(e));
@@ -3165,6 +3183,7 @@ async function startGuard() {   // 272：“我的账本”也要登录、经过
   let stop = null;
   FBM.onUser(async (user) => {
     if (stop) { stop(); stop = null; }
+    private515Admin = false; stepStop();
     if (!user) { localStorage.removeItem(DEVST_KEY); gateShow('login'); sharedLogin(); return; }
     const dev = device();
     while (!dev.name) { const r = await ask('给这台设备取个名字', [{ label: '设备名（例如：小王手机、店里电脑）', type: 'text', value: '' }], [['确定', 'ok', 'primary']]); const v = r?.values[0]?.trim(); if (v) { dev.name = v.slice(0, 20); localStorage.setItem(DEV_KEY, JSON.stringify(dev)); } }
@@ -3172,7 +3191,7 @@ async function startGuard() {   // 272：“我的账本”也要登录、经过
     if (!reg.ok) { gateShow('full'); toast('这个账号已有10台设备，请管理员删除不用的旧设备'); stop = FBM.watchDevices(user.uid, (l) => { if (l.length < 10) location.reload(); }); return; }   // 504：以前这里显示“等待管理员批准”，其实没申请上；现在说清楚，删掉旧设备后自动重新申请
     const decide = async (st) => { localStorage.setItem(DEVST_KEY, st); hideSharedLink(); if (st !== 'ok' && st !== 'mine') { gateShow(st); if (st !== 'pending') await wipeAll(); return; } if (START_BLOCKED) return location.reload(); gateHide(); };
     const known = reg.err ? localStorage.getItem(DEVST_KEY) || 'ok' : reg.me?.status || 'ok'; decide(known);
-    stop = FBM.watchDevice(user.uid, dev.id, (d, fromCache) => { if (!d && fromCache) return; const st = !d ? 'removed' : d.status || 'ok'; if (st !== localStorage.getItem(DEVST_KEY) || (st !== 'ok' && st !== 'mine')) decide(st); });
+    stop = FBM.watchDevice(user.uid, dev.id, (d, fromCache) => { if (!d && fromCache) return; private515Device(d, fromCache); const st = !d ? 'removed' : d.status || 'ok'; if (st !== localStorage.getItem(DEVST_KEY) || (st !== 'ok' && st !== 'mine')) decide(st); });
   });
 }
 const DEVST_KEY = 'zdz81858-devstatus';
