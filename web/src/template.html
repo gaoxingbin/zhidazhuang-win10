@@ -2025,14 +2025,16 @@ function boSay(t) { if (!auxOn()) return;   // 晚一点再响，不盖掉同一
   setTimeout(() => { try { auxSound(); } catch {} toast(t);
     try { const sy = window.speechSynthesis; if (!sy) return; const u = new SpeechSynthesisUtterance(t.replaceAll('｜', '，')); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; sy.speak(u); } catch {} }, 1500);
 }
-// 513：仅在本机成功录入后启动，按综合判断显示的实际庄闲方向判定。
+// 514：仅本机成功录入有效牌后，按双六庄强、最近六个完整组及当前组判断小碎步。
 let stepSession = null, stepActive = false, stepVoice = null;
 const stepQueue = [];
 function stepState() {
-  const sv = ses.engine.strengthView();
-  const v = verdictOf(sv, ST.mode === '86' ? sv.double_signal : sv.fusion_signal);
-  const dir = v ? v.dir * (DIRECTION === 'P' ? -1 : 1) : 0;
-  return { dir, target: dir === 1 && verdictRoad(sv, v).road === '闲短路' };
+  const sv = ses.engine.strengthView(), sign = DIRECTION === 'P' ? -1 : 1;
+  const dir = sv.count >= 20 ? sv.double_signal * sign : 0;
+  const cm = ses.engine.cm, banker = sign === 1 ? 'B' : 'P';
+  const valid = x => !!x && x.L >= 1 && x.L <= (x.s === banker ? 4 : 2);
+  const g = cm ? cm.groups.slice(-6) : [];
+  return { dir, target: dir === 1 && g.length === 6 && g.every(valid) && valid(cm.open) };
 }
 function stepStop() {
   stepActive = false;
@@ -2050,7 +2052,7 @@ function stepRecord(side, before) {
   if (stepSession !== ses) { stepStop(); stepSession = ses; }
   const after = stepState();
   if (!after.target) { stepStop(); return; }
-  stepActive = before.dir === -1 || (stepActive && before.target);
+  stepActive = true;
   if (!stepActive || AL.on.step === false) return;
   const ticket = {};
   stepQueue.push(ticket);
@@ -2063,7 +2065,7 @@ function stepRecord(side, before) {
     if (AL.on.step === false || !sy) { stepQueue.length = 0; return; }
     if (stepQueue[0] !== ticket || sy.pending || sy.speaking) { setTimeout(play, 150); return; }
     stepQueue.shift();
-    const u = new SpeechSynthesisUtterance('庄强闲短路');
+    const u = new SpeechSynthesisUtterance('庄强小碎步');
     const voices = sy.getVoices().filter(x => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name));
     u.lang = 'zh-CN';
     if (voices.length) u.voice = voices[1] || voices[0];
@@ -2311,7 +2313,7 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   $('dkStrMenu').onclick = async () => {
     const ck = (on) => (on ? '☑ ' : '☐ ');
     const r = await ask('庄闲强弱', [], [['86版主强弱' + (ST.mode === '86' ? ' ✓' : ''), '86'], ['85版融合' + (ST.mode === '85' ? ' ✓' : ''), '85'], ['庄闲强弱统计 ▸', 'cyc'], ['翻牌率使用说明', 'help'],
-      [ck(cmOn()) + '81858综合买点模式（关掉＝用原来的买点）', 'cmode'], ['81858综合模型说明', 'cmhelp'], [ck(avg4On()) + '平均盈利／正溢出／负溢出显示', 'avg4'], [ck($('snd').checked) + '综合买点提示音（咚—咚＋读买点名）', 'snd'], [ck(auxOn()) + '辅助功能提示音（叮-叮-叮：指标、庄路模仿、胜进等）', 'aux'], ['买点语音（逐个开关，只管原来的买点） ▸', 'ev'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.mm) + '庄路模仿语音提醒', 'mm'], [ck(AL.on.win) + '胜进语音提醒', 'win'], [ck(AL.on.dir) + '庄闲强转向语音提醒', 'dir'], [ck(AL.on.shape) + '长路短路转换语音提醒', 'shape'], [ck(AL.on.step !== false) + '庄强闲短路语音提醒（闲强转庄强后逐口播报）', 'step'], ['胜进提示使用说明', 'winhelp'], ['庄路模仿 ▸', 'mmhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
+      [ck(cmOn()) + '81858综合买点模式（关掉＝用原来的买点）', 'cmode'], ['81858综合模型说明', 'cmhelp'], [ck(avg4On()) + '平均盈利／正溢出／负溢出显示', 'avg4'], [ck($('snd').checked) + '综合买点提示音（咚—咚＋读买点名）', 'snd'], [ck(auxOn()) + '辅助功能提示音（叮-叮-叮：指标、庄路模仿、胜进等）', 'aux'], ['买点语音（逐个开关，只管原来的买点） ▸', 'ev'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.mm) + '庄路模仿语音提醒', 'mm'], [ck(AL.on.win) + '胜进语音提醒', 'win'], [ck(AL.on.dir) + '庄闲强转向语音提醒', 'dir'], [ck(AL.on.shape) + '长路短路转换语音提醒', 'shape'], [ck(AL.on.step !== false) + '庄强小碎步语音提醒（符合形态逐口播报）', 'step'], ['胜进提示使用说明', 'winhelp'], ['庄路模仿 ▸', 'mmhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
       AL.warn.length ? '' : '<p style="color:#94a3b8">连错提醒（无）</p>');
     if (!r) return; if (r.action === '86' || r.action === '85') { ST.mode = r.action; render(); }
     else if (r.action === 'snd') { $('snd').checked = !$('snd').checked; $('snd').onchange(); }
