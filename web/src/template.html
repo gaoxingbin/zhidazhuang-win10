@@ -1276,7 +1276,7 @@ html:not(.phone) body.desk:not(.pop) #top .books #devName{padding:0 2px}
       <label><input type="checkbox" data-ko="frame">中轨参考框（青虚线.25/.75，灰实线.50）</label>
       <div class="krow">方向启动：横盘口数 <select id="kSide"><option>3</option><option>4</option><option selected>5</option></select></div>
       <div class="krow">LSI 周期 ▾ <select id="kLsiP"><option>120</option><option>60</option></select></div>
-      <button id="kBollHelp">▸ 布林线使用说明</button><div class="khelp" id="kBollBox" hidden>深红色↑：双六成庄强＋K线沿上轨，或下轨反弹两口并转为庄强。<br>深绿色↓：双六成闲强＋K线沿下轨，或上轨回落两口并转为闲强。<br>沿轨：最近5口至少3口接近对应轨道；反转追溯最多20口。<br>中轨反复震荡、指标方向相反时不出箭头。<br>只有当根K线结束才确认，只作观察，不自动下注；百家乐历史走势不保证下一口结果。<br>方向启动：先连续3/4/5口 %B 在0.25～0.75，本口 &gt;0.75 红色◆向上启动，&lt;0.25 蓝色◆向下启动。<br>方向信号只画红/蓝菱形，不画上下文字；原庄闲箭头保留。<br>B138青色虚线框：上限%B=0.75、灰色实线中线0.50、下限0.25；灰线随布林带移动，显示横盘K线在框内的位置。<br>只有越界且满足横盘口数才画菱形；不再叠加重复箭头。<br>布林线上下轨与中轨已加粗，信号仅供观察。这是横盘脱离标记，不是后续趋势保证。<br>364/436 超卖计数：紫色▲＝K线碰到/跌破下轨（超卖），先等不买；超卖的闲后面出第一颗庄，那根K线下面标红字“买”，下一口买庄（出庄前超卖消失就作废，等下一次）；输了标蓝字“输1、输2…”（次数累加），赢了标红字“✓归零”，重新开始数。主界面胜进提示前面同时显示，跟“布林线下轨超卖提醒”开关走。</div>
+      <button id="kBollHelp">▸ 布林线使用说明</button><div class="khelp" id="kBollBox" hidden>深红色↑：双六成庄强＋K线沿上轨，或下轨反弹两口并转为庄强。<br>深绿色↓：双六成闲强＋K线沿下轨，或上轨回落两口并转为闲强。<br>沿轨：最近5口至少3口接近对应轨道；反转追溯最多20口。<br>中轨反复震荡、指标方向相反时不出箭头。<br>只有当根K线结束才确认，只作观察，不自动下注；百家乐历史走势不保证下一口结果。<br>方向启动：先连续3/4/5口 %B 在0.25～0.75，本口 &gt;0.75 红色◆向上启动，&lt;0.25 蓝色◆向下启动。<br>方向信号只画红/蓝菱形，不画上下文字；原庄闲箭头保留。<br>B138青色虚线框：上限%B=0.75、灰色实线中线0.50、下限0.25；灰线随布林带移动，显示横盘K线在框内的位置。<br>只有越界且满足横盘口数才画菱形；不再叠加重复箭头。<br>布林线上下轨与中轨已加粗，信号仅供观察。这是横盘脱离标记，不是后续趋势保证。<br>364/436 超卖计数：紫色▲＝K线碰到/跌破下轨（超卖），先等不买；超卖的闲后面出第一颗庄，那根K线下面标蓝字“买”，下一口买闲（508 起改成买闲；出庄前超卖消失就作废，等下一次）；输了（出庄）标蓝字“输1、输2…”（次数累加），赢了（出闲）标红字“✓归零”，重新开始数。主界面胜进提示前面同时显示，跟“布林线下轨超卖提醒”开关走。</div>
       <button id="kHideAll">关闭全部指标</button></div>
     <hr><button data-kz="0.7">放大 +</button><button data-kz="1.4">缩小 -</button><button id="kLatest">回到最新</button><button id="kCursor">隐藏十字光标</button><button id="kRangeB">区间统计：选两根K线</button><button id="kRangeC">清除区间统计</button><button id="kRefresh">刷新庄闲历史</button>
     <p class="khint">滚轮缩放｜右键拖动平移（手机：手指左右拖动）<br>选“查看/移动”可拖动线条<br>右键取消当前画线<br>每110有效口 = 1小时<br>和牌不产生K线<br>↑放大 ↓缩小｜←左移 →右移<br>Ctrl+←/→逐口选择｜Home/End跳首尾<br>轻点白线隐藏，双击K线恢复｜双击放大/还原副图</p>
@@ -1537,7 +1537,7 @@ function nsGroupAt(a) { const cm = a && a.cm; if (!cm) return -1; const rows = v
 function nsStake(a) { const b = nsBoxes(a); if (!b) return null; const k = nsGroupAt(a); if (k < 0) return null; return { k, v: k < 3 ? b[k] : '' }; }
 // 482：打闲＋无信号买庄共用一套注码（注码组合⑥）：两个框——注码、锁利（锁利也是递增的数）。第一口＝注码，第二口＝注码−锁利，第三口＝注码；第四口起按打勾的：交替（注码−锁利、注码轮着）、递增（每口多加一个锁利）、平注（一直打注码）。
 // 输了这一组结束，下一个信号出来从第一口重来（跟原来一样）。打闲＝拍拍闲、二加一突破打单跳、庄转闲出来那一口起算，蓝色；无信号买庄红色（正常颜色）。原来⑥三注、⑦买闲两个框的数和代码都留着，不再用
-const SG_PX = ['拍拍闲', '庄转闲', '二加一突破打单跳'];
+const SG_PX = ['拍拍闲', '二加一突破打单跳', '下轨超卖'];   // 508：庄转闲改买庄拿掉；下轨超卖改买闲加进来
 let SG_DUAL = null;   // 482：打闲这一组正好碰上庄的正式买点 → 下一注照旧按庄，右上角蓝色小标签给打闲的数，点一下对换（跟475一样）
 function sgSet() { const n = (typeof book !== 'undefined' && book && book.notes) || {}, x = Number(n.sgX), l = Number(n.sgL); if (!(x > 0)) return null; return { x, l: l > 0 ? l : 0, mode: ['alt', 'inc', 'flat'].includes(n.sgMode) ? n.sgMode : 'inc' }; }
 function sgAt(st, k) { const { x, l, mode } = st, v = k === 1 ? x - l : k <= 2 ? x : mode === 'alt' ? (k % 2 ? x - l : x) : mode === 'inc' ? x + (k - 2) * l : x; return v > 0 ? String(Math.round(v * 100) / 100) : ''; }
@@ -1725,7 +1725,7 @@ function pxDual(a) { const cm = a && a.cm; if (!cm || !cm.formal.some((x) => x.s
 function pxTagShow() { const t = $('pxTag'); if (!t) return; const d = PX_DUAL; $('stake').classList.toggle('pxd', !!d); if (!d) { t.hidden = true; return; } const side = d.sw ? OWN : OTHER; t.hidden = false; t.textContent = side + ((d.sw ? d.own : d.oth) || '—'); t.className = side === '闲' ? '' : 'b'; t.title = '点一下换成' + mirrorText('买' + side, 'B'); }
 function pxSwap() { const d = PX_DUAL; if (!d) return; d.sw = !d.sw; const v = d.sw ? d.oth : d.own; $('stake').value = v; capLast = v; $('stake').classList.toggle('pxs', d.sw && OTHER === '闲'); $('dir').value = d.sw ? OTHER : OWN; pxTagShow(); render(); }
 function stakeCombo(a) {   // 425：只打庄——评分加注打勾时，赢了以后打组合的那几口按评分加减
-  PX_HIT = false; SG_DUAL = null; if (!sgSet()) { const cm = a.cm; if (cm && cm.formal.length && (ppPri(cm) === 'P' || (!cm.formal.some((x) => x.side === 'B') && cm.formal.some((x) => x.name === '拍拍闲' || x.name === '庄转闲')))) return ''; }   // 484：共用注码空着时跟479一样——只有拍拍闲／庄转闲买点那一口不写（原来框空着就不写）
+  PX_HIT = false; SG_DUAL = null; if (!sgSet()) { const cm = a.cm; if (cm && cm.formal.length && (ppPri(cm) === 'P' || (!cm.formal.some((x) => x.side === 'B') && cm.formal.some((x) => SG_PX.includes(x.name))))) return ''; }   // 484：共用注码空着时跟479一样——只有拍拍闲／庄转闲买点那一口不写（原来框空着就不写）
   { const px = sgPx(a), pp = ppPri(a.cm); if (px) { if (a.cm.formal.some((x) => x.side === 'B') && pp !== 'P') SG_DUAL = pp === 'B' ? null : px.v || null; else { PX_HIT = px.v !== ''; return px.v; } } }   // 482：打闲共用注码（原来474 pxStake 留着不用）
   SCADJ.low = false; { const ns0 = MODE !== 'S' ? nsStake(a) : null; if (ns0) return ns0.v; }   // 429：无信号买庄三注（485：恢复，跟479一样；482共用注码 sgNs 留着不用）
    const v = stakeCombo0(a); if (MODE !== 'B' || v === '' || !a.cm) return v; const st = (a.combo && a.combo.settings) || {}; if (st.zhOn !== false && !NO_XSMC) return zhAdjust(a, v); if (st.zhOn !== false) { try { if (winChain(a.cm) === 'formal' && winChain.n === 1) { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')), T0 = t > 0 ? comboTen(a) : 0; if (T0 > 0 || !wjPlan(a, 0)) { ZF.base = ZF.base || {}; ZF.base[(view ? view.state.S : 0) + 1] = T0 > 0 ? T0 : Number(v); zfSave(); }   /* 502：没有组合合计时消数金额不当第三口的底 */ } } catch {} }   /* 501：综合建议系数不再加，胜进口照旧记下组合合计（跟原来综合建议记的一样），锁利从合计算 */   // 431：综合建议打开时，评分加注合进系数里，不再单独加减
@@ -1769,9 +1769,9 @@ function altAlert(cm) {
   toast(t); try { winChime(); } catch {}
   try { const sy = window.speechSynthesis; if (!sy) return; sy.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 350); } catch {}
 }
-const CM_PRI_B = ['拍拍庄', '二加一', '打不同', '单跳转连庄', '闲转庄', '单闲买庄', '两闲买庄', '布林线上轨突破', '布林线超跌反弹', '赌场第'], CM_PRI_P = ['拍拍闲', '二加一突破打单跳', '庄转闲', '两庄买闲', '赌场买闲'];   // 439：代表性排序
+const CM_PRI_B = ['拍拍庄', '二加一', '打不同', '单跳转连庄', '闲转庄', '单闲买庄', '两闲买庄', '布林线上轨突破', '赌场第', '庄转闲'], CM_PRI_P = ['拍拍闲', '二加一突破打单跳', '两庄买闲', '下轨超卖', '赌场买闲'];   // 508：下轨超卖改买闲   // 508：庄转闲改成买庄，排在买庄最后   // 439：代表性排序
 function cmCaption(a) {   // 第六章：主界面写具体买点名称，几个同时成立就并列，同名不重复
-  const cm = a.cm, cap = $('entryCap'); let b = [...new Set(cm.formal.filter((x) => x.side === 'B').map((x) => x.name))], p = [...new Set(cm.formal.filter((x) => x.side === 'P').map((x) => x.name))];
+  const cm = a.cm, cap = $('entryCap'); let b = [...new Set(cm.formal.filter((x) => x.side === 'B').map((x) => x.name).concat(cm.zzx ? ['庄转闲'] : []))],   /* 508：庄转闲提示成买庄 */ p = [...new Set(cm.formal.filter((x) => x.side === 'P').map((x) => x.name))];
   const top1 = (L, pri) => { if (L.length <= 1) return L; for (const n of pri) { const f = L.find((x) => x === n || x.startsWith(n)); if (f) return [f]; } return [L[0]]; };   // 439：同一边几个买点只写最有代表性的一个（拍拍庄优先），庄闲各一个
   const bAll = b, pAll = p; b = top1(b, CM_PRI_B); p = top1(p, CM_PRI_P); cap.title = (bAll.length > 1 || pAll.length > 1) ? '同时成立：' + [...bAll, ...pAll].join('、') : '';
   const bt = b.length ? mirrorText(b.join(' / ') + ' 买庄', DIRECTION) : '', pt = p.length ? mirrorText(p.join(' / ') + ' 买闲', DIRECTION) : '', ns = !b.length && !p.length && cm.nosig ? mirrorText(NO_SIGNAL_TXT, DIRECTION) : '';
@@ -1793,8 +1793,8 @@ const NO_SIGNAL_TXT = '无信号买庄';
 function cmGuide() {
   const t = `<div style="text-align:left;line-height:1.75">
 <b>庄六式（买庄）</b><br>① 打不同：上一列是单庄、多庄（参照），这一列出了单庄，多庄组第一颗庄 → 买第二颗。<br>② 二加一：上一列是单庄、单庄、多庄（参照），这一列又两个单庄，第三组第一颗庄 → 买第二颗。<br>（所有模式都要有参照，只认紧挨的上一列；这一列跟上一列不一样就算换了模式，以这一列为新参照。）<br>③ 拍拍庄：连续两组以上多庄，下一组第一颗庄 → 买第二颗；被单庄打断后（隔几个单庄都算）再来一组新多庄，下一组第一颗庄 → 第二买点。拍拍闲同样。<br>④ 闲转庄：单闲、多闲、单闲成立后再重复，最后一组第一颗闲 → 买庄。<br>⑤ 两闲买庄：多庄后连续两颗闲，第二颗闲出现 → 买庄（第三颗闲就退出）。<br>⑥ 单跳转连庄：单跳被两颗连庄打破，第二颗庄出现 → 买第三颗。<br>
-<b>买闲三式</b><br>① 二加一突破打单跳：连续三个单庄确认，第四组第一颗庄 → 买闲。<br>② 庄转闲：单庄、多庄、单庄成立后再重复，最后一组第一颗庄 → 买闲。<br>③ 拍拍闲：拍拍庄的镜像，两个买点，直接打开；默认买平均负的一半。<br>④ 两庄买闲：两闲买庄的镜像——多闲后连续两颗庄，第二颗庄出现 → 买闲（第三颗庄就退出）。<br>
-<b>其他</b>：赌场图形十条（买闲五条受买闲总开关控制）；单闲买庄（多庄、单闲、多庄成立后，多庄结束出第一颗闲）；布林线上轨突破（闲后第一颗庄）、布林线超跌反弹（436：在下轨超卖时先等；超卖的那口闲后面出第一颗庄才提示，下一口买庄；出庄前超卖消失就作废）。连续三颗闲以后不提示买庄。<br>
+<b>买闲三式</b><br>① 二加一突破打单跳：连续三个单庄确认，第四组第一颗庄 → 买闲。<br>② 庄转闲（508 起改成打庄）：单庄、多庄、单庄成立后再重复，最后一组第一颗庄 → 提示“庄转闲”，下一口买庄，注码跟无信号买庄一样（⑥三注）。<br>③ 拍拍闲：拍拍庄的镜像，两个买点，直接打开；默认买平均负的一半。<br>④ 两庄买闲：两闲买庄的镜像——多闲后连续两颗庄，第二颗庄出现 → 买闲（第三颗庄就退出）。<br>
+<b>其他</b>：赌场图形十条（买闲五条受买闲总开关控制）；单闲买庄（多庄、单闲、多庄成立后，多庄结束出第一颗闲）；布林线上轨突破（闲后第一颗庄）、下轨超卖（508 起改成买闲：在下轨超卖时先等；超卖的那口闲后面出第一颗庄才提示，下一口买闲，注码用打闲那套；出庄前超卖消失就作废）。508：拍拍闲两个买点都要上一组闲有三颗以上才提示，两颗不提示；庄闲买点同时出现时跟86版主强弱（双六）走——庄强只提示买庄、闲强只提示买闲，方向不明照原来。连续三颗闲以后不提示买庄。<br>
 <b>无信号买庄</b>：出庄但没有正式买点时提示；这一组庄里正式买点已经出过就不再提示。<br>
 <b>注码</b>：正式买点第一注＝平均负；没赢之前一直平均负；赢了以后＝“下一口”组合资金。无信号买庄＝平均负一半，赢了下一口不自动填；注码组合里填了“无信号买庄三注”就按框里的第一、二、三注打，第四注起自己填，出闲这一组结束。没有有效平均负（溢出、口差为零）就空着自己填。全部向下取整到5。<br>
 <b>声音</b>：综合买点“咚—咚”再读名字；辅助功能（指标、庄路模仿、胜进等）“叮-叮-叮”。<br>
@@ -1843,9 +1843,9 @@ function entryCaption() {
   if (advice.allCover && advice.xpatBuy) b = mirrorText('全买点｜闲拍拍连 买闲 ' + (xpatAmt() || '未设注码') + (advice.xpatShort ? '（下风不足8口）' : ''), DIRECTION);   // 369：下风不足8口加一行提醒   // 367：闲强＋上一组闲≥3颗 → 买闲，平均负七成
   else if (advice.allCover && advice.xpatStrong) b = mirrorText('全买点｜闲拍拍连（庄强）', DIRECTION);   // 367：庄强里只提示、注明庄强，不给金额
   else if (advice.allCover && advice.xpat) b = mirrorText('全买点｜闲拍拍连', DIRECTION);   // 318：闲拍拍连里只提示闲拍拍连，不提示注码，组合不断一直提示
-  else if (advice.allCover && coverNoSig(advice)) b = mirrorText('全买点｜无信号买庄 ' + (smallAmt() || '未设注码'), DIRECTION);   // 298：庄后没有走势模型：写明无信号买庄，金额用小回合平均
+  else if (advice.allCover && coverNoSig(advice)) b = mirrorText('全买点｜' + (advice.quotes.some((q) => q && q.name === '庄转闲') ? '庄转闲 买庄 ' : '无信号买庄 ') + (smallAmt() || '未设注码'), DIRECTION);   // 508：庄转闲买庄写出名字，金额照无信号买庄   // 298：庄后没有走势模型：写明无信号买庄，金额用小回合平均
   else if (advice.allCover) {   // 295：全覆盖买点排第一；296：后面只显示走势模型（打不同、二加一、拍拍庄），不显示三珠路、赌场图形等，只写名字不写金额
-    const trend = advice.playerOn ? b : [...new Set(advice.quotes.map((q) => q && q.name).filter((n) => TREND_MODELS.includes(n)))].map((n) => n === '拍拍连' ? '拍拍庄' : n).join(' / ');
+    const trend = advice.playerOn ? b : [...new Set(advice.quotes.map((q) => q && q.name).filter((n) => TREND_MODELS.includes(n) || n === '庄转闲'))].map((n) => n === '拍拍连' ? '拍拍庄' : n === '庄转闲' ? '庄转闲 买庄' : n).join(' / ');   // 508：庄转闲买庄也写出来
     b = mirrorText('全买点 ' + (allCoverAmt() || (manualStake() ? '自己填注码' : '未设注码')) + (trend ? (advice.playerOn ? ' / ' : '｜') + trend : ''), DIRECTION);
   }
   cap.innerHTML = (b ? '<span class="' + (advice.allCover && advice.xpatBuy ? 'ep' : 'eb') + '">' + esc(b) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') + ((b || ns) && p ? '<span class="en">  ｜  </span>' : '') + (p ? '<span class="ep">' + esc(p) + '</span>' : '') || '等待信号';
@@ -1879,7 +1879,7 @@ function bpTable(scope, title) {
 function bpReport() { return '<div style="margin-top:10px;border-top:2px solid #6b21a8;padding-top:4px"><b style="color:#6b21a8">买点成绩单</b>' + bpTable('cur', '本回合') + bpTable('sr', '小回合') + ((MODE === 'B' || MODE === 'S') ? schTable() : '') +
   '<p style="font-size:12px;color:#6b7280;line-height:1.5;margin-top:6px">出现＝这个买点亮过几次；准＝亮了以后下一口开出来的跟它说的方向一样，占几成；下注＝那几口里真下了注的口数；赢＝下注那几口赢了几成；盈亏＝下注那几口一共赚亏多少。出现满10次以上，准55%以上标绿、45%以下标红；次数少的先别太当真。</p></div>'; }
 $('entryCap').onclick = () => {   // 买点明细：逐条编号
-  if (cmOn() && advice && advice.cm) { const cm = advice.cm, side = (x) => mirrorText(x, DIRECTION), list = cm.formal.length ? cm.formal : cm.nosig ? [{ name: NO_SIGNAL_TXT, side: 'B' }] : [];
+  if (cmOn() && advice && advice.cm) { const cm = advice.cm, side = (x) => mirrorText(x, DIRECTION), list = cm.formal.length || cm.zzx ? cm.formal.concat(cm.zzx ? [{ name: '庄转闲', side: 'B' }] : []) : cm.nosig ? [{ name: NO_SIGNAL_TXT, side: 'B' }] : [];   // 508
     if (!list.length) return ask('买点成绩单', [], [['关闭', '']], '<p style="color:#6b7280">当前没有成立的买点。</p>' + bpReport()); const amt = $('stake').value.trim();   // 420
     return ask('81858综合买点 ' + list.length + '项' + (new Set(list.map((x) => x.side)).size > 1 ? '｜' + side('庄闲冲突') : ''), [], [['关闭', '']], list.map((x, i) => `<div class="kv"><span style="color:${x.side === 'B' ? '#bd1935' : '#1558bb'}">${i + 1}. 买${esc(side(x.side === 'B' ? '庄' : '闲'))}  ${esc(side(x.name))}</span><b>${esc(i ? '' : amt || '自己填')}</b></div>`).join('') + '<p style="color:#64748b;text-align:left">同一口几个买点并列只是名称并列，注码只下一次，不叠加。</p>' + bpReport()); }   // 420：后面接买点成绩单
   if (!advice || !advice.details.length) return ask('买点成绩单', [], [['关闭', '']], '<p style="color:#6b7280">当前没有成立的买点。</p>' + bpReport());   // 420
@@ -1997,6 +1997,7 @@ function winHintRender(rows) {
     const act = mm && mm.dom >= 0 && /下一口走第|下一个庄走/.test(mmT);   // 只在提示下一口怎么走、而且跟上次读的不一样时才读，不重复
     if (!act) mmSaid = ''; else if (grew && AL.on.mm && mmT !== mmSaid) { mmSaid = mmT; mmSpeak(mmT); }
   } else if (grew && h.push && AL.on.win) winSpeak(winHintText);
+  if (grew) stepSay();   // 508：庄强闲短路，每记一口都读
   el.innerHTML = boHint() + (showMM
     ? '<span class="wl mmsw" title="点一下换成胜进提示"><span>庄路</span><span>模仿</span></span><span class="wt">' + esc(mmT) + '</span>'
     : '<span class="wl mmsw" title="点一下换成庄路模仿"><span>胜进</span><span>提示</span></span><span class="wt">' + esc(winHintText) + '</span>');
@@ -2022,13 +2023,16 @@ function boSay(t) { if (!auxOn()) return;   // 晚一点再响，不盖掉同一
   setTimeout(() => { try { auxSound(); } catch {} toast(t);
     try { const sy = window.speechSynthesis; if (!sy) return; const u = new SpeechSynthesisUtterance(t.replaceAll('｜', '，')); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; sy.speak(u); } catch {} }, 1500);
 }
+// 508：庄强闲短路语音——小碎步（最近6组：庄2～4颗、闲1～2颗）而且双六庄强，每记一口读一次；只提示，不进计算
+function stepSay() { if (AL.on.step === false) return; let on = false; try { on = !!ses.engine.cm.smallStep(); } catch {} if (!on) return; const t = mirrorText('庄强闲短路', DIRECTION);
+  setTimeout(() => { try { auxSound(); } catch {} toast(t); try { const sy = window.speechSynthesis; if (!sy) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; sy.speak(u); } catch {} }, 900); }
 function boHint() {
   if (!AL.on.lo) { BO.n = null; return ''; }
   let t; try { t = boTrack(); } catch (e) { console.warn(e); return ''; }
-  const buy = mirrorText('买庄', DIRECTION);
+  const buy = mirrorText('买闲', DIRECTION);   // 508：下轨超卖改成买闲
   if (BO.n !== null && t.n === BO.n + 1) {   // 刚记了一口
     const m = t.marks.get(t.n - 1); let msg = '';
-    if (m !== undefined) msg = m ? `布林线超卖：${buy}第${m}次未成功` : '布林线超卖：反弹成功，归零';
+    if (m !== undefined) msg = m ? `布林线超卖：${buy}第${m}次未成功` : '布林线超卖：' + buy + '成功，归零';
     if (t.now) msg += (msg ? '｜' : '布林线超卖：') + `出${mirrorText('庄', DIRECTION)}了，下一口${buy}` + (t.count ? `（已输${t.count}次）` : '');   // 436：超卖后出第一颗庄才提示
     if (msg) boSay(msg);
   }
@@ -2036,8 +2040,8 @@ function boHint() {
   let txt = '';
   if (t.now) txt = `超卖出${mirrorText('庄', DIRECTION)}·${buy}` + (t.count ? `·已输${t.count}次` : '');
   else if (t.wait) txt = `超卖·等出${mirrorText('庄', DIRECTION)}` + (t.count ? `·已输${t.count}次` : '');   // 436：超卖还在开闲，一直等，不提示买
-  else if (t.count) txt = `超卖输${t.count}次·待反弹`;
-  else if (t.lastOk && t.lastIdx === t.n - 1) txt = '超卖反弹·归零';
+  else if (t.count) txt = `超卖输${t.count}次`;
+  else if (t.lastOk && t.lastIdx === t.n - 1) txt = '超卖' + buy + '成功·归零';
   return txt ? `<span class="bo${t.count ? ' bol' : ''}">${esc(txt)}</span>` : '';
 }
 $('winHint').onclick = (e) => {   // 396：点标题切换庄路模仿／胜进提示；点文字看外面那个的明细
@@ -2258,7 +2262,7 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
   $('dkStrMenu').onclick = async () => {
     const ck = (on) => (on ? '☑ ' : '☐ ');
     const r = await ask('庄闲强弱', [], [['86版主强弱' + (ST.mode === '86' ? ' ✓' : ''), '86'], ['85版融合' + (ST.mode === '85' ? ' ✓' : ''), '85'], ['庄闲强弱统计 ▸', 'cyc'], ['翻牌率使用说明', 'help'],
-      [ck(cmOn()) + '81858综合买点模式（关掉＝用原来的买点）', 'cmode'], ['81858综合模型说明', 'cmhelp'], [ck(avg4On()) + '平均盈利／正溢出／负溢出显示', 'avg4'], [ck($('snd').checked) + '综合买点提示音（咚—咚＋读买点名）', 'snd'], [ck(auxOn()) + '辅助功能提示音（叮-叮-叮：指标、庄路模仿、胜进等）', 'aux'], ['买点语音（逐个开关，只管原来的买点） ▸', 'ev'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.mm) + '庄路模仿语音提醒', 'mm'], [ck(AL.on.win) + '胜进语音提醒', 'win'], [ck(AL.on.dir) + '庄闲强转向语音提醒', 'dir'], [ck(AL.on.shape) + '长路短路转换语音提醒', 'shape'], ['胜进提示使用说明', 'winhelp'], ['庄路模仿 ▸', 'mmhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
+      [ck(cmOn()) + '81858综合买点模式（关掉＝用原来的买点）', 'cmode'], ['81858综合模型说明', 'cmhelp'], [ck(avg4On()) + '平均盈利／正溢出／负溢出显示', 'avg4'], [ck($('snd').checked) + '综合买点提示音（咚—咚＋读买点名）', 'snd'], [ck(auxOn()) + '辅助功能提示音（叮-叮-叮：指标、庄路模仿、胜进等）', 'aux'], ['买点语音（逐个开关，只管原来的买点） ▸', 'ev'], [ck(AL.on.ind) + '指标切换提醒', 'ind'], [ck(AL.on.lo) + '布林线下轨超卖提醒', 'lo'], [ck(AL.on.up) + '布林线上轨突破提醒', 'up'], [ck(AL.on.mm) + '庄路模仿语音提醒', 'mm'], [ck(AL.on.win) + '胜进语音提醒', 'win'], [ck(AL.on.dir) + '庄闲强转向语音提醒', 'dir'], [ck(AL.on.shape) + '长路短路转换语音提醒', 'shape'], [ck(AL.on.step !== false) + mirrorText('庄强闲短路语音提醒（每口都读）', DIRECTION), 'step'], ['胜进提示使用说明', 'winhelp'], ['庄路模仿 ▸', 'mmhelp'], ...(AL.warn.length ? [['连错提醒（点击查看）', 'warn']] : []), ['关闭', '']],
       AL.warn.length ? '' : '<p style="color:#94a3b8">连错提醒（无）</p>');
     if (!r) return; if (r.action === '86' || r.action === '85') { ST.mode = r.action; render(); }
     else if (r.action === 'snd') { $('snd').checked = !$('snd').checked; $('snd').onchange(); }
@@ -2269,7 +2273,7 @@ function dkInit() {   // 按钮动作（render、OPS 等都已定义之后才调
     else if (r.action === 'winhelp') winGuide();
     else if (r.action === 'mmhelp') mmGuide();
     else if (r.action === 'ev') entryVoiceMenu();
-    else if (['ind', 'lo', 'up', 'win', 'mm', 'dir', 'shape'].includes(r.action)) { AL.on[r.action] = !AL.on[r.action]; localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); uiPush(); }
+    else if (['ind', 'lo', 'up', 'win', 'mm', 'dir', 'shape', 'step'].includes(r.action)) { AL.on[r.action] = !AL.on[r.action]; localStorage.setItem(AL_KEY, JSON.stringify(AL.on)); uiPush(); }
     else if (r.action === 'warn') ask('庄闲强弱连错提醒', [], [['知道了', '']], AL.warn.map((m) => `<p>${esc(m)}</p>`).join(''));
     else if (r.action === 'cyc') { stOpen(); if (!ST.cyc) $('stCyc').click(); }
     else if (r.action === 'help') ask('翻牌率使用说明', [], [['知道了', '']], '<p>翻牌率用于描述近期牌路的长短结构，庄闲强弱用于描述近期庄闲方向。两者可以结合观察，但不能保证预测下一口结果。</p><p>翻牌率仅作为独立观察指标，不参与任何自动下注计算。</p>');
@@ -2314,7 +2318,7 @@ function dkMini(id, vals, kind) {   // 电脑版 strength_panel 小图：最近3
   }
 }
 // 235：电脑版 indicator_alerts_205 指标切换提醒（不挡操作的小窗，右上角）＋ 85融合连错提醒（强弱 ▾ 变成 !）
-const AL_KEY = 'zdz81858-alerts-' + MODE, AL = { t: new TransitionTracker(), on: { ind: true, lo: true, up: true, win: true, mm: true, dir: true, shape: true, ...JSON.parse(localStorage.getItem(AL_KEY) || '{}') }, warn: [] };
+const AL_KEY = 'zdz81858-alerts-' + MODE, AL = { t: new TransitionTracker(), on: { ind: true, lo: true, up: true, win: true, mm: true, dir: true, shape: true, step: true, ...JSON.parse(localStorage.getItem(AL_KEY) || '{}') }, warn: [] };
 function alUpdate(sv, sig) {
   const ch = sv.chop, fl = sv.flip, states = [sv.count >= 20 ? sig : 0, sv.count >= 60 ? sv.lsi60_state : 0, Number.isNaN(ch) ? 0 : ch < 30 ? 1 : ch > 45 ? -1 : 0, fl ? (fl.shape === '长路' ? 1 : fl.shape === '短路' ? -1 : 0) : 0];
   const ev = AL.t.update({ count: sv.count, rh: sv.rh, tail: sv.tail }, ST.mode, states, [AL.on.lo, AL.on.up]);
@@ -3391,7 +3395,7 @@ function klPaint() {
       { const ot = k.ot || (k.ot = oversoldTrack(k.symbols));   // 364：布林线超卖标志——超卖K线下面紫色▲；下一口买庄输了标“输1/输2…”，赢了标“✓归零”
         for (let i = first; i < last; i++) { const x = kx(i), yl = ky(k.lows[i]);
           if (ot.os[i] && yl + 9 <= bottom) txt('▲', x, yl + 8, '#7b2fbf', 'center', 'middle', 'bold 10px');
-          if (ot.sig && ot.sig[i] && yl + 9 <= bottom) txt('买', x, yl + (ot.os[i] ? 20 : 9), '#c92336', 'center', 'middle', 'bold 11px');   // 436：超卖后出庄那一口＝买点
+          if (ot.sig && ot.sig[i] && yl + 9 <= bottom) txt('买', x, yl + (ot.os[i] ? 20 : 9), '#1558bb', 'center', 'middle', 'bold 11px');   // 436：超卖后出庄那一口＝买点（508：改买闲，蓝字）
           if (ot.marks.has(i)) { const m = ot.marks.get(i), y = yl + (ot.os[i] ? 20 : 9); if (y <= bottom) txt(m ? '输' + m : '✓归零', x, y, m ? '#1558bb' : '#c92336', 'center', 'middle', 'bold 11px'); } } }
       if (o.frame) { const tr = { upper: [], middle: [], lower: [] }, latest = {}; const flush = (key) => { if (tr[key].length >= 2) lineP(tr[key], key === 'middle' ? '#7a6a90' : '#0a8f9c', key === 'middle' ? 1.9 : 2.6, key === 'middle' ? [] : [5, 4]); tr[key] = []; };
         for (let i = first; i < last; i++) { const lo = k.bbLow[i], up = k.bbUp[i], ok = Number.isFinite(lo) && Number.isFinite(up) && up > lo, w = up - lo, v = { lower: lo + 0.25 * w, middle: lo + 0.5 * w, upper: lo + 0.75 * w };
@@ -4007,14 +4011,14 @@ const openCombo = guard(async () => {
     cell('近6口纠正', `最低 <input id="fxLo" inputmode="decimal" value="${esc(cm.settings.fxLo || '60')}" class="ccin s"> 最高 <input id="fxHi" inputmode="decimal" value="${esc(cm.settings.fxHi || '250')}" class="ccin s"> 级差 <input id="fxSt" inputmode="decimal" value="${esc(cm.settings.fxStep || '20')}" class="ccin s">`, onBox(`id="fxOn"${cm.settings.fxOn !== false ? ' checked' : ''}`), 'ccw2')]);
   // 482：原来⑦买闲注码（gG0）不显示，框里的数留着；换成下面一组打闲注码，九宫格排，数字靠左对齐
   // 485：用户要求无信号买庄不跟打闲共用，恢复原来⑥无信号买庄三注（gF0，跟479一样）；打闲那套注码改成⑦
-  const gF0 = grp('⑥', '无信号买庄三注', [cell('三注金额', ['nsA', 'nsB', 'nsC'].map((k, i) => `第${i + 1}注 <input id="${k}" inputmode="decimal" value="${esc(cm.settings[k] || '')}" class="ccin s">`).join(' '), '', 'ccw2')], '第四注起自己手填');
+  const gF0 = grp('⑥', '无信号买庄三注', [cell('三注金额', ['nsA', 'nsB', 'nsC'].map((k, i) => `第${i + 1}注 <input id="${k}" inputmode="decimal" value="${esc(cm.settings[k] || '')}" class="ccin s">`).join(' '), '', 'ccw2')], '第四注起自己手填；庄转闲也用这三注');   // 508
   const sgN = book.notes || {}, sgM0 = ['alt', 'inc', 'flat'].includes(sgN.sgMode) ? sgN.sgMode : 'inc';
   const sgc = (cls, name, val, id = '') => `<div class="sgc ${cls}"><span>${no()}${name}</span><b${id ? ` id="${id}"` : ''}>${val}</b></div>`;
   const gF = `<div class="ccgp"><div class="ccgt">⑦ ${mirrorText('打闲注码', DIRECTION)}<span class="ccgn">输了这一组结束，下个信号从第一口重来</span></div><div class="ccl sgg">${[
     sgc('', '注码', `<input id="sgX" inputmode="decimal" value="${esc(sgN.sgX || '')}" class="ccin">`),
     sgc('', '锁利（递增额）', `<input id="sgL" inputmode="decimal" value="${esc(sgN.sgL || '')}" class="ccin">`),
     sgc('sgm', '第四口起（打勾选一种）', radios('sgM', [['alt', '交替'], ['inc', '递增'], ['flat', '平注']], sgM0)),
-    sgc('sgw px', mirrorText('打闲：拍拍闲 · 突破打单跳 · 庄转闲（蓝色）', DIRECTION), '—', 'sgPxV')].join('')}</div></div>`;
+    sgc('sgw px', mirrorText('打闲：拍拍闲 · 突破打单跳 · 下轨超卖（蓝色）', DIRECTION), '—', 'sgPxV')].join('')}</div></div>`;
   const gG0 = grp('⑦', mirrorText('买闲注码', DIRECTION), [cell(mirrorText('拍拍闲 ／ 庄转闲', DIRECTION), `${mirrorText('拍拍闲', DIRECTION)} <input id="pxPat" inputmode="decimal" value="${esc(cm.settings.pxPat || '')}" class="ccin s"> ${mirrorText('庄转闲', DIRECTION)} <input id="pxZzx" inputmode="decimal" value="${esc(cm.settings.pxZzx || '')}" class="ccin s">`, '', 'ccw2')], mirrorText('出这个买点下一注就打框里的数（蓝色）；空着不写', DIRECTION));   // 474：两个放在同一格
   const html = `<label style="display:${cmOn() ? 'none' : 'block'};margin:0 0 6px;font-weight:700;color:#bd1935"><input type="checkbox" id="ccOn"${coverCombo ? ' checked' : ''}> 全买点接注码组合（关＝全买点只用平均负；开＝用下面合计）</label><div class="ccw ccx"><div class="ccA">${gA}</div><div class="ccB">${gB}${gD}${gF0}</div><div class="ccB ccC">${gF}${gC}${gE}</div></div>
     <details class="cch"><summary>说明（点开看） ▸</summary><p class="sync" style="text-align:left">平均负、平均码洞、虚拟追加自动填（虚拟追加按下风口数分摊成每口）；<br>增量资金手动填。<br>资金动态、注码动态：选好档位，只加比平均负多出的部分（资金动态＝平均负×0.3起，注码动态＝所选注码减平均负），有手气时打勾，没有就不勾。<br>${cmOn() ? '综合模式（现在用的具体名称买点）：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。全买点在综合模式里不用，那个勾已经收起来。' : '打开“全买点接注码组合”：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。关着就一直只打平均负。'}<br>第三口锁利（打勾才用）：连赢两口（两连庄）后的第三口＝合计减锁利金额，比如合计130、锁20 → 打110；没开递增时第四口起恢复合计。<br>第四口起递增（打勾才用）：第四口＝第三口＋递增，第五口＝第四口＋递增，以此类推，比如第三口110、递增20 → 130、150、170……输一口重新开始。<br>交替锁利（打勾才用，用上面锁利框的金额，跟递增二选一）：一口合计、一口锁利轮着打，比如平均负80、合计130、锁20 → 80、130、110、130、110……输一口重新开始。<br>消数（打勾才用）：赢了第一口以后那一口（胜进口）打盈亏整理里的输额＋消数加码。选“最大／第二大／第三大”就固定从那一笔消，比如输150、130、110，加20 → 170／150／130。选“自动”按指标打分：庄强长路+2、庄强+1、闲强−2、方向不明−1，庄路模仿走两个庄或三个庄+2、走单跳−2，这一口有买庄买点+1；4分以上消最大，2～3分消第二大，1分消第三大，0分以下不消，照常打组合。自动最高档：分数再高也只消到所选那一档，比如选“最高消到第二大”，4分以上也只消第二大。拍拍庄例外：只要这一串连赢是从拍拍庄买点开始的，自动档直接消最大（不受最高档限制）；但遇到交替行情（最近四列是拍拍庄和另一种轮着来，买点明细会显示“交替行情”），拍拍庄降到第三大。消数那一口以后照常按组合、锁利、递增走。<br>码差比＝本回合赢的那几口平均注额÷输的那几口平均注额；保本码差比按胜率算（庄赢扣5%）：胜率45%要1.29、40%要1.58、35%要1.96，高于它赚钱、低于它亏钱，目标＝保本＋0.2。胜进口保本金额＝平均负×保本码差比；“每注盈利”打勾后，胜进口＝保本金额＋您填的数（消数那一口还是按消数）。诊断每口自动查：连输两口、超一倍、输后多打、码差比低于保本或离目标不够，诊断变了弹字幕、读一遍，变红时买点明细后面写一小段。注意：胜率是已经打过的，后面胜率变了，保本线每口重新算。<br>评分加注（打勾才自动填）：赢了以后打组合金额的那几口，按评分每分加减（默认10）：5分加50、−2分减20；最低打到平均负下调一成（取整十，平均负80最低70）、不超过限注；消数那一口不调。评分显示在九宫格右下角小回合预赢预输那一格最上面，点它看分数怎么来的。<br>近6口纠正：码差比最近6口变红时，买点明细后面写“建议下一口多少、最快几口回绿”（只提示）；最低、最高、每级差在这里改，默认60、250、20；后面打勾＝开，不勾＝关（关了不提示、右边那列灯不亮）。<br>无信号买庄三注：无信号买庄出来以后，第一注、第二注、第三注按这三个框打（比如60、80、100），第四注起不填、自己手填；出闲这一组结束，下一组无信号买庄出来再从第一注开始。框里的数一直留着，自己改才变；三个都空着就照原来的打法。<br>综合建议（默认开）：第一口、输了以后照旧打平均负；436：胜进口一律以注码组合合计为底，消数或码差比算出来比合计小就打合计；系数只用在赢了以后的第一口胜进（第二口庄），第三口起照注码组合原来的金额，不再加。第二口庄以上面合计（消数那一口用消数金额）为底，乘综合系数：从1.0起，四个指标（强弱图、LSI60、CHOP、翻牌率）——刚转庄强的头6口里，四个全说庄强长路（强庄密集区）+0.3、庄密集区（庄强长路）+0.2、庄强+0.1；闲强−0.2、闲密集区−0.3、四个全说闲强长路（强闲密集区）−0.4；评分（扣掉庄强闲强那部分）3分以上+0.2、−1分以下−0.2；这串连赢开头的买点下注20口以上、赢55%以上+0.2、45%以下−0.2；近6口黄灯−0.1、红灯−0.3。不是刚转庄强（庄强走过6口、这段庄强里第二口庄加注输过一次、闲强或方向不明）只减不加，最多1.0；消数那一口最多1.0。437：第二口只增不减，系数最低1.0、最高1.5；以注码组合金额为底直接乘，凑成5的倍数，系数1.0就是组合原数，不低于平均负、不超过限注。<br>消数选“自动”且开着综合建议时，按同一个系数选：1.3以上消最大、1.15以上第二大、1.0第三大、不到1.0不消（自动最高档照样管）；拍拍庄开头的连赢消最大；交替行情按“交替行情消”选的那一档（默认第三大）。消数那口赢了，优先消标着“←消数”的那一笔；系数变小消不了它，就照原来的规则往下消（不超过这口金额的最大一笔，赢的不超过那笔一倍）。</p></details>`;
@@ -4267,16 +4271,16 @@ function comboSound() { try { audioCtx = audioCtx || new (window.AudioContext ||
   const t0 = audioCtx.currentTime; [[523, 0], [392, 0.26]].forEach(([f, d]) => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.12, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + d + 0.24); o.connect(g).connect(audioCtx.destination); o.start(t0 + d); o.stop(t0 + d + 0.25); }); } catch {} }
 let cmSaid = null;
 function comboVoice(a) {   // 同一口相同信号只播一次；已经退出的旧模型不播
-  const cm = a && a.cm; if (!cm || !cm.formal.length || cmSaid === cm.count) return; cmSaid = cm.count;
+  const cm = a && a.cm; if (!cm || (!cm.formal.length && !cm.zzx) || cmSaid === cm.count) return; cmSaid = cm.count;   // 508：庄转闲照样响
   const pk = (L, pri) => { if (L.length <= 1) return L; for (const n of pri) { const f = L.find((x) => x === n || x.startsWith(n)); if (f) return [f]; } return [L[0]]; };   // 439：只读最有代表性的一个
-  const b = pk([...new Set(cm.formal.filter((x) => x.side === 'B').map((x) => x.name))], CM_PRI_B), p = pk([...new Set(cm.formal.filter((x) => x.side === 'P').map((x) => x.name))], CM_PRI_P);
+  const b = pk([...new Set(cm.formal.filter((x) => x.side === 'B').map((x) => x.name).concat(cm.zzx ? ['庄转闲'] : []))], CM_PRI_B), p = pk([...new Set(cm.formal.filter((x) => x.side === 'P').map((x) => x.name))], CM_PRI_P);
   const t = mirrorText([b.length ? b.join('，') + '，买庄' : '', p.length ? p.join('，') + '，买闲' : ''].filter(Boolean).join('；'), DIRECTION).replace(/（[^）]*）/g, '');
   comboSound(); toast(mirrorText([...b, ...p].join(' / '), DIRECTION));
   try { const sy = window.speechSynthesis; if (!sy) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = 1; const v = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (v) u.voice = v; setTimeout(() => sy.speak(u), 600); } catch {}
 }
 function chimeCheck(count) { const prev = chimeCount; chimeCount = count; if (prev === null || count <= prev) return; if (!$('snd').checked) return;
   if (cmOn()) return comboVoice(advice);   // 400：综合模式只用综合买点提示音（无信号买庄不属于正式模型，不播）
-  if (advice && advice.allCover && advice.xpat && !advice.xpatBuy && !advice.players.some((x) => x[0] === '庄转闲')) return;   // 398：庄转闲成立时照样响   // 367/368：闲拍拍连没成买点（庄强、上一组闲只有两颗、不在闲强）只显示红字拿来判断，不响；只有蓝字买闲才响
+  if (advice && advice.allCover && advice.xpat && !advice.xpatBuy && !advice.players.some((x) => x[0] === '庄转闲') && !advice.quotes.some((q) => q.name === '庄转闲')) return;   // 398：庄转闲成立时照样响   // 367/368：闲拍拍连没成买点（庄强、上一组闲只有两颗、不在闲强）只显示红字拿来判断，不响；只有蓝字买闲才响
   if ($('entryCap').classList.contains('idle')) return;
   entryVoice(); }   // 380：只有打开了语音的买点才响、才读（默认只开拍拍庄、闲拍拍连）
 // 380：买点语音逐个开关（“买点提示音”仍是总开关）。默认只开拍拍庄、闲拍拍连（381：加上突破打单跳/突破打闲；382：拍拍闲也开；395：庄庄闲闲也开；397：庄转闲也开），其他买点照样显示，只是不响不读。

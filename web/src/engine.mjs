@@ -418,7 +418,7 @@ export class Engine {
     this.closeAt = new Map(); this.closeT = new Map(); for (const c of b.closes) { const a = fix(c.anchor); this.closeAt.set(a, Math.max(this.closeAt.get(a) || 0, c.at ?? c.anchor)); if (c.t) this.closeT.set(a, c.t); }
     this.sum = { current: new Summary(this.dir, b.goal), history: new Summary(this.dir, b.goalHis ?? b.goal) };
     for (const x of Object.values(this.sum)) x.avg_real_since = b.avgRealSince || 0;
-    this.entry = new EntryTracker((b.entry || defaultEntrySettings()).stakes); this.strength = new StrengthTracker(); this.cm = new ComboTracker(); this.cm.playerOn = settings221(b.entry || defaultEntrySettings()).playerEnabled;   // 400：综合图形模型
+    this.entry = new EntryTracker((b.entry || defaultEntrySettings()).stakes); this.strength = new StrengthTracker(); this.cm = new ComboTracker(); this.cm.strength = this.strength; this.cm.playerOn = settings221(b.entry || defaultEntrySettings()).playerEnabled;   // 400：综合图形模型
     const win = (start) => ({ start, b: 0, p: 0, w: 0, l: 0, net: 0n, first: null });
     this.newWin = win; this.hw = win(0); this.aw = win(0);
     this.recovery = new Downwind(); this.clkP = 0; this.clkS = []; this.wageP = -1; this.wageAcc = [];   // 时薪及口数（电脑版 modification_one clock / wage.segments）
@@ -453,7 +453,7 @@ export class Engine {
     if (valid) {
       this.lastValidId = ev.id; if (s.Y) this.ended++; this.recovery.record(s.E, this.dir);
       const ws = this.book.wageSegs; if (ws && ws.length) { while (this.wageP + 1 < ws.length && ev.id > ws[this.wageP + 1].after) this.wageP++; if (this.wageP >= 0 && ev.id > ws[this.wageP].after) { const a = this.wageAcc[this.wageP] || (this.wageAcc[this.wageP] = { count: 0, profit: 0n }); a.count++; a.profit += s.D; } }
-      if (st.amt[i] !== 20) { const sym = this.dir === 'P' ? (ev.a === 'B' ? 'P' : 'B') : ev.a; this.entry.consume(sym, money(ev.b), SRC_NAME(st.src[i])); this.strength.consume(sym); this.cm.consume(sym); }   // 0.2 不进买点、强弱
+      if (st.amt[i] !== 20) { const sym = this.dir === 'P' ? (ev.a === 'B' ? 'P' : 'B') : ev.a; this.entry.consume(sym, money(ev.b), SRC_NAME(st.src[i])); this.cm.consume(sym); this.strength.consume(sym); }   // 0.2 不进买点、强弱（508：先算综合买点再更新强弱，让这一口的买点用出牌前的庄闲强弱）
       for (const w of [this.hw, this.aw]) { if (s.S <= w.start) continue; if (w.first === null) w.first = this.initial + s.L + s.V - s.D; if (s.E === 'B') w.b++; else w.p++; if (s.D > 0n) w.w++; else if (s.D < 0n) w.l++; w.net += s.D; }
       const r = this.sr;
       if (r && r.found && !r.lost && s.S > r.start) { if (s.E === 'B') r.b++; else r.p++; if (s.D !== 0n) { if (ev.b > 0n) { r.stakeSum += ev.b; r.stakeHands++; } } if (s.D > 0n) { r.w++; r.gained += s.D; } else if (s.D < 0n) { r.l++; r.lostAmt -= s.D; } else r.zero++; }
@@ -860,7 +860,7 @@ class PatternModels {   // pattern_entry_121.PatternModelTracker
   pUnit(k) { return this.symbol === 'P' && this.puref === k && this.puk === 0; }   // 371：闲方上一列单闲数＝k，这一列还没出单闲
   xpatOn() { return this.symbol === 'P' && (this.pact || this.pk >= 2); }   // 372：闲拍拍连显示（没成买点＝红字名字）
   xpat() { return this.xpatOn() && this.length === 1; }
-  xpat_buy() { return this.symbol === 'P' && this.length === 1 && this.pact; }   // 372：成形后每组闲出第一颗都买闲
+  xpat_buy() { return this.symbol === 'P' && this.length === 1 && this.pact && this.xlast >= 3; }   // 508：上一组闲三颗以上才买闲，两颗不提示   // 372：成形后每组闲出第一颗都买闲
   unitModel() { return this.symbol === 'B' && this.length === 1 && this.uref !== null && this.uref <= 2 && this.uk === this.uref ? this.uref : -1; }   // 371：照抄紧挨的上一列——单庄数 0 拍拍连 / 1 打不同 / 2 二加一
   pat() { return this.symbol === 'B' && this.length === 1 && this.bact; }   // 372：拍拍庄两个买点，同闲拍拍连
   single_pat() { return this.single_armed && this.single_phase === 2 && this.symbol === 'B' && this.length === 1; }
@@ -915,7 +915,7 @@ export const COMBO_CASINO_B = ['闲庄闲', '庄庄闲闲', '闲庄庄庄闲', '
 export class ComboTracker {
   constructor() { this.groups = []; this.open = null; this.close = 0; this.win = []; this.count = 0; this.kinds = []; this.tail = ''; this.groupSig = false; }
   consume(sym) {   // sym：'B' 本方（只打庄＝庄）/ 'P' 对方
-    const before = this.signals(!!this.playerOn); const kb = this.kindBase || 0; this.kinds[this.count - kb] = before.formal.length ? 'formal' : before.nosig ? 'nosig' : ''; this.names = this.names || []; this.names[this.count - kb] = before.formal.map((x) => x.name + '|' + x.side).join(',');   /* 420：名字|方向，给买点成绩单用 */   // 412：记下每口当时的正式买点名字
+    const before = this.signals(!!this.playerOn); const kb = this.kindBase || 0; this.kinds[this.count - kb] = before.formal.length ? 'formal' : before.nosig ? 'nosig' : ''; this.names = this.names || []; this.names[this.count - kb] = before.formal.map((x) => x.name + '|' + x.side).concat(before.zzx ? ['庄转闲|B'] : []).join(',');   /* 508：庄转闲记成买庄，给买点成绩单用 */   /* 420：名字|方向，给买点成绩单用 */   // 412：记下每口当时的正式买点名字
     if (this.kinds.length > 4000) { const drop = this.kinds.length - 2000; this.kinds = this.kinds.slice(drop); this.names = (this.names || []).slice(drop); this.kindBase = (this.kindBase || 0) + drop; }   // 499：原来按绝对口数存、又按相对位置读，过4000口后买点记录全变空；改成存相对位置，删掉多少就把起点挪多少
     { const b0 = this.boll(); this.prevOS = !!(b0 && b0.close <= b0.low + 1e-9) && !!this.open && this.open.s === 'P'; }   // 436：上一口（闲）收盘时是不是在布林线下轨超卖
     if (this.open && this.open.s === sym) this.open.L++;
@@ -924,6 +924,9 @@ export class ComboTracker {
     this.close += sym === 'B' ? 1 : -1; this.win.push(this.close); if (this.win.length > 20) this.win.shift();
     this.tail = (this.tail + sym).slice(-8); this.count++;
   }
+  // 508：庄强闲短路（小碎步）——最近走完的6组：庄每组2～4颗、闲每组1～2颗，正在走的这组没超出（庄≤4、闲≤2），而且86版主强弱（双六）是庄强。只用来语音提示，不进任何计算
+  smallStep() { const st = this.strength, o = this.open; if (!st || st.count < 20 || st.double_signal !== 1 || !o || (o.s === 'B' ? o.L > 4 : o.L > 2)) return false;
+    const g = this.groups.slice(-6); return g.length === 6 && g.every((x) => (x.s === 'B' ? x.L >= 2 && x.L <= 4 : x.L <= 2)); }
   kindAt(i) { const b = this.kindBase || 0; return i - b >= 0 ? this.kinds[i - b] || '' : ''; }
   // 413：交替行情——把已经走完的庄组按“列”分（一列＝几个单庄＋一组多庄），列的类型＝前面单庄个数：0 拍拍庄、1 单多、2 二加一、3以上 单跳；
   // 最近四列是 A、B、A、B 两种轮着来，而且其中一种是拍拍庄 → 交替行情，下一列大概率轮到 A
@@ -935,8 +938,8 @@ export class ComboTracker {
   boll() { if (this.win.length < 20) return null; let sum = 0, sq = 0; for (const x of this.win) { sum += x; sq += x * x; } const mid = sum / 20, sd = Math.sqrt(Math.max(0, sq / 20 - mid * mid)); return { up: mid + 2 * sd, low: mid - 2 * sd, close: this.close }; }
   // playerOn：买闲总开关（只管拍拍闲和赌场买闲方向；突破打单跳、庄转闲照样提示）
   signals(playerOn = false) {
-    const o = this.open, out = [], add = (name, side) => { if (!out.some((x) => x.name === name)) out.push({ name, side }); };
-    if (!o) return { formal: [], nosig: false };
+    const o = this.open, out = [], add = (name, side) => { if (!out.some((x) => x.name === name)) out.push({ name, side }); }; let zz = false;   // 508：庄转闲
+    if (!o) return { formal: [], nosig: false, zzx: false };
     const B = this.closed('B'), P = this.closed('P'), one = (x) => x === 1, multi = (x) => x >= 2;
     const reIn = (G) => { if (!multi(G[0])) return false; let k = 1; while (one(G[k])) k++; return k > 1 && multi(G[k]) && multi(G[k + 1]); };   // 403：拍拍庄/拍拍闲成过以后，中间不管隔几个单颗，再来一组多颗就重新进入
     if (o.s === 'B' && o.L === 1) {
@@ -946,14 +949,14 @@ export class ComboTracker {
       if (multi(B[0]) && multi(B[1])) add('拍拍庄', 'B');                               // 庄六式③ 第一买点：连续两组以上多庄
       if (reIn(B)) add('拍拍庄', 'B');   // 庄六式③ 第二买点：连续多庄被单庄打断后，紧跟一组新多庄
       if (one(B[0]) && one(B[1]) && one(B[2])) add('二加一突破打单跳', 'P');            // 买闲① 连续三个单庄确认，第四组第一颗 → 买闲
-      if (multi(B[0]) && one(B[1]) && multi(B[2]) && one(B[3])) add('庄转闲', 'P');     // 买闲② 单庄、多庄、单庄（共用中间单庄）再重复 → 最后一组第一颗买闲
+      if (multi(B[0]) && one(B[1]) && multi(B[2]) && one(B[3])) zz = true;     // 买闲② 单庄、多庄、单庄（共用中间单庄）再重复 → 最后一组第一颗（508：不再买闲，改成打庄，注码跟无信号买庄一样，不进正式买点）
     }
     if (o.s === 'B' && o.L === 2 && one(B[0]) && one(B[1]) && one(B[2])) add('单跳转连庄', 'B');   // 庄六式⑥ 单跳被两颗连庄打破 → 买第三颗
     if (o.s === 'P' && o.L === 1) {
       if (multi(P[0]) && one(P[1]) && multi(P[2]) && one(P[3])) add('闲转庄', 'B');     // 庄六式④ 庄转闲的镜像
       if (multi(B[0]) && one(P[0]) && multi(B[1])) add('单闲买庄', 'B');                // 第四章：多庄、单闲、多庄成立后，多庄结束出第一颗闲
-      if (multi(P[0]) && multi(P[1])) add('拍拍闲', 'P');                               // 买闲③ 拍拍庄镜像，第一买点（401：不受买闲总开关限制）
-      if (reIn(P)) add('拍拍闲', 'P');   // 买闲③ 第二买点
+      if (P[0] >= 3 && multi(P[1])) add('拍拍闲', 'P');   // 508：上一组闲要有三颗以上才提示（两颗不提示）                               // 买闲③ 拍拍庄镜像，第一买点（401：不受买闲总开关限制）
+      if (P[0] >= 3 && reIn(P)) add('拍拍闲', 'P');   // 买闲③ 第二买点（508：上一组闲要有三颗以上）
     }
     if (o.s === 'P' && o.L === 2 && multi(B[0])) add('两闲买庄', 'B');                 // 庄六式⑤ 多庄后连续两颗闲，第二颗闲出现时
     if (o.s === 'B' && o.L === 2 && multi(P[0])) add('两庄买闲', 'P');                 // 401：两闲买庄的镜像——多闲后连续两颗庄，第二颗庄出现时买闲（第三颗庄就退出）
@@ -962,11 +965,13 @@ export class ComboTracker {
     if (playerOn) COMBO_CASINO_P.forEach((p, i) => { if (t.endsWith(p) && !(i === 1 && out.some((x) => x.name === '两庄买闲'))) add('赌场买闲第' + '一二三四五'[i] + '式（' + p + '）', 'P'); });   // 闲闲庄庄与两庄买闲重叠时只算两庄买闲
     const bb = this.boll();
     if (bb && o.s === 'B' && o.L === 1 && this.groups.length && bb.close > bb.up + 1e-9) add('布林线上轨突破', 'B');   // 第五章：闲后第一颗庄强势突破上轨，只管下一口
-    if (o.s === 'B' && o.L === 1 && this.prevOS) add('布林线超跌反弹', 'B');   // 436：超卖时先等；出庄那一口的上一口闲还在下轨超卖 → 出庄这一口提示，下一口买庄（超卖先消失就作废）
+    if (o.s === 'B' && o.L === 1 && this.prevOS) add('下轨超卖', 'P');   // 508：改成买闲（原来叫布林线超跌反弹、买庄），注码用打闲那套   // 436：超卖时先等；出庄那一口的上一口闲还在下轨超卖 → 出庄这一口提示，下一口买庄（超卖先消失就作废）
     let formal = out;
     if (o.s === 'P' && o.L >= 3) formal = formal.filter((x) => x.side !== 'B');      // 第六章①：连续三颗闲以后屏蔽第四口买庄
+    { const hasB = zz || formal.some((x) => x.side === 'B'), hasP = formal.some((x) => x.side === 'P'), st = this.strength, d = st && st.count >= 20 ? st.double_signal : 0;   // 508：庄闲同时出现 → 跟86版主强弱（双六）走：庄强只留买庄，闲强只留买闲；方向不明照原来
+      if (hasB && hasP && d === 1) formal = formal.filter((x) => x.side === 'B'); else if (hasB && hasP && d === -1) { formal = formal.filter((x) => x.side === 'P'); zz = false; } }
     const nosig = o.s === 'B' && !formal.length && !this.groupSig;                 // 无信号买庄：出庄、没有正式买点、这一组庄里正式买点没出过
-    return { formal, nosig };
+    return { formal, nosig, zzx: zz };   // 508：zzx＝庄转闲成立（提示“庄转闲”、下庄；没有别的买庄买点时按无信号买庄下注）
   }
 }
 
@@ -1217,7 +1222,7 @@ export function entryAdvice221(raw, road, S0, basis, strengthView = null, streng
     const r = reverse('突破打单跳', 'reverse_single_signal'); if (r) players.push(r);
     if (S.casinoEnabled && raw.casino_all.some((m) => m[0] === 'P' && m[1] === 'PPBB')) players.push(['闲图形2', playerStake(average, manual['P:PPBB'] || uP)]);
   }
-  if (raw.zzx_signal && en('庄转闲')) players.push(['庄转闲', '']);   // 397：庄转闲买闲（不写金额；买闲总开关关着也照样提示，跟突破打单跳一样）
+  // 508：庄转闲改成买庄（放进下面庄方买点明细），不再提示买闲   // 397：庄转闲买闲（不写金额；买闲总开关关着也照样提示，跟突破打单跳一样）
   let selected = ratioProposal(bank, graph, en, S.casinoAmount, S.casinoEnabled, manual, sourceBasis, percent);
   const linked = ratioAmount(sourceBasis, percent);
   let single = en(SINGLE_NAME) && /BPB{2,}P$/.test(road);
@@ -1240,6 +1245,7 @@ export function entryAdvice221(raw, road, S0, basis, strengthView = null, streng
     for (const n of bank.graph_models) if (en(n)) append(n, manual[n] || graph[n] || '');
     if (S.casinoEnabled) CASINO_PATTERNS.B.forEach((q, i) => { if (bank.casino_rolling_matches.some((m) => m[1] === q)) append(`赌场图形第${'一二三四五'[i]}式（${[...q].map((c) => (c === 'B' ? '庄' : '闲')).join('')}）`, manual['B:' + q] || S.casinoAmount); });
     if (single) append(SINGLE_NAME, manual[SINGLE_NAME] || '');
+    if (raw.zzx_signal && en('庄转闲')) append('庄转闲', manual['庄转闲'] || '');   // 508：庄转闲买庄
     if (boll && boll.direction === 'B') for (const t of boll.boll_tracks) quotes.push({ ...boll, name: '布林线' + t + '买庄' });
   }
   // 221 每口审核：被这一口破坏的买点作废；二加一突破 → 下一注为闲
@@ -1265,7 +1271,7 @@ export function entryAdvice221(raw, road, S0, basis, strengthView = null, streng
   let names = [];
   if (!filtered) { for (const n of EIGHT_NAMES) { const act = FOUR_NAMES.includes(n) ? bank.active && bank.models.includes(n) : GRAPH_NAMES.includes(n) ? bank.graph_models.includes(n) : false; if (act && en(n)) names.push(n); }
     if (S.casinoEnabled) CASINO_PATTERNS.B.forEach((q, i) => { if (bank.casino_rolling_matches.some((m) => m[1] === q)) names.push('庄图形' + (i + 1)); });
-    if (boll && boll.direction === 'B') names.push('布林线买点'); names = [...new Set(names)]; if (single) names.push(SINGLE_NAME); }
+    if (boll && boll.direction === 'B') names.push('布林线买点'); names = [...new Set(names)]; if (single) names.push(SINGLE_NAME); if (raw.zzx_signal && en('庄转闲')) names.push('庄转闲'); }
   const xpat = !!(allCover && raw.xpat_on), sSig = strengthView && strengthView.count === raw.count && raw.count >= 20 ? (strengthMode === '85版' ? strengthView.fusion_signal : strengthView.double_signal) : 0;
   // 368：去掉庄强/闲强条件——只看上一组闲：≥3颗 → 买闲（蓝字、响、平均负七成）；两颗 → 只显示红字、不响
   // 369：下风不足 8 口照常提示买闲，另加一行提醒——打七成输了平均负会多涨（超过一成），打不打自己决定
@@ -1286,7 +1292,7 @@ export function entryCaptions(a, bet) {
   if (nm === CASINO_NAME && a.names.includes('庄图形2')) bank = bank.replaceAll(CASINO_NAME, PAIR);
   bank = displayName(bank);
   if (sel && sel.automatic_progression) bank += '｜自动胜进';
-  if (bank.startsWith(PREFIX) && player && a.votes) { const sd = chooseVote(a.votes);
+  if (bank.startsWith(PREFIX) && player && a.votes) { const sd = a.votes[0] === 1 || a.votes[0] === -1 ? a.votes[0] : chooseVote(a.votes);   // 508：庄闲同时出现跟庄闲强弱走，强弱没方向才照原来投票
     if (sd === 1) { bank = PREFIX + '选择买庄｜' + bank.slice(PREFIX.length); player = ''; }
     else if (sd === -1) { player = PREFIX + '选择买闲｜' + player; bank = ''; }
     else bank = PREFIX + '待确认｜' + bank.slice(PREFIX.length); }
@@ -1832,11 +1838,11 @@ export function oversoldTrack(symbols) {
   // 436：超卖时先等，不马上买；出庄那一口的上一口（闲）还在超卖 → 出庄这一口就是买点，下一口买庄。出庄前超卖已经消失就作废，等下一次。
   const sig = new Uint8Array(n); for (let i = 1; i < n; i++) if (symbols[i] === 'B' && symbols[i - 1] === 'P' && os[i - 1]) sig[i] = 1;
   let count = 0, lastIdx = -1, lastOk = false;
-  for (let i = 1; i < n; i++) { if (!sig[i - 1]) continue; lastIdx = i; if (symbols[i] === 'B') { count = 0; lastOk = true; marks.set(i, 0); } else { count++; lastOk = false; marks.set(i, count); } }
+  for (let i = 1; i < n; i++) { if (!sig[i - 1]) continue; lastIdx = i; if (symbols[i] === 'P') {   /* 508：改成买闲，出闲＝成功 */ count = 0; lastOk = true; marks.set(i, 0); } else { count++; lastOk = false; marks.set(i, count); } }
   return { n, os, sig, marks, count, now: n > 0 && !!sig[n - 1], wait: n > 0 && !!os[n - 1] && symbols[n - 1] === 'P', lastIdx, lastOk };
 }
 export const ALERT_NAMES = ['庄闲强弱', 'LSI60', 'CHOP', '翻牌率', '布林线下轨', '布林线上轨'];
-const ALERT_LABELS = [['庄强', '闲强'], ['偏庄', '偏闲'], ['长路', '短路'], ['长路', '短路']], BOLL_NOTICES = ['下轨超卖｜等出庄再买', '强势突破上轨｜下一口买第二个庄'];
+const ALERT_LABELS = [['庄强', '闲强'], ['偏庄', '偏闲'], ['长路', '短路'], ['长路', '短路']], BOLL_NOTICES = ['下轨超卖｜等出庄再买闲', '强势突破上轨｜下一口买第二个庄'];
 // 393：布林线上轨强势突破只认闲后第一口庄（前面几口闲都可以，和局不算）；第二口、第三口及以上连庄才突破的一律过滤，不提示、不响
 export function upperFirstBanker(tail) { const t = String(tail || ''); return t.length >= 2 && t[t.length - 1] === 'B' && t[t.length - 2] === 'P'; }
 export class TransitionTracker {   // road 用 (口数, 滚动校验, 最后21口) 代替整条字符串，判断规则相同
