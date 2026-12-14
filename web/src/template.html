@@ -3064,7 +3064,7 @@ async function startShared() {
     $('logout').hidden = !user;
     if (!user) { gateShow('login'); sharedLogin(); return; }
     const reg = await SYNC.fb.registerDevice(SYNC.uid, SYNC.dev.id, SYNC.dev.name).catch((e) => ({ ok: true, err: e }));
-    if (!reg.ok) { toast('这个账号已有10台设备，请在其他设备上点“设备”删除不用的'); devicesDialog(); return; }
+    if (!reg.ok) { gateShow('full'); toast('这个账号已有10台设备，请管理员删除不用的旧设备'); stop.push(SYNC.fb.watchDevices(SYNC.uid, (l) => { if (l.length < 10) location.reload(); })); return; }   // 504：设备满了说清楚，删掉旧设备后自动重新申请
     // 271：设备权限——已批准才读共享账本；等待批准、被锁住、被删除时挡住，并清掉本机保存的共享账本
     const live = [], keep = (f) => { live.push(f); stop.push(f); }; let opened = false, adminWatch = null;
     const proceed = async () => {
@@ -3115,7 +3115,7 @@ async function startGuard() {   // 272：“我的账本”也要登录、经过
     const dev = device();
     while (!dev.name) { const r = await ask('给这台设备取个名字', [{ label: '设备名（例如：小王手机、店里电脑）', type: 'text', value: '' }], [['确定', 'ok', 'primary']]); const v = r?.values[0]?.trim(); if (v) { dev.name = v.slice(0, 20); localStorage.setItem(DEV_KEY, JSON.stringify(dev)); } }
     const reg = await FBM.registerDevice(user.uid, dev.id, dev.name).catch((e) => ({ ok: true, err: e }));
-    if (!reg.ok) { gateShow('pending'); toast('这个账号已有10台设备，请管理员在共享账本里点“设备”删除不用的'); return; }
+    if (!reg.ok) { gateShow('full'); toast('这个账号已有10台设备，请管理员删除不用的旧设备'); stop = FBM.watchDevices(user.uid, (l) => { if (l.length < 10) location.reload(); }); return; }   // 504：以前这里显示“等待管理员批准”，其实没申请上；现在说清楚，删掉旧设备后自动重新申请
     const decide = async (st) => { localStorage.setItem(DEVST_KEY, st); hideSharedLink(); if (st !== 'ok' && st !== 'mine') { gateShow(st); if (st !== 'pending') await wipeAll(); return; } if (START_BLOCKED) return location.reload(); gateHide(); };
     const known = reg.err ? localStorage.getItem(DEVST_KEY) || 'ok' : reg.me?.status || 'ok'; decide(known);
     stop = FBM.watchDevice(user.uid, dev.id, (d, fromCache) => { if (!d && fromCache) return; const st = !d ? 'removed' : d.status || 'ok'; if (st !== localStorage.getItem(DEVST_KEY) || (st !== 'ok' && st !== 'mine')) decide(st); });
@@ -3131,6 +3131,7 @@ function gateShow(st) {
     locked: ['这台设备已被锁住', '管理员已经锁住这台设备：我的账本和共享账本都不能使用，这台设备上保存的记录（我的账本和共享账本）已全部清掉。需要恢复请联系管理员解锁。'],
     removed: ['这台设备已被删除', '这台设备已经被管理员删除，我的账本和共享账本都不能使用，这台设备上保存的记录已全部清掉。重新打开页面会再次申请，需要管理员批准。'],
     mine: ['这台设备只能用我的账本', '管理员只给这台设备开了“我的账本”，不能进入共享账本（本机保存的共享账本已清掉）。请点“去我的账本”。'],
+    full: ['设备已满10台，这台还没申请上', `这个账号已经有10台设备，这台（${name}）排不进去。请管理员在他的设备上打开共享账本，点“设备·管理”，删除不用的旧设备（比如以前加到手机桌面的旧图标，名字一样、“最近”时间很早的那个）。删掉以后这里会自动重新申请，管理员再点“全部批准”就能用。`],
     offline: ['需要联网', '这台设备还没有经过批准，第一次使用要联网登录。请连上网络后点“刷新”。'] }[st] || ['不能使用', ''];
   g.innerHTML = `<div class="gbox"><h3>${T[0]}</h3><p>${T[1]}</p><div class="gbtn">${st === 'login' ? '<button data-gate="in" class="primary">登录</button>' : st === 'offline' ? '<button data-gate="re">刷新</button>' : st === 'mine' ? '<button data-gate="mine">去我的账本</button>' : '<button data-gate="out">退出登录，换账号</button>'}</div></div>`;
   g.hidden = false; document.body.classList.add('gated');
