@@ -1674,7 +1674,7 @@ export function orgMoved(entries, dragged, target) {
 }
 // 329/331：盈亏整理自动修数。按时间顺序一口一口进来，每进一口就看整列：
 // 在“有赢能修掉的输”里挑最大的那笔输，配上大于等于它、又最接近它的那笔赢，两笔一起删掉；直到没有能修的为止。
-// 铁规矩：赢必须大于或等于输才修；334：赢不超过输的两倍（一倍以内）才自动修，超过就都留着。331：打庄赢比大小按下注金额（打100赢实收95，当100比）；
+// 铁规矩：赢必须大于或等于输才修；512：取消赢额的两倍上限。331：打庄赢比大小按下注金额（打100赢实收95，当100比）；
 // 修掉后因抽水少收的钱（输 − 实收）加到剩下输里最小的那笔；没有输就从剩下赢里最大的那笔减掉；都空了就不管。
 // rows：[{ id, profit（实收，分）, bet（下注，分，可无）}]。返回 { paired: [被修掉的 id], adj: { id: 调整后金额 } }。
 // 402：fixed = 点 × 删除那一刻已经修好的金额（抽水差额加过去的），当作原始金额继续参加配对；打庄赢照旧按下注金额比（减去已经扣掉的差额）。
@@ -1697,7 +1697,7 @@ export function orgPair(rows, hidden = [], overrides = {}, fixed = {}, pref = {}
     if (amt.sign() > 0) { let bet = !ov && r.bet != null ? Q.cents(r.bet < 0n ? -r.bet : r.bet) : amt; if (fx && r.bet != null) bet = bet.sub(Q.cents(r.profit).sub(amt)); wins.push({ id: rid, net: amt, cmp: bet.gt(amt) ? bet : amt });
       if (pref && has(pref, rid)) { const li = losses.findIndex((l) => l.id === String(pref[rid])); if (li >= 0 && !wins[wins.length - 1].cmp.lt(losses[li].net)) pair(li, wins.length - 1); } } else losses.push({ id: rid, net: amt.abs() });
     for (;;) { let bl = -1, bw = -1;
-      losses.forEach((l, i) => { if (bl >= 0 && !l.net.gt(losses[bl].net)) return; let w = -1; wins.forEach((x, j) => { if (!x.cmp.lt(l.net) && !x.cmp.gt(l.net.add(l.net)) && (w < 0 || x.cmp.lt(wins[w].cmp))) w = j; }); if (w >= 0) { bl = i; bw = w; } });
+      losses.forEach((l, i) => { if (bl >= 0 && !l.net.gt(losses[bl].net)) return; let w = -1; wins.forEach((x, j) => { if (!x.cmp.lt(l.net) && (w < 0 || x.cmp.lt(wins[w].cmp))) w = j; }); if (w >= 0) { bl = i; bw = w; } });
       if (bl < 0) break; pair(bl, bw); } }
   ORG_PC = { key, n: rows.length, sig, st: { wins: wins.map((o) => ({ ...o })), losses: losses.map((o) => ({ ...o })), paired: paired.slice(), touched: [...touched] } };
   const adj = {}; for (const x of [...wins, ...losses.map((l) => ({ id: l.id, net: l.net.neg() }))]) if (touched.has(x.id)) adj[x.id] = decimalText(x.net);
