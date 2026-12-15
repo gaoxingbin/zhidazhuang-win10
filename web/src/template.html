@@ -3673,8 +3673,9 @@ $('moreBtn').onclick = () => { const on = $('top').classList.toggle('more'); $('
 function showFinish() { $('ended').textContent = '结束：' + ($('restart').checked ? '1' : '0'); $('ended').classList.toggle('on', $('restart').checked); }
 $('ended').onclick = () => { $('restart').checked = !$('restart').checked; showFinish(); };
 $('restart').onchange = showFinish;
-const DEFAULT_RULES = ["核心定律：", "利润来自于下风中的码洞，胜率的回归，以及胜进金额与平均负之间的码差。", "趋势打法：", "顺势而为，输顺了往下就停，连输两口不打，赢顺了慢慢往上抬，像上楼梯一样。", "不负追，不看路，不纠结大注小注，打起来很轻松。", "五个重点：", "输守平注，第一口永远打平均负，比如100，不能低于平均负。输，只输平均负。", "赢用胜进，赢了按码洞逐步加注，比如100，130，150，160，楼梯式往上推，最高一倍，200封顶，超过就是负追。赢，都大于平均负。", "输小赢大出码差，输的稳定在平均负，赢的都大于平均负，码差就是利润来源，再加上胜率的自然回归。", "只漏一口，停打后等出庄再跟进的那一口会漏掉，但连输两口就停，省下的码足以抵消。", "三个稳定，打法稳定，心态稳定，注码稳定。", "会遇到的盘面：", "开局连续上风，赢。", "开局下风，注码从小到大排列，等下风满二十口以后，才初码正常下注。这是确保开局平均负不会越来越大的关键。", "横盘，输赢相抵，账户不动。", "最差，打什么输什么。一定会遇到，也一定会转过去，我们只输平均负。", "总结：", "做好应对下风六百口，历时三百小时的思想与资金准备。", "我们几乎口口都打，输两口就停，赢了一直跟，而且输小赢大。所以只要有足够的耐心，用搬砖的心态等待胜率回归，最后盈利是必然的。", "兄弟们把这个盈利模式在心里认真过几遍，想想是不是这个道理。"].map((x) => (DIRECTION === 'P' ? x.replace(/庄/g, '闲') : x));   // 276：新定盘令条文（只打闲把“庄”换成“闲”）
-const rulesText = () => (book.notes?.discipline265 ?? DEFAULT_RULES.join('\n'));   // 276：改存新键，以前保存的旧条文不会盖掉新条文
+const DEFAULT_RULES = ["核心定律：", "利润来自于下风中的码洞，胜率的回归，以及胜进金额与平均负之间的码差。", "趋势打法：", "顺势而为，输顺了往下就停，连输两口不打，赢顺了慢慢往上抬，像上楼梯一样。", "不负追，不看路，不纠结大注小注，打起来很轻松。", "五个重点：", "输守平注，第一口永远打平均负，比如100，不能低于平均负。输，只输平均负。", "赢用胜进，赢了按码洞逐步加注，比如100，130，150，160，楼梯式往上推，最高一倍，200封顶，超过就是负追。赢，都大于平均负。", "输小赢大出码差，输的稳定在平均负，赢的都大于平均负，码差就是利润来源，再加上胜率的自然回归。", "只漏一口，停打后等出庄再跟进的那一口会漏掉，但连输两口就停，省下的码足以抵消。", "三个稳定，打法稳定，心态稳定，注码稳定。", "打法补充（524）：", "平常只打胜进：第一个庄出来后，第二口打平均负，赢了第三口才打胜进。", "路好、庄多的时候（庄强亮了，庄路模仿又提示两连庄或三连庄），胜进提前一口：第一个庄出来后，第二口直接打胜进重注。", "会遇到的盘面：", "开局连续上风，赢。", "开局下风，注码从小到大排列，等下风满二十口以后，才初码正常下注。这是确保开局平均负不会越来越大的关键。", "横盘，输赢相抵，账户不动。", "最差，打什么输什么。一定会遇到，也一定会转过去，我们只输平均负。", "总结：", "做好应对下风六百口，历时三百小时的思想与资金准备。", "我们几乎口口都打，输两口就停，赢了一直跟，而且输小赢大。所以只要有足够的耐心，用搬砖的心态等待胜率回归，最后盈利是必然的。", "兄弟们把这个盈利模式在心里认真过几遍，想想是不是这个道理。"].map((x) => (DIRECTION === 'P' ? x.replace(/庄/g, '闲') : x));   // 276：新定盘令条文（只打闲把“庄”换成“闲”）
+const RULES524 = DEFAULT_RULES.slice(DEFAULT_RULES.findIndex((x) => x.startsWith('打法补充')), DEFAULT_RULES.findIndex((x) => x.startsWith('打法补充')) + 3);   // 524：定盘令加打法补充（平常只打胜进；路好庄多时胜进提前到第二口）
+const rulesText = () => { const t = book.notes?.discipline265; if (t == null) return DEFAULT_RULES.join('\n'); return t.includes(RULES524[1]) || t.includes('打法补充') ? t : t + '\n' + RULES524.join('\n'); };   /* 524：自己改过条文的，补充那三行接在后面显示（不改存的条文，点保存才存进去） */   // 276：改存新键，以前保存的旧条文不会盖掉新条文
 function showRules() { let h = '', open = false; for (const x of rulesText().split('\n').map((t) => t.trim()).filter(Boolean)) { if (x.startsWith('【') || /[：:]$/.test(x)) {   /* 279：以冒号结尾的是小标题 */ if (open) h += '</ol>'; open = false; h += `<h4>${esc(x)}</h4>`; } else { if (!open) { h += '<ol>'; open = true; } h += `<li>${esc(x)}</li>`; } } $('rulesList').innerHTML = h + (open ? '</ol>' : ''); }   // 276：【】是小标题（加粗不编号），其余在小标题下从1编号
 const rulesSync = () => { document.body.classList.toggle('rulesOn', $('rules').classList.contains('on')); try { fillBlank(); } catch {} };   // 276：条文展开时上面区域放高，“修改条文/收起”按钮露出来
 $('plaqueArt').onclick = () => { const r = $('rules'); r.classList.toggle('on'); rulesSync(); showRules(); $('rulesEdit').hidden = true; $('rulesSave').hidden = true; $('rulesEditBtn').hidden = false; $('rulesList').hidden = false; };
@@ -4332,6 +4333,8 @@ const OPS = {
       '<p class="sync" style="text-align:left">有效口数、胜率、盈亏口数、平均盈亏、累计盈亏跟着自动重算；启动/当前真实账户资产点后面的 ▸ 修改。重启小回合后修改清零。小回合只做参考，不参与本回合、历史计算。</p>');
     if (!res) return; const [cum, own, oth, net] = res.values; await apply(act('setSmallRoundStats', { link519: true, cumulative: cum, banker: dir ? oth : own, player: dir ? own : oth, net }), '小回合数据已修改'); }),
   srHistToggle: () => { SR_HIST_OPEN = !SR_HIST_OPEN; render(); },
+  lzToggle: () => { LZ_OPEN = !LZ_OPEN; render(); },   // 524：连庄口数统计 ▸ 展开/收起
+  lzSort: () => { LZ_SORT = !LZ_SORT; render(); },   // 524：按多少排 ↔ 按1、2、3、4口排
   srRestart: guard(async () => { const r = await ask('重启小回合？', [], [['取消', ''], ['重启', 'ok', 'danger']], '<p>从当前口起重新统计小回合；当前回合及资金账本不变。上一小回合的实际盈亏加进累计盈利。</p>'); if (r) { await apply(act('restartSmallRound', { ...srcSnap(new Date()), source: 'restart' }), '小回合已重启；当前回合及资金账本不变；上小回合已自动记录。'); const sr = ses.engine.smallRound(); if (DESK && sr.active) orgMarkRound(sr.start_count); fillCur(); } }),
   srClear: guard(async () => { const r = await ask('清空累计盈利？', [], [['取消', ''], ['清空', 'ok', 'danger']]); if (r) { await apply(act('setSmallRoundStats', { link519: true, cumulative: '0' }), '累计盈利已清空'); fillCur(); } }),
   rBase: guard(async () => { const r = await ask('本回合码洞起码', [{ label: '起码（现在 ' + holeBase() + '）', value: holeBase() }], [['取消', ''], ['保存', 'ok']], '<p class="sync" style="text-align:left">码洞 = 起码 × 下风口数 − 实际输的钱；均洞 = 码洞 ÷ 下风口数。<br>只影响本回合码洞 / 均洞的显示，小回合的起码另外设。</p>'); if (!r) return; const raw = r.values[0].trim(); if (!(/^[0-9]{0,12}(?:\.[0-9]{0,2})?$/.test(raw) && Number(raw) > 0)) throw Error('请输入有效的起码'); act('setNotes', { codeHoleBase: raw }); save(); $('holeBase').value = raw; render(); toast('本回合码洞起码已改为 ' + raw); }),
@@ -4738,6 +4741,23 @@ function srcSummary(rows, i) {   // 自动收盘总结：看口数（胜率）�
   out.push(`收盘时小回合累计${srcWind(r.wind)}，码洞${r.hole}，平均码洞${r.avgHole}，总收益${shownYuan(BigInt(r.net))}。`);
   return out.join('');
 }
+let LZ_OPEN = false, LZ_SORT = false, LZ_C = null;   // 524：连庄口数统计（只显示，不参与任何计算）
+function lzStats() {   // 小回合重启以来，每一段连庄（只打闲是连闲）断在第几口：1口、2口、3口、4口以上
+  const r = ses.engine.smallRound519(), from = r.active ? Number(r.start_count || 0) : 0, key = [book.store.length, book.store.lastId(), from].join(':');
+  if (LZ_C && LZ_C.key === key) return LZ_C;
+  const cnt = [0, 0, 0, 0]; let run = 0;
+  eachState(book, (s, valid) => { if (!valid || s.S <= from) return; if (s.E === WIN) run++; else if (s.E === LOSE) { if (run) cnt[Math.min(run, 4) - 1]++; run = 0; } });
+  return (LZ_C = { key, cnt, run, from, active: r.active });
+}
+function lzHTML() {
+  const OWN1 = DIRECTION === 'P' ? '闲' : '庄', st = lzStats(), tot = st.cnt.reduce((a, b) => a + b, 0);
+  const head = `<button class="srtri" data-op="lzToggle" style="width:100%;text-align:left;padding:6px 8px;font-size:15px;color:#24507b;font-weight:700">${LZ_OPEN ? '▾' : '▸'} 连${OWN1}口数统计（${st.active ? '小回合重启以来' : '全部记录'} · 共${tot}段）</button>`;
+  if (!LZ_OPEN) return `<div class="ag" style="background:#e9e9e9">${head}</div>`;
+  let rows = ['断在第1口（只出1个' + OWN1 + '）', '刚好2连', '刚好3连', '4连以上'].map((t, i) => [t, st.cnt[i]]);
+  if (LZ_SORT) rows = rows.slice().sort((a, b) => b[1] - a[1]);
+  const tr = rows.map(([t, n]) => `<tr><td style="text-align:left">${t}</td><td>${n}段</td><td>${tot ? (n * 100 / tot).toFixed(1) + '%' : '—'}</td></tr>`).join('');
+  return `<div class="ag" style="background:#e9e9e9">${head}<table style="width:100%;border-collapse:collapse;font-size:14px;text-align:center"><thead><tr style="color:#555"><th style="text-align:left"><button data-op="lzSort" style="font-size:14px;padding:2px 8px">${LZ_SORT ? '↓ 按多少排' : '↕ 按口数排'}</button></th><th>段数</th><th>占比</th></tr></thead><tbody>${tr}</tbody></table><p class="sync" style="text-align:left;margin:4px 2px">${st.run ? '现在正连' + OWN1 + st.run + '口（还没断，不算进去）。' : ''}一段连${OWN1}遇到${DIRECTION === 'P' ? '庄' : '闲'}才算结束；和局不算。只做统计，不影响下注。</p></div>`;
+}
 let SR_HIST_OPEN = false;   // 316：历史小回合 ▸ 隐藏框，平常收起
 function srHistHTML(extra = '') {   // 481：上小回合并进来（标题下面一行）；316：每次重启小回合记下的盈亏、平均盈亏、上风/下风口数，新的在上面
   const rows = (book.notes?.srHist || []).slice().reverse(), n = rows.length;
@@ -5090,6 +5110,7 @@ function srSection() {   // 286：做成格子，同类放一组；“累计盈�
   SR_OLD = { last: agrp('上小回合', 'c3', [acell('胜负', L ? L.windHtml : '—'), acell('平均码洞', L ? esc(L.avg) : '—'), acell('盈亏', L ? L.netHtml : '—')]), detail, fold: opFold('sredit', '修改小回合数据', `<div class="ops"><button data-op="srEdit">修改小回合数据</button><button data-op="srRestart">重启小回合</button><button data-op="srClear">清空累计盈利</button><button data-op="srBase">小回合基础码 ${esc(srBase() || '未设')}</button></div>`) };
   return `<div class="srg"><h3 id="cur-small">小回合资产 <small style="font-size:13px;color:#666;font-weight:400">${esc(r.status)}</small></h3>
   ${srHistHTML(lastLine)}
+  ${lzHTML()}
   <div class="sync">实际盈亏＝当前资产－启动资产（含存取款）。改盈亏会反算启动资产。累计只含已结束回合及调整。</div>
   ${agrp('资产', '', [A ? edCell('启动资产', 'srInit', edv(r.initial)) : acell('启动资产', esc(d.initial)), edCell('当前资产', 'funds', edv(view.funds)), A ? edCell('实际盈亏', 'srNet', edv(r.net)) : acell('实际盈亏', cv(d.net)), A ? edCell('累计盈利', 'srCum', cumV) : acell('累计盈利', esc(money(r.cumulative_profit || 0n)))])}
   ${agrp('口数', '', [acell('有效口数', esc(d.hands)), bpCell, acell('胜率', esc(d.rate)), acell('盈亏口数', cv(d.net_hands))])}
