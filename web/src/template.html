@@ -1427,7 +1427,7 @@ function altOn(a) { const st = a && a.combo && a.combo.settings; return !!(st &&
 function lockAmt(a) { const st = a && a.combo && a.combo.settings; if (!st || !(st.lockOn || st.altOn)) return 0; const v = Number(st.lock); return Number.isFinite(v) && v > 0 ? v : 0; }   // 405：第三口锁利金额（打勾才算）
 // 409：消数——胜进口（连赢第一口以后那一口）按盈亏整理里第一大/第二大/第三大的输额＋消数加码来打；档位可以自己选，也可以按指标打分自动选
 const XS_HANDS = new Map();   // 记下哪一口用了消数金额（这一口以后的合计口不以消数金额为准）
-function xsLossItems() { try { if (view && !xsLossItems.busy) { xsLossItems.busy = true; dkOrganizer(view.rows); } } catch {} finally { xsLossItems.busy = false; } const d = ORG.lay ? ORG.lay.display : []; return d.map((x) => ({ eid: x[0], v: Number(String(x[1])) })).filter((x) => Number.isFinite(x.v) && x.v < 0).map((x) => ({ eid: x.eid, v: -x.v })).sort((p, q) => q.v - p.v); }
+function xsLossItems() { try { if (view && !xsLossItems.busy) { xsLossItems.busy = true; dkOrganizer(view.rows); } } catch {} finally { xsLossItems.busy = false; } const d = ORG.lay ? ORG.lay.display : []; return d.map((x) => ({ eid: x[0], v: Number(String(x[1])) })).filter((x) => Number.isFinite(x.v) && x.v < -0.1).map((x) => ({ eid: x.eid, v: -x.v }))   /* 523：五星、胜进、评分打庄只看真实输额，跳过还是0.1的那几笔 */.sort((p, q) => q.v - p.v); }
 function xsLosses() { return xsLossItems().map((x) => x.v); }
 const XS_T = { eid: null };   // 413：这一口要消的是盈亏整理里哪一笔（旁边标“←消数”）
 function legacyTarget516() { if (NO_XSMC) { try { if (!advice || !advice.cm || !cmOn()) return null; if (winChain(advice.cm) !== 'formal' || winChain.n !== 1) return null; const wp = wjPlan(advice, comboTen(advice)); return wp ? wp.it.eid : null; } catch { return null; } }   /* 502：胜进口要消的最大那笔，旁边标“←消数” */ try { if (!advice || !advice.cm || !cmOn()) return null; winChain(advice.cm); if (winChain(advice.cm) !== 'formal' || winChain.n !== 1) return null; const p = xsPlan(advice); if (!p || !(p.amt > 0) || p.k == null) return null; const it = xsLossItems()[p.k]; return it ? it.eid : null; } catch { return null; } }
@@ -2652,7 +2652,7 @@ function orgHistory() {   // 全部有效口（电脑版 organizer_history）
   // 329：每一口赢、每一口输都自动记进盈亏整理（0.1/0.2 观察口、和局不列），再由 orgPair 自动修数（赢≥输的配对一起删掉）。
   const out = [], all = []; const man = orgState().manual.slice().sort((a, b) => a.c - b.c); let mi = 0;
   const addMan = (upTo) => { while (mi < man.length && man[mi].c <= upTo) { const m = man[mi++]; const v = BigInt(Math.round(Math.abs(Number(m.v)) * 100)); out.push({ id: m.id, count: m.c, profit: m.w ? v : -v }); } };
-  const { from, fromId } = orgState(); eachState(book, (s, valid, ev) => { if (!valid) return; addMan(s.S - 1); all.push(ev.id); if (fromId != null ? ev.id <= fromId : s.S <= from) return; const bet = ev.b > 0n ? ev.b : -ev.b; if (bet <= 20n || !s.D) return;
+  const { from, fromId } = orgState(); eachState(book, (s, valid, ev) => { if (!valid) return; addMan(s.S - 1); all.push(ev.id); if (fromId != null ? ev.id <= fromId : s.S <= from) return; const bet = ev.b > 0n ? ev.b : -ev.b; if (bet <= 10n && (s.E === 'B' || s.E === 'P')) { out.push({ id: ev.id, count: s.S, profit: s.E === WIN ? 10n : -10n, bet: 10n, mk: true }); return; }   /* 523：打0／0.1的口在盈亏整理里记成＋0.1／－0.1（账户照记原来的0／0.1，不变）；0.2只管K线，照旧不记 */ if (bet <= 20n || !s.D) return;
     out.push({ id: ev.id, count: s.S, profit: s.D, bet }); });   // 331：带上下注金额（打庄赢按下注金额比大小）
   addMan(Infinity);   // 327：手动填写的输额，排在填写时那一口之后
   out.all = all; ORG.hist = out; ORG.histKey = k; return out;

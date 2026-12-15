@@ -1691,7 +1691,7 @@ export function orgParse(raw) { const t = String(raw ?? '').trim().replace(/,/g,
 export function orgOrdered(rows, hidden = [], order = [], overrides = {}) {
   const hid = new Set(hidden.map(String)), seen = new Set(), eligible = [], tenth = new Q(1n, 10n);
   for (const r of rows) { const rid = String(r.id), ov = Object.prototype.hasOwnProperty.call(overrides, rid); const amt = ov ? orgParse(overrides[rid]) : Q.cents(r.profit);
-    if ((amt.abs().le(tenth) && !ov) || hid.has(rid) || seen.has(rid)) continue; seen.add(rid); eligible.push([rid, amt]); }
+    if ((amt.abs().le(tenth) && !ov && !r.mk) || hid.has(rid) || seen.has(rid)) continue;   /* 523：打0／0.1的口记成±0.1，要列出来 */ seen.add(rid); eligible.push([rid, amt]); }
   const by = new Map(eligible), kept = [], used = new Set();
   for (const x of order) { const rid = String(x); if (by.has(rid) && !used.has(rid)) { kept.push([rid, by.get(rid)]); used.add(rid); } }
   return kept.concat(eligible.filter(([rid]) => !used.has(rid)));
@@ -1727,16 +1727,16 @@ export function orgPair(rows, hidden = [], overrides = {}, fixed = {}, pref = {}
     if (h === ORG_PC.sig) { const c = ORG_PC.st; wins = c.wins.map((o) => ({ ...o })); losses = c.losses.map((o) => ({ ...o })); paired = c.paired.slice(); touched = new Set(c.touched); start = ORG_PC.n; sig = h; } }
   const hid = new Set(hidden.map(String));
   const pair = (bl, bw) => { const L = losses[bl], Wn = wins[bw], gap = L.net.sub(Wn.net); paired.push(L.id, Wn.id); losses.splice(bl, 1); wins.splice(bw, 1);
-      if (gap.sign() > 0) {
-        if (losses.length) { let k = 0; losses.forEach((x, i) => { if (x.net.lt(losses[k].net)) k = i; }); losses[k].net = losses[k].net.add(gap); touched.add(losses[k].id); }
-        else if (wins.length) { let k = 0; wins.forEach((x, i) => { if (x.net.gt(wins[k].net)) k = i; }); const w = wins[k]; w.net = w.net.sub(gap); w.cmp = w.cmp.sub(gap); touched.add(w.id); if (w.net.sign() <= 0) { paired.push(w.id); wins.splice(k, 1); } }
+      if (gap.sign() > 0) {   // 523：真赢自动消输的差额照旧加到最小那笔真输上，不加到0.1上
+        if (losses.some((x) => !x.mk)) { let k = -1; losses.forEach((x, i) => { if (!x.mk && (k < 0 || x.net.lt(losses[k].net))) k = i; }); losses[k].net = losses[k].net.add(gap); touched.add(losses[k].id); }
+        else if (wins.some((x) => !x.mk)) { let k = -1; wins.forEach((x, i) => { if (!x.mk && (k < 0 || x.net.gt(wins[k].net))) k = i; }); const w = wins[k]; w.net = w.net.sub(gap); w.cmp = w.cmp.sub(gap); touched.add(w.id); if (w.net.sign() <= 0) { paired.push(w.id); wins.splice(k, 1); } }
       } };
   for (let ri = start; ri < rows.length; ri++) { const r = rows[ri]; sig = orgRowSig(sig, r); const rid = String(r.id); if (hid.has(rid)) continue; const ov = has(overrides, rid), fx = !ov && has(fixed, rid); const amt = ov ? orgParse(overrides[rid]) : fx ? orgParse(fixed[rid]) : Q.cents(r.profit);
-    if (!amt.sign()) continue;
-    if (amt.sign() > 0) { let bet = !ov && r.bet != null ? Q.cents(r.bet < 0n ? -r.bet : r.bet) : amt; if (fx && r.bet != null) bet = bet.sub(Q.cents(r.profit).sub(amt)); wins.push({ id: rid, net: amt, cmp: bet.gt(amt) ? bet : amt });
-      if (pref && has(pref, rid)) { const li = losses.findIndex((l) => l.id === String(pref[rid])); if (li >= 0 && !wins[wins.length - 1].cmp.lt(losses[li].net)) pair(li, wins.length - 1); } } else losses.push({ id: rid, net: amt.abs() });
+    if (!amt.sign()) continue; const mk = !!r.mk && amt.abs().eq(new Q(1n, 10n));   // 523：还是0.1的那一笔只跟0.1互消
+    if (amt.sign() > 0) { let bet = !ov && r.bet != null ? Q.cents(r.bet < 0n ? -r.bet : r.bet) : amt; if (fx && r.bet != null) bet = bet.sub(Q.cents(r.profit).sub(amt)); wins.push({ id: rid, net: amt, cmp: bet.gt(amt) ? bet : amt, mk });
+      if (pref && has(pref, rid)) { const li = losses.findIndex((l) => l.id === String(pref[rid])); if (li >= 0 && !losses[li].mk && !mk && !wins[wins.length - 1].cmp.lt(losses[li].net)) pair(li, wins.length - 1); } } else losses.push({ id: rid, net: amt.abs(), mk });
     for (;;) { let bl = -1, bw = -1;
-      losses.forEach((l, i) => { if (bl >= 0 && !l.net.gt(losses[bl].net)) return; let w = -1; wins.forEach((x, j) => { if (!x.cmp.lt(l.net) && (w < 0 || x.cmp.lt(wins[w].cmp))) w = j; }); if (w >= 0) { bl = i; bw = w; } });
+      losses.forEach((l, i) => { if (bl >= 0 && !l.net.gt(losses[bl].net)) return; let w = -1; wins.forEach((x, j) => { if (x.mk === l.mk && !x.cmp.lt(l.net) && (w < 0 || x.cmp.lt(wins[w].cmp))) w = j; }); if (w >= 0) { bl = i; bw = w; } });
       if (bl < 0) break; pair(bl, bw); } }
   ORG_PC = { key, n: rows.length, sig, st: { wins: wins.map((o) => ({ ...o })), losses: losses.map((o) => ({ ...o })), paired: paired.slice(), touched: [...touched] } };
   const adj = {}; for (const x of [...wins, ...losses.map((l) => ({ id: l.id, net: l.net.neg() }))]) if (touched.has(x.id)) adj[x.id] = decimalText(x.net);
