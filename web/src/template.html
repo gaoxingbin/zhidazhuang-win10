@@ -2712,6 +2712,28 @@ function orgCross521(e1, e2) {
   }
   ORG.sel = []; ORG.cross = null; orgSave(patch, msg);
 }
+// 522：小叉连着删一输一赢——删完第二笔问“加差额 / 只删除”。加差额：输比赢多，差的钱加到剩下最小那笔输上（没有别的输就记一笔输）；赢≥输两笔照常擦掉。两笔同是输（或同是赢）、中间去做了别的（记下一口、长按菜单等），就照普通删除
+let XP522 = null;
+function orgX522(eid) {
+  const id = String(eid), D = (ORG.lay && ORG.lay.display) || [], ent = D.find(([r]) => r === id), p = XP522; XP522 = null;
+  if (!ent || !ent[1].sign()) return orgDismiss(id);
+  if (!p || p.n !== (view ? view.state.S : -1) || p.eid === id || p.amt.sign() * ent[1].sign() >= 0) { orgDismiss(id); XP522 = { eid: id, amt: ent[1], n: view ? view.state.S : -1 }; return; }
+  const [La, Wa] = ent[1].sign() < 0 ? [ent[1], p.amt] : [p.amt, ent[1]], d = La.abs().sub(Wa.abs());
+  const rest = D.filter(([r, q]) => r !== id && r !== p.eid && q.sign() < 0 && !ORG.pend.has(r)).sort((a, b) => a[1].abs().cmp(b[1].abs()));
+  const head = '输' + orgAmt(La) + '、赢' + orgAmt(Wa);
+  const txt = d.sign() > 0 ? head + '，差' + decimalText(d) + (rest.length ? '，加到输' + orgAmt(rest[0][1]) + '上？' : '，记成一笔输？') : head + '，赢不少于输，两笔一起擦掉（多出的不管）';
+  guard(async () => { const r = await ask('一输一赢一起擦掉', [], [['加差额', 'add', 'primary'], ['只删除', 'del']], '<p style="text-align:left">' + esc(txt) + '</p>'); if (!r || !r.action) return; if (r.action === 'del') return orgDismiss(id); orgPair522(id, p.eid, d, rest[0]); })();
+}
+function orgPair522(id, pid, d, small) {
+  const st = orgState(), pr = ORG.pr || { paired: [], adj: {} }, fx = { ...st.fixed, ...pr.adj }; for (const k of [id, pid, ...pr.paired]) delete fx[k];
+  const patch = { hidden: [...new Set([...st.hidden, ...ORG.pend.keys(), ...pr.paired, id, pid])], fixed: fx }; let msg = '两笔一起擦掉了';
+  if (d.sign() > 0) {
+    if (small) { const nv = small[1].abs().add(d); patch.overrides = { ...st.overrides, [small[0]]: decimalText(nv.neg()) }; msg += '，差 ' + decimalText(d) + ' 加到输' + orgAmt(small[1]) + '上，变成输' + decimalText(nv); }
+    else { patch.manual = [...st.manual, { id: 'm' + Date.now().toString(36), c: view.state.S, v: decimalText(d), w: false }]; msg += '，差 ' + decimalText(d) + ' 记成一笔输'; }
+  }
+  ORG.sel = []; ORG.cross = null; orgSave(patch, msg);
+}
+document.addEventListener('click', (ev) => { if (XP522 && !ev.target.classList?.contains('orgx')) XP522 = null; }, true);   // 522：中间点了别的，就不再配对
 function orgReorder(list) { if (JSON.stringify(list.map((x) => x[0])) === JSON.stringify(ORG.lay.display.map((x) => x[0])) && list.every((x, i) => x[1].eq(ORG.lay.display[i][1]))) return; ORG.sort = 'normal'; ORG.natural = false; orgSave({ order: list.map((x) => x[0]) }); }
 const orgAmt = (q) => { const a = q.abs(); return a.eq(new Q(1n, 10n)) ? '0.1' : String(a.roundTo(0)); };   // 电脑版 ledger_amount(abs)
 const dkAmount = (c) => (c === 10n || c === -10n ? (c < 0n ? '-0.1' : '0.1') : W(c));   // 电脑版 ledger_amount
@@ -4028,7 +4050,7 @@ $('tbl').addEventListener('click', (ev) => {
     const n = Number(String(r.values[0]).trim()); if (!Number.isInteger(n) || n < 1) throw Error('请输入全局口数，例如 2428'); const row = view.rows.find((x) => x.count === n); if (!row && n <= view.state.S) throw Error('没有找到第' + n + '口'); orgSave({ from: n - 1, fromId: row ? row.id - 1 : book.store.lastId(), hidden: [], overrides: {}, fixed: {} }, '盈亏整理从第' + n + '口开始'); })(); return; }
   if (ev.target.dataset?.om === 'add') { ev.stopPropagation(); guard(orgAskManual)(); return; }
   const rs = ev.target.dataset?.rs; if (rs) { ev.stopPropagation(); const count = Number(ev.target.parentElement.dataset.dvc); guard(() => orgRoundSort(count, rs))(); return; }
-  if (ev.target.classList?.contains('orgx')) { ev.stopPropagation(); orgDismiss(ev.target.closest('td').dataset.eid); }
+  if (ev.target.classList?.contains('orgx')) { ev.stopPropagation(); orgX522(ev.target.closest('td').dataset.eid); }   // 522：小叉连删一输一赢可以一起擦掉
 }, true);
 $('rows').addEventListener('pointerdown', (ev) => {
   const td = orgCell(ev); if (!td || ev.pointerType !== 'mouse' || ev.button !== 0 ||   /* 336：手指碰盈亏整理格不拦，两指放大缩小不卡 */ ev.target.classList.contains('orgx') || ev.target.closest('.orgdv')) return; ev.stopPropagation(); ev.preventDefault();
@@ -4037,7 +4059,7 @@ $('rows').addEventListener('pointerdown', (ev) => {
 $('rows').addEventListener('pointerover', (ev) => { if (!ORG.drag) return; const td = orgCell(ev); if (!td) return; ORG.drag.over = td.dataset.eid; if (!ORG.drag.move) orgSelRange(ORG.drag.from, td.dataset.eid); else document.querySelectorAll('#rows td.org.ohov').forEach((x) => x.classList.remove('ohov')), td.classList.add('ohov'); }, true);
 window.addEventListener('pointerup', () => { const d = ORG.drag; ORG.drag = null; if (d && d.move && d.over && d.over !== d.from) orgReorder(orgMoved(ORG.lay.display, d.from, d.over)); });
 $('rows').addEventListener('contextmenu', (ev) => {
-  const td = orgCell(ev); if (!td) return; ev.preventDefault(); ev.stopImmediatePropagation(); const eid = td.dataset.eid, ent = ORG.lay.entries.find(([r]) => r === eid); if (!ent) return;
+  const td = orgCell(ev); if (!td) return; ev.preventDefault(); ev.stopImmediatePropagation(); XP522 = null; const eid = td.dataset.eid, ent = ORG.lay.entries.find(([r]) => r === eid); if (!ent) return;
   if (ORG.cross && ORG.cross !== eid) { const c0 = ORG.cross; ORG.cross = null; guard(() => orgCross521(c0, eid))(); return; }   // 521：先点了“一输一赢一起擦掉”，再长按（右键）另一笔就擦掉
   if (!ORG.sel.includes(eid)) orgSelRange(eid, eid); const sel = ORG.sel.filter((r) => ORG.lay.entries.some(([x]) => x === r));
   const pair2 = sel.length === 2 && (() => { const [p1, p2] = sel.map((x) => ORG.lay.entries.find(([r]) => r === x)); return !!(p1 && p2 && p1[1].sign() * p2[1].sign() < 0); })();
