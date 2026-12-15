@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {Session,newBook,mirrorText} from '../src/engine.mjs';
+import {Session,newBook,mirrorText,Q,cents,decimalText} from '../src/engine.mjs';
 
 // 用正向状态机独立核对每口。中性允许过渡，持续强势不能重新启动。
 function replay() {
@@ -32,9 +32,14 @@ for (const [mode,page] of Object.entries({B:'zhuang',P:'xian',U:'tong',S:'score'
   ses.setCombo({nsA:'11',nsB:'23',nsC:'37'});
   const jobs=[],said=[],document={getElementById:()=>null};
   const sy={getVoices:()=>[{lang:'zh-CN'},{lang:'zh-CN',id:2}],speak:u=>said.push(u)};
-  const c={ses,DIRECTION,SHARED:true,render:()=>{},document,$:()=>null,M:t=>mirrorText(t,DIRECTION),ST:{mode:'85'},AL:{on:{dir:true}},auxOn:()=>true,auxSound:()=>{},dirCaption:()=>{},
+  const c={ses,MODE:mode,Q,cents,decimalText,DIRECTION,SHARED:true,render:()=>{},document,$:()=>null,M:t=>mirrorText(t,DIRECTION),ST:{mode:'85'},AL:{on:{dir:true}},auxOn:()=>true,auxSound:()=>{},dirCaption:()=>{},
     window:{speechSynthesis:sy},SpeechSynthesisUtterance:class{constructor(text){this.text=text}},setTimeout:f=>jobs.push(f)};
   vm.runInNewContext(src,c);
+  const bands={base:['130','140','150'],extra:'20'};
+  assert.deepEqual([0,1,2,3,4,5].map(n=>c.linkedAmount518(n,'67',bands)),['67','150','160','170','170','170']);
+  assert.equal(c.linkedAmount518(0,'',bands),'');
+  assert.equal(c.linkedAmount518(2,'',{base:['80','100.15','120'],extra:'0.10'}),'100.25');
+  assert(!c.valid518('-1') && !c.valid518('0',true) && !c.valid518('12.345'));
   const admin={admin:true,status:'ok'};
   assert(!c.stepState().enabled);
   c.indicatorDevice(admin,false);
@@ -117,6 +122,7 @@ for (const [mode,page] of Object.entries({B:'zhuang',P:'xian',U:'tong',S:'score'
     c.mmLast=c.mmScore(t.slice(-300),'B',{sv,sig:sv.fusion_signal});
     const rating=c.currentStars517({entry:ses.engine.entryView()});
     if(rating.count) stars++;
+    assert.equal(c.linkedAmount518(rating.count,'80',bands),['80','150','160','170','170','170'][rating.count]);
     assert(rating.count>=0 && rating.count<=5);
     if(t.length<20 || t.slice(-10).split('B').length<=6 || t.slice(-20).split('B').length<=12) assert.equal(rating.count,0);
     jobs.splice(0).forEach(f=>f());
