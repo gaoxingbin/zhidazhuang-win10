@@ -1169,6 +1169,7 @@ body.desk #rows td.org .xsm{color:#c51426;background:none;font-size:14px;font-we
 #dkScoreRow #starNote517{width:58px}
 #dkScoreRow #starNote517:focus{outline:2px solid #c99d32}
 #dkScoreRow #d-score:hover{background:#fff4ca}
+#dkScoreRow #d-scoreS{position:absolute;right:0;bottom:0;max-width:calc(50% - 30px);overflow:hidden;white-space:nowrap;font-size:11px;line-height:15px;height:15px;cursor:pointer}
 
 </style>
 </head>
@@ -1636,7 +1637,7 @@ const SC_MAX = 7;   // 满分：庄强长路2＋庄路模仿2＋拍拍庄2＋买
 function scTier() { if (/停/.test(SCR.why)) return ['停', '#6b7280']; if (SCR.small) return ['小注', '#1558bb']; if (/消数/.test(SCR.why) || /＋20/.test(SCR.why)) return ['大注', '#dc2626']; if (/组合/.test(SCR.why)) return ['加注', '#b7791f']; return ['平注', '#b7791f']; }   // 424：颜色跟灯一样
 // 518：五星判定和红色箭头沿用517，仅在填入下一注时切换金额。
 function starMarkup517() {
-  return '<div id="dkScoreRow"><button type="button" id="d-score" aria-label="星级明细和基础注码"></button><button type="button" id="orgJump518" title="定位盈亏整理中的对应记录" hidden></button><input id="starNote517" type="text" inputmode="decimal" maxlength="15" placeholder="追加" aria-label="有星追加金额" title="有星时追加一次，点星星设置三档基础注码"></div>';
+  return '<div id="dkScoreRow"><button type="button" id="d-score" aria-label="五星修数明细"></button>' + (MODE === 'S' ? '<span id="d-scoreS" title="点一下看评分明细"></span>' : '') + '<button type="button" id="orgJump518" title="定位盈亏整理中的对应记录" hidden></button><input id="starNote517" type="text" inputmode="decimal" maxlength="15" placeholder="追加" aria-label="五星修数追加金额" title="买庄有星修数时，在要修的那笔输额上再加这个数"></div>';
 }
 function stars517(mm, longRoad, cm, stats) {
   const parts = [];
@@ -1694,21 +1695,25 @@ function saveStar518() {
   try { localStorage.setItem(STAR_KEY518,JSON.stringify(star518)); }
   catch { toast('本机无法保存，星级设置仅本次有效'); }
 }
-function linkedAmount518(count, normal, settings) {
+// 521：五星只用来修盈亏整理里还没修掉的输额，只在买庄那一注：三到五星修最大，二星修第二大，一星修第三大；不够三笔往上移，一笔都没有照原注码组合；金额＝那笔输额＋星下面追加框。买闲、没有买点都不动。
+function star521(a, count) {
+  if (!(count >= 1) || !a || !a.cm || !(cmOn() || MODE === 'U')) return null;   // 庄闲通用没有注码组合，也照样修数
+  const cm = a.cm, bs = DIRECTION === 'P' ? 'P' : 'B'; if (!(cm.formal || []).some((x) => x.side === bs)) return null;
+  let dir = cmOn() ? (((!cm.formal.some((x) => x.side === 'B') && cm.formal.some((x) => x.side === 'P')) || ppPri(cm) === 'P') ? OTHER : OWN) : (a.direction === 'P' ? OTHER : OWN);
+  if (cmOn() && PX_HIT) dir = OTHER;
+  if (MODE === 'U' && typeof pick !== 'undefined' && pick) dir = pick === 'B' ? '庄' : '闲';
+  if (dir !== '庄') return null;
+  let L = []; try { L = xsLossItems(); } catch {} if (!L.length) return null;
+  const it = L[Math.min(count >= 3 ? 0 : count === 2 ? 1 : 2, L.length - 1)];
+  return { eid: it.eid, amt: decimalText(Q.cents(BigInt(Math.round(it.v * 100)) + cents(star518.extra || '0'))) };
+}
+function linkedAmount518(count, normal, settings) {   // 521：不再用（三档基础注码留着）
   if (!count) return normal;
   const base = settings.base[Math.min(count,3)-1];
   return decimalText(Q.cents(cents(base)+cents(settings.extra || '0')));
 }
-async function editStar518(rating) {
-  const fields = ['一星','二星','三星至五星'].map((label,i)=>({label:label+'基础注码',value:star518.base[i]}));
-  const r = await ask('星级与基础注码',fields,[['取消',''],['保存','ok','primary']],
-    '<p>'+esc(rating.parts.join(' · '))+'</p><p>有星时，下一注为对应档位加星下追加金额。无星按原注码组合。保留限注，设置仅存本机。</p>');
-  if (!r || r.action!=='ok') return;
-  if (!r.values.every(x=>valid518(x,true))) { toast('基础注码须为正数，最多两位小数。未保存'); return; }
-  star518.base = r.values;
-  saveStar518();
-  if (follow.stars) follow.hand = null;
-  render();
+async function editStar518(rating) {   // 521：三档基础注码不再用（数据留着不删），点星星只看明细
+  await ask('五星修数', [], [['关闭', '']], '<p>' + esc(rating.parts.join(' · ')) + '</p><p>买庄那一注有星时，下一注＝盈亏整理里还没修掉的输额＋星下面框里的追加金额：三到五星修最大那笔，二星修第二大，一星修第三大；不够三笔往上移，一笔输额都没有照原注码组合。买闲、没有买点，五星都不动。红箭头指正在修的那一笔。超过限注按限注。</p>');
 }
 function rating518(v) {
   let rating;
@@ -1720,11 +1725,11 @@ function rating518(v) {
   return rating;
 }
 function renderStars517(rating, display) {
-  XS_T.eid = starTarget517(display,rating.count);
+  { let tg = null; try { tg = star521(advice, rating.count); } catch {} XS_T.eid = tg ? tg.eid : MODE === 'S' ? legacyTarget516() : null; }   // 521：红箭头指正在修的那一笔；评分打庄胜进口消数照509
   if (!DESK && !$('dkScoreRow')) $('entryBtn').parentElement.insertAdjacentHTML('afterend',starMarkup517());
   const row = $('dkScoreRow'), btn = $('d-score'), note = $('starNote517');
   if (!row || !btn || !note) return;
-  row.hidden = !indicatorsEnabled;
+  row.hidden = !indicatorsEnabled && MODE !== 'S'; btn.style.visibility = note.style.visibility = indicatorsEnabled ? '' : 'hidden';   // 521：评分打庄的评分一直显示，星星照旧只在批准的设备上
   if (!note.dataset.ready) {
     note.value = star518.extra;
     note.oninput = () => {
@@ -1749,14 +1754,14 @@ function renderStars517(rating, display) {
 }
 
 function scShow() {   // 422：九宫格加一行评分——424：放在右下角小回合预赢/预输那一格的最上面一行；颜色跟灯一样：小注蓝、平注/加注黄、大注红
-  if ((MODE !== 'S' && MODE !== 'B') || !$('d-score')) return; const row = $('dkScoreRow');   // 425：只打庄也显示（只做参考，不填下一注）
+  if ((MODE !== 'S' && MODE !== 'B') || !$('d-score')) return; const row = MODE === 'S' ? $('d-scoreS') : $('dkScoreRow'); if (MODE === 'S' && !row) return;   // 521：评分打庄的评分写在五星那一行右下角（星星照旧），点评分看明细   // 425：只打庄也显示（只做参考，不填下一注）
   if (row && !row.dataset.on) { row.dataset.on = '1'; row.onclick = () => ask('评分明细', [], [['关闭', '']], (MODE === 'B' ? '<p style="color:#bd1935"><b>只打庄（434起）：评分已经并进“综合建议”，直接算在下一注里——这一行只写分数和下一注实际金额，不再另外算一个金额。</b></p><p style="color:#1558bb">评分在第二口庄（赢了以后第一口胜进）起作用：扣掉庄强闲强那部分，3分以上系数+0.2，−1分以下−0.2，跟四个指标、买点成绩、近6口灯合成一个系数（1.0～1.5，以注码组合为最低，只增不减）。第一口、输了以后打平均负；第三口起照注码组合原来的金额，不再加——所以这几口分数再高，下一注也不变。</p>' + nxWhy() : '') + '<p><b>现在 ' + SCR.s + ' 分（满分 ' + SC_MAX + '）</b>：' + esc(SCR.parts.join('，') || '没有加减分') + '</p><p>下一注：' + esc(SCR.why) + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '</p><p style="font-size:13px;color:#4b5563;line-height:1.6">−2分以下（信号明显不好）打小注＝平均负六成；没赢（第一口、输了以后）打平注＝平均负；赢了以后看分数：0分以下平注，1～2分加注（组合合计），3分大注（合计＋20），4分以上大注（消数最大）。金额凑成5的倍数，超过限注按限注封顶。连输两口停，出庄再进。<br>颜色：小注蓝、平注和加注黄、大注红、停灰。<br>加分：庄强长路+2、庄强+1；庄路模仿走两个庄或三个庄+2；拍拍庄+2、其他买庄买点+1；买点成绩单准55%以上+1。减分：闲强−2、方向不明−1、模仿单跳−2、交替行情−1、买点准45%以下−1。</p>'); }
   if (MODE === 'B') { const [t, col] = scTier(); const lb = $('dkScoreRow') && $('dkScoreRow').querySelector('.t'); if (lb && lb.textContent !== '评分参考') lb.textContent = '评分参考';   // 428：只打庄——显示评分打庄那套分档（小注/平注/加注/大注/停）和金额，只当参考
     { let two = false; try { two = !!(advice && advice.cm && winChain(advice.cm) === 'formal' && winChain.n === 1); } catch {} if (!two) { $('d-score').innerHTML = '<span style="color:#94a3b8">—</span>'; return; } }   // 489：评分只用在第二口（第一笔真钱注赢了以后那一口；0.1这种小注不算）——第一口、第三口起评分参考空白
     { const z = ZH.last, own = z && advice && advice.cm && z.n === advice.cm.count && zhOnA(advice), sv = String($('stake').value || '').trim(), sc2 = SCR.s >= 3 ? '#dc2626' : SCR.s >= 1 ? '#b7791f' : '#1558bb';   // 434：评分已经并进综合建议（下一注），这里只写分数和下一注实际金额，不再另算一个金额
       $('d-score').innerHTML = '<span style="color:' + sc2 + '">' + SCR.s + '/' + SC_MAX + ' · ' + (own ? '×' + z.c.toFixed(2) + ' ' : '') + (sv ? '下一注' + esc(sv) : '并入下一注') + '</span>'; } return; }
-  if (MODE === 'S') { let three = false; try { three = !!(advice && advice.cm && winChain(advice.cm) === 'formal' && winChain.n >= 2); } catch {} if (three) { $('d-score').innerHTML = '<span style="color:#94a3b8">—</span>'; return; } }   // 496：评分打庄第三口起不用评分
-  const [t, col] = scTier(); $('d-score').innerHTML = '<span style="color:' + col + '">' + SCR.s + '/' + SC_MAX + ' · ' + t + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '</span>';   // 422：直接写金额
+  if (MODE === 'S') { let three = false; try { three = !!(advice && advice.cm && winChain(advice.cm) === 'formal' && winChain.n >= 2); } catch {} if (three) { row.innerHTML = '<span style="color:#94a3b8">评分 —</span>'; return; } }   // 496：评分打庄第三口起不用评分
+  const [t, col] = scTier(); (MODE === 'S' ? row : $('d-score')).innerHTML = '<span style="color:' + col + '">' + SCR.s + '/' + SC_MAX + ' · ' + t + (SCR.amt ? ' ' + esc(SCR.amt) : '') + '</span>';   // 422：直接写金额
 }
 function scoreStake(a) {   // 422：金额凑成5的倍数；超过限注框里最大的数就按限注封顶
   SCR.wj = false; let v = scoreStake0(a); if (v !== '') { let n = Number(v); const f = SCR.wj ? ceil5(n) : Number(floor5(n)); if (f > 0) n = f;   /* 502：消数那口往上凑5（往下凑会消不掉） */ const c = limitCap(); if (c !== null && n > c) { n = c; SCR.why += '（限注封顶）'; } v = String(n); }
@@ -1873,8 +1878,9 @@ function legacyStake516(a) {
 }
 function comboTen(a) { const t = a && a.combo ? a.combo.total : null; const r = t != null && t !== '—' && t !== '' ? roundTen(t) : '—'; const n = Number(r); return Number.isFinite(n) && n > 0 ? n : 0; }   // 437：注码组合合计跟面板上显示的一样，四舍五入到整十（137.59→140，不再往下凑成135）
 function stakeCombo0(a) {   // 第七章：正常买点第一注＝平均负；成功后胜进＝“下一口”组合资金；无信号买庄＝平均负一半，成功后不自动填；没有有效平均负就空着
-  const cm = a.cm; if (!cm) return '';
-  if (MODE === 'S' && scStopped()) return '';
+  const cm = a.cm; if (!cm) return ''; if (MODE === 'S') { let three = false; try { three = winChain(cm) === 'formal' && winChain.n >= 2; } catch {}   // 496：评分打庄——评分只用在第二口（真钱第一口赢了以后那一口），第三口起照注码组合原来的打法（组合合计、锁利、递增／交替／平注）；521：恢复（517改成平均负／组合合计，他要求评分打庄照原来）
+    if (!three) { const sv = scoreStake(a); try { if (winChain(cm) === 'formal' && winChain.n === 1) { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')), T0 = t > 0 ? comboTen(a) : 0; if (T0 > 0) { ZF.base = ZF.base || {}; ZF.base[(view ? view.state.S : 0) + 1] = T0; zfSave(); } } } catch {} return sv; }   // 第二口记下当时的组合合计，第三口起以它为准（跟只打庄437一样）
+    SCR.amt = ''; SCR.why = '第三口起按注码组合'; }   // 421
   const ai = avgInfo(), avg = ai.kind === '平均负' && ai.value > 0 ? ai.value : null;
   const l = lastRealRow(), won = !!(l && Number(l.bet) > 0 && l.profit > 0n);   // 438：试探小注（零、0.1）开庄不算赢
   const ch = winChain(cm); if (ch === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); const n = winChain.n, st = stepAmt(a); let v = n >= 2 && winChain.base > 0 && !winChain.xs ? winChain.base : t > 0 ? comboTen(a) : 0;
@@ -1894,12 +1900,6 @@ function stakeCombo0(a) {   // 第七章：正常买点第一注＝平均负；�
     if (altOn(a)) { if (n % 2) return String(v); const r = v - lockAmt(a); return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 407：交替锁利——第二口合计，第三口锁利，第四口合计，第五口锁利……输一口重新开始
     if (n >= 3 && st) { const b3 = v - lockAmt(a), r = b3 + (n - 2) * st; return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 406：第四口＝第三口＋递增，第五口＝第四口＋递增……输一口重新开始
     const lk = n === 2 ? lockAmt(a) : 0; if (!lk) return String(v); const r = v - lk; return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 405：连赢两口后的第三口＝组合合计减锁利；没开递增时第四口起照常   // 404：从正式买点开始赢，连赢期间每一口都按注码组合合计打（这一口有没有买点都一样），输了才回到平均负
-  if (MODE === 'S') {
-    // 保留首注平均负、无平均负时回起码及连输停打。
-    if (won && comboTen(a)>0) return String(comboTen(a));
-    const base = avg || Number(holeBase());
-    return base > 0 ? up5(base) : '';
-  }
   if (cm.formal.length) {
     if (won && cm.prevKind === 'formal') { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')); return t > 0 ? String(comboTen(a)) : ''; }
     if (won && cm.prevKind === 'nosig') return '';
@@ -1930,6 +1930,7 @@ function cmCaption(a) {   // 第六章：主界面写具体买点名称，几个
   let pt2 = pt, bt2 = bt; if (cf && pp) { cf = ''; cap.title = '同时成立：' + [...bAll, ...pAll].join('、'); if (pp === 'B') { pt2 = ''; bt2 = mirrorText(bAll.find((x) => x.startsWith('拍拍庄')) + ' 买庄', DIRECTION); } else { bt2 = ''; pt2 = mirrorText(pAll.find((x) => x.startsWith('拍拍闲')) + ' 买闲', DIRECTION); } }
   cap.innerHTML = (cf ? '<span class="ens">' + esc(cf) + '</span>' : '') + (bt2 ? '<span class="eb">' + esc(bt2) + '</span>' : '') + (bt2 && pt2 ? '<span class="en">  ｜  </span>' : '') + (pt2 ? '<span class="ep">' + esc(pt2) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') || '等待信号';   // 434：买点明细只写走势图形名称，注码怎么来的移到“评分参考”点开看
   altAlert(cm); mcAlert(a);
+  if (MODE === 'S') { scoreStake(a); try { scShow(); schSave((view ? view.state.S : 0) + 1, SCR.s); } catch {} }   // 421；434：分数和打法只在评分那一行；521：评分打庄恢复
   try { zhHook(); } catch {}   // 433
   try { fxAlert(a); } catch {}   // 429：近6口纠正照样读；434：文字不写进买点明细（点评分参考看）
   if (cm.alt && cm.alt.on) cap.insertAdjacentHTML('beforeend', '<span class="ens">' + esc(mirrorText((cap.classList.contains('idle') || /等待信号/.test(cap.textContent) ? '' : '｜') + '交替行情 ' + cm.alt.a + '↔' + cm.alt.b, DIRECTION)) + '</span>');   // 413/434：交替行情也是图形，只写名称
@@ -1956,8 +1957,8 @@ function entryFill(a, stars) {
       (stars && follow.limit !== limitCap())) {
     follow.hand = a.count; follow.stars = stars; follow.session = ses; follow.limit = limitCap();
     const normal = cmOn() ? stakeCombo(a) : stake244(a);
-    let v = linkedAmount518(stars, normal, star518);
-    { const c = overCap(v); if (c !== null) { v = String(c); toast('建议注额超过限注，按限注 ' + c + ' 填'); } } if ($('stake').value !== v) $('stake').value = v; capLast = v; $('stake').classList.toggle('pxs', cmOn() && PX_HIT && v !== '' && OTHER === '闲'); { const p = cmOn() && !stars ? SG_DUAL : null; PX_DUAL = p ? { own: v, oth: p, sw: false } : null; } pxTagShow(); }
+    let s521 = null; try { s521 = star521(a, stars); } catch {} let v = s521 ? s521.amt : normal;   // 521：买庄有星＝修数金额，其他照原注码
+    { const c = overCap(v); if (c !== null) { v = String(c); toast('建议注额超过限注，按限注 ' + c + ' 填'); } } if ($('stake').value !== v) $('stake').value = v; capLast = v; $('stake').classList.toggle('pxs', cmOn() && PX_HIT && v !== '' && OTHER === '闲'); { const p = cmOn() && !s521 ? SG_DUAL : null; PX_DUAL = p ? { own: v, oth: p, sw: false } : null; } pxTagShow(); }
   $('dir').value = (cmOn() ? a.cm && ((!a.cm.formal.some((x) => x.side === 'B') && a.cm.formal.some((x) => x.side === 'P')) || ppPri(a.cm) === 'P') : a.direction === 'P') ? OTHER : OWN;   // 493：冲突里只有拍拍闲→方向闲
   if (MODE === 'U' && pick) $('dir').value = pick === 'B' ? '庄' : '闲';   // 随机打：预览方向跟随机结果
   if (cmOn() && PX_HIT) $('dir').value = OTHER; else if (cmOn() && MODE !== 'S' && MODE !== 'U' && a.cm && nsStake(a)) $('dir').value = OWN; if (PX_DUAL && PX_DUAL.sw) $('dir').value = OTHER;   // 482：打闲这一组里方向一直是闲   // 475：点了小标签换成买闲，方向跟着   // 429：无信号买庄三注这一组里方向一直是庄
@@ -2697,6 +2698,19 @@ function orgEdit(eid, raw) {
   const st = orgState(), cur = ORG.lay.entries.find(([r]) => r === String(eid)); if (!cur) return; let v = orgParse(raw).abs(); let sign = cur[1].sign();
   if (!sign) { const row = orgHistory().find((r) => String(r.id) === String(eid)); sign = row ? (row.profit < 0n ? -1 : row.profit > 0n ? 1 : 0) : 0; } if (sign < 0) v = v.neg();   // 只改大小，保留红赢蓝输
   const row = orgHistory().find((r) => String(r.id) === String(eid)), ov = { ...st.overrides }; if (row && v.eq(Q.cents(row.profit)) && !Object.prototype.hasOwnProperty.call(st.fixed, String(eid))) delete ov[String(eid)]; else ov[String(eid)] = decimalText(v); orgSave({ overrides: ov });
+}
+// 521：一输一赢一起擦掉——输比赢多，差的钱加到剩下最小的那笔输额上（没有别的输额就记成一笔输）；赢≥输照常两笔都擦掉
+function orgCross521(e1, e2) {
+  const E = ORG.lay.entries, A = E.find(([r]) => r === String(e1)), B = E.find(([r]) => r === String(e2)); if (!A || !B || A[1].sign() * B[1].sign() >= 0) throw Error('要一笔赢、一笔输才能一起擦掉');
+  const [L, Wn] = A[1].sign() < 0 ? [A, B] : [B, A], d = L[1].abs().sub(Wn[1].abs());
+  const st = orgState(), pr = ORG.pr || { paired: [], adj: {} }, fx = { ...st.fixed, ...pr.adj }; for (const k of [L[0], Wn[0], ...pr.paired]) delete fx[k];
+  const patch = { hidden: [...new Set([...st.hidden, ...ORG.pend.keys(), ...pr.paired, L[0], Wn[0]])], fixed: fx }; let msg = '已擦掉 输' + orgAmt(L[1]) + ' 和 赢' + orgAmt(Wn[1]);
+  if (d.sign() > 0) {
+    const rest = ORG.lay.display.filter(([r, q]) => r !== L[0] && r !== Wn[0] && q.sign() < 0 && !ORG.pend.has(r)).sort((p, q) => p[1].abs().cmp(q[1].abs()));
+    if (rest.length) { const [sid, sq] = rest[0], nv = sq.abs().add(d); patch.overrides = { ...st.overrides, [sid]: decimalText(nv.neg()) }; msg += '，差 ' + decimalText(d) + ' 加到输' + orgAmt(sq) + '上，变成输' + decimalText(nv); }
+    else { patch.manual = [...st.manual, { id: 'm' + Date.now().toString(36), c: view.state.S, v: decimalText(d), w: false }]; msg += '，差 ' + decimalText(d) + ' 记成一笔输'; }
+  }
+  ORG.sel = []; ORG.cross = null; orgSave(patch, msg);
 }
 function orgReorder(list) { if (JSON.stringify(list.map((x) => x[0])) === JSON.stringify(ORG.lay.display.map((x) => x[0])) && list.every((x, i) => x[1].eq(ORG.lay.display[i][1]))) return; ORG.sort = 'normal'; ORG.natural = false; orgSave({ order: list.map((x) => x[0]) }); }
 const orgAmt = (q) => { const a = q.abs(); return a.eq(new Q(1n, 10n)) ? '0.1' : String(a.roundTo(0)); };   // 电脑版 ledger_amount(abs)
@@ -4024,9 +4038,11 @@ $('rows').addEventListener('pointerover', (ev) => { if (!ORG.drag) return; const
 window.addEventListener('pointerup', () => { const d = ORG.drag; ORG.drag = null; if (d && d.move && d.over && d.over !== d.from) orgReorder(orgMoved(ORG.lay.display, d.from, d.over)); });
 $('rows').addEventListener('contextmenu', (ev) => {
   const td = orgCell(ev); if (!td) return; ev.preventDefault(); ev.stopImmediatePropagation(); const eid = td.dataset.eid, ent = ORG.lay.entries.find(([r]) => r === eid); if (!ent) return;
+  if (ORG.cross && ORG.cross !== eid) { const c0 = ORG.cross; ORG.cross = null; guard(() => orgCross521(c0, eid))(); return; }   // 521：先点了“一输一赢一起擦掉”，再长按（右键）另一笔就擦掉
   if (!ORG.sel.includes(eid)) orgSelRange(eid, eid); const sel = ORG.sel.filter((r) => ORG.lay.entries.some(([x]) => x === r));
-  guard(async () => { const r = await ask('盈亏整理', [], [['修改', 'edit'], ['手动填写一笔（赢或输）', 'add'], ...(sel.length > 1 ? [['单独整理（红赢在上）', 'win_top'], ['单独整理（蓝输在上）', 'loss_top']] : [['仅从盈亏整理删除：' + orgAmt(ent[1]), 'del']]), ['关闭', '']], '<p class="sync" style="text-align:left">只整理显示，不改 B/P 原始记录、注额和资金。</p>');
-    if (!r || !r.action) return; if (r.action === 'del') orgDismiss(eid);
+  const pair2 = sel.length === 2 && (() => { const [p1, p2] = sel.map((x) => ORG.lay.entries.find(([r]) => r === x)); return !!(p1 && p2 && p1[1].sign() * p2[1].sign() < 0); })();
+  guard(async () => { const r = await ask('盈亏整理', [], [['修改', 'edit'], ['手动填写一笔（赢或输）', 'add'], ...(pair2 ? [['一输一赢一起擦掉', 'cross2']] : ent[1].sign() ? [['一输一赢一起擦掉（再长按另一笔）', 'cross']] : []), ...(sel.length > 1 ? [['单独整理（红赢在上）', 'win_top'], ['单独整理（蓝输在上）', 'loss_top']] : [['仅从盈亏整理删除：' + orgAmt(ent[1]), 'del']]), ['关闭', '']], '<p class="sync" style="text-align:left">只整理显示，不改 B/P 原始记录、注额和资金。</p>');
+    if (!r || !r.action) return; if (r.action === 'cross2') orgCross521(sel[0], sel[1]); else if (r.action === 'cross') { ORG.cross = eid; toast('再长按（电脑右键）要一起擦掉的那笔' + (ent[1].sign() < 0 ? '赢' : '输')); } else if (r.action === 'del') orgDismiss(eid);
     else if (r.action === 'add') await orgAskManual();
     else if (r.action === 'edit') { const e2 = await ask('修改盈亏整理金额', [{ label: '金额（只改大小，红蓝不变）', value: decimalText(ent[1].abs()) }]); if (e2) orgEdit(eid, e2.values[0]); }
     else orgReorder(orgSortSelected(ORG.lay.display, sel, r.action)); })();
@@ -4368,11 +4384,11 @@ const openCombo = guard(async () => {
     cell('消数从哪笔消', radios('xsT', [['auto', '自动(按指标)'], ...T3], cm.settings.xsTier || 'auto'), '', 'ccw2'),
     cell('自动最高档', `<select id="xsMax" class="ccsel">${T3.map(([k, t]) => `<option value="${k}"${(cm.settings.xsMax || '0') === k ? ' selected' : ''}>最高消到${t}</option>`).join('')}</select>`),
     cell('交替行情消', radios('xsA', T3, cm.settings.xsAlt || '2'), '', 'ccw2')
-    ].join('') + `</div></details>`], MODE === 'S' ? '502起胜进口消盈亏整理最大那笔输额＋胜进加码，没有输额照常打；消数加码评分打庄还会用到。▸ 里几项不起作用，留着可以恢复' : '502起胜进口消盈亏整理最大那笔输额＋胜进加码，没有输额照常打。▸ 里几项不起作用，留着可以恢复');   // 509：没用的收进 ▸（只收起，不删）
+    ].join('') + `</div></details>`], MODE === 'S' ? '502起胜进口消盈亏整理最大那笔输额＋胜进加码，没有输额照常打；消数加码评分打庄还会用到。▸ 里几项不起作用，留着可以恢复' : '517起胜进口打组合合计，这一组不起作用，收着留以后恢复');   // 509：没用的收进 ▸（只收起，不删）
   const gD = grp('④', '自动调整', [
-    cell('综合建议', `<span class="ccmu">${MODE === 'S' ? '502起评分打庄胜进口加系数（勾上才加）' : '501起胜进口不加系数（勾留着）'}</span>`, onBox(`id="zhOn"${cm.settings.zhOn !== false ? ' checked' : ''}`), 'ccw2'),
+    cell('综合建议', `<span class="ccmu">${MODE === 'S' ? '502起评分打庄胜进口加系数（勾上才加）' : '517起不起作用（勾留着）'}</span>`, onBox(`id="zhOn"${cm.settings.zhOn !== false ? ' checked' : ''}`), 'ccw2'),
     cell('评分加注', `每分 <input id="f5" inputmode="decimal" value="${esc(cm.settings.scStep || '10')}" class="ccin">`, onBox(`id="scOn"${cm.settings.scOn ? ' checked' : ''}`)),
-    cell('每注盈利', `加 <input id="f4" inputmode="decimal" value="${esc(cm.settings.mcAdd || '')}" class="ccin">`, onBox(`id="mcOn"${cm.settings.mcOn ? ' checked' : ''}`))], MODE === 'S' ? '502起评分打庄胜进口：消最大输以后再加系数、评分加注、码差比（每注盈利勾上才按码差比）' : '501起胜进口只加评分加注');
+    cell('每注盈利', `加 <input id="f4" inputmode="decimal" value="${esc(cm.settings.mcAdd || '')}" class="ccin">`, onBox(`id="mcOn"${cm.settings.mcOn ? ' checked' : ''}`))], MODE === 'S' ? '502起评分打庄胜进口：消最大输以后再加系数、评分加注、码差比（每注盈利勾上才按码差比）' : '517起这一组不起作用，收着留以后恢复');
   const gE = grp('⑤', '码差比与近6口', [
     cell('码差比', `<span class="ccdg">${mcText}</span>`, '', 'ccw2'),
     cell('近6口纠正', `最低 <input id="fxLo" inputmode="decimal" value="${esc(cm.settings.fxLo || '60')}" class="ccin s"> 最高 <input id="fxHi" inputmode="decimal" value="${esc(cm.settings.fxHi || '250')}" class="ccin s"> 级差 <input id="fxSt" inputmode="decimal" value="${esc(cm.settings.fxStep || '20')}" class="ccin s">`, onBox(`id="fxOn"${cm.settings.fxOn !== false ? ' checked' : ''}`), 'ccw2')]);
@@ -4387,7 +4403,7 @@ const openCombo = guard(async () => {
     sgc('sgm', '第四口起（打勾选一种）', radios('sgM', [['alt', '交替'], ['inc', '递增'], ['flat', '平注']], sgM0)),
     sgc('sgw px', mirrorText('打闲：拍拍闲 · 突破打单跳 · 下轨超卖闲强（蓝色）', DIRECTION), '—', 'sgPxV')].join('')}</div></div>`;
   const gG0 = grp('⑦', mirrorText('买闲注码', DIRECTION), [cell(mirrorText('拍拍闲 ／ 庄转闲', DIRECTION), `${mirrorText('拍拍闲', DIRECTION)} <input id="pxPat" inputmode="decimal" value="${esc(cm.settings.pxPat || '')}" class="ccin s"> ${mirrorText('庄转闲', DIRECTION)} <input id="pxZzx" inputmode="decimal" value="${esc(cm.settings.pxZzx || '')}" class="ccin s">`, '', 'ccw2')], mirrorText('出这个买点下一注就打框里的数（蓝色）；空着不写', DIRECTION));   // 474：两个放在同一格
-  const html = `<label style="display:${cmOn() ? 'none' : 'block'};margin:0 0 6px;font-weight:700;color:#bd1935"><input type="checkbox" id="ccOn"${coverCombo ? ' checked' : ''}> 全买点接注码组合（关＝全买点只用平均负；开＝用下面合计）</label><div class="ccw ccx"><div class="ccA">${gA}</div><div class="ccB">${gB}<div hidden>${gD}</div>${gF0}</div><div class="ccB ccC">${gF}<div hidden>${gC}</div>${gE}</div></div>
+  const html = `<label style="display:${cmOn() ? 'none' : 'block'};margin:0 0 6px;font-weight:700;color:#bd1935"><input type="checkbox" id="ccOn"${coverCombo ? ' checked' : ''}> 全买点接注码组合（关＝全买点只用平均负；开＝用下面合计）</label><div class="ccw ccx"><div class="ccA">${gA}</div><div class="ccB">${gB}${MODE === 'S' ? gD : `<div hidden>${gD}</div>`}${gF0}</div><div class="ccB ccC">${gF}${MODE === 'S' ? gC : `<div hidden>${gC}</div>`}${gE}</div></div>
     <details class="cch"><summary>说明（点开看） ▸</summary><p class="sync" style="text-align:left">平均负、平均码洞、虚拟追加自动填（虚拟追加按下风口数分摊成每口）；<br>增量资金手动填。<br>资金动态、注码动态：选好档位，只加比平均负多出的部分（资金动态＝平均负×0.3起，注码动态＝所选注码减平均负），有手气时打勾，没有就不勾。<br>${cmOn() ? '综合模式（现在用的具体名称买点）：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。全买点在综合模式里不用，那个勾已经收起来。' : '打开“全买点接注码组合”：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。关着就一直只打平均负。'}<br>第三口锁利（打勾才用）：连赢两口（两连庄）后的第三口＝合计减锁利金额，比如合计130、锁20 → 打110；没开递增时第四口起恢复合计。<br>第四口起递增（打勾才用）：第四口＝第三口＋递增，第五口＝第四口＋递增，以此类推，比如第三口110、递增20 → 130、150、170……输一口重新开始。<br>交替锁利（打勾才用，用上面锁利框的金额，跟递增二选一）：一口合计、一口锁利轮着打，比如平均负80、合计130、锁20 → 80、130、110、130、110……输一口重新开始。<br>五星只作参考。闲强转庄强并满足近20口至少12庄、近10口至少6庄后，按下一口的位置亮星。单跳只看第一颗，二连看前两颗，三连看前三颗。<br>第一、第三颗各一星，第二颗两星。庄强长路、拍拍庄、当前买点本回合至少10次且命中率达到55%各加一星，交替行情减一星。点击星星可看明细。<br>五星到一星依次指向盈亏整理中第一到第五大亏损，没有对应记录就不显示箭头。星级不是胜率。点星星可设置一星、二星、三星至五星的基础注码。星下方输入追加金额，只加一次。无星时按原注码组合，不加追加金额。星级设置保存在本机，红箭头不影响注额。<br>近6口纠正：码差比最近6口变红时，买点明细后面写“建议下一口多少、最快几口回绿”（只提示）；最低、最高、每级差在这里改，默认60、250、20；后面打勾＝开，不勾＝关（关了不提示、右边那列灯不亮）。<br>无信号买庄三注：无信号买庄出来以后，第一注、第二注、第三注按这三个框打（比如60、80、100），第四注起不填、自己手填；出闲这一组结束，下一组无信号买庄出来再从第一注开始。框里的数一直留着，自己改才变；三个都空着就照原来的打法。</p></details>`;
   $('dlg').classList.add('ccwide'); const pr = ask('注码组合｜开着的项目相加＝下一注金额', [], [['取消', ''], ['保存', 'ok', 'primary']], html); pr.finally(() => $('dlg').classList.remove('ccwide'));   // 426：注码组合框加宽、分左右两栏
   const inc = $('f0'), okInc = () => { const v = inc.value.trim(); return v && /^\d+(\.\d+)?$/.test(v) && Number(v) > 0 ? v : ''; };
