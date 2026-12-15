@@ -774,7 +774,10 @@ html:not(.phone) body.desk:not(.pop) #tbl th{height:26px;padding:0 2px;font-size
 html:not(.phone) body.desk:not(.pop) #tbl th.org{padding:1px 2px}
 html:not(.phone) body.desk:not(.pop) #thDk .orgl{gap:0}
 html:not(.phone) body.desk:not(.pop) #thDk .orgt{font-size:11px;line-height:12px}
-html:not(.phone) body.desk:not(.pop) #thDk .orgh b{width:17px;height:13px;line-height:11px;font-size:11px}
+html:not(.phone) body.desk:not(.pop) #thDk .orgh b{width:21px;height:17px;line-height:15px;font-size:13px}
+body.desk #rows td.org .orgdv b{height:21px;line-height:19px;font-size:13px}
+body.desk [data-os],body.desk [data-rs]{touch-action:manipulation;user-select:none}
+body.desk #tbl b[data-os]:active,body.desk #tbl b[data-rs]:active{background:#ffd681}
 html:not(.phone) body.desk:not(.pop) #thDk .orgplus{min-width:26px;font-size:19px}
 /* 356：灰色九格改成三行四格（十二格）：左上 2×2 是本回合（平均负/盈亏口数、预赢/预输、码洞/均洞、预赢码洞/预输码洞），其余是小回合 */
 html:not(.phone) body.desk:not(.pop) .dkgrid.dk12{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -2671,7 +2674,12 @@ function orgSetSort(mode) {
   toast(({win_top:'红赢在上',loss_top:'蓝输在上',normal:'已恢复原顺序'})[mode] +
     ' · 未配对 ' + (ORG.lay?.display.length || 0) + ' 笔');
 }
-function orgRoundSort(count, mode) { const st = orgState(); let rm; if (ORG.sort === 'normal' && ORG.natural) rm = Object.fromEntries(Object.keys(st.roundModes).map((x) => [x, 'original'])); else rm = { ...st.roundModes }; rm[count] = mode === 'normal' ? 'original' : mode; ORG.sort = 'normal'; ORG.natural = false; orgSave({ roundModes: rm }); }
+function orgRoundSort(count, mode) {
+  const before = JSON.stringify(orgIds());
+  const st = orgState(); let rm; if (ORG.sort === 'normal' && ORG.natural) rm = Object.fromEntries(Object.keys(st.roundModes).map((x) => [x, 'original'])); else rm = { ...st.roundModes }; rm[count] = mode === 'normal' ? 'original' : mode; ORG.sort = 'normal'; ORG.natural = false; orgSave({ roundModes: rm });
+  const label = {win_top:'红赢在上',loss_top:'蓝输在上',normal:'恢复原顺序'}[mode];
+  toast('第' + count + '口后本段 · ' + label + (before === JSON.stringify(orgIds()) ? ' · 顺序未变' : ' · 已整理'));
+}
 function orgMarkRound(count) { const st = orgState(); if (count <= 0 || st.roundModes[count] !== undefined) return; orgSave({ roundModes: { ...st.roundModes, [count]: 'normal' } }); }
 function orgAddManual(raw) {   // 327：手动填写一笔进盈亏整理（只作参照，不联动数据；不要了点 × 删除）；334：填 500 = 赢500，填 -500 = 输500
   const t0 = String(raw ?? '').trim().replace(/[−－]/g, '-').replace(/＋/g, '+').replace(/\s+/g, ''), neg = t0.startsWith('-'), t = t0.replace(/^[-+]/, '');
@@ -4005,7 +4013,7 @@ $('tbl').addEventListener('click', (ev) => {
   if (ev.target.dataset?.om === 'from') { ev.stopPropagation(); guard(async () => { const st = orgState(), first = st.fromId != null ? view.rows.find((x) => x.id > st.fromId) : null; const r = await ask('盈亏整理 · 从第几口开始整理', [{ label: '全局口数（从这一口起重新整理，之前的不列）', value: String(first ? first.count : view.state.S + 1) }]); if (!r) return;   // 332：自己定从哪一口开始整理
     const n = Number(String(r.values[0]).trim()); if (!Number.isInteger(n) || n < 1) throw Error('请输入全局口数，例如 2428'); const row = view.rows.find((x) => x.count === n); if (!row && n <= view.state.S) throw Error('没有找到第' + n + '口'); orgSave({ from: n - 1, fromId: row ? row.id - 1 : book.store.lastId(), hidden: [], overrides: {}, fixed: {} }, '盈亏整理从第' + n + '口开始'); })(); return; }
   if (ev.target.dataset?.om === 'add') { ev.stopPropagation(); guard(orgAskManual)(); return; }
-  const rs = ev.target.dataset?.rs; if (rs) { ev.stopPropagation(); orgRoundSort(Number(ev.target.parentElement.dataset.dvc), rs); return; }
+  const rs = ev.target.dataset?.rs; if (rs) { ev.stopPropagation(); const count = Number(ev.target.parentElement.dataset.dvc); guard(() => orgRoundSort(count, rs))(); return; }
   if (ev.target.classList?.contains('orgx')) { ev.stopPropagation(); orgDismiss(ev.target.closest('td').dataset.eid); }
 }, true);
 $('rows').addEventListener('pointerdown', (ev) => {
