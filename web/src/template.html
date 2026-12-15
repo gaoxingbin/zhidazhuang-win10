@@ -4705,14 +4705,9 @@ function srHistHTML(extra = '') {   // 481：上小回合并进来（标题下�
   const rows = (book.notes?.srHist || []).slice().reverse(), n = rows.length;
   const sr = ses.engine.smallRound519(), sNet = sr.cumulative_profit;
   const sHands = rows.reduce((a,r)=>a+(Number(r.hands)||0),0), sWind = rows.reduce((a,r)=>a+(Number(r.wind)||0),0);
-  const audit = [
-    sr.adjustment ? '历史明细 ' + shownYuan(sNet - sr.adjustment) + '，结转及手动调整 ' + shownYuan(sr.adjustment) : '',
-    sr.previousTotal != null ? '旧版累计留存 ' + shownYuan(BigInt(sr.previousTotal)) + '（仅供核对）' : '',
-    sr.active && sr.net !== sr.ledgerNet ? '流水净额（含旧调整）' + shownYuan(sr.ledgerNet) + '，与资产差额相差 ' + shownYuan(sr.net - sr.ledgerNet) : ''
-  ].filter(Boolean).join(' · ');
   const sTxt = sNet > 0n ? '赢 ' + shownYuan(sNet) : sNet < 0n ? '输 ' + shownYuan(-sNet) : '持平 0';
   const head = `<button class="srtri" data-op="srHistToggle" style="width:100%;text-align:left;padding:6px 8px;font-size:15px;color:#24507b;font-weight:700">${SR_HIST_OPEN ? '▾' : '▸'} 历史小回合（每次重启自动记录 · ${n}次${n || sr.adjustment ? ' · 合计 <span style="color:' + (sNet > 0n ? '#bd1935' : sNet < 0n ? '#1767aa' : '#222') + '">' + esc(sTxt) + '</span>' : ''}）</button>`;
-  const ex = (audit ? '<div class="srlast">' + esc(audit) + '</div>' : '') + (extra ? `<div class="srlast">${extra}</div>` : '');
+  const ex = extra ? `<div class="srlast">${extra}</div>` : '';
   if (!SR_HIST_OPEN) return `<div class="ag">${head}${ex}</div>`;
   if (!n) return `<div class="ag">${head}${ex}<p class="sync" style="text-align:left">还没有记录。以后每次重启小回合（有有效口数或资产差额）都会自动记一条。</p></div>`;
   const cl = (v) => (v > 0 ? '#bd1935' : v < 0 ? '#1767aa' : '#222'), pad = (x) => String(x).padStart(2, '0');

@@ -3,11 +3,11 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {mirrorText} from '../src/engine.mjs';
 const read = name => fs.readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
-assert.equal(JSON.parse(read('version.json')).v,'519');
-assert.match(read('sw.js'),/web-519/);
+assert.equal(JSON.parse(read('version.json')).v,'520');
+assert.match(read('sw.js'),/web-520/);
 for (const page of ['zhuang','xian','tong','score']) {
   const html = read(page+'.html');
-  assert.match(html,/网页版-519/);
+  assert.match(html,/网页版-520/);
   assert.equal(html.split('stepRecord(side, beforeStep)').length,2);
   const src = ['stepState','stepStop','stepCheck','stepRecord','verdictOf','roadSide','verdictRoad'].map(f=>html.match(new RegExp('function '+f+'[(][^]*?\\n}'))[0]).join('\n');
   const DIRECTION = page==='xian'?'P':'B', sign=DIRECTION==='P'?-1:1;
