@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {Session,newBook} from '../src/engine.mjs';
+for (const mode of ['B','P','U','S']) {
+  const s=new Session(newBook(mode,'8615')), read=()=>s.engine.smallRound519();
+  s.rebuild();s.restartSmallRound();
+  const rows=[{net:'193668'},{net:'2945'}];
+  s.setNotes({srHist:rows});
+  s.setSmallRoundStats({cumulative:'2025.55'});
+  s.quick(false,'619.4','B',true);s.cash('31');
+  assert.equal(read().account_assets,802660n);
+  assert.equal(read().net,-58840n);
+  assert.equal(read().cumulative_profit,196613n);
+  assert.equal(read().previousTotal,'202555');
+  s.restartSmallRound({source:'restart'});s.rebuild();
+  assert.equal(read().cumulative_profit,137773n);
+  assert.equal(read().net,0n);
+  s.restartSmallRound({source:'restart'});
+  assert.equal(s.book.notes.srHist.length,3);
+  assert.equal(read().cumulative_profit,137773n);
+  s.setFunds('9300');s.setSmallRoundInitial('9800');s.rebuild();
+  assert.equal(read().net,-50000n);
+  s.setSmallRoundStats({link519:true,net:'-520',cumulative:'100'});s.rebuild();
+  assert.equal(read().initial,982000n);
+  assert.equal(read().account_assets,930000n);
+  assert.equal(read().net,-52000n);
+  s.record('B','50');s.deleteIds([s.book.store.lastId()]);s.rebuild();
+  assert.equal(read().net,-52000n);
+  s.restartSmallRound({source:'restart'});s.rebuild();
+  assert.equal(read().cumulative_profit,-42000n);
+  assert.equal(read().previousTotal,'202555');
+  assert.deepEqual(s.book.notes.srHist.slice(0,2),rows);
+  console.log(mode,'OK');
+}

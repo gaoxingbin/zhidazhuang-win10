@@ -509,6 +509,16 @@ export class Engine {
     const f = funds(this.state, this.initial), v = (w, initial) => ({ initial, account_assets: f, hands: w.b + w.p, banker: w.b, player: w.p, wins: w.w, losses: w.l, net: w.net });
     return { current: v(this.aw, this.aw.first !== null ? this.aw.first : f), history: v(this.hw, this.initial) };
   }
+  // 519：账面资产差额用于显示及结转。旧流水净额仍供历史操作回放和注码组合使用。
+  smallRound519() {
+    const r = this.smallRound(), notes = this.book.notes, rows = notes.srHist || [];
+    const sum = rows.reduce((v, x) => v + BigInt(x.net || 0), 0n);
+    const prior = BigInt(notes.smallRound?.cumulative || 0);
+    const adjustment = BigInt(notes.srAdjustment519 ?? (rows.length ? 0n : prior));
+    return { ...r, net: r.active ? r.account_assets - r.initial : r.net,
+      ledgerNet: r.net, adjustment, cumulative_profit: sum + adjustment,
+      previousTotal: notes.srPrevious519 ?? (prior !== sum + adjustment ? String(prior) : null) };
+  }
   smallRound() {   // 电脑版 small_round_144.view
     const r = this.sr, f = funds(this.state, this.initial);
     const empty = (initial) => ({ hands: 0, banker: 0, player: 0, wins: 0, losses: 0, zero: 0, gained: 0n, lost: 0n, net: 0n, initial, code_hole_stake_sum: 0n, code_hole_stake_hands: 0, code_hole_complete: true });
@@ -698,7 +708,23 @@ export class Session {
     if (patch.stakes) { const v = patch.stakes.map((x) => String(x).trim()); if (v.length !== 3 || !v.some(Boolean)) throw Error('三珠路下注至少填写一档金额'); for (const x of v) if (x && !(decOk(x, true) > 0)) throw Error('每档金额须大于0'); next.stakes = v; }
     const rebuild = JSON.stringify(e.stakes) !== JSON.stringify(next.stakes); this.book.entry = next; return { rebuild, from: null };
   }
-  restartSmallRound() {   // 小回合重启：从当前口起重新统计；累计盈利加上上一小回合的实际盈亏
+  // 结转和写历史作为一次共享操作执行。旧版无参数操作维持原语义。
+  restartSmallRound(snapshot519 = null) {
+    if (snapshot519) {
+      const r = this.engine.smallRound519(), notes = this.book.notes;
+      if (r.active && (r.hands > 0 || r.net !== 0n)) {
+        const row = { ...snapshot519, start: r.start_count, end: this.engine.state.S,
+          hands: r.hands, net: String(r.net), ledgerNet: String(r.ledgerNet) };
+        notes.srHist = [...(notes.srHist || []), row];
+        notes.srLast = row;
+      }
+      notes.srAdjustment519 = String(r.adjustment);
+      if (r.previousTotal != null) notes.srPrevious519 = r.previousTotal;
+      const result = this.restartSmallRound();
+      this.book.notes.smallRound.cumulative = this.engine.smallRound519().cumulative_profit;
+      return result;
+    }
+   // 小回合重启：从当前口起重新统计；累计盈利加上上一小回合的实际盈亏
     const e = this.engine, prev = e.smallRound(), st = this.book.store; let li = st.length - 1; while (li >= 0 && !st.isValid(li)) li--;
     const cumulative = (this.book.notes.smallRound?.cumulative || 0n) + (prev.active ? prev.net : 0n);
     const anchorId = li >= 0 ? st.id[li] : 0, s = e.state;
@@ -710,6 +736,19 @@ export class Session {
   setSmallRoundInitial(yuan) { const m = this.book.notes.smallRound, r = this.engine.smallRound(); if (!m || !r.active) throw Error('小回合未启动，请先重启小回合'); m.initial = BigInt(m.initial) + cents(yuan) - r.initial; return { rebuild: true, from: null }; }   // 244：小回合启动真实账户资产可修改
   setSmallRoundStats(f) {   // 264：修改小回合数据：累计盈利、庄、闲、实际盈亏（其余跟着重算）
     const m = this.book.notes.smallRound, r = this.engine.smallRound(); if (!m || !r.active) throw Error('小回合未启动，请先重启小回合');
+    if (f.link519) {
+      const a = this.engine.smallRound519(), notes = this.book.notes;
+      const total = f.cumulative == null || f.cumulative === '' ? null : cents(f.cumulative);
+      const net = f.net == null || f.net === '' ? null : cents(f.net);
+      this.setSmallRoundStats({ banker: f.banker, player: f.player });
+      if (total !== null) {
+        if (a.previousTotal != null) notes.srPrevious519 = a.previousTotal;
+        notes.srAdjustment519 = String(a.adjustment + total - a.cumulative_profit);
+        m.cumulative = total;
+      }
+      if (net !== null && net !== a.net) return this.setSmallRoundInitial(money(a.account_assets - net));
+      return { from: null };
+    }
     const adj = { ...(m.adj || {}) }, int = (v, name) => { const n = Number(String(v).trim()); if (!Number.isInteger(n) || n < 0) throw Error(name + '请填0或正整数'); return n; };
     if (f.cumulative !== undefined && String(f.cumulative).trim() !== '') m.cumulative = cents(f.cumulative);
     if (f.banker !== undefined && String(f.banker).trim() !== '') adj.b = Number(adj.b || 0) + int(f.banker, '庄') - r.banker;
