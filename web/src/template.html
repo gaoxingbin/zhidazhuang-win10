@@ -2052,17 +2052,16 @@ function smallStep515(tail) {
   const t = String(tail || '').replace(/[^BP]/g, '');
   if (t.length < 20 || (t.slice(-20).match(/B/g)||[]).length < 12 || (t.slice(-10).match(/B/g)||[]).length < 6) return false;
   const g = t.match(/B+|P+/g) || [];
-  // 一组为一段庄和随后一段闲。末组可能只有庄，也可能正在走闲。
-  const needed = t.endsWith('B') ? 13 : 14;
-  return g.length >= needed && g.slice(-needed).every(x => x.length <= (x[0] === 'B' ? 4 : 2));
+  // 连庄、连闲各算一段。最后一段仍在走，另查此前六段。
+  return g.length >= 7 && g.slice(-7).every(x => x.length <= (x[0] === 'B' ? 4 : 2));
 }
 function stepState() {
   const sv = ses.engine.strengthView();
   const v = verdictOf(sv, ST.mode === '86' ? sv.double_signal : sv.fusion_signal);
   const dir = v ? v.dir * (DIRECTION === 'P' ? -1 : 1) : 0;
   if (private515Admin) {
-    // 六组最多36口，当前组最多6口，再多取一口检查最早一段是否超长。
-    const tail = String.fromCharCode(...sv.results.slice(-43));
+    // 已完成六段最多18口，当前段最多4口，多取一口检查最早一段是否超长。
+    const tail = String.fromCharCode(...sv.results.slice(-23));
     const actual = DIRECTION === 'P' ? tail.replace(/[BP]/g, x => x === 'B' ? 'P' : 'B') : tail;
     return {dir, target: smallStep515(actual), private515: true};
   }

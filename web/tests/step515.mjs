@@ -3,12 +3,17 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {Session,newBook,mirrorText} from '../src/engine.mjs';
 
-// 独立按庄闲对校验，实际录入前取模拟注码，避免用本口结果预测本口。
+// 从当前段向前逐段校验，实际录入前取模拟注码，避免用本口结果预测本口。
 function expected(t) {
-  const pairs = t.match(/B+P*/g) || [];
-  return t.length >= 20 && t.slice(-20).split('B').length > 12 &&
-    t.slice(-10).split('B').length > 6 && pairs.length >= 7 &&
-    pairs.slice(-7).every(p => /^B{1,4}P{0,2}$/.test(p));
+  if (t.length < 20 || t.slice(-20).split('B').length <= 12 || t.slice(-10).split('B').length <= 6) return false;
+  let i = t.length;
+  for (let n = 0; n <= 6; n++) {
+    if (!i) return false;
+    const end = i, side = t[i-1];
+    while (i && t[i-1] === side) i--;
+    if (end-i > (side === 'B' ? 4 : 2)) return false;
+  }
+  return true;
 }
 for (const [mode,page] of Object.entries({B:'zhuang',P:'xian',U:'tong',S:'score'})) {
   const html = fs.readFileSync(new URL('../dist/'+page+'.html',import.meta.url),'utf8');
@@ -25,10 +30,12 @@ for (const [mode,page] of Object.entries({B:'zhuang',P:'xian',U:'tong',S:'score'
   const admin={admin:true,status:'ok'};
   assert(!c.stepState().private515);
   c.private515Device(admin,false);
-  assert(document.title.endsWith('81858－515 庄强小碎步及管理员专享指标'));
-  const valid='BBBBPP'.repeat(6)+'BBBBPP';
+  assert(document.title.endsWith('81858－516 庄强小碎步及管理员专享指标'));
+  const valid='BBBBPP'.repeat(3)+'BBBB'; // 恰好六段完成，当前庄
   assert(c.smallStep515(valid));
-  for(const t of ['BBBBP'.repeat(5)+'BBBB',valid+'P',valid+'BBBBB','B'+valid,'BP'.repeat(12),'BBBP'.repeat(6)+'BPBPBPBPBP'])
+  assert(c.smallStep515('PP'+'BBBBPP'.repeat(3))); // 当前闲
+  assert(c.smallStep515('BBBBB'+'PP'+'BBBBPP'.repeat(3))); // 五连庄已移出六段
+  for(const t of ['BBBBBPPBBBBPPBBBBPPB',valid+'PPP',valid+'B','B'+valid,'BP'.repeat(12),'BBBP'.repeat(6)+'BPBPBPBPBP'])
     assert(!c.smallStep515(t),t);
   const road=('BBP'.repeat(13)+'BBBBBPPP'+'BBBBPP'.repeat(9)+'BP'.repeat(14)).repeat(3).slice(0,300);
   let t='',k=0,hits=0;
