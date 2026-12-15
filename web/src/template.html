@@ -2036,6 +2036,7 @@ function private515Device(d, fromCache) {
   if (allowed === private515Admin) return;
   stepStop();
   private515Admin = allowed;
+  turn516Token++;
   document.title = allowed ? '%%NAME%%－%%VERSION%%'.replace('－v', '－') + ' 庄强小碎步及管理员专享指标' : '%%TITLE%%';
   document.getElementById('step515Label')?.remove();
   const menu = $('dlgbtns')?.querySelector('button[value="step"]');
@@ -2046,24 +2047,59 @@ function stepCaption515() {
   return private515Admin ? '庄强小碎步语音提醒（逐口播报）' : '庄强闲短路语音提醒（闲强转庄强后逐口播报）';
 }
 function showStep515(t) {
-  if (private515Admin && stepState().target) t.insertAdjacentHTML('beforeend', '<span id="step515Label" class="vl2" style="color:#bd1935">庄强小碎步</span>');
+  if (private515Admin && stepState().target) t.insertAdjacentHTML('beforeend', '<span id="step515Label" class="vl2" style="color:#bd1935">庄强小碎步，买庄</span>');
 }
-function smallStep515(tail) {
-  const t = String(tail || '').replace(/[^BP]/g, '');
-  if (t.length < 20 || (t.slice(-20).match(/B/g)||[]).length < 12 || (t.slice(-10).match(/B/g)||[]).length < 6) return false;
-  const g = t.match(/B+|P+/g) || [];
-  // 连庄、连闲各算一段。最后一段仍在走，另查此前六段。
-  return g.length >= 7 && g.slice(-7).every(x => x.length <= (x[0] === 'B' ? 4 : 2));
+// 只在闲强经中性区首次转入双六庄强时启动。回看原始记录，撤销和切账本不继承状态。
+function smallStep515(results, banker) {
+  const n = results.length;
+  if (n < 21) return false;
+  const B = i => results[i] === banker;
+  let ten = 0, twenty = 0;
+  for (let i=n-20; i<n; i++) if (B(i)) { twenty++; if (i>=n-10) ten++; }
+  // 找本轮双六庄强的起点。中性区可过渡，但最近一次明确方向必须是闲强。
+  let turn = -1, run = 0, fromPlayer = false;
+  for (let end=n; end>=20; end--) {
+    const strong = ten>=6 && twenty>=12;
+    if (turn < 0 && !strong) {
+      if (end === n) return false;
+      turn = end;
+    }
+    if (turn >= 0) {
+      if (strong) return false;
+      if (ten<=4 && twenty<=8) { fromPlayer = true; break; }
+    } else {
+      const i = end-1;
+      run = end<n && B(i)===B(end) ? run+1 : 1;
+      if (run > (B(i) ? 4 : 2)) return false;
+    }
+    if (end>20) {
+      ten += Number(B(end-11))-Number(B(end-1));
+      twenty += Number(B(end-21))-Number(B(end-1));
+    }
+  }
+  if (!fromPlayer) return false;
+  // 转强当口若已截闲，直接检查前两段；否则只等转强所在庄段后的第一次截闲。
+  let cut = turn;
+  if (B(turn-1)) {
+    let first = turn;
+    while (first && B(first-1) && turn-first<4) first--;
+    while (cut<n && B(cut)) cut++;
+    if (cut-first>4) return false;
+    while (cut<n && !B(cut)) cut++;
+  }
+  if (cut===n) return false;
+  let p = cut;
+  while (p && !B(p-1) && cut-p<3) p--;
+  let start = p;
+  while (start && B(start-1) && p-start<5) start--;
+  return cut-p>=1 && cut-p<=2 && p-start>=1 && p-start<=4;
 }
 function stepState() {
   const sv = ses.engine.strengthView();
   const v = verdictOf(sv, ST.mode === '86' ? sv.double_signal : sv.fusion_signal);
   const dir = v ? v.dir * (DIRECTION === 'P' ? -1 : 1) : 0;
   if (private515Admin) {
-    // 已完成六段最多18口，当前段最多4口，多取一口检查最早一段是否超长。
-    const tail = String.fromCharCode(...sv.results.slice(-23));
-    const actual = DIRECTION === 'P' ? tail.replace(/[BP]/g, x => x === 'B' ? 'P' : 'B') : tail;
-    return {dir, target: smallStep515(actual), private515: true};
+    return {dir, target: smallStep515(sv.results, DIRECTION === 'P' ? 80 : 66), private515: true};
   }
   return { dir, target: dir === 1 && verdictRoad(sv, v).road === '闲短路', private515: false };
 }
@@ -2096,7 +2132,7 @@ function stepRecord(side, before) {
     if (AL.on.step === false || !sy) { stepQueue.length = 0; return; }
     if (stepQueue[0] !== ticket || sy.pending || sy.speaking) { setTimeout(play, 150); return; }
     stepQueue.shift();
-    const u = new SpeechSynthesisUtterance(stepState().private515 ? '庄强小碎步' : '庄强闲短路');
+    const u = new SpeechSynthesisUtterance(stepState().private515 ? '庄强小碎步，买庄' : '庄强闲短路');
     const voices = sy.getVoices().filter(x => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name));
     u.lang = 'zh-CN';
     if (voices.length) u.voice = voices[1] || voices[0];
@@ -2531,6 +2567,23 @@ function verdictOf(sv, sig) {
 const VD = { n: null, last: 0, shape: 0, text: '' };
 // 379：提醒只在变的那一口响一次——① 庄强↔闲强转向（「方向转换」）；② 长路↔短路转换（「盘面变化」），中间隔着几口不长不短也算。
 // 变成方向不明、变成不长不短都不提醒；没变就不响。两个开关分开（强弱图 ▾ 菜单），默认都打开。
+// 仅管理员的综合转强提示，沿用综合判断方向及长短路，不改原有计算。
+let turn516Token = 0;
+function speakTurn516(from, text) {
+  const token = turn516Token, session = ses;
+  setTimeout(() => {
+    if (!private515Admin || token !== turn516Token || session !== ses || !AL.on.dir || !auxOn()) return;
+    const sy = window.speechSynthesis;
+    if (!sy) return;
+    const u = new SpeechSynthesisUtterance('注意，' + from + '转' + text);
+    const voices = sy.getVoices().filter(x => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name));
+    u.lang = 'zh-CN';
+    if (voices.length) u.voice = voices[2] || voices[1] || voices[0];
+    u.pitch = 1.35;
+    u.rate = 0.88;
+    sy.speak(u);
+  }, 400);
+}
 function verdictTurn(sv, d, text = '', sh = 0) {
   const n = sv ? sv.count : 0, fresh = VD.n !== null && n === VD.n + 1;
   if (fresh && VD.text && text) {
@@ -2538,7 +2591,8 @@ function verdictTurn(sv, d, text = '', sh = 0) {
     if (((flip && AL.on.dir) || (road && AL.on.shape)) && auxOn()) {
       try { auxSound(); } catch {}
       dirCaption(VD.text, text, d, flip ? '方向转换' : '盘面变化', VD.last);
-      try { const sy = window.speechSynthesis; if (sy) { const u = new SpeechSynthesisUtterance('注意，' + VD.text + '转' + text); u.lang = 'zh-CN'; u.rate = 1; const vv = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (vv) u.voice = vv; setTimeout(() => sy.speak(u), 400); } } catch {}
+      if (private515Admin && flip && AL.on.dir) speakTurn516(M(VD.last === 1 ? '庄强' : '闲强'), text);
+      else try { const sy = window.speechSynthesis; if (sy) { const u = new SpeechSynthesisUtterance('注意，' + VD.text + '转' + text); u.lang = 'zh-CN'; u.rate = 1; const vv = sy.getVoices().find((x) => /zh[-_]CN|cmn|Chinese/i.test(x.lang + x.name)); if (vv) u.voice = vv; setTimeout(() => sy.speak(u), 400); } } catch {}
     }
   }
   if (n < 20) { VD.last = 0; VD.shape = 0; } else { if (d) VD.last = d; if (sh) VD.shape = sh; }

@@ -3,41 +3,62 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {Session,newBook,mirrorText} from '../src/engine.mjs';
 
-// 从当前段向前逐段校验，实际录入前取模拟注码，避免用本口结果预测本口。
-function expected(t) {
-  if (t.length < 20 || t.slice(-20).split('B').length <= 12 || t.slice(-10).split('B').length <= 6) return false;
-  let i = t.length;
-  for (let n = 0; n <= 6; n++) {
-    if (!i) return false;
-    const end = i, side = t[i-1];
-    while (i && t[i-1] === side) i--;
-    if (end-i > (side === 'B' ? 4 : 2)) return false;
-  }
-  return true;
+// 用正向状态机独立核对每口。中性允许过渡，持续强势不能重新启动。
+function replay() {
+  let last=0, previous=0, armed=false, active=false;
+  return t=>{
+    if(t.length<20) return false;
+    const count=n=>t.slice(-n).split('B').length-1;
+    const d=count(20)>=12 && count(10)>=6 ? 1 : count(20)<=8 && count(10)<=4 ? -1 : 0;
+    if(d!==1) active=armed=false;
+    if(d===1 && previous!==1 && last===-1) armed=true;
+    if(d) last=d;
+    previous=d;
+    if(/BBBBB$|PPP$/.test(t)) active=armed=false;
+    if(armed && t.endsWith('PB')) {
+      active=/(?:^|P)B{1,4}P{1,2}B$/.test(t);
+      armed=false;
+    }
+    return active;
+  };
 }
 for (const [mode,page] of Object.entries({B:'zhuang',P:'xian',U:'tong',S:'score'})) {
   const html = fs.readFileSync(new URL('../dist/'+page+'.html',import.meta.url),'utf8');
   const part = (a,b) => html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
-  const src = part('let stepSession =','function boHint(') + part('function nsBoxes(', '// 482：') +
+  const src = part('const VD =','function dirCaption(') + part('let stepSession =','function boHint(') + part('function nsBoxes(', '// 482：') +
     ['verdictOf','roadSide','verdictRoad'].map(f=>html.match(new RegExp('function '+f+'[(][^]*?\\n}'))[0]).join('\n');
   const ses = new Session(newBook(mode)), DIRECTION = mode==='P'?'P':'B';
   ses.setCombo({nsA:'11',nsB:'23',nsC:'37'});
   const jobs=[],said=[],document={getElementById:()=>null};
   const sy={getVoices:()=>[{lang:'zh-CN'},{lang:'zh-CN',id:2}],speak:u=>said.push(u)};
-  const c={ses,DIRECTION,document,$:()=>null,M:t=>mirrorText(t,DIRECTION),ST:{mode:'85'},AL:{on:{}},
+  const c={ses,DIRECTION,document,$:()=>null,M:t=>mirrorText(t,DIRECTION),ST:{mode:'85'},AL:{on:{dir:true}},auxOn:()=>true,auxSound:()=>{},dirCaption:()=>{},
     window:{speechSynthesis:sy},SpeechSynthesisUtterance:class{constructor(text){this.text=text}},setTimeout:f=>jobs.push(f)};
   vm.runInNewContext(src,c);
   const admin={admin:true,status:'ok'};
   assert(!c.stepState().private515);
   c.private515Device(admin,false);
   assert(document.title.endsWith('81858－516 庄强小碎步及管理员专享指标'));
-  const valid='BBBBPP'.repeat(3)+'BBBB'; // 恰好六段完成，当前庄
-  assert(c.smallStep515(valid));
-  assert(c.smallStep515('PP'+'BBBBPP'.repeat(3))); // 当前闲
-  assert(c.smallStep515('BBBBB'+'PP'+'BBBBPP'.repeat(3))); // 五连庄已移出六段
-  for(const t of ['BBBBBPPBBBBPPBBBBPPB',valid+'PPP',valid+'B','B'+valid,'BP'.repeat(12),'BBBP'.repeat(6)+'BPBPBPBPBP'])
-    assert(!c.smallStep515(t),t);
-  const road=('BBP'.repeat(13)+'BBBBBPPP'+'BBBBPP'.repeat(9)+'BP'.repeat(14)).repeat(3).slice(0,300);
+  const sign=DIRECTION==='P'?-1:1;
+  const verdict=(count,d,text)=>c.verdictTurn({count},d*sign,text);
+  verdict(20,-1,'闲强闲长路');
+  verdict(21,0,'方向不明');
+  verdict(22,1,'庄强庄短路');
+  verdict(23,1,'庄强庄短路');
+  verdict(24,-1,'闲强闲长路');
+  jobs.splice(0).forEach(f=>f());
+  assert.deepEqual(said.map(u=>u.text),['注意，闲强转庄强庄短路','注意，庄强转闲强闲长路']);
+  assert(said.every(u=>u.pitch===1.35));
+  said.length=0;
+  const expected=replay();
+  const check=t=>c.smallStep515([...t].map(x=>x.charCodeAt(0)),66);
+  const prefix='P'.repeat(20)+'BBBBP'.repeat(3);
+  assert(!check(prefix));
+  assert(check(prefix+'B'));
+  assert(check(prefix+'BBPP'));
+  assert(!check(prefix+'BBPPP'));
+  assert(!check(prefix+'BBBBB'));
+  assert(!check('BBBBP'.repeat(10)));
+  const road=('P'.repeat(20)+'BBBBP'.repeat(6)).repeat(6);
   let t='',k=0,hits=0;
   const tiers=[0,0,0];
   for(const side of road) {
@@ -60,7 +81,7 @@ for (const [mode,page] of Object.entries({B:'zhuang',P:'xian',U:'tong',S:'score'
   }
   assert.equal(ses.engine.strengthView().count,300);
   assert(tiers.every(Boolean));
-  assert(said.every(u=>u.text==='庄强小碎步' && u.voice.id===2 && u.pitch===0.65));
+  assert(said.every(u=>u.text==='庄强小碎步，买庄' && u.voice.id===2 && u.pitch===0.65));
   assert(c.stepState().target);
   c.stepRecord('T',c.stepState());
   assert.equal(jobs.length,0);
