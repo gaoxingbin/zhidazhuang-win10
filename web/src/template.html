@@ -1164,19 +1164,25 @@ html:not(.phone) body.desk:not(.pop) #top .books #devName{padding:0 2px}
 #starNote517::-webkit-inner-spin-button,#starNote517::-webkit-outer-spin-button{appearance:none}
 html body.desk #dkGrid.sc3 > .dkcol > .dc.dc3s{min-height:63px!important}
 /* 528：五星这一格——左边五星、追加、预赢：、预输：（左对齐），右边乱路指示灯 */
-html body.desk #dkGrid.sc3 > .dkcol > .dc.dc3s.ly528{display:grid!important;grid-template-columns:auto auto;grid-auto-rows:auto;align-content:center!important;justify-content:start!important;column-gap:12px!important;row-gap:1px!important}
+html body.desk #dkGrid.sc3 > .dkcol > .dc.dc3s.ly528{display:grid!important;grid-template-columns:auto auto;grid-auto-rows:auto;align-content:center!important;justify-content:start!important;column-gap:8px!important;row-gap:1px!important}
 html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow{grid-column:1;flex:none;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:1px 4px;width:auto;margin:0 0 1px}
 html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow[hidden]{display:none!important}
 html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow #d-score{flex:0 0 100%;justify-content:flex-start}
 html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow #orgJump518:not([hidden]),html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow #d-scoreS{position:static;max-width:none}
 html body.desk #dkGrid .dc.dc3s.ly528 > .r{grid-column:1;display:flex!important;justify-content:flex-start!important;align-items:center;gap:1px;white-space:nowrap}
 html body.desk #dkGrid .dc.dc3s.ly528 > .r .v{text-align:left!important;flex:none!important;margin:0!important}
-html body.desk #dkGrid .dc.dc3s.ly528 > #lyBox{grid-column:2;grid-row:1 / span 3;align-self:center;justify-self:start;display:flex;align-items:center;gap:2px;min-width:0}
+html body.desk #dkGrid .dc.dc3s.ly528 > #lyBox{grid-column:2;grid-row:1 / span 3;align-self:center;justify-self:start;display:flex;align-items:center;gap:3px;min-width:0}
 #lyBox .lyCol{display:flex;flex-direction:column;align-items:center;gap:2px}
 #lyBox{cursor:pointer}#lyBox .tl{cursor:pointer}
 html body.desk #dkGrid.sc3 > .dkcol > .dc.dc3s.ly528{overflow:visible!important}   /* 528：灯亮时光透出来，跟下面本回合／小回合的红绿灯一样，不被格子边裁掉 */
 html body.desk #dkGrid .dc.dc3s.ly528 > #lyBox{position:relative;z-index:3}
-#lyBox .lyLab{writing-mode:vertical-rl;text-orientation:upright;font-size:10.5px;line-height:12px;letter-spacing:0;font-weight:700;color:#333;white-space:nowrap}
+#lyBox .lyT{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;max-width:58px}
+#lyBox .lyLab{font-size:10.5px;line-height:13px;font-weight:700;color:#333;white-space:nowrap}
+#lyBox #lyAdv{font-size:10.5px;line-height:12px;font-weight:700;white-space:nowrap}
+#lyBox #lyAdv.lyg{color:#15803d}#lyBox #lyAdv.lyy{color:#a16207}#lyBox #lyAdv.lyr{color:#c51426}#lyBox #lyAdv.lyn{color:#777;font-weight:400}
+#lyBox #lyTl{padding:3px;border-radius:50%}
+#lyBox #lyTl i{flex:0 0 13px;width:13px;height:13px;min-height:13px;max-height:13px}
+#lyBox #lyTl i.n{background:#3a3d42}
 #lyBox #lyTog{flex:none;border:1px solid #9b9b9b;background:#fff;border-radius:3px;font-size:11px;line-height:14px;height:17px;min-height:0;width:17px;padding:0;font-weight:700;border-color:#555!important;background:#fff8dc!important;margin:0;color:#333;cursor:pointer}
 #lyPop{position:fixed;z-index:9999;box-sizing:border-box;background:#fffef8;border:1px solid #8d8a83;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.25);padding:6px 8px;font-size:12px;line-height:16px;color:#222}
 #lyPop .lyP0{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#333;border-bottom:1px solid #ddd;padding-bottom:3px;margin-bottom:4px}#lyPop .lyX{border:0;background:none;font-size:16px;line-height:16px;height:18px;min-height:0;padding:0 2px;margin:0;cursor:pointer;color:#555}#lyPop .lyP1{font-weight:700;margin-bottom:2px}#lyPop .lyP2{color:#555;margin-bottom:4px;word-break:break-all}
@@ -2332,16 +2338,18 @@ function lyState(a) {
   if (l3 === 2) return { lv: 'y', why: '乱路预警｜三输二', seq };
   return { lv: 'g', why: '正常路｜未触发乱路警示', seq };
 }
-const LY_MARK = '<div id="lyBox" title="乱路指示灯：看最近几次买庄买点的输赢（只是提示，不改计算）"><span class="lyCol"><span class="tl tl2" id="lyTl"><span class="tc"><i class="g"></i><i class="y"></i><i class="r"></i></span></span><button type="button" id="lyTog" aria-expanded="false" title="看说明">▸</button></span><b class="lyLab">乱路指示灯</b></div>';   // 528；530：字竖着写在灯右边，整个灯往左靠，手机上不再被屏幕边挡住
+const LY_MARK = '<div id="lyBox" title="乱路指示灯：看最近几次买庄买点的输赢（只是提示，不改计算）"><span class="lyCol"><span class="tl" id="lyTl"><i class="n"></i></span><button type="button" id="lyTog" aria-expanded="false" title="看说明">▸</button></span><span class="lyT"><b class="lyLab">乱路指示灯</b><span id="lyAdv" class="lyn">数据不足</span></span></div>';   // 528；532：只用一盏灯（亮什么颜色就是什么灯），旁边写提示字
 let LY_OPEN = false;
-const LY_HELP = '<div class="lyH"><i class="lyd g"></i><span>绿灯：最近3个买点最多输1个，正常路。</span></div><div class="lyH"><i class="lyd y"></i><span>黄灯：最近3个买点输了2个（不用连着），乱路预警。</span></div><div class="lyH"><i class="lyd r"></i><span>红灯：最近3个买点全输，或者最近5个全输，乱路警示，提示停手观察。</span></div><div class="lyH lyN">不到3个买点，灯不亮。只看买庄买点，打没打钱都算。灯只是提醒，不预测下一口，不改注码。</div>';   // 528；531：说明改成大白话
+const LY_ADV = { g: '正常操作', y: '以平注为主', r: '少下注<br>或停止' };   // 532：灯旁边的提示字（只是提示，不改下一注）
+const LY_HELP = '<div class="lyH"><i class="lyd g"></i><span>绿灯（正常操作）：最近3个买点最多输1个，正常路。</span></div><div class="lyH"><i class="lyd y"></i><span>黄灯（以平注为主）：最近3个买点输了2个（不用连着），乱路预警。</span></div><div class="lyH"><i class="lyd r"></i><span>红灯（少下注或停止）：最近3个买点全输，或者最近5个全输，乱路警示。</span></div><div class="lyH lyN">不到3个买点，灯不亮。只看买庄买点，打没打钱都算。灯和提示字只是提醒，不预测下一口，不改注码。</div>';   // 528；531：说明改成大白话
 function lyPop() { let p = $('lyPop'); if (!LY_OPEN) { if (p) p.remove(); return; } const b = $('lyTog'); if (!b) return;
   if (!p) { p = document.createElement('div'); p.id = 'lyPop'; p.onclick = (e) => e.stopPropagation(); document.body.append(p); }
   const L = lyState(advice); p.innerHTML = '<div class="lyP0">乱路指示灯说明<button type="button" class="lyX" aria-label="关上">×</button></div><div class="lyP1">现在：' + esc(L.lv ? { g: '绿灯', y: '黄灯', r: '红灯' }[L.lv] + '｜' + L.why : '灯不亮｜数据不足') + '</div>' + (L.seq ? '<div class="lyP2">最近买点（左旧右新）：' + esc(L.seq) + '</div>' : '<div class="lyP2">最近买点：还不到3个</div>') + LY_HELP; const x = p.querySelector('.lyX'); if (x) x.onclick = (e) => { e.stopPropagation(); const t = $('lyTog'); LY_OPEN = false; if (t) { t.textContent = '▸'; t.setAttribute('aria-expanded', 'false'); } lyPop(); };
   const r = b.getBoundingClientRect(), w = Math.min(260, innerWidth - 12); p.style.width = w + 'px'; p.style.left = Math.max(6, Math.min(r.right - w, innerWidth - w - 6)) + 'px';
   const top = r.bottom + 4, h = p.offsetHeight || 150; p.style.top = (top + h > innerHeight - 6 ? Math.max(6, r.top - h - 4) : top) + 'px'; }
 function lyRender(a) { const box = $('lyBox'); if (!box) return; const L = lyState(a);
-  for (const c of ['g', 'y', 'r']) { const el = box.querySelector('#lyTl i.' + c); if (el) el.classList.toggle('on', L.lv === c); }
+  { const el = box.querySelector('#lyTl i'), k = L.lv ? L.lv + ' on' : 'n'; if (el && el.className !== k) el.className = k; }   // 532：一盏灯
+  { const ad = $('lyAdv'), h = L.lv ? LY_ADV[L.lv] : '数据不足'; if (ad && ad.innerHTML !== h) { ad.innerHTML = h; ad.className = 'ly' + (L.lv || 'n'); } }
   const w = $('lyWhy'); if (w) { const t = L.lv ? L.why.split('｜')[0] : '数据不足'; if (w.textContent !== t) w.textContent = t; w.className = 'ly' + (L.lv || 'n'); }
   box.title = '乱路指示灯：' + L.why + (L.seq ? '（最近买点 ' + L.seq + '）' : '');
   const tg = $('lyTog'); if (tg && !tg.dataset.ready) { tg.dataset.ready = '1'; box.onclick = tg.onclick = (e) => { e.stopPropagation(); LY_OPEN = !LY_OPEN; tg.textContent = LY_OPEN ? '▾' : '▸'; tg.setAttribute('aria-expanded', String(LY_OPEN)); lyPop(); };
