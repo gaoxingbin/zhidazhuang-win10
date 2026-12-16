@@ -1997,6 +1997,7 @@ function entryFill(a, stars) {
     follow.hand = a.count; follow.stars = stars; follow.session = ses; follow.limit = limitCap();
     const normal = cmOn() ? stakeCombo(a) : stake244(a);
     let s521 = null; try { s521 = star521(a, stars); } catch {} let v = s521 ? s521.amt : normal; SBNOW = null; try { const sb = sbPlan(); if (sb && sb.amt) { SBNOW = sb; v = sb.amt; } } catch {}   // 527：小碎步亮着盖过平常的下一注   // 521：买庄有星＝修数金额，其他照原注码
+    if (lyPause(a)) { v = ''; SBNOW = null; }   // 533：乱路红灯亮着——真钱暂停，下一注空着（自己填或者不打），虚买点赢一次灯就不红，恢复自动填
     { const c = overCap(v); if (c !== null) { v = String(c); toast('建议注额超过限注，按限注 ' + c + ' 填'); } } if ($('stake').value !== v) $('stake').value = v; capLast = v; $('stake').classList.toggle('pxs', cmOn() && PX_HIT && v !== '' && OTHER === '闲'); { const p = cmOn() && !s521 && !SBNOW ? SG_DUAL : null; PX_DUAL = p ? { own: v, oth: p, sw: false } : null; } if (SBNOW) $('stake').classList.toggle('pxs', SBNOW.side !== DIRECTION); pxTagShow(); }
   $('dir').value = (cmOn() ? a.cm && ((!a.cm.formal.some((x) => x.side === 'B') && a.cm.formal.some((x) => x.side === 'P')) || ppPri(a.cm) === 'P') : a.direction === 'P') ? OTHER : OWN;   // 493：冲突里只有拍拍闲→方向闲
   if (MODE === 'U' && pick) $('dir').value = pick === 'B' ? '庄' : '闲';   // 随机打：预览方向跟随机结果
@@ -2047,6 +2048,7 @@ function entryCaption() {
   cap.innerHTML = (b ? '<span class="' + (advice.allCover && advice.xpatBuy ? 'ep' : 'eb') + '">' + esc(b) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') + ((b || ns) && p ? '<span class="en">  ｜  </span>' : '') + (p ? '<span class="ep">' + esc(p) + '</span>' : '') || '等待信号';
   cap.classList.toggle('idle', !b && !p && !ns);
 }
+{ const ec0 = entryCaption; entryCaption = function () { const r = ec0.apply(this, arguments); try { const c = $('entryCap'); if (c && lyPause(advice) && !c.querySelector('.lyPz')) c.insertAdjacentHTML('afterbegin', '<span class="lyPz" style="color:#c51426;font-weight:700">' + esc(M('乱路红灯｜暂停下注，虚买点赢一次恢复')) + '</span> '); } catch {} return r; }; }   // 533
 // 351：限注——灰色区下面“限注”栏（原“注码”备注栏）里填的数，取最大的一个当下一注上限；超过就不让输入、不让记录，并提示
 function limitCap() { const t = ($('dkNote') ? $('dkNote').value : localStorage.getItem(DK_NOTE)) || ''; let m = null; for (const x of t.match(/\d+(?:\.\d+)?/g) || []) { const n = Number(x); if (n > 0 && (m === null || n > m)) m = n; } return m; }
 function overCap(v) { const c = limitCap(), n = Number(String(v).trim()); return c !== null && String(v).trim() !== '' && isFinite(n) && n > c ? c : null; }
@@ -2340,8 +2342,9 @@ function lyState(a) {
 }
 const LY_MARK = '<div id="lyBox" title="乱路指示灯：看最近几次买庄买点的输赢（只是提示，不改计算）"><span class="lyCol"><span class="tl" id="lyTl"><i class="n"></i></span><button type="button" id="lyTog" aria-expanded="false" title="看说明">▸</button></span><span class="lyT"><b class="lyLab">乱路指示灯</b><span id="lyAdv" class="lyn">数据不足</span></span></div>';   // 528；532：只用一盏灯（亮什么颜色就是什么灯），旁边写提示字
 let LY_OPEN = false;
-const LY_ADV = { g: '正常操作', y: '以平注为主', r: '少下注<br>或停止' };   // 532：灯旁边的提示字（只是提示，不改下一注）
-const LY_HELP = '<div class="lyH"><i class="lyd g"></i><span>绿灯（正常操作）：最近3个买点最多输1个，正常路。</span></div><div class="lyH"><i class="lyd y"></i><span>黄灯（以平注为主）：最近3个买点输了2个（不用连着），乱路预警。</span></div><div class="lyH"><i class="lyd r"></i><span>红灯（少下注或停止）：最近3个买点全输，或者最近5个全输，乱路警示。</span></div><div class="lyH lyN">不到3个买点，灯不亮。只看买庄买点，打没打钱都算。灯和提示字只是提醒，不预测下一口，不改注码。</div>';   // 528；531：说明改成大白话
+const LY_ADV = { g: '正常操作', y: '以平注为主', r: '暂停下注' };   // 533：红灯＝暂停下注
+function lyPause(a) { try { return lyState(a || advice).lv === 'r'; } catch { return false; } }   // 533：红灯亮着就暂停；红灯一直亮到下一个买点赢（赢了最近3个就不会全输），所以“红灯亮着”＝“虚买点还没赢”   // 532：灯旁边的提示字（只是提示，不改下一注）
+const LY_HELP = '<div class="lyH"><i class="lyd g"></i><span>绿灯（正常操作）：最近3个买点最多输1个，正常路。</span></div><div class="lyH"><i class="lyd y"></i><span>黄灯（以平注为主）：最近3个买点输了2个（不用连着），乱路预警。</span></div><div class="lyH"><i class="lyd r"></i><span>红灯（暂停下注）：最近3个买点全输，或者最近5个全输，乱路警示。红灯亮着时下一注空着，你可以自己填，也可以不打；买点照样算（虚买点），等有一个买点赢了，红灯就灭，下一注恢复自动填。</span></div><div class="lyH lyN">不到3个买点，灯不亮。只看买庄买点，打没打钱都算。灯和提示字只是提醒，不预测下一口，不改注码。</div>';   // 528；531：说明改成大白话
 function lyPop() { let p = $('lyPop'); if (!LY_OPEN) { if (p) p.remove(); return; } const b = $('lyTog'); if (!b) return;
   if (!p) { p = document.createElement('div'); p.id = 'lyPop'; p.onclick = (e) => e.stopPropagation(); document.body.append(p); }
   const L = lyState(advice); p.innerHTML = '<div class="lyP0">乱路指示灯说明<button type="button" class="lyX" aria-label="关上">×</button></div><div class="lyP1">现在：' + esc(L.lv ? { g: '绿灯', y: '黄灯', r: '红灯' }[L.lv] + '｜' + L.why : '灯不亮｜数据不足') + '</div>' + (L.seq ? '<div class="lyP2">最近买点（左旧右新）：' + esc(L.seq) + '</div>' : '<div class="lyP2">最近买点：还不到3个</div>') + LY_HELP; const x = p.querySelector('.lyX'); if (x) x.onclick = (e) => { e.stopPropagation(); const t = $('lyTog'); LY_OPEN = false; if (t) { t.textContent = '▸'; t.setAttribute('aria-expanded', 'false'); } lyPop(); };
