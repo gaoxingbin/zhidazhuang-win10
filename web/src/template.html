@@ -1163,6 +1163,25 @@ html:not(.phone) body.desk:not(.pop) #top .books #devName{padding:0 2px}
 #dkScoreRow #starNote517{box-sizing:border-box;height:15px;min-height:0;padding:0 2px;width:50px;border-radius:3px;border:1px solid #ab945c;font:12px/13px sans-serif;text-align:center;background:#fffdf4;color:#343434;appearance:textfield}
 #starNote517::-webkit-inner-spin-button,#starNote517::-webkit-outer-spin-button{appearance:none}
 html body.desk #dkGrid.sc3 > .dkcol > .dc.dc3s{min-height:63px!important}
+/* 528：五星这一格——左边五星、追加、预赢：、预输：（左对齐），右边乱路指示灯 */
+html body.desk #dkGrid.sc3 > .dkcol > .dc.dc3s.ly528{display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:auto;align-content:center!important;justify-content:stretch!important;column-gap:6px!important;row-gap:1px!important}
+html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow{grid-column:1;flex:none;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:1px 4px;width:auto;margin:0 0 1px}
+html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow[hidden]{display:none!important}
+html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow #d-score{flex:0 0 100%;justify-content:flex-start}
+html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow #orgJump518:not([hidden]),html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow #d-scoreS{position:static;max-width:none}
+html body.desk #dkGrid .dc.dc3s.ly528 > .r{grid-column:1;display:flex!important;justify-content:flex-start!important;align-items:center;gap:1px;white-space:nowrap}
+html body.desk #dkGrid .dc.dc3s.ly528 > .r .v{text-align:left!important;flex:none!important;margin:0!important}
+html body.desk #dkGrid .dc.dc3s.ly528 > #lyBox{grid-column:2;grid-row:1 / span 3;align-self:center;justify-self:center;display:flex;align-items:center;gap:4px;min-width:0}
+#lyBox .tl{cursor:default}
+#lyBox .lyT{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:13px}
+#lyBox .lyLab{font-size:11px;font-weight:700;color:#333;white-space:nowrap}
+#lyBox #lyWhy{font-size:11px;white-space:nowrap}
+#lyBox #lyWhy.lyg{color:#15803d}#lyBox #lyWhy.lyy{color:#a16207}#lyBox #lyWhy.lyr{color:#c51426;font-weight:700}#lyBox #lyWhy.lyn{color:#777}
+#lyBox #lyTog{flex:none;border:1px solid #9b9b9b;background:#fff;border-radius:3px;font-size:11px;line-height:14px;height:16px;min-height:0;width:16px;padding:0;margin:0;color:#333;cursor:pointer}
+#lyPop{position:fixed;z-index:9999;box-sizing:border-box;background:#fffef8;border:1px solid #8d8a83;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.25);padding:6px 8px;font-size:12px;line-height:16px;color:#222}
+#lyPop .lyP1{font-weight:700;margin-bottom:2px}#lyPop .lyP2{color:#555;margin-bottom:4px;word-break:break-all}
+#lyPop .lyH{display:flex;gap:5px;align-items:flex-start;margin-top:3px}#lyPop .lyN{color:#666;display:block}
+#lyPop .lyd{flex:0 0 9px;width:9px;height:9px;border-radius:50%;margin-top:3px}#lyPop .lyd.g{background:#22c55e}#lyPop .lyd.y{background:#eab308}#lyPop .lyd.r{background:#dc2626}
 body.desk #rows td.org .xsm{color:#c51426;background:none;font-size:14px;font-weight:bold;margin:0 2px 0 0;padding:0}
 #dkScoreRow{position:relative;width:100%}
 #dkScoreRow #orgJump518:not([hidden]){position:absolute;left:0;bottom:0;max-width:calc(50% - 30px);overflow:hidden;white-space:nowrap;color:#c51426;border:0;background:none;margin:0;padding:0;line-height:15px;font-size:11px;height:15px;min-height:0;cursor:pointer}
@@ -2296,6 +2315,38 @@ function sbPlan() {   // 下一口小碎步打第几框、打多少、买哪边�
   return { k, i, side, n: bx.length, amt: bx.length ? String(bx[i]) : '' };
 }
 let SBNOW = null;
+// 528（他定的简化版）：乱路识别灯——只看最近几个正式买庄买点（本方买点；虚拟的也算，打不打都算）的输赢：
+//   绿：最近3个最多输1个；黄：最近3个输2个；红：最近3个全输，或最近5个全输；不到3个买点＝数据不足不亮。只显示，不改任何注码和算法。
+function lyState(a) {
+  const cm = a && a.cm; if (!cm || !cm.kinds) return { lv: '', why: '数据不足', seq: '' };
+  let res = null; try { res = ses.engine.strengthView().results; } catch {} if (!res) return { lv: '', why: '数据不足', seq: '' };
+  const n = res.length, out = [];
+  for (let k = 0; k < cm.kinds.length && out.length < 5; k++) { if (cm.kinds[k] !== 'formal') continue;
+    const nm = String(cm.names[k] || '').split(',').filter((x) => x.endsWith('|B') && !x.startsWith('庄转闲')); if (!nm.length) continue;
+    const r = res[n - 1 - k]; if (r !== 66 && r !== 80) continue; out.push(r === 66 ? 1 : 0); }   // out[0]＝最近一个买点，1 赢 0 输
+  const seq = out.slice().reverse().map((x) => (x ? '赢' : '输')).join('');
+  if (out.length < 3) return { lv: '', why: '数据不足', seq };
+  const l3 = out.slice(0, 3).filter((x) => !x).length, l5 = out.length >= 5 && out.slice(0, 5).every((x) => !x);
+  if (l5) return { lv: 'r', why: '严重乱路｜五输五', seq };
+  if (l3 === 3) return { lv: 'r', why: '乱路警示｜三输三', seq };
+  if (l3 === 2) return { lv: 'y', why: '乱路预警｜三输二', seq };
+  return { lv: 'g', why: '正常路｜未触发乱路警示', seq };
+}
+const LY_MARK = '<div id="lyBox" title="乱路指示灯：看最近几次买庄买点的输赢（只是提示，不改计算）"><span class="tl" id="lyTl"><i class="g"></i><i class="y"></i><i class="r"></i></span><span class="lyT"><b class="lyLab">乱路指示灯</b><span id="lyWhy">数据不足</span></span><button type="button" id="lyTog" aria-expanded="false" title="看说明">▸</button></div>';   // 528
+let LY_OPEN = false;
+const LY_HELP = '<div class="lyH"><i class="lyd g"></i><span>绿灯＝正常路，最近三次买点最多输一次。不代表下一口一定赢。</span></div><div class="lyH"><i class="lyd y"></i><span>黄灯＝乱路预警，最近三次买点输了两次，注意看路。</span></div><div class="lyH"><i class="lyd r"></i><span>红灯＝乱路警示，三次全输（三输三）或连输五次（五输五），提示暂停、观察。</span></div><div class="lyH lyN">灯不亮＝数据不足，买点还不到三次。只看买庄买点（打没打钱都算），只是提示，不改注码和计算。</div>';
+function lyPop() { let p = $('lyPop'); if (!LY_OPEN) { if (p) p.remove(); return; } const b = $('lyTog'); if (!b) return;
+  if (!p) { p = document.createElement('div'); p.id = 'lyPop'; p.onclick = (e) => e.stopPropagation(); document.body.append(p); }
+  const L = lyState(advice); p.innerHTML = '<div class="lyP1">' + esc(L.why) + '</div>' + (L.seq ? '<div class="lyP2">最近买点（左旧右新）：' + esc(L.seq) + '</div>' : '') + LY_HELP;
+  const r = b.getBoundingClientRect(), w = Math.min(260, innerWidth - 12); p.style.width = w + 'px'; p.style.left = Math.max(6, Math.min(r.right - w, innerWidth - w - 6)) + 'px';
+  const top = r.bottom + 4, h = p.offsetHeight || 150; p.style.top = (top + h > innerHeight - 6 ? Math.max(6, r.top - h - 4) : top) + 'px'; }
+function lyRender(a) { const box = $('lyBox'); if (!box) return; const L = lyState(a);
+  for (const c of ['g', 'y', 'r']) { const el = box.querySelector('#lyTl i.' + c); if (el) el.classList.toggle('on', L.lv === c); }
+  const w = $('lyWhy'); if (w) { const t = L.lv ? L.why.split('｜')[0] : '数据不足'; if (w.textContent !== t) w.textContent = t; w.className = 'ly' + (L.lv || 'n'); }
+  box.title = '乱路指示灯：' + L.why + (L.seq ? '（最近买点 ' + L.seq + '）' : '');
+  const tg = $('lyTog'); if (tg && !tg.dataset.ready) { tg.dataset.ready = '1'; tg.onclick = (e) => { e.stopPropagation(); LY_OPEN = !LY_OPEN; tg.textContent = LY_OPEN ? '▾' : '▸'; tg.setAttribute('aria-expanded', String(LY_OPEN)); lyPop(); };
+    document.addEventListener('click', () => { if (LY_OPEN) { LY_OPEN = false; tg.textContent = '▸'; tg.setAttribute('aria-expanded', 'false'); lyPop(); } }); }
+  if (LY_OPEN) lyPop(); }
 function stepStop() {
   stepActive = false;
   stepQueue.length = 0;
@@ -2532,7 +2583,7 @@ queueMicrotask(() => { if (!DESK) return;   // 365：手机版也一样（格子
   const col = document.querySelectorAll('#dkGrid > .dkcol')[2]; if (!col) return; const [c0, c1, c2] = col.querySelectorAll(':scope > .dc'); if (!c1 || !c2) return;
   const r1 = document.createElement('div'), r2 = document.createElement('div'); r1.className = r2.className = 'r'; r1.append(...c1.childNodes); r2.append(...c2.childNodes);
   c1.className = 'dc dc2'; c1.append(r1, r2);
-  c2.className = 'dc dc2 dc3s'; $('dkGrid').classList.add('sc3'); c2.innerHTML = '<div class="dg" id="dkDiag" title="打法诊断：只在诊断出现或变了的那一口显示（语音照读）"><b>打法诊断</b> <span id="dkDiagT">—</span></div>' + starMarkup517() + '<div class="r"><b class="t">预赢</b><span class="v" id="d-spwin" style="color:#bd1935">—</span></div><div class="r"><b class="t">预输</b><span class="v" id="d-splose" style="color:#1558bb">—</span></div>';
+  c2.className = 'dc dc2 dc3s'; $('dkGrid').classList.add('sc3'); c2.innerHTML = '<div class="dg" id="dkDiag" title="打法诊断：只在诊断出现或变了的那一口显示（语音照读）"><b>打法诊断</b> <span id="dkDiagT">—</span></div>' + starMarkup517() + '<div class="r"><b class="t">预赢：</b><span class="v" id="d-spwin" style="color:#bd1935">—</span></div><div class="r"><b class="t">预输：</b><span class="v" id="d-splose" style="color:#1558bb">—</span></div>' + LY_MARK; c2.classList.add('ly528');   // 528：乱路指示灯放在五星这一格右边；预赢／预输改成“预赢：数字”
   {   // 445：限注和打法诊断对调——打法诊断放进原来限注那一格（紧挨下面的红绿灯），限注（输入框照旧）放到这一格上半部分
     const nc = document.querySelector('#dkAn .dknote3'), dg = $('dkDiag');
     if (nc && dg) { const w = document.createElement('div'); w.className = 'ntw'; w.append(...nc.childNodes); if (c0) { const r0 = document.createElement('div'); r0.className = 'r'; r0.append(...c0.childNodes); c0.className = 'dc dc2 dcnt'; c0.append(r0, w); $('dkGrid').classList.add('nt0'); } else c2.insertBefore(w, dg); /* 494：限注挪到第三栏最上面“有效口数”那一格（小字），评分／预赢／预输那一格空出来 */ nc.classList.add('dgcell'); nc.title = ''; dg.querySelector('b').innerHTML = '<span>打法</span><span>诊断</span>'; dg.querySelector('b').className = 'vlab'; nc.append(dg); }
@@ -3005,7 +3056,7 @@ function render() {
   winHintRender(v.rows);
   const rating = rating518(v);
   if (!skipEntry) { entryFill(v.entry,rating.count); chimeCheck(s.S); }
-  skipEntry = false; halfChaseRender(v.rows);   // 301：半追；记 0.2 不刷新买点（与电脑版相同）
+  skipEntry = false; halfChaseRender(v.rows); try { lyRender(advice); } catch {}   // 528：乱路指示灯（只显示，不改计算）   // 301：半追；记 0.2 不刷新买点（与电脑版相同）
   if (typeof stMain === 'function') { stMain(ses.engine.strengthView()); dkStrength(); holeRender(); stDraw(); rdDraw(); grDraw(); clDraw(); saDraw(); rcDraw(); fcDraw(); }
   const b9 = book.b9[book.b9.length - 1]; $('startStake').textContent = money(b9.stake);
   $('g-avg').textContent = cur.average === null ? '—' : String(cur.average);
