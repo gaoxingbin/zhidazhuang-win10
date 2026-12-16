@@ -1375,8 +1375,14 @@ const sym = (a) => (DIRECTION === 'P' ? (a === 'B' ? 'P' : 'B') : a);   // 只�
 function popPos() {   // 366：弹出字幕/指标提醒的位置——B/P 表表头（红线）下面、右上角（盈亏整理·回合号·结算类型那一块）
   const th = [...document.querySelectorAll('#tbl thead')].find((x) => x.offsetParent !== null), r = th && th.getBoundingClientRect();
   const top = r && r.bottom > 0 && r.bottom < innerHeight - 60 ? Math.round(r.bottom + 3) : 60, right = r && r.right > 0 ? Math.max(4, Math.round(innerWidth - r.right + 4)) : 6;
-  const w = $('alWin'); if (w) { w.style.top = top + 'px'; w.style.right = right + 'px'; }
-  const el = $('toast'); if (el) { el.style.top = (w && !w.hidden ? top + w.offsetHeight + 4 : top) + 'px'; el.style.right = right + 'px'; }
+  const w = $('alWin'); let up = false;
+  if (w && DESK) {   // 534：电脑网页版／手机——指标提醒放到“下一注”那一行上面（历史回合功能、定盘令右边那一块），往上长，不挡下一注框和记录庄／记录闲
+    const ys = ['stake', 'btnWin', 'btnLose'].map((id) => $(id)).filter((e) => e && e.offsetParent !== null).map((e) => e.getBoundingClientRect().top).filter((y) => y > 0);
+    const rowTop = ys.length ? Math.min(...ys) : 0;
+    if (rowTop > 50 && rowTop < innerHeight - 40) { up = true; w.style.top = 'auto'; w.style.bottom = Math.round(innerHeight - rowTop + 2) + 'px'; w.style.right = '4px'; w.style.maxHeight = Math.max(40, Math.round(rowTop - 6)) + 'px'; w.style.overflowY = 'auto'; }
+  }
+  if (w && !up) { w.style.bottom = ''; w.style.maxHeight = ''; w.style.overflowY = ''; w.style.top = top + 'px'; w.style.right = right + 'px'; }
+  const el = $('toast'); if (el) { el.style.top = (w && !w.hidden && !up ? top + w.offsetHeight + 4 : top) + 'px'; el.style.right = right + 'px'; }
 }
 addEventListener('resize', () => popPos());
 function toast(t) { const el = $('toast'); el.textContent = t; popPos(); el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
