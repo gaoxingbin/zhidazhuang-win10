@@ -1396,6 +1396,15 @@ function avgInfo(a = ses.engine.assetStats().current, extra = null) {   // 第�
 }
 function lastBetRow() { const rows = view ? view.rows : []; for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if ((r.result === 'B' || r.result === 'P') && Number(r.bet) !== 20) return r; } return null; }
 function lastRealRow() { const rows = view ? view.rows : []; for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if ((r.result !== 'B' && r.result !== 'P') || Number(r.bet) === 20) continue; if (Math.abs(Number(r.bet)) < 100) { if (r.result === WIN) continue; return null; } return r; } return null; }   // 501：不到1块钱的都是识别小注（原来到0.2）   // 438：最近一口真下注（跳过开庄的试探小注；小注开闲＝没有）
+// 526：胜进提前（注码组合②连赢打法里打勾，默认开）。要庄强（默认开）：强弱图庄强刚亮——最近6口里刚出“庄强”、现在还是庄强（只打闲＝闲强）
+const WE_FRESH = 6;
+function weCap(a, n) { const s0 = a.combo && a.combo.settings, lk = Number(s0 && s0.lock) > 0 ? Number(s0.lock) : 0, sp = stepAmt(a); return n === 2 ? (lk ? '胜进赢了，锁利一口 减' + lk : '锁利框空着，照胜进') : altOn(a) ? '交替 第' + (n + 1) + '口' + (n % 2 ? '打胜进' : '减' + lk) : sp ? '递增 第' + (n + 1) + '口' + (n === 3 ? '回到胜进' : '加' + sp * (n - 3)) : '平注 第' + (n + 1) + '口打胜进'; }
+function twoAdd() { const n = (typeof book !== 'undefined' && book && book.notes) || {}, v = Number(n.twoAdd); return Number.isFinite(v) && v > 0 ? v : 0; }   // 526：两连加注框（空着＝照原来）
+function twoAddAmt() { try { if (winChain.pat !== 'two' || winChain.j !== 1 || !(winChain.w1 > 0)) return 0; const ad = twoAdd(); return ad ? Math.round((winChain.w1 + ad) * 100) / 100 : 0; } catch { return 0; } }   // 0.1开庄、庄路模仿判两连庄、第二口（平均负）赢了 → 第三口＝第二口金额＋框里的数
+function weOn() { const n = (typeof book !== 'undefined' && book && book.notes) || {}; return n.wjEarly !== false; }
+function weZq() { const n = (typeof book !== 'undefined' && book && book.notes) || {}; return n.wjEarlyZq !== false; }
+function zqFresh() { let sv = null; try { sv = ses.engine.strengthView(); } catch {} if (!sv || sv.count < 20) return false; const m86 = ST.mode === '86', sig = m86 ? sv.double_signal : sv.fusion_signal, own = DIRECTION === 'P' ? -1 : 1; if (sig !== own) return false;
+  const mk = m86 ? sv.double_markers : sv.markers; if (!mk) return false; for (let i = mk.length - 1; i >= 0 && i >= mk.length - WE_FRESH; i--) if (mk[i] === own) return true; return false; }
 function winChain(cm) {   // 404：最近连赢几口，连赢的第一口当时是哪种买点（'formal' 正式买点 / 'nosig' 无信号 / ''）；最近一口没赢就是 ''
   // 501：整改说明第一项——不到1块钱（0.1、0.2、0）的小注不算真钱，只用来识别模式。0.1这种正数小注开庄（买点那一口打的）＝“0.1开头”，按庄路模仿定打法：
   //   拍拍庄：0.1→胜进→锁利→模式；两连庄：0.1→平均负→平均负→胜进→锁利→模式；三连庄、单跳（还有看不出来的）：0.1→平均负→胜进→锁利→模式。
@@ -1409,11 +1418,11 @@ function winChain(cm) {   // 404：最近连赢几口，连赢的第一口当时
   if (sRow && kinds[sPos] === 'formal') {   // 501：0.1开头——这一组的打法第一次算出来就记住（一组一个打法）
     ZF.pat = ZF.pat || {}; pat = ZF.pat[sRow.count] || '';
     if (!pat) { const nm = String(names[sPos] || '').split(',').filter((x) => x.endsWith('|B')).map((x) => x.split('|')[0]);
-      if (nm.some((x) => x.startsWith('拍拍庄'))) pat = 'pp'; else { try { if (view) mmRender(view.rows); } catch {} pat = mmLast && mmLast.ready && mmLast.dom === 1 ? 'two' : 'three'; }
+      if (nm.some((x) => x.startsWith('拍拍庄'))) pat = 'pp'; else { try { if (view) mmRender(view.rows); } catch {} const md = mmLast && mmLast.ready ? mmLast.dom : -1; pat = weOn() && (md === 1 || md === 2) && (!weZq() || zqFresh()) ? 'early' : md === 1 ? 'two' : 'three'; }   /* 526：胜进提前——庄强刚亮（开关）＋庄路模仿提示两连／三连 → 0.1→胜进→锁利一口→连赢打法 */
       ZF.pat[sRow.count] = pat; { const ks = Object.keys(ZF.pat).map(Number).sort((x, y) => y - x); for (const q of ks.slice(30)) delete ZF.pat[q]; } zfSave(); }
     kp = sPos; }
-  const n = pat === 'pp' ? j + 1 : pat === 'two' ? Math.max(0, j - 1) : j;
-  winChain.pat = pat; winChain.j = j;
+  const n = pat === 'pp' || pat === 'early' ? j + 1 : pat === 'two' ? Math.max(0, j - 1) : j;
+  winChain.pat = pat; winChain.j = j; winChain.w1 = won[0] ? Number(won[0].bet) / 100 : 0;   // 526：两连加注要用第二口实际打的金额
   winChain.start = j && names ? names[pLast] || '' : '';   // 412：这一串连赢第一口当时的买点名字（501：评分、成绩单照500，只看真钱赢的第一口；0.1开头不改这里）
   const g = n >= 2 ? won[n - 2] : null;   // 胜进那一口（平均负之后第一口）
   winChain.n = n; winChain.base = g ? Number(g.bet) / 100 : 0; winChain.xs = !!g && XS_HANDS.get(g.count) === winChain.base;   // 409：那一口打的是消数金额 → 后面合计口照常按组合合计   // 408：这一串连赢里第一次打组合合计那口实际打的金额（以后每口都以它为准，不跟着平均负变）
@@ -1846,7 +1855,7 @@ function zhHook() { if (!view) return; zfTrack(); const S = view.state.S, prev =
 function zhText(a) { const z = ZH.last; if (!z || !a.cm || z.n !== a.cm.count || !zhOnA(a)) return ''; return '综合建议 ' + z.out + '（' + (z.xs ? '消数' : '组合') + z.base + '×' + z.c.toFixed(2) + (z.parts.length ? '：' + z.parts.join('，') : '') + '）'; }
 function nxWhy() {   // 434：原来写在买点明细后面的注码说明，挪到这里
   const a = advice; if (!a || !a.cm) return ''; const cm = a.cm, L = [];
-  try { if (winChain(cm) === 'formal') { const n = winChain.n, xp = n === 1 && !NO_XSMC ? xsPlan(a) : null, wjt = n === 1 && NO_XSMC ? (MODE === 'S' ? (SCR.wj ? SCR.why : '') : (() => { const wp = wjPlan(a, comboTen(a)); return wp ? '胜进消数：最大输' + wp.it.v + (wp.add ? '＋加码' + wp.add : '') + (wp.low ? '，比合计小打合计' + wp.amt : '＝' + wp.amt) : ''; })()) : '';   /* 502 */ const pt = winChain.pat ? ({ pp: '拍拍庄', two: '两连庄', three: '三连庄（单跳同）' })[winChain.pat] + '·0.1开头 ' : ''; L.push(mirrorText(pt + (n === 0 ? '平均负' : xp ? xp.text : wjt ? wjt : altOn(a) ? (n % 2 ? '交替锁利 第' + (n + 1) + '口打合计' : '交替锁利 第' + (n + 1) + '口减' + lockAmt(a)) : n === 2 && lockAmt(a) ? '第三口锁利 减' + lockAmt(a) : n >= 3 && stepAmt(a) ? '第' + (n + 1) + '口递增 加' + stepAmt(a) : '连赢第' + (n + 1) + '口：照注码组合金额'), DIRECTION)); } } catch {}
+  try { if (winChain(cm) === 'formal') { const n = winChain.n, xp = n === 1 && !NO_XSMC ? xsPlan(a) : null, wjt = n === 1 && NO_XSMC ? (MODE === 'S' ? (SCR.wj ? SCR.why : '') : (() => { const wp = wjPlan(a, comboTen(a)); return wp ? '胜进消数：最大输' + wp.it.v + (wp.add ? '＋加码' + wp.add : '') + (wp.low ? '，比合计小打合计' + wp.amt : '＝' + wp.amt) : ''; })()) : '';   /* 502 */ const pt = winChain.pat ? ({ pp: '拍拍庄', early: '胜进提前', two: '两连庄', three: '三连庄（单跳同）' })[winChain.pat] + '·0.1开头 ' : ''; L.push(mirrorText(pt + (n === 0 ? (twoAddAmt() > 0 ? '两连加注：第二口' + winChain.w1 + '＋' + twoAdd() + '＝' + twoAddAmt() : '平均负') : winChain.pat === 'early' && n >= 2 ? weCap(a, n) : xp ? xp.text : wjt ? wjt : altOn(a) ? (n % 2 ? '交替锁利 第' + (n + 1) + '口打合计' : '交替锁利 第' + (n + 1) + '口减' + lockAmt(a)) : n === 2 && lockAmt(a) ? '第三口锁利 减' + lockAmt(a) : n >= 3 && stepAmt(a) ? '第' + (n + 1) + '口递增 加' + stepAmt(a) : '连赢第' + (n + 1) + '口：照注码组合金额'), DIRECTION)); } } catch {}
   try { const zt = zhText(a); if (zt) L.push(zt); } catch {}
   try { const px = sgPx(a), ns = px && !a.cm.formal.some((x) => x.side === 'B') ? null : MODE !== 'S' ? nsStake(a) : null; if (px) L.push(mirrorText('打闲第' + (px.k + 1) + '口 ' + (px.v || '—') + '（蓝色）', DIRECTION)); if (ns) L.push(mirrorText('无信号第' + (ns.k + 1) + '注 ' + (ns.v || '自己填'), DIRECTION)); } catch {}   // 485：无信号买庄恢复原来三注说明（nsStake，跟479一样）
   try { const ft = fxOn(a) ? fxText(fxRun(a)) : ''; if (ft) L.push(ft); } catch {}
@@ -1878,7 +1887,8 @@ function legacyStake516(a) {
 }
 function comboTen(a) { const t = a && a.combo ? a.combo.total : null; const r = t != null && t !== '—' && t !== '' ? roundTen(t) : '—'; const n = Number(r); return Number.isFinite(n) && n > 0 ? n : 0; }   // 437：注码组合合计跟面板上显示的一样，四舍五入到整十（137.59→140，不再往下凑成135）
 function stakeCombo0(a) {   // 第七章：正常买点第一注＝平均负；成功后胜进＝“下一口”组合资金；无信号买庄＝平均负一半，成功后不自动填；没有有效平均负就空着
-  const cm = a.cm; if (!cm) return ''; if (MODE === 'S') { let three = false; try { three = winChain(cm) === 'formal' && winChain.n >= 2; } catch {}   // 496：评分打庄——评分只用在第二口（真钱第一口赢了以后那一口），第三口起照注码组合原来的打法（组合合计、锁利、递增／交替／平注）；521：恢复（517改成平均负／组合合计，他要求评分打庄照原来）
+  const cm = a.cm; if (!cm) return ''; try { if (winChain(cm) === 'formal') { const t2 = twoAddAmt(); if (t2 > 0) return String(t2); } } catch {}   // 526：两连加注（四个系统都一样，评分打庄这一口也照这个）
+  if (MODE === 'S') { let three = false; try { three = winChain(cm) === 'formal' && winChain.n >= 2; } catch {}   // 496：评分打庄——评分只用在第二口（真钱第一口赢了以后那一口），第三口起照注码组合原来的打法（组合合计、锁利、递增／交替／平注）；521：恢复（517改成平均负／组合合计，他要求评分打庄照原来）
     if (!three) { const sv = scoreStake(a); try { if (winChain(cm) === 'formal' && winChain.n === 1) { const t = Number(String(a.combo && a.combo.total != null ? a.combo.total : '').replace(/[^0-9.\-]/g, '')), T0 = t > 0 ? comboTen(a) : 0; if (T0 > 0) { ZF.base = ZF.base || {}; ZF.base[(view ? view.state.S : 0) + 1] = T0; zfSave(); } } } catch {} return sv; }   // 第二口记下当时的组合合计，第三口起以它为准（跟只打庄437一样）
     SCR.amt = ''; SCR.why = '第三口起按注码组合'; }   // 421
   const ai = avgInfo(), avg = ai.kind === '平均负' && ai.value > 0 ? ai.value : null;
@@ -1897,6 +1907,8 @@ function stakeCombo0(a) {   // 第七章：正常买点第一注＝平均负；�
     if (n === 1 && !NO_XSMC) { const xp = xsPlan(a); if (xp && xp.amt > 0) { const amt = Math.max(xp.amt, T0); XS_HANDS.set((view ? view.state.S : 0) + 1, amt); try { const it = xsLossItems()[xp.k]; if (it) XS_TGT.set((view ? view.state.S : 0) + 1, it.eid); } catch {} return String(amt); } }   // 409：胜进口消数（436：不低于组合合计）
     if (n === 1 && !NO_XSMC && a.combo && a.combo.settings && a.combo.settings.mcOn) { const d = mcDiag(a); if (d && d.sugg > 0) return String(Math.max(d.sugg, T0)); }   // 415：胜进口按码差比建议（436：不低于组合合计）
     if (!(v > 0)) return '';   // 408：第一次打合计以后，合计口一律恢复成那口的金额（130就是130，不会变125）
+    if (winChain.pat === 'early' && n >= 2) { const s0 = a.combo && a.combo.settings, lk = Number(s0 && s0.lock) > 0 ? Number(s0.lock) : 0, rd = (x) => (x > 0 ? String(Math.round(x * 100) / 100) : '');   // 526：胜进提前赢了——下一口一定锁利一口（胜进减锁利框，框空着不减），然后按连赢打法：交替＝胜进、锁利轮流；递增＝回到胜进再每口加递增额；平注＝一直胜进
+      if (n === 2) return rd(v - lk); if (altOn(a)) return rd(n % 2 ? v : v - lk); if (st) return rd(v + (n - 3) * st); return String(v); }
     if (altOn(a)) { if (n % 2) return String(v); const r = v - lockAmt(a); return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 407：交替锁利——第二口合计，第三口锁利，第四口合计，第五口锁利……输一口重新开始
     if (n >= 3 && st) { const b3 = v - lockAmt(a), r = b3 + (n - 2) * st; return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 406：第四口＝第三口＋递增，第五口＝第四口＋递增……输一口重新开始
     const lk = n === 2 ? lockAmt(a) : 0; if (!lk) return String(v); const r = v - lk; return r > 0 ? String(Math.round(r * 100) / 100) : ''; }   // 405：连赢两口后的第三口＝组合合计减锁利；没开递增时第四口起照常   // 404：从正式买点开始赢，连赢期间每一口都按注码组合合计打（这一口有没有买点都一样），输了才回到平均负
@@ -4400,7 +4412,9 @@ const openCombo = guard(async () => {
     cell('第三口锁利', `减 <input id="f1" inputmode="decimal" value="${esc(cm.settings.lock || '')}" class="ccin">`, onBox(`id="lkOn"${cm.settings.lockOn ? ' checked' : ''}`)),
     cell('第四口起递增', `加 <input id="f2" inputmode="decimal" value="${esc(cm.settings.step || '')}" class="ccin">`, onBox(`id="stOn"${cm.settings.stepOn ? ' checked' : ''}`)),
     cell('交替锁利', '<span class="ccmu">用上面锁利金额</span>', onBox(`id="alOn"${cm.settings.altOn ? ' checked' : ''}`)),
-    cell('平注', '<span class="ccmu">第四口起都打合计</span>', onBox(`id="flOn"${!cm.settings.stepOn && !cm.settings.altOn ? ' checked' : ''}`))], '递增、交替、平注三选一');   // 491：打庄连赢打法补上平注（就是递增、交替都不勾——原来就是这样算的，计算没改）
+    cell('平注', '<span class="ccmu">第四口起都打合计</span>', onBox(`id="flOn"${!cm.settings.stepOn && !cm.settings.altOn ? ' checked' : ''}`)),
+    cell('胜进提前', `<span class="ccmu">${mirrorText('0.1开庄后，庄路模仿提示两连／三连庄，第二口直接打胜进；赢了锁利一口，再按上面打法', DIRECTION)}</span> <label class="cck"><input type="checkbox" id="weZq"${(book.notes || {}).wjEarlyZq !== false ? ' checked' : ''}>${mirrorText('要庄强', DIRECTION)}</label> <span class="ccmu">${mirrorText('（强弱图庄强刚亮，6口内）', DIRECTION)}</span>`, onBox(`id="weOn"${(book.notes || {}).wjEarly !== false ? ' checked' : ''}`), 'ccw2'),
+    cell('两连加注', `加 <input id="twoAdd" inputmode="decimal" value="${esc((book.notes || {}).twoAdd || '')}" class="ccin"> <span class="ccmu">${mirrorText('0.1开庄后庄路模仿判两连庄：第二口赢了，第三口＝第二口金额＋这个数（不打胜进）；三连庄照常；空着＝照原来', DIRECTION)}</span>`, '', 'ccw2')], '递增、交替、平注三选一');   // 526：胜进提前   // 491：打庄连赢打法补上平注（就是递增、交替都不勾——原来就是这样算的，计算没改）
   const gC = grp('③', '消数', [
     cell('胜进加码', `加 <input id="wjAdd" inputmode="decimal" value="${esc(cm.settings.wjAdd || '')}" class="ccin"> <span class="ccmu">胜进口消最大输时再加，空着＝0</span>`, '', 'ccw2'),
     ...(MODE === 'S' ? [cell('消数加码', `加 <input id="f3" inputmode="decimal" value="${esc(cm.settings.xsAdd || '')}" class="ccin"> <span class="ccmu">评分打庄赢了以后4分以上、不是胜进口时打最大输额＋这个数，空着＝20</span>`, '', 'ccw2')] : []),
@@ -4443,8 +4457,8 @@ const openCombo = guard(async () => {
   $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { x.onchange = live; }); inc.oninput = live; fdSel.onchange = live; cdSel.onchange = live; $('cbClear').onclick = () => { inc.value = ''; live(); }; live();
   const r = await pr; if (!r) return; const checks = {}, increment = inc.value.trim();
   { const sx = $('sgX').value.trim().replace(/,/g, ''), sl = $('sgL').value.trim().replace(/,/g, ''), sm = ($('dlgbody').querySelector('input[name=sgM]:checked') || {}).value || 'inc', ok = (v) => v === '' || /^\d+(\.\d{1,2})?$/.test(v);   // 482：共用注码存进账本备注（算法不变）
-    if (!ok(sx) || !ok(sl)) throw Error('注码、锁利请填数字或留空'); if (sx !== '' && !(Number(sx) > 0)) throw Error('注码要大于0'); if (sx !== '' && sl !== '' && Number(sl) >= Number(sx)) throw Error('锁利要比注码小');
-    act('setNotes', { sgX: sx, sgL: sl, sgMode: sm }); }
+    if (!ok(sx) || !ok(sl)) throw Error('注码、锁利请填数字或留空'); if (sx !== '' && !(Number(sx) > 0)) throw Error('注码要大于0'); if (sx !== '' && sl !== '' && Number(sl) >= Number(sx)) throw Error('锁利要比注码小'); const ta = $('twoAdd').value.trim().replace(/,/g, ''); if (ta !== '' && !(/^\d+(\.\d{1,2})?$/.test(ta) && Number(ta) > 0)) throw Error('两连加注请填正数，或留空');   // 526
+    act('setNotes', { sgX: sx, sgL: sl, sgMode: sm, wjEarly: $('weOn').checked, wjEarlyZq: $('weZq').checked, twoAdd: ta }); }   // 526
   coverCombo = $('ccOn').checked; try { localStorage.setItem(CC_KEY, coverCombo ? '1' : '0'); } catch {} uiPush();   // 299
   $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { checks[x.dataset.ck] = x.checked; });
   follow.sig = null; await apply(act('setCombo', { checks, increment, dynIndex: Number(fdSel.value), dynRate: Number(cdSel.value), lockOn: $('lkOn').checked, lock: $('f1').value.trim(), stepOn: $('stOn').checked, step: $('f2').value.trim(), altOn: $('alOn').checked, xsOn: $('xsOn').checked, xsAdd: $('f3').value.trim(), xsTier: ($('dlgbody').querySelector('input[name=xsT]:checked') || {}).value || 'auto', xsMax: $('xsMax').value, mcOn: $('mcOn').checked, mcAdd: $('f4').value.trim(), scOn: $('scOn').checked, scStep: $('f5').value.trim(), nsA: $('nsA').value.trim(), nsB: $('nsB').value.trim(), nsC: $('nsC').value.trim(), pxPat: cm.settings.pxPat || '', pxZzx: cm.settings.pxZzx || '', fxLo: $('fxLo').value.trim(), fxHi: $('fxHi').value.trim(), fxStep: $('fxSt').value.trim(), fxReset: cm.settings.fxReset || 0, fxOn: $('fxOn').checked, zhOn: $('zhOn').checked, wjAdd: $('wjAdd').value.trim(), xsAlt: ($('dlgbody').querySelector('input[name=xsA]:checked') || {}).value || '2' }), '注码组合已保存');
