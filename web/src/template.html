@@ -1173,13 +1173,13 @@ html body.desk #dkGrid .dc.dc3s.ly528 > .r{grid-column:1;display:flex!important;
 html body.desk #dkGrid .dc.dc3s.ly528 > .r .v{text-align:left!important;flex:none!important;margin:0!important}
 html body.desk #dkGrid .dc.dc3s.ly528 > #lyBox{grid-column:2;grid-row:1 / span 3;align-self:center;justify-self:start;display:flex;align-items:center;gap:2px;min-width:0}
 #lyBox .lyCol{display:flex;flex-direction:column;align-items:center;gap:2px}
-#lyBox .tl{cursor:default}
+#lyBox{cursor:pointer}#lyBox .tl{cursor:pointer}
 html body.desk #dkGrid.sc3 > .dkcol > .dc.dc3s.ly528{overflow:visible!important}   /* 528：灯亮时光透出来，跟下面本回合／小回合的红绿灯一样，不被格子边裁掉 */
 html body.desk #dkGrid .dc.dc3s.ly528 > #lyBox{position:relative;z-index:3}
 #lyBox .lyLab{writing-mode:vertical-rl;text-orientation:upright;font-size:10.5px;line-height:12px;letter-spacing:0;font-weight:700;color:#333;white-space:nowrap}
-#lyBox #lyTog{flex:none;border:1px solid #9b9b9b;background:#fff;border-radius:3px;font-size:11px;line-height:14px;height:14px;min-height:0;width:14px;padding:0;margin:0;color:#333;cursor:pointer}
+#lyBox #lyTog{flex:none;border:1px solid #9b9b9b;background:#fff;border-radius:3px;font-size:11px;line-height:14px;height:17px;min-height:0;width:17px;padding:0;font-weight:700;border-color:#555!important;background:#fff8dc!important;margin:0;color:#333;cursor:pointer}
 #lyPop{position:fixed;z-index:9999;box-sizing:border-box;background:#fffef8;border:1px solid #8d8a83;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.25);padding:6px 8px;font-size:12px;line-height:16px;color:#222}
-#lyPop .lyP1{font-weight:700;margin-bottom:2px}#lyPop .lyP2{color:#555;margin-bottom:4px;word-break:break-all}
+#lyPop .lyP0{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#333;border-bottom:1px solid #ddd;padding-bottom:3px;margin-bottom:4px}#lyPop .lyX{border:0;background:none;font-size:16px;line-height:16px;height:18px;min-height:0;padding:0 2px;margin:0;cursor:pointer;color:#555}#lyPop .lyP1{font-weight:700;margin-bottom:2px}#lyPop .lyP2{color:#555;margin-bottom:4px;word-break:break-all}
 #lyPop .lyH{display:flex;gap:5px;align-items:flex-start;margin-top:3px}#lyPop .lyN{color:#666;display:block}
 #lyPop .lyd{flex:0 0 9px;width:9px;height:9px;border-radius:50%;margin-top:3px}#lyPop .lyd.g{background:#22c55e}#lyPop .lyd.y{background:#eab308}#lyPop .lyd.r{background:#dc2626}
 body.desk #rows td.org .xsm{color:#c51426;background:none;font-size:14px;font-weight:bold;margin:0 2px 0 0;padding:0}
@@ -2334,17 +2334,17 @@ function lyState(a) {
 }
 const LY_MARK = '<div id="lyBox" title="乱路指示灯：看最近几次买庄买点的输赢（只是提示，不改计算）"><span class="lyCol"><span class="tl tl2" id="lyTl"><span class="tc"><i class="g"></i><i class="y"></i><i class="r"></i></span></span><button type="button" id="lyTog" aria-expanded="false" title="看说明">▸</button></span><b class="lyLab">乱路指示灯</b></div>';   // 528；530：字竖着写在灯右边，整个灯往左靠，手机上不再被屏幕边挡住
 let LY_OPEN = false;
-const LY_HELP = '<div class="lyH"><i class="lyd g"></i><span>绿灯＝正常路，最近三次买点最多输一次。不代表下一口一定赢。</span></div><div class="lyH"><i class="lyd y"></i><span>黄灯＝乱路预警，最近三次买点输了两次，注意看路。</span></div><div class="lyH"><i class="lyd r"></i><span>红灯＝乱路警示，三次全输（三输三）或连输五次（五输五），提示暂停、观察。</span></div><div class="lyH lyN">灯不亮＝数据不足，买点还不到三次。只看买庄买点（打没打钱都算），只是提示，不改注码和计算。</div>';
+const LY_HELP = '<div class="lyH"><i class="lyd g"></i><span>绿灯：最近3个买点最多输1个，正常路。</span></div><div class="lyH"><i class="lyd y"></i><span>黄灯：最近3个买点输了2个（不用连着），乱路预警。</span></div><div class="lyH"><i class="lyd r"></i><span>红灯：最近3个买点全输，或者最近5个全输，乱路警示，提示停手观察。</span></div><div class="lyH lyN">不到3个买点，灯不亮。只看买庄买点，打没打钱都算。灯只是提醒，不预测下一口，不改注码。</div>';   // 528；531：说明改成大白话
 function lyPop() { let p = $('lyPop'); if (!LY_OPEN) { if (p) p.remove(); return; } const b = $('lyTog'); if (!b) return;
   if (!p) { p = document.createElement('div'); p.id = 'lyPop'; p.onclick = (e) => e.stopPropagation(); document.body.append(p); }
-  const L = lyState(advice); p.innerHTML = '<div class="lyP1">' + esc(L.why) + '</div>' + (L.seq ? '<div class="lyP2">最近买点（左旧右新）：' + esc(L.seq) + '</div>' : '') + LY_HELP;
+  const L = lyState(advice); p.innerHTML = '<div class="lyP0">乱路指示灯说明<button type="button" class="lyX" aria-label="关上">×</button></div><div class="lyP1">现在：' + esc(L.lv ? { g: '绿灯', y: '黄灯', r: '红灯' }[L.lv] + '｜' + L.why : '灯不亮｜数据不足') + '</div>' + (L.seq ? '<div class="lyP2">最近买点（左旧右新）：' + esc(L.seq) + '</div>' : '<div class="lyP2">最近买点：还不到3个</div>') + LY_HELP; const x = p.querySelector('.lyX'); if (x) x.onclick = (e) => { e.stopPropagation(); const t = $('lyTog'); LY_OPEN = false; if (t) { t.textContent = '▸'; t.setAttribute('aria-expanded', 'false'); } lyPop(); };
   const r = b.getBoundingClientRect(), w = Math.min(260, innerWidth - 12); p.style.width = w + 'px'; p.style.left = Math.max(6, Math.min(r.right - w, innerWidth - w - 6)) + 'px';
   const top = r.bottom + 4, h = p.offsetHeight || 150; p.style.top = (top + h > innerHeight - 6 ? Math.max(6, r.top - h - 4) : top) + 'px'; }
 function lyRender(a) { const box = $('lyBox'); if (!box) return; const L = lyState(a);
   for (const c of ['g', 'y', 'r']) { const el = box.querySelector('#lyTl i.' + c); if (el) el.classList.toggle('on', L.lv === c); }
   const w = $('lyWhy'); if (w) { const t = L.lv ? L.why.split('｜')[0] : '数据不足'; if (w.textContent !== t) w.textContent = t; w.className = 'ly' + (L.lv || 'n'); }
   box.title = '乱路指示灯：' + L.why + (L.seq ? '（最近买点 ' + L.seq + '）' : '');
-  const tg = $('lyTog'); if (tg && !tg.dataset.ready) { tg.dataset.ready = '1'; tg.onclick = (e) => { e.stopPropagation(); LY_OPEN = !LY_OPEN; tg.textContent = LY_OPEN ? '▾' : '▸'; tg.setAttribute('aria-expanded', String(LY_OPEN)); lyPop(); };
+  const tg = $('lyTog'); if (tg && !tg.dataset.ready) { tg.dataset.ready = '1'; box.onclick = tg.onclick = (e) => { e.stopPropagation(); LY_OPEN = !LY_OPEN; tg.textContent = LY_OPEN ? '▾' : '▸'; tg.setAttribute('aria-expanded', String(LY_OPEN)); lyPop(); };
     document.addEventListener('click', () => { if (LY_OPEN) { LY_OPEN = false; tg.textContent = '▸'; tg.setAttribute('aria-expanded', 'false'); lyPop(); } }); }
   if (LY_OPEN) lyPop(); }
 function stepStop() {
