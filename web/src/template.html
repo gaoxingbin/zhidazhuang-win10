@@ -1164,22 +1164,20 @@ html:not(.phone) body.desk:not(.pop) #top .books #devName{padding:0 2px}
 #starNote517::-webkit-inner-spin-button,#starNote517::-webkit-outer-spin-button{appearance:none}
 html body.desk #dkGrid.sc3 > .dkcol > .dc.dc3s{min-height:63px!important}
 /* 528：五星这一格——左边五星、追加、预赢：、预输：（左对齐），右边乱路指示灯 */
-html body.desk #dkGrid.sc3 > .dkcol > .dc.dc3s.ly528{display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:auto;align-content:center!important;justify-content:stretch!important;column-gap:6px!important;row-gap:1px!important}
+html body.desk #dkGrid.sc3 > .dkcol > .dc.dc3s.ly528{display:grid!important;grid-template-columns:auto auto;grid-auto-rows:auto;align-content:center!important;justify-content:start!important;column-gap:12px!important;row-gap:1px!important}
 html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow{grid-column:1;flex:none;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:1px 4px;width:auto;margin:0 0 1px}
 html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow[hidden]{display:none!important}
 html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow #d-score{flex:0 0 100%;justify-content:flex-start}
 html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow #orgJump518:not([hidden]),html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow #d-scoreS{position:static;max-width:none}
 html body.desk #dkGrid .dc.dc3s.ly528 > .r{grid-column:1;display:flex!important;justify-content:flex-start!important;align-items:center;gap:1px;white-space:nowrap}
 html body.desk #dkGrid .dc.dc3s.ly528 > .r .v{text-align:left!important;flex:none!important;margin:0!important}
-html body.desk #dkGrid .dc.dc3s.ly528 > #lyBox{grid-column:2;grid-row:1 / span 3;align-self:center;justify-self:center;display:flex;align-items:center;gap:4px;min-width:0}
+html body.desk #dkGrid .dc.dc3s.ly528 > #lyBox{grid-column:2;grid-row:1 / span 3;align-self:center;justify-self:start;display:flex;align-items:center;gap:2px;min-width:0}
+#lyBox .lyCol{display:flex;flex-direction:column;align-items:center;gap:2px}
 #lyBox .tl{cursor:default}
 html body.desk #dkGrid.sc3 > .dkcol > .dc.dc3s.ly528{overflow:visible!important}   /* 528：灯亮时光透出来，跟下面本回合／小回合的红绿灯一样，不被格子边裁掉 */
 html body.desk #dkGrid .dc.dc3s.ly528 > #lyBox{position:relative;z-index:3}
-#lyBox .lyT{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:13px}
-#lyBox .lyLab{font-size:11px;font-weight:700;color:#333;white-space:nowrap}
-#lyBox #lyWhy{font-size:11px;white-space:nowrap}
-#lyBox #lyWhy.lyg{color:#15803d}#lyBox #lyWhy.lyy{color:#a16207}#lyBox #lyWhy.lyr{color:#c51426;font-weight:700}#lyBox #lyWhy.lyn{color:#777}
-#lyBox #lyTog{flex:none;border:1px solid #9b9b9b;background:#fff;border-radius:3px;font-size:11px;line-height:14px;height:16px;min-height:0;width:16px;padding:0;margin:0;color:#333;cursor:pointer}
+#lyBox .lyLab{writing-mode:vertical-rl;text-orientation:upright;font-size:10.5px;line-height:12px;letter-spacing:0;font-weight:700;color:#333;white-space:nowrap}
+#lyBox #lyTog{flex:none;border:1px solid #9b9b9b;background:#fff;border-radius:3px;font-size:11px;line-height:14px;height:14px;min-height:0;width:14px;padding:0;margin:0;color:#333;cursor:pointer}
 #lyPop{position:fixed;z-index:9999;box-sizing:border-box;background:#fffef8;border:1px solid #8d8a83;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.25);padding:6px 8px;font-size:12px;line-height:16px;color:#222}
 #lyPop .lyP1{font-weight:700;margin-bottom:2px}#lyPop .lyP2{color:#555;margin-bottom:4px;word-break:break-all}
 #lyPop .lyH{display:flex;gap:5px;align-items:flex-start;margin-top:3px}#lyPop .lyN{color:#666;display:block}
@@ -2334,7 +2332,7 @@ function lyState(a) {
   if (l3 === 2) return { lv: 'y', why: '乱路预警｜三输二', seq };
   return { lv: 'g', why: '正常路｜未触发乱路警示', seq };
 }
-const LY_MARK = '<div id="lyBox" title="乱路指示灯：看最近几次买庄买点的输赢（只是提示，不改计算）"><span class="tl tl2" id="lyTl"><span class="tc"><i class="g"></i><i class="y"></i><i class="r"></i></span></span><span class="lyT"><b class="lyLab">乱路指示灯</b><span id="lyWhy">数据不足</span></span><button type="button" id="lyTog" aria-expanded="false" title="看说明">▸</button></div>';   // 528
+const LY_MARK = '<div id="lyBox" title="乱路指示灯：看最近几次买庄买点的输赢（只是提示，不改计算）"><span class="lyCol"><span class="tl tl2" id="lyTl"><span class="tc"><i class="g"></i><i class="y"></i><i class="r"></i></span></span><button type="button" id="lyTog" aria-expanded="false" title="看说明">▸</button></span><b class="lyLab">乱路指示灯</b></div>';   // 528；530：字竖着写在灯右边，整个灯往左靠，手机上不再被屏幕边挡住
 let LY_OPEN = false;
 const LY_HELP = '<div class="lyH"><i class="lyd g"></i><span>绿灯＝正常路，最近三次买点最多输一次。不代表下一口一定赢。</span></div><div class="lyH"><i class="lyd y"></i><span>黄灯＝乱路预警，最近三次买点输了两次，注意看路。</span></div><div class="lyH"><i class="lyd r"></i><span>红灯＝乱路警示，三次全输（三输三）或连输五次（五输五），提示暂停、观察。</span></div><div class="lyH lyN">灯不亮＝数据不足，买点还不到三次。只看买庄买点（打没打钱都算），只是提示，不改注码和计算。</div>';
 function lyPop() { let p = $('lyPop'); if (!LY_OPEN) { if (p) p.remove(); return; } const b = $('lyTog'); if (!b) return;
