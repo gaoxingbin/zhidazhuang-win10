@@ -1173,6 +1173,8 @@ html body.desk #dkGrid .dc.dc3s.ly528 > .r{grid-column:1;display:flex!important;
 html body.desk #dkGrid .dc.dc3s.ly528 > .r .v{text-align:left!important;flex:none!important;margin:0!important}
 html body.desk #dkGrid .dc.dc3s.ly528 > #lyBox{grid-column:2;grid-row:1 / span 3;align-self:center;justify-self:center;display:flex;align-items:center;gap:4px;min-width:0}
 #lyBox .tl{cursor:default}
+html body.desk #dkGrid.sc3 > .dkcol > .dc.dc3s.ly528{overflow:visible!important}   /* 528：灯亮时光透出来，跟下面本回合／小回合的红绿灯一样，不被格子边裁掉 */
+html body.desk #dkGrid .dc.dc3s.ly528 > #lyBox{position:relative;z-index:3}
 #lyBox .lyT{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:13px}
 #lyBox .lyLab{font-size:11px;font-weight:700;color:#333;white-space:nowrap}
 #lyBox #lyWhy{font-size:11px;white-space:nowrap}
@@ -2332,7 +2334,7 @@ function lyState(a) {
   if (l3 === 2) return { lv: 'y', why: '乱路预警｜三输二', seq };
   return { lv: 'g', why: '正常路｜未触发乱路警示', seq };
 }
-const LY_MARK = '<div id="lyBox" title="乱路指示灯：看最近几次买庄买点的输赢（只是提示，不改计算）"><span class="tl" id="lyTl"><i class="g"></i><i class="y"></i><i class="r"></i></span><span class="lyT"><b class="lyLab">乱路指示灯</b><span id="lyWhy">数据不足</span></span><button type="button" id="lyTog" aria-expanded="false" title="看说明">▸</button></div>';   // 528
+const LY_MARK = '<div id="lyBox" title="乱路指示灯：看最近几次买庄买点的输赢（只是提示，不改计算）"><span class="tl tl2" id="lyTl"><span class="tc"><i class="g"></i><i class="y"></i><i class="r"></i></span></span><span class="lyT"><b class="lyLab">乱路指示灯</b><span id="lyWhy">数据不足</span></span><button type="button" id="lyTog" aria-expanded="false" title="看说明">▸</button></div>';   // 528
 let LY_OPEN = false;
 const LY_HELP = '<div class="lyH"><i class="lyd g"></i><span>绿灯＝正常路，最近三次买点最多输一次。不代表下一口一定赢。</span></div><div class="lyH"><i class="lyd y"></i><span>黄灯＝乱路预警，最近三次买点输了两次，注意看路。</span></div><div class="lyH"><i class="lyd r"></i><span>红灯＝乱路警示，三次全输（三输三）或连输五次（五输五），提示暂停、观察。</span></div><div class="lyH lyN">灯不亮＝数据不足，买点还不到三次。只看买庄买点（打没打钱都算），只是提示，不改注码和计算。</div>';
 function lyPop() { let p = $('lyPop'); if (!LY_OPEN) { if (p) p.remove(); return; } const b = $('lyTog'); if (!b) return;
