@@ -1183,6 +1183,18 @@ html body.desk #dkGrid .dc.dc3s.ly528 > #lyBox{position:relative;z-index:3}
 #lyBox #lyTl{padding:3px;border-radius:50%}
 #lyBox #lyTl i{flex:0 0 13px;width:13px;height:13px;min-height:13px;max-height:13px}
 #lyBox #lyTl i.n{background:#3a3d42}
+/* 535：底下码差比灯（本回合、小回合）各一盏，圆灯，跟乱路指示灯一样 */
+#mcLc,#mcLc6{padding:3px;border-radius:50%}
+#mcLc i,#mcLc6 i{flex:0 0 13px;width:13px;height:13px;min-height:13px;max-height:13px}
+#mcLc i.n,#mcLc6 i.n{background:#3a3d42}
+/* 535：追加框放在五颗星正下方（居中） */
+html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow:not([hidden]){display:grid;grid-template-columns:1fr auto 1fr;justify-items:center;align-items:center;gap:1px 3px;width:max-content;max-width:100%}
+html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow #d-score{grid-column:1 / -1;grid-row:1;justify-content:center}
+html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow #starNote517{grid-column:2;grid-row:2}
+html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow #orgJump518:not([hidden]){grid-column:1;grid-row:2;justify-self:end}
+html body.desk #dkGrid .dc.dc3s.ly528 > #dkScoreRow #d-scoreS{grid-column:3;grid-row:2;justify-self:start}
+/* 535：盈亏整理表头（↑↑↕和＋）压在最上面——以前往上滚的“分段线”那一格（z-index 3）会盖住表头箭头，手指点不到 */
+body.desk #tbl thead th{z-index:6}
 #lyBox #lyTog{flex:none;border:1px solid #9b9b9b;background:#fff;border-radius:3px;font-size:11px;line-height:14px;height:17px;min-height:0;width:17px;padding:0;font-weight:700;border-color:#555!important;background:#fff8dc!important;margin:0;color:#333;cursor:pointer}
 #lyPop{position:fixed;z-index:9999;box-sizing:border-box;background:#fffef8;border:1px solid #8d8a83;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.25);padding:6px 8px;font-size:12px;line-height:16px;color:#222}
 #lyPop .lyP0{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#333;border-bottom:1px solid #ddd;padding-bottom:3px;margin-bottom:4px}#lyPop .lyX{border:0;background:none;font-size:16px;line-height:16px;height:18px;min-height:0;padding:0 2px;margin:0;cursor:pointer;color:#555}#lyPop .lyP1{font-weight:700;margin-bottom:2px}#lyPop .lyP2{color:#555;margin-bottom:4px;word-break:break-all}
@@ -1269,8 +1281,8 @@ body.desk #rows td.org .xsm{color:#c51426;background:none;font-size:14px;font-we
       <div class="dkc dkrow dknoteC dknote3"><b class="dknote vlab"><span>限</span><span>注</span></b><input id="dkNote" autocomplete="off" placeholder="如 10 20 80" aria-label="限注：填几个数，最大的那个就是下一注的上限"></div>
       <div class="dkc dkqbox"><div class="dkrow"><label class="dkq w"><input id="dkQW" inputmode="decimal" autocomplete="off" placeholder="赢"></label><label class="dkq l"><input id="dkQL" inputmode="decimal" autocomplete="off" placeholder="输"></label><button class="dkb" id="dkQOk">确定</button><button class="xdot" id="dkXT0" title="打闲" hidden>●</button><span class="xt" id="dkXT0n" hidden>打闲</span><span class="xs" id="dkXS" hidden>闲</span><label class="dkq x" id="dkXL"><input id="dkX" inputmode="decimal" autocomplete="off" placeholder="闲" aria-label="打闲金额：只看预赢、预输，不记账"></label></div></div>
       <div class="dkc dkxw">
-        <div class="xp xpl"><span class="tl tl2" id="mcLc" title="码差比：本回合最近20口（点灯看原因和纠正建议）"><span class="tc" id="mcL20"><i class="g"></i><i class="y"></i><i class="r"></i></span></span><div class="xpt"><div class="xt2" id="dkXT1">本回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXCw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXCl">—</span></div></div></div>
-        <div class="xp xpl"><div class="xpt"><div class="xt2" id="dkXT2">小回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXSw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXSl">—</span></div></div><span class="tl tl2" id="mcLc6" title="码差比：最近6口（点灯看原因和纠正建议）"><span class="tc" id="mcL6"><i class="g"></i><i class="y"></i><i class="r"></i></span></span></div></div>
+        <div class="xp xpl"><span class="tl tl2" id="mcLc" title="码差比：本回合最近20口（点灯看原因和纠正建议）"><span class="tc" id="mcL20"><i class="n"></i></span></span><div class="xpt"><div class="xt2" id="dkXT1">本回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXCw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXCl">—</span></div></div></div>
+        <div class="xp xpl"><div class="xpt"><div class="xt2" id="dkXT2">小回合</div><div class="r"><b>预赢</b><span class="v w" id="dkXSw">—</span></div><div class="r"><b>预输</b><span class="v l" id="dkXSl">—</span></div></div><span class="tl tl2" id="mcLc6" title="码差比：最近6口（点灯看原因和纠正建议）"><span class="tc" id="mcL6"><i class="n"></i></span></span></div></div>
     </div>
     <div class="dkind" id="dkInd" hidden>
       <div class="dkc"><div class="dkl"><button class="dkb" id="dkStr">强弱图</button><span class="dkbox" id="dkSig"></span><button class="dkb dkn" id="dkStrMenu">▾</button></div>
@@ -1517,6 +1529,7 @@ function mcStats(scope = 'cur', skip = 0) {   // 417：scope 'cur' 本回合 / '
   return { ready: true, nW, nL, wa, la, ratio: wa / la, p, be, ls };
 }
 function srAvgLoss() { try { const d = assetDisplay(ses.engine.smallRound(), DIRECTION, true), x = Number(String(d.average).replace(/[^0-9.\-]/g, '')); return Number.isFinite(x) && x < 0 ? -x : 0; } catch { return 0; } }   // 417：小回合平均负
+const DIAG_STOP_ON = false;   // 535：打法诊断里“连输两口停打”去掉（隐藏保存，改成 true 就回来）；只管显示，不影响下一注
 function mcDiag(a, scope = 'cur') {   // 诊断：几条同时有，先说最严重的
   const m = mcStats(scope); if (!m || !m.ready) return null; const st = (a && a.combo && a.combo.settings) || {};
   const ai = avgInfo(), av0 = scope === 'sr' ? srAvgLoss() : (ai.kind === '平均负' && ai.value > 0 ? ai.value : 0), avg = av0 > 0 ? av0 : m.la, A = Math.round(avg);
@@ -1524,7 +1537,7 @@ function mcDiag(a, scope = 'cur') {   // 诊断：几条同时有，先说最严
   const r2 = (x) => (Math.round(x * 100) / 100).toFixed(2), pc = Math.round(m.p * 100) + '%';
   const base = { m, avg: A, beAmt, sugg, goal, head: '码差比' + r2(m.ratio) + '｜保本' + r2(m.be) + '（胜率' + pc + '）｜胜进口保本' + beAmt + (add ? '＋盈利' + add + '＝' + sugg : '') };
   const rows = view ? view.rows : [], bets = []; for (let i = rows.length - 1; i >= 0 && bets.length < 2; i--) { const r = rows[i]; if ((r.result === 'B' || r.result === 'P') && Math.abs(Number(r.bet)) > 20) bets.push(r); }
-  if (bets.length === 2 && bets[0].profit < 0n && bets[1].profit < 0n) return { ...base, lvl: 'r', key: 'stop', text: '已经连输两口，建议停打，等出庄再进，第一口打平均负' + A };
+  if (DIAG_STOP_ON && bets.length === 2 && bets[0].profit < 0n && bets[1].profit < 0n) return { ...base, lvl: 'r', key: 'stop', text: '已经连输两口，建议停打，等出庄再进，第一口打平均负' + A };
   if (bets.length && Math.abs(Number(bets[0].bet)) / 100 > avg * 2 + 0.01) return { ...base, lvl: 'r', key: 'dbl', text: '上一口打了' + Math.abs(Number(bets[0].bet)) / 100 + '，超过平均负一倍，是负追，回到平均负' + A };
   const lAvg = m.ls.length ? m.ls.reduce((x, y) => x + y, 0) / m.ls.length : 0;
   if (m.ls.length >= 3 && lAvg > avg * 1.15) return { ...base, lvl: 'r', key: 'lossbig', text: '最近三口输注平均' + Math.round(lAvg) + '，平均负' + A + '，输了只打' + A };
@@ -1575,7 +1588,7 @@ function fxRun(a) { const cfg = fxCfg(a), bets = fxBets(cfg); let S = { ph: 'idl
 function fxText(S) { if (!S || S.sugg == null) return ''; return '近6口' + (S.st && S.st.lvl === 'r' ? '红' : S.st && S.st.lvl === 'y' ? '黄' : '') + '：' + S.note + (S.st && S.st.lvl === 'r' ? '，建议下一口' + S.sugg + (S.eta ? '，最快' + S.eta + '口回绿' : '，12口内回不了绿') : ''); }
 function fxLight(id) { const box = $(id); if (!box) return; const S = view && view.entry && fxOn(view.entry) ? fxRun(view.entry) : null, on = { g: false, y: false, r: false };
   if (S && S.st) { const x = S.st.ratio, be = S.st.be, g = be + 0.2, e = 0.03; on[S.st.lvl] = true; if (Number.isFinite(x)) { if (Math.abs(x - be) <= e) { on.r = true; on.y = true; } if (Math.abs(x - g) <= e) { on.y = true; on.g = true; } } }
-  box.querySelectorAll('i').forEach((el) => el.classList.toggle('on', !!on[el.className.split(' ')[0]])); }
+  lamp535(box, on, S && S.st ? S.st.lvl : ''); }
 // 439：码差比红灯提醒——本回合20口或近6口哪一组刚亮红灯（上一口还没红），弹字幕＋读一遍；一直红着不重复；打开页面不读
 const RA = { n: null, r20: false, r6: false };
 function redAlert() { const isR = (id) => { const b = $(id); const i = b && b.querySelector('i.r'); return !!(i && i.classList.contains('on')); };
@@ -1617,17 +1630,19 @@ function pxGroupAt(a) {   // 482：下一口是打闲这一组的第几口（0�
 function sgPx(a) { const st = sgSet(); if (!st) return null; const k = pxGroupAt(a); return k < 0 ? null : { k, v: sgAt(st, k) }; }
 function sgNs(a) { const st = sgSet(); if (!st || MODE === 'S') return null; const k = nsGroupAt(a); return k < 0 ? null : { k, v: sgAt(st, k) }; }
 // 416：码差比三盏灯（绿＝高于目标、黄＝过了保本没到目标、红＝在保本线上或以下）；离分界线 0.03 以内算临界，两盏一起亮
+// 535：本回合、小回合码差比灯各换成一盏——该红亮红、该黄亮黄、该绿亮绿（看实际落在哪一档；临界两盏一起亮的取消）；三盏的旧写法留着（盒子里有三盏就照旧）
+function lamp535(box, on, lv) { const is = box.querySelectorAll('i'); if (is.length === 1) { const k = lv ? lv + ' on' : 'n'; if (is[0].className !== k) is[0].className = k; return; } is.forEach((el) => el.classList.toggle('on', !!on[el.className.split(' ')[0]])); }
 function mcLights() { mcLight('mcL20', 'cur'); fxLight('mcL6'); }   // 429：本回合20口和最近6口两组灯；440：20口在左（本回合旁），近6口在右（小回合旁）
 function mcLight(id, scope) {
   const box = $(id); if (!box) return; const d = view && view.entry ? mcDiag(view.entry, scope) : null, on = { g: false, y: false, r: false };
   if (d) { const x = d.m.ratio, be = d.m.be, g = d.goal, e = 0.03; if (x < be) on.r = true; else if (x < g) on.y = true; else on.g = true; if (Math.abs(x - be) <= e) { on.r = true; on.y = true; } if (Math.abs(x - g) <= e) { on.y = true; on.g = true; } }
-  box.querySelectorAll('i').forEach((el) => el.classList.toggle('on', !!on[el.className.split(' ')[0]]));
+  lamp535(box, on, d ? (d.m.ratio < d.m.be ? 'r' : d.m.ratio < d.goal ? 'y' : 'g') : '');
 }
 function fxPart() {   // 429：码差比说明框里“最近6口”那一段
-  if (view && view.entry && !fxOn(view.entry)) return '<h4 style="margin:8px 0 2px;color:#6b21a8">最近6口（右边那列灯）</h4><p>近6口纠正已关（下一注▸注码组合里“近6口纠正”打勾就开）。</p>';
+  if (view && view.entry && !fxOn(view.entry)) return '<h4 style="margin:8px 0 2px;color:#6b21a8">最近6口（右边那盏灯）</h4><p>近6口纠正已关（下一注▸注码组合里“近6口纠正”打勾就开）。</p>';
   const S = view && view.entry ? fxRun(view.entry) : null; if (!S) return ''; const c = S.cfg, st = S.st, col = st ? (st.lvl === 'r' ? '#bd1935' : st.lvl === 'y' ? '#b7791f' : '#16803c') : '#374151';
   const win = S.bets.slice(Math.max(S.ws, S.bets.length - FX_WIN)), list = win.map((x) => (x.win ? '赢' : '输') + x.bet).join('、');
-  return `<h4 style="margin:8px 0 2px;color:#6b21a8">最近6口（右边那列灯）</h4><p>${st ? `这6口：${esc(list)}<br>赢均${Math.round(st.wa)}（${st.nW}口）／输均${st.nL ? Math.round(st.la) : '—'}（${st.nL}口），码差比<b>${Number.isFinite(st.ratio) ? st.ratio.toFixed(2) : '全赢'}</b>，保本线${st.be.toFixed(2)}（按本回合20口胜率），目标${(st.be + 0.2).toFixed(2)}。` : esc(S.note || '数据不足')}</p>`
+  return `<h4 style="margin:8px 0 2px;color:#6b21a8">最近6口（右边那盏灯）</h4><p>${st ? `这6口：${esc(list)}<br>赢均${Math.round(st.wa)}（${st.nW}口）／输均${st.nL ? Math.round(st.la) : '—'}（${st.nL}口），码差比<b>${Number.isFinite(st.ratio) ? st.ratio.toFixed(2) : '全赢'}</b>，保本线${st.be.toFixed(2)}（按本回合20口胜率），目标${(st.be + 0.2).toFixed(2)}。` : esc(S.note || '数据不足')}</p>`
     + (S.sugg != null || S.st ? `<p><b style="color:${col}">${esc(S.sugg != null ? fxText(S) : S.note || '')}</b></p>` : '')
     + `<p style="font-size:13px;color:#374151">级别：最低${c.lo}、最高${c.hi}、每级差${c.step}（在下一注▸注码组合里改）→ ${c.lad.join('、')}</p>`
     + (S.log.length ? `<p style="font-size:13px;line-height:1.6"><b>纠正记录：</b><br>${S.log.slice(-12).map((x) => '第' + x.c + '口：' + esc(x.t)).join('<br>')}</p>` : '')
@@ -1636,7 +1651,7 @@ function fxPart() {   // 429：码差比说明框里“最近6口”那一段
 async function mcGuide() {
   const r2 = (x) => (Math.round(x * 100) / 100).toFixed(2), part = (scope, name) => { const d = view && view.entry ? mcDiag(view.entry, scope) : null; const tr = scope === 'cur' && d ? mcStats('cur', MC_TREND) : null, trTxt = tr && tr.ready ? `<p><b>近${MC_TREND}口变化：</b>码差比从 ${r2(tr.ratio)} 变成 ${r2(d.m.ratio)}，<b style="color:${d.m.ratio > tr.ratio + 0.005 ? '#16803c' : d.m.ratio < tr.ratio - 0.005 ? '#bd1935' : '#374151'}">${d.m.ratio > tr.ratio + 0.005 ? '在变好' : d.m.ratio < tr.ratio - 0.005 ? '在变差' : '没变'}</b>。</p>` : '';
     return `<h4 style="margin:8px 0 2px;color:#6b21a8">${name}</h4>` + (d ? trTxt + `<p><b>现在：</b>赢均${Math.round(d.m.wa)}（${d.m.nW}口）／输均${Math.round(d.m.la)}（${d.m.nL}口），码差比<b>${r2(d.m.ratio)}</b>，胜率${Math.round(d.m.p * 100)}%，保本线<b>${r2(d.m.be)}</b>，目标${r2(d.goal)}。</p><p><b style="color:${d.lvl === 'r' ? '#bd1935' : d.lvl === 'y' ? '#b7791f' : '#16803c'}">原因和改法：${esc(d.text)}</b></p><p>胜进口保本金额 ${d.beAmt}${d.sugg !== d.beAmt ? '，加每注盈利后 ' + d.sugg : ''}。</p>` : `<p>${scope === 'sr' ? '小回合赢、输各有一口就亮（小回合要先启动）' : '本回合赢、输各有一口就亮'}。</p>`); }, now = part('cur', '本回合·最近' + MC_WIN + '口（左边那列灯）') + fxPart();
-  const r = await ask('码差比', [], [['关闭', ''], ['近6口重启', 'reset']], now + `<p style="font-size:13px;line-height:1.6;color:#374151"><b>三盏灯：</b>绿灯＝码差比高过目标（保本＋0.2），打法对，在赚码差；黄灯＝过了保本线，但还没到目标，赚得薄；红灯＝在保本线上或以下，不赚，打下去会亏。离分界线很近（0.03以内）两盏一起亮。<br>两列灯都在本回合那一格：左列＝本回合最近${MC_WIN}口有效注（一赢一输就亮，另外显示近${MC_TREND}口是变好还是变差），看大方向；右列＝最近6口，滚动算（打一口丢掉最老的一口），跨小回合不清零，换新本回合或按“近6口重启”才清零，管及时发现。<br><b>码差比</b>＝赢的那几口平均注额÷输的那几口平均注额，平均对平均（0、0.1、0.2和和局不算）。<br><b>保本线</b>按胜率算，庄赢扣5%：胜率45%要1.29、40%要1.58、35%要1.96。胜率是已经打过的，后面变了，保本线每口重新算。<br><b>怎么让灯变绿：</b>输了只打平注（平均负）；赢了胜进按注码组合或建议金额加上去，把赢的平均注拉高。“每注盈利”在下一注▸注码组合里填。</p>`);
+  const r = await ask('码差比', [], [['关闭', ''], ['近6口重启', 'reset']], now + `<p style="font-size:13px;line-height:1.6;color:#374151"><b>灯的颜色（一盏灯）：</b>绿灯＝码差比高过目标（保本＋0.2），打法对，在赚码差；黄灯＝过了保本线，但还没到目标，赚得薄；红灯＝在保本线上或以下，不赚，打下去会亏。<br>两列灯都在本回合那一格：左列＝本回合最近${MC_WIN}口有效注（一赢一输就亮，另外显示近${MC_TREND}口是变好还是变差），看大方向；右列＝最近6口，滚动算（打一口丢掉最老的一口），跨小回合不清零，换新本回合或按“近6口重启”才清零，管及时发现。<br><b>码差比</b>＝赢的那几口平均注额÷输的那几口平均注额，平均对平均（0、0.1、0.2和和局不算）。<br><b>保本线</b>按胜率算，庄赢扣5%：胜率45%要1.29、40%要1.58、35%要1.96。胜率是已经打过的，后面变了，保本线每口重新算。<br><b>怎么让灯变绿：</b>输了只打平注（平均负）；赢了胜进按注码组合或建议金额加上去，把赢的平均注拉高。“每注盈利”在下一注▸注码组合里填。</p>`);
   if (r === 'reset') await fxReset();
 }
 const MC = { k: null, n: -1 };   // 诊断变了的那一口弹字幕、读一遍；打开页面不读；绿色不读
