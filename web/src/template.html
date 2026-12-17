@@ -2356,10 +2356,10 @@ let SBNOW = null;
 // 怎么算认路：每一段庄开始前那一口，庄路模仿认的是单跳／两连／三连（混合图形、样本不够就不算这一次）；这一段庄走完（出了闲）看实际走了几个庄，
 // 跟认的一样算对，不一样算错（三连＝三个庄或更多）；认单跳却出了第二个庄、认两连却出了第三个庄，当口就算错。只按排路认（每口从头重算，几台设备一样）。
 // 庄路红灯恢复：下一次认对就退成黄灯；跟533一样，虚打的买点赢一口也恢复（红灯以后有买点赢了，庄路这边不再算红）。
-const LY_RD = { k: '', v: null };
-function lyRoad() {
+const LY_RD538 = { k: '', v: null };
+function lyRoad538() {   // 538的庄路识别（按庄路模仿认单跳／两连／三连），539起不用，留着可恢复
   const rows = view ? view.rows : []; const bp = []; for (const r of rows) if (r.result === 'B' || r.result === 'P') bp.push(r);
-  const key = bp.length + ':' + (bp.length ? bp[bp.length - 1].id : 0) + ':' + MODE; if (LY_RD.k === key) return LY_RD.v;
+  const key = bp.length + ':' + (bp.length ? bp[bp.length - 1].id : 0) + ':' + MODE; if (LY_RD538.k === key) return LY_RD538.v;
   const own = MODE === 'P' ? 'P' : 'B', N = bp.length, st = Math.max(0, N - 300), idx = [], sq = [];
   for (let i = st; i < N; i++) if (Number(bp[i].bet) !== 20) { idx.push(i); sq.push(bp[i].result); }   // 跟庄路模仿一样，0.2的口不算排路
   const seq = sq.join(''), recs = [];
@@ -2376,6 +2376,40 @@ function lyRoad() {
     recs.push({ ok, call: d, got: ok ? d : done ? cat : Math.min(d + 1, 2), back: N - 1 - idx[at] });
   }
   const v = { recs }; if (recs.length >= 3) { const bad = recs.filter((x) => !x.ok).length; v.lv = bad >= 3 ? 'r' : bad === 2 ? 'y' : 'g'; v.bad = bad; v.redBack = bad >= 3 ? recs[0].back : null; }
+  LY_RD538.k = key; LY_RD538.v = v; return v;
+}
+// 539（他定的）：庄路识别改成按“模式”看延续，所有模式一样判（跟庄六式同一个“列”的分法）：
+//   一列＝几个单庄＋一组多庄（2个庄以上）；列的模式看多庄前面有几个单庄：0个＝拍拍庄，1个＝打不同，2个＝二加一，3个以上＝单跳（出到第3个单庄就知道是单跳）。
+//   上一列是什么模式（模式出现了），这一列一看清楚：跟上一列一样＝延续，算对；不一样＝变了。
+//   变了的时候：这个模式之前延续过（上一次判的也是这个模式而且对了）＝“某模式结束，转某某”，不算对也不算错；
+//   模式才出现一次就变成别的（变来变去）＝没有延续，算错：“二加一转打不同，没有延续”；刚结束转过来的新模式没接上＝“拍拍庄转单跳，单跳没有延续”。
+//   灯的颜色还是看最近3次（不算“结束”那几次）：错0～1次绿、2次黄、3次红；红灯下一注空着的规则不变。LY_ROAD539=false 就回到538的认法。
+const LY_ROAD539 = true;
+const LY_RD = { k: '', v: null };
+function lyRoad() {
+  if (!LY_ROAD539) return lyRoad538();
+  const rows = view ? view.rows : []; const bp = []; for (const r of rows) if (r.result === 'B' || r.result === 'P') bp.push(r);
+  const key = bp.length + ':' + (bp.length ? bp[bp.length - 1].id : 0) + ':' + MODE; if (LY_RD.k === key) return LY_RD.v;
+  const own = MODE === 'P' ? 'P' : 'B', N = bp.length, st = Math.max(0, N - 300), idx = [], sq = [];
+  const NM = [own === 'P' ? '拍拍闲' : '拍拍庄', '打不同', '二加一', '单跳'];
+  for (let i = st; i < N; i++) if (Number(bp[i].bet) !== 20) { idx.push(i); sq.push(bp[i].result); }   // 跟庄路模仿一样，0.2的口不算排路
+  const seq = sq.join(''), cols = []; let cur = { n: 0, t: null, at: null }, seen = false;
+  for (let j = 0; j < seq.length;) { if (seq[j] !== own) { j++; continue; } const s0 = j; while (j < seq.length && seq[j] === own) j++; const L = j - s0, done = j < seq.length;
+    if (L >= 2) { if (cur.t == null) { cur.t = Math.min(cur.n, 3); cur.at = s0 + 1; } if (seen) cols.push(cur); seen = true; cur = { n: 0, t: null, at: null }; }   // 多庄：这一列完了（第一列前面看不全，不算）
+    else if (done) { cur.n++; if (cur.n === 3 && cur.t == null) { cur.t = 3; cur.at = s0 + 1; } }   // 单庄；出到第3个单庄＝单跳
+    else break; }   // 最后一段庄还没走完，等着
+  if (seen && cur.t != null) cols.push(cur);   // 正在走的这一列已经看出是单跳
+  const R = [];   // 从旧到新，每一列一次
+  for (let c = 1; c < cols.length; c++) { const e = cols[c - 1].t, g = cols[c].t, r = { ok: e === g, md: NM[e], got: NM[g], at: cols[c].at }, p = R.length ? R[R.length - 1] : null;
+    if (!r.ok && p && p.ok && p.md === r.md) { r.end = true; r.endTxt = r.md + '结束，转' + r.got; }
+    else if (p && p.end) { if (r.ok) r.okTxt = r.md + '延续'; else r.badTxt = p.md + '转' + r.md + '，' + r.md + '没有延续'; }
+    else if (r.ok) r.okTxt = r.md + '延续'; else r.badTxt = r.md + '转' + r.got + '，没有延续';
+    R.push(r); }
+  const recs = []; let lastEnd = null;
+  for (let k = R.length - 1; k >= 0 && recs.length < 3; k--) { const r = R[k]; r.back = N - 1 - idx[r.at];
+    if (r.end) { if (lastEnd == null && !recs.length) lastEnd = r; continue; }   // 结束的那次不算对也不算错
+    recs.push(r); }
+  const v = { recs, lastEnd }; if (recs.length >= 3) { const bad = recs.filter((x) => !x.ok).length; v.lv = bad >= 3 ? 'r' : bad === 2 ? 'y' : 'g'; v.bad = bad; v.redBack = bad >= 3 ? recs[0].back : null; }
   LY_RD.k = key; LY_RD.v = v; return v;
 }
 const LY_RANK = { '': 0, g: 1, y: 2, r: 3 }, LY_CALL = ['单跳', '两连', '三连'];
@@ -2385,13 +2419,13 @@ function lyState(a) {
   if (rl === 'r' && B.winBack != null && R.redBack != null && B.winBack < R.redBack) rl = 'y';   // 红灯以后虚买点赢了一口：庄路这边退成黄灯（533：虚买点赢一次恢复）
   const lv = LY_RANK[rl] > LY_RANK[B.lv] ? rl : B.lv;
   const rw = R && R.recs && R.recs.length ? R.recs.find((x) => !x.ok) : null;
-  const roadWhy = rl ? ('庄路认错' + R.bad + '次（最近3次）' + (rw ? '｜认' + LY_CALL[rw.call] + '，出成' + LY_CALL[rw.got] + '，没有延续' : '')) : '';
+  const roadWhy = rl ? ('庄路认错' + R.bad + '次（最近3次）' + (rw ? '｜' + (rw.badTxt || '认' + LY_CALL[rw.call] + '，出成' + LY_CALL[rw.got] + '，没有延续') : '')) : '';
   const roadSeq = R && R.recs ? R.recs.slice().reverse().map((x) => (x.ok ? '对' : '错')).join('') : '';
   const short = [];   // 灯旁边的一句原因（坏的那个放前面）
   const rg = R && R.recs ? R.recs.find((x) => x.ok) : null;   // 536（他定的）：黄灯红灯写“原来的路转实际的路，没有延续”，绿灯写“某某延续”；买点引起的写“买点连输”
-  const sb = B.lv === 'r' || B.lv === 'y' ? '买点连输' : '', sr = (rl === 'r' || rl === 'y') ? (rw ? LY_CALL[rw.call] + '转' + LY_CALL[rw.got] + '，没有延续' : '庄路没有延续') : '';
+  const sb = B.lv === 'r' || B.lv === 'y' ? '买点连输' : '', sr = (rl === 'r' || rl === 'y') ? (rw ? (rw.badTxt || LY_CALL[rw.call] + '转' + LY_CALL[rw.got] + '，没有延续') : '庄路没有延续') : '';
   if (LY_RANK[rl] > LY_RANK[B.lv]) { if (sr) short.push(sr); if (sb) short.push(sb); } else { if (sb) short.push(sb); if (sr) short.push(sr); }
-  if (!short.length && lv === 'g') short.push(rl === 'g' && rg ? LY_CALL[rg.call] + '延续' : '有延续');
+  if (!short.length && lv === 'g') short.push(rl === 'g' && R.lastEnd ? R.lastEnd.endTxt : rl === 'g' && R.recs[0] && !R.recs[0].ok ? (R.recs[0].badTxt || LY_CALL[R.recs[0].call] + '转' + LY_CALL[R.recs[0].got] + '，没有延续') : rl === 'g' && rg ? (rg.okTxt || LY_CALL[rg.call] + '延续') : '有延续');   // 539：拍拍庄刚结束转单跳（不算错）
   const why = B.lv && LY_RANK[B.lv] >= LY_RANK[rl] ? B.why : rl ? (rl === 'r' ? '乱路警示｜' : rl === 'y' ? '乱路预警｜' : '正常路｜') + roadWhy.split('｜')[0] : B.why;
   return { lv, why, seq: B.seq, buy: B, road: rl, roadWhy, roadSeq, short: short.join('，') };
 }
@@ -2415,7 +2449,7 @@ const LY_MARK = '<div id="lyBox" title="乱路指示灯：看最近几次买庄�
 let LY_OPEN = false;
 const LY_ADV = { g: '正常操作', y: '以平注为主', r: '暂停下注' };   // 533：红灯＝暂停下注
 function lyPause(a) { try { return lyState(a || advice).lv === 'r'; } catch { return false; } }   // 533：红灯亮着就暂停；红灯一直亮到下一个买点赢（赢了最近3个就不会全输），所以“红灯亮着”＝“虚买点还没赢”   // 532：灯旁边的提示字（只是提示，不改下一注）
-const LY_HELP = '<div class="lyH"><i class="lyd g"></i><span>绿灯（正常操作）：最近3个买点最多输1个，正常路。</span></div><div class="lyH"><i class="lyd y"></i><span>黄灯（以平注为主）：最近3个买点输了2个（不用连着），乱路预警。</span></div><div class="lyH"><i class="lyd r"></i><span>红灯（暂停下注）：最近3个买点全输，或者最近5个全输，乱路警示。红灯亮着时下一注空着，你可以自己填，也可以不打；买点照样算（虚买点），等有一个买点赢了，红灯就灭，下一注恢复自动填。</span></div><div class="lyH"><span><b>庄路识别（536）：</b>每一段庄开始前，庄路模仿认的是单跳、两连还是三连；这段庄走完看实际走了几个庄，一样算对，不一样算错（认单跳出了第二个庄、认两连出了第三个庄，当口就算错）。最近3次认路错0～1次绿灯，错2次黄灯，错3次红灯。混合图形、样本不够的那次不算。</span></div><div class="lyH"><span><b>两盏比：</b>买点输赢和庄路认路各算一盏，亮坏的那个（一个红就红，一个黄就黄）。灯旁边写原因：买点引起的写“买点连输”；庄路引起的写“原来认的路转实际的路，没有延续”（比如“两连转单跳，没有延续”）；绿灯写最近认对的路“某某延续”（比如“两连延续”）。庄路红灯：下一次认对就退成黄灯；虚打的买点赢一口也恢复。</span></div><div class="lyH"><span><b>灯旁边一排字（538）：</b>绿灯写“正常操作”，黄灯写“打平注”，红灯写“暂停下注｜打平注”（红灯下一注空着，要打就打平注）；后面跟原因，比如“打平注 买点连输”“打平注 两连转单跳，没有延续”“正常操作 两连延续”；小碎步亮着前面加“打小碎步”。只是提醒，下一注照原来的算法。</span></div><div class="lyH lyN">不到3个买点，灯不亮。只看买庄买点，打没打钱都算。灯和提示字只是提醒，不预测下一口，不改注码。</div>';   // 528；531：说明改成大白话
+const LY_HELP = '<div class="lyH"><i class="lyd g"></i><span>绿灯（正常操作）：最近3个买点最多输1个，正常路。</span></div><div class="lyH"><i class="lyd y"></i><span>黄灯（以平注为主）：最近3个买点输了2个（不用连着），乱路预警。</span></div><div class="lyH"><i class="lyd r"></i><span>红灯（暂停下注）：最近3个买点全输，或者最近5个全输，乱路警示。红灯亮着时下一注空着，你可以自己填，也可以不打；买点照样算（虚买点），等有一个买点赢了，红灯就灭，下一注恢复自动填。</span></div><div class="lyH"><span><b>庄路识别改按模式（539）：</b>一列＝几个单庄加一组多庄（2个庄以上），看多庄前面几个单庄：0个拍拍庄，1个打不同，2个二加一，3个以上单跳（跟庄六式一样）。上一列是什么模式，这一列跟它一样就是延续，算对（“二加一延续”）。模式延续过以后变了，不算错，只写“某模式结束，转某某”；模式才出现一次就变成别的（变来变去）才算没有延续，算错（“二加一转打不同，没有延续”）；刚转过来的新模式没接上，写“拍拍庄转单跳，单跳没有延续”。最近3次（不算“结束”）错0～1次绿、2次黄、3次红。</span></div><div class="lyH"><span><b>两盏比：</b>买点输赢和庄路认路各算一盏，亮坏的那个（一个红就红，一个黄就黄）。灯旁边写原因：买点引起的写“买点连输”；庄路引起的写“原来认的路转实际的路，没有延续”（比如“二加一转打不同，没有延续”）；绿灯写最近认对的路“某某延续”（比如“二加一延续”）。庄路红灯：下一次认对就退成黄灯；虚打的买点赢一口也恢复。</span></div><div class="lyH"><span><b>灯旁边一排字（538）：</b>绿灯写“正常操作”，黄灯写“打平注”，红灯写“暂停下注｜打平注”（红灯下一注空着，要打就打平注）；后面跟原因，比如“打平注 买点连输”“打平注 二加一转打不同，没有延续”“正常操作 二加一延续”；小碎步亮着前面加“打小碎步”。只是提醒，下一注照原来的算法。</span></div><div class="lyH lyN">不到3个买点，灯不亮。只看买庄买点，打没打钱都算。灯和提示字只是提醒，不预测下一口，不改注码。</div>';   // 528；531：说明改成大白话
 function lyPop() { let p = $('lyPop'); if (!LY_OPEN) { if (p) p.remove(); return; } const b = $('lyTog'); if (!b) return;
   if (!p) { p = document.createElement('div'); p.id = 'lyPop'; p.onclick = (e) => e.stopPropagation(); document.body.append(p); }
   const L = lyState(advice); p.innerHTML = '<div class="lyP0">乱路指示灯说明<button type="button" class="lyX" aria-label="关上">×</button></div><div class="lyP1">现在：' + esc(L.lv ? { g: '绿灯', y: '黄灯', r: '红灯' }[L.lv] + '｜' + L.why : '灯不亮｜数据不足') + '</div>' + (L.seq ? '<div class="lyP2">最近买点（左旧右新）：' + esc(L.seq) + '</div>' : '<div class="lyP2">最近买点：还不到3个</div>') + '<div class="lyP2">庄路认路（左旧右新）：' + esc(L.roadSeq && L.roadSeq.length >= 3 ? L.roadSeq + (L.road ? '（' + { g: '绿', y: '黄', r: '红' }[L.road] + '）' : '') : (L.roadSeq || '') + '还不到3次') + '</div>' + (L.short ? '<div class="lyP2">原因：' + esc(L.short) + '</div>' : '') + LY_HELP; const x = p.querySelector('.lyX'); if (x) x.onclick = (e) => { e.stopPropagation(); const t = $('lyTog'); LY_OPEN = false; if (t) { t.textContent = '▸'; t.setAttribute('aria-expanded', 'false'); } lyPop(); };
