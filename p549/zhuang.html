@@ -5606,11 +5606,7 @@ function dockSync() {
 function popOpen(kind) {
   if (!DESK || PHONE) return false; if (dockMode() && !ZPOP.isOpen(kind)) return false; if (ZPOP.isOpen(kind)) { ZPOP.w[kind].focus(); if (kind === 'cur') fillCur(); else popRefresh(); return true; }
   const g = popGeom(kind), gw = kind === 'cur' && !ZPOP.isOpen('sr') ? g.w * 2 : g.w, opener = kind === 'ca' && ZPOP.isOpen('sr') ? ZPOP.w.sr : window, w = opener.open('', 'zdz81858-' + MODE + '-' + kind, `popup=yes,width=${gw},height=${g.h},left=${g.x},top=${g.y}`); if (!w) return false;
-  const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${kind === 'sr' ? '小回合' : kind === 'ca' ? '本回合资产' : '本回合功能'} · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"><script>/* 预览专用（不发布）：#seed 自动记几十口看排版 */
-if (location.hash.startsWith('#seed')) { const seq = 'BBPBBPBBPBPBPPBBBPBBPBPBBPPBBBPBPBBPBBBPPBPBBPBBPBPBBBPPBBPBP'; let i = 0;
-  const step = () => { if (i >= seq.length) { document.title = 'SEEDED'; return; } const st = document.getElementById('stake'); if (!st.value) st.value = '100'; document.getElementById(seq[i] === 'B' ? 'btnWin' : 'btnLose').click(); i++; setTimeout(step, 220); };
-  setTimeout(step, 1500); }
-</script></body></html>`); d.close(); d.addEventListener('toggle', foldTrack, true);
+  const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${kind === 'sr' ? '小回合' : kind === 'ca' ? '本回合资产' : '本回合功能'} · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"></body></html>`); d.close(); d.addEventListener('toggle', foldTrack, true);
   ZPOP.w[kind] = w; d.addEventListener('change', edListen); d.addEventListener('keydown', edKey);   // 480：弹出窗口里的框也能直接改
   if (kind === 'cur') {
     const sh = document.getElementById('sheetCur') || ZPOP.find('sheetCur'); d.body.appendChild(d.adoptNode(sh)); fillCur(); sh.classList.add('on');
@@ -5634,11 +5630,7 @@ function leftPop(el, key, o = {}) {
   const src = actWin();
   const w = src.open('', 'zdz81858-' + MODE + '-' + key, `popup=yes,width=${width},height=${h},left=${x},top=${y}`);
   if (!w) { if (src !== window && el.tagName !== 'DIALOG') { try { src.document.body.appendChild(src.document.adoptNode(el)); el.dataset.guest = '1'; return true; } catch {} } return false; }   // 454：万一新窗口被拦下，就开在点它的那个左边小窗口里，也不盖主界面
-  const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${esc(o.title || '')} · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop lp"><script>/* 预览专用（不发布）：#seed 自动记几十口看排版 */
-if (location.hash.startsWith('#seed')) { const seq = 'BBPBBPBBPBPBPPBBBPBBPBPBBPPBBBPBPBBPBBBPPBPBBPBBPBPBBBPPBBPBP'; let i = 0;
-  const step = () => { if (i >= seq.length) { document.title = 'SEEDED'; return; } const st = document.getElementById('stake'); if (!st.value) st.value = '100'; document.getElementById(seq[i] === 'B' ? 'btnWin' : 'btnLose').click(); i++; setTimeout(step, 220); };
-  setTimeout(step, 1500); }
-</script></body></html>`); d.close();
+  const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${esc(o.title || '')} · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop lp"></body></html>`); d.close();
   ZPOP.w[key] = w; d.body.appendChild(d.adoptNode(el)); try { w.moveTo(x, y); w.resizeTo(width, h); } catch {}
   d.addEventListener('keydown', (e) => { if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || el.tagName === 'DIALOG') return; const ev = new KeyboardEvent('keydown', { key: e.key, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, metaKey: e.metaKey, cancelable: true }); document.dispatchEvent(ev); if (ev.defaultPrevented) e.preventDefault(); });
   if (o.redraw) w.addEventListener('resize', () => { try { o.redraw(); } catch {} });
@@ -6097,11 +6089,7 @@ function klPop() {
   const h = screen.availHeight;   // 253：从屏幕最上面开到底，占满主界面左边整块（电脑左边三分之二）
   const w = actWin().open('', 'zdz81858-' + MODE + '-kl', `popup=yes,width=${room},height=${h},left=${L},top=${T}`); if (!w) return false;
   try { w.moveTo(L, T); w.resizeTo(room, h); } catch {}
-  const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>百家乐K线图 · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"><script>/* 预览专用（不发布）：#seed 自动记几十口看排版 */
-if (location.hash.startsWith('#seed')) { const seq = 'BBPBBPBBPBPBPPBBBPBBPBPBBPPBBBPBPBBPBBBPPBPBBPBBPBPBBBPPBBPBP'; let i = 0;
-  const step = () => { if (i >= seq.length) { document.title = 'SEEDED'; return; } const st = document.getElementById('stake'); if (!st.value) st.value = '100'; document.getElementById(seq[i] === 'B' ? 'btnWin' : 'btnLose').click(); i++; setTimeout(step, 220); };
-  setTimeout(step, 1500); }
-</script></body></html>`); d.close(); d.addEventListener('toggle', foldTrack, true);
+  const d = w.document; d.open(); d.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>百家乐K线图 · ${esc(document.title)}</title><style>${[...document.querySelectorAll('style')].map((x) => x.textContent).join('\n')}</style></head><body class="desk pop"></body></html>`); d.close(); d.addEventListener('toggle', foldTrack, true);
   ZPOP.w.kl = w; d.body.appendChild(d.adoptNode(kl));
   d.addEventListener('keydown', (e) => { if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; const ev = new KeyboardEvent('keydown', { key: e.key, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, metaKey: e.metaKey, cancelable: true }); document.dispatchEvent(ev); if (ev.defaultPrevented) e.preventDefault(); });
   w.addEventListener('resize', () => klDraw());
