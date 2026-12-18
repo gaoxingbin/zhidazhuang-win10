@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>try{localStorage.setItem("zdz81858-devstatus","ok")}catch{}</script>
+<head><script>try{localStorage.setItem("zdz81858-devstatus","ok")}catch{}</script><script>try{localStorage.setItem("zdz81858-devstatus","ok")}catch{}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>只打闲81858网页版-548</title>
@@ -4282,7 +4282,7 @@ function boSay(t) { if (!auxOn()) return;   // 晚一点再响，不盖掉同一
 let stepSession = null, stepActive = false, stepVoice = null;
 const stepQueue = [];
 // 517：沿用设备审批，不授予任何设备管理权限。
-let indicatorsEnabled = false;
+let indicatorsEnabled = true;
 function indicatorDevice(d, fromCache) {
   const allowed = fromCache === false && !!d && ((d.status ?? 'ok') === 'ok' || (!SHARED && d.status === 'mine'));
   if (allowed === indicatorsEnabled) return;
@@ -7543,6 +7543,10 @@ if (DESK && !PHONE) {
 })();
 </script>
 <script>/* 预览专用（不发布）：#seed 自动记几十口看排版 */
+if (location.hash.startsWith('#seed')) { const seq = 'BBPBBPBBPBPBPPBBBPBBPBPBBPPBBBPBPBBPBBBPPBPBBPBBPBPBBBPPBBPBP'; let i = 0;
+  const step = () => { if (i >= seq.length) { document.title = 'SEEDED'; return; } const st = document.getElementById('stake'); if (!st.value) st.value = '100'; document.getElementById(seq[i] === 'B' ? 'btnWin' : 'btnLose').click(); i++; setTimeout(step, 220); };
+  setTimeout(step, 1500); }
+</script><script>/* 预览专用（不发布）：#seed 自动记几十口看排版 */
 if (location.hash.startsWith('#seed')) { const seq = 'BBPBBPBBPBPBPPBBBPBBPBPBBPPBBBPBPBBPBBBPPBPBBPBBPBPBBBPPBBPBP'; let i = 0;
   const step = () => { if (i >= seq.length) { document.title = 'SEEDED'; return; } const st = document.getElementById('stake'); if (!st.value) st.value = '100'; document.getElementById(seq[i] === 'B' ? 'btnWin' : 'btnLose').click(); i++; setTimeout(step, 220); };
   setTimeout(step, 1500); }

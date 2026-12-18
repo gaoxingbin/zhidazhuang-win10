@@ -1217,8 +1217,8 @@ body.desk #rows td.org .xsm{color:#c51426;background:none;font-size:14px;font-we
 /* 549（他定的）：灰色区下面改成三栏、三行一样高的格，竖线跟上面九宫格三列对齐，横线全部对齐。
    左：综合指标／庄路模仿／买点明细；中：乱路指示灯（上面一行“绿 胜进·黄 平注·红 递减”只是提示）／码差比两盏灯／打法诊断；右：五星＋追加＋“闲 ▸”／赢 输 确定（占两行）。
    只挪位置，不改功能和算法。去掉 body.ly549（程序里 LY549=false）就回到548的排法 */
-html body.desk.ly549 #dkAn .dkcells.g549{--h549:44px;grid-template-columns:repeat(24,minmax(0,1fr))!important;grid-template-rows:repeat(3,var(--h549))!important;grid-auto-rows:var(--h549)!important;gap:0!important;position:relative}
-html.phone body.desk.ly549 #dkAn .dkcells.g549{--h549:48px}
+html body.desk.ly549 #dkAn .dkcells.g549{--h549:31px;grid-template-columns:repeat(24,minmax(0,1fr))!important;grid-template-rows:repeat(3,var(--h549))!important;grid-auto-rows:var(--h549)!important;gap:0!important;position:relative}
+html.phone body.desk.ly549 #dkAn .dkcells.g549{--h549:34px}
 html body.desk.ly549 #dkAn .dkcells.g549 > *{height:auto!important;min-height:0!important;max-height:none!important;align-self:stretch!important;margin:1px 2px!important;box-sizing:border-box!important;overflow:hidden;border:1px solid #3f3f3f!important;background:var(--dk-bg)!important}
 html body.desk.ly549 #dkAn .dkcells.g549 > #dkVerd,html body.desk.ly549 #dkAn .dkcells.g549 > #hintRow,html body.desk.ly549 #dkAn .dkcells.g549 > #dkStrip{margin:1px 5px 1px 2px!important}
 html body.desk.ly549 #dkAn .dkcells.g549 > #dkVerd{grid-column:1/9!important;grid-row:1!important}
@@ -1236,7 +1236,7 @@ body.desk.ly549 #dkAn .g549 .lg549{position:absolute;left:0;right:0;top:1px;disp
 body.desk.ly549 #dkAn .g549 .lg549 i{display:inline-block;width:11px;height:5px;border-radius:3px;margin-right:2px;vertical-align:1px}
 body.desk.ly549 #dkAn .g549 .lg549 .g{background:#16a34a}body.desk.ly549 #dkAn .g549 .lg549 .y{background:#d4a017}body.desk.ly549 #dkAn .g549 .lg549 .r{background:#dc2626}
 body.desk.ly549 #dkAn .g549 .lg549 .tr{color:#c51426}
-html body.desk.ly549 #dkAn .g549 .c549ly > #lyBox{position:absolute!important;left:12px;right:2px;top:12px;bottom:0;display:flex!important;align-items:center;gap:3px;min-width:0;z-index:3}
+html body.desk.ly549 #dkAn .g549 .c549ly > #lyBox{position:absolute!important;left:12px;right:2px;top:6px;bottom:0;display:flex!important;align-items:center;gap:3px;min-width:0;z-index:3}
 body.desk.ly549 #dkAn .g549 .c549ly #lyBox .lyCol{flex-direction:row-reverse;gap:3px}
 body.desk.ly549 #dkAn .g549 .c549ly #lyBox .lyT{max-width:none;flex:1;min-width:0}
 body.desk.ly549 #dkAn .g549 .c549ly #lyBox .lyLab{line-height:11px}
@@ -1249,8 +1249,12 @@ html body.desk.ly549 #dkAn .g549 .dknote3 > #dkDiag > b.vlab{position:absolute;l
 html body.desk.ly549 #dkAn .g549 .dknote3 > #dkDiag > #dkDiagT{position:absolute;left:54px;right:0;top:0;bottom:0;display:flex;align-items:center;text-align:left;overflow:hidden;line-height:1.1}
 /* 右上：五星＋追加＋“闲 ▸” */
 html body.desk.ly549 #dkAn .dkcells.g549 > .c549st{display:flex!important;flex-direction:row;align-items:center;padding:0 3px!important;position:relative!important;overflow:visible!important}
-body.desk.ly549 #dkAn .g549 .c549st > #dkScoreRow:not([hidden]){flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-body.desk.ly549 #dkAn .g549 .c549st > #x549Tog{flex:none;align-self:flex-end;margin:0 0 4px auto;height:17px;min-height:0;line-height:15px;padding:0 4px!important;font-size:12px;font-weight:800;color:#1558bb!important;cursor:pointer}
+body.desk.ly549 #dkAn .g549 .c549st > #dkScoreRow:not([hidden]){flex:1;min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:4px}
+/* 五星一行排开：红箭头跟在五星前面，追加框在后面（评分打庄的评分在最后） */
+html body.desk.ly549 #dkAn .g549 .c549st > #dkScoreRow #orgJump518:not([hidden]),html body.desk.ly549 #dkAn .g549 .c549st > #dkScoreRow #d-scoreS{position:static!important;order:-1;max-width:40%}
+html body.desk.ly549 #dkAn .g549 .c549st > #dkScoreRow #d-scoreS{order:9}
+html body.desk.ly549 #dkAn .g549 .c549st > #dkScoreRow #starNote517{order:5}
+body.desk.ly549 #dkAn .g549 .c549st > #x549Tog{flex:none;align-self:flex-end;margin:0 0 3px auto;height:17px;min-height:0;line-height:15px;padding:0 4px!important;font-size:12px;font-weight:800;color:#1558bb!important;cursor:pointer}
 /* 赢 输 确定：占两行，三个大框 */
 html body.desk.ly549 #dkAn .dkcells.g549 > .dkqbox{display:flex!important;padding:4px!important;margin-right:2px!important}
 html body.desk.ly549 #dkAn .g549 > .dkqbox .dkrow{flex:1;height:100%;display:flex;gap:4px!important;align-items:stretch}
@@ -4337,7 +4341,7 @@ function boSay(t) { if (!auxOn()) return;   // 晚一点再响，不盖掉同一
 let stepSession = null, stepActive = false, stepVoice = null;
 const stepQueue = [];
 // 517：沿用设备审批，不授予任何设备管理权限。
-let indicatorsEnabled = false;
+let indicatorsEnabled = true;
 function indicatorDevice(d, fromCache) {
   const allowed = fromCache === false && !!d && ((d.status ?? 'ok') === 'ok' || (!SHARED && d.status === 'mine'));
   if (allowed === indicatorsEnabled) return;
