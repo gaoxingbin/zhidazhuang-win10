@@ -1259,6 +1259,9 @@ body.desk.ly549 #dkAn .g549 .c549st > #dkScoreRow:not([hidden]){flex:1;min-width
 html body.desk.ly549 #dkAn .g549 .c549st > #dkScoreRow #orgJump518:not([hidden]),html body.desk.ly549 #dkAn .g549 .c549st > #dkScoreRow #d-scoreS{position:static!important;order:-1;max-width:40%}
 html body.desk.ly549 #dkAn .g549 .c549st > #dkScoreRow #d-scoreS{order:9}
 html body.desk.ly549 #dkAn .g549 .c549st > #dkScoreRow #starNote517{order:5}
+/* 手机上评分打庄的“0/7 · 平注”放到星星下面一行，免得挤掉 */
+html.phone body.desk.ly549 #dkAn .g549 .c549st > #dkScoreRow:not([hidden]){flex-wrap:wrap;row-gap:1px;align-content:center}
+html.phone body.desk.ly549 #dkAn .g549 .c549st > #dkScoreRow #d-scoreS{flex:0 0 100%;max-width:none;text-align:center;line-height:12px}
 body.desk.ly549 #dkAn .g549 .c549st > #x549Tog{flex:none;align-self:flex-end;margin:0 0 3px auto;height:17px;min-height:0;line-height:15px;padding:0 4px!important;font-size:12px;font-weight:800;color:#1558bb!important;cursor:pointer}
 /* 赢 输 确定：占两行，三个大框 */
 html body.desk.ly549 #dkAn .dkcells.g549 > .dkqbox{display:flex!important;padding:4px!important;margin-right:2px!important}
