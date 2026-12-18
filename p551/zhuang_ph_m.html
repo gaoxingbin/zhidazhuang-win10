@@ -1374,7 +1374,7 @@ html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl2{font-size:
 html.phone body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b{font-size:13px!important;line-height:14px!important}
 html.phone body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl2{font-size:10.5px!important;line-height:12px!important}
 /* 551加（他在电话里定的）：综合指标不做灯，做成一行字——“庄强·庄长路”靠左，跟码洞、均洞同一列；后面跟着小一半的“中期庄长路”（放不下才自动挪到第二行） */
-html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b{flex-direction:row!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:baseline!important;align-content:center!important;text-align:left!important;padding-left:3px!important;column-gap:5px;row-gap:0}
+html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b{flex-direction:row!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:baseline!important;align-content:center!important;text-align:left!important;padding-left:1px!important;column-gap:5px;row-gap:0}
 html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl1{display:inline-flex;align-items:baseline}
 html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl2{font-size:8px!important;line-height:10px!important;font-weight:700!important}
 html.phone body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl2{font-size:8.5px!important;line-height:10px!important}
@@ -5001,11 +5001,13 @@ function z551Toggle(cell) {
     cell.style.transformOrigin = h + ' ' + v; cell.classList.add('z551');
   }
   if (top) top.classList.toggle('zm551', !!document.querySelector('.z551'));
+  try { const sel = window.getSelection(); if (sel) sel.removeAllRanges(); } catch {}
 }
 function z551Init() {
   if (z551Init.done) return; z551Init.done = true; let pend = null;
   const SEL = '#dkGrid .dc, #dkAn .dkcells > *';
   const fire = (p) => { const ev = new MouseEvent('click', p.init); ev.z551 = 1; p.tgt.dispatchEvent(ev); };
+  document.addEventListener('mousedown', (e) => { if (e.detail > 1 && document.body.classList.contains('ly551') && e.target && e.target.closest && e.target.closest(SEL) && !e.target.closest('input,textarea,select,label,[contenteditable]')) e.preventDefault(); }, true);   // 双击不选中字
   document.addEventListener('click', (e) => {
     if (e.z551 || !document.body.classList.contains('ly551') || !e.target || !e.target.closest) return;
     const cell = e.target.closest(SEL); if (!cell || e.target.closest('input,textarea,select,label,[contenteditable]')) return;
