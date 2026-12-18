@@ -1373,11 +1373,18 @@ html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b{font-size:12px!
 html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl2{font-size:10px!important;line-height:11px!important}
 html.phone body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b{font-size:13px!important;line-height:14px!important}
 html.phone body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl2{font-size:10.5px!important;line-height:12px!important}
-/* 551加（他在电话里定的）：综合指标不做灯，做成一行字——“庄强·庄长路”靠左，跟码洞、均洞同一列；后面跟着小一半的“中期庄长路”（放不下才自动挪到第二行） */
+/* 551加（他在电话里定的）：综合指标做成一行字（左边一盏灯见下面）——“庄强·庄长路”靠左，跟码洞、均洞同一列；后面跟着小一半的“中期庄长路”（放不下才自动挪到第二行） */
 html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b{flex-direction:row!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:baseline!important;align-content:center!important;text-align:left!important;padding-left:1px!important;column-gap:5px;row-gap:0}
 html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl1{display:inline-flex;align-items:baseline}
 html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl2{font-size:8px!important;line-height:10px!important;font-weight:700!important}
 html.phone body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl2{font-size:8.5px!important;line-height:10px!important}
+/* 551加（他在电话里又定的）：综合指标左边加一盏灯——庄强红灯、闲强蓝灯、方向不明（庄闲各半）黄灯，三种都不闪，跟其他灯一样大；字照旧在灯右边。LY551 关掉就没有这盏灯 */
+#dkVTl551{display:none}
+html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd > #dkVTl551{display:flex;flex:none;align-self:center;padding:2px;margin:0 3px 0 0}
+html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd > #dkVTl551 i{flex:0 0 12px;width:12px;height:12px;min-height:12px;max-height:12px;animation:none!important}
+#dkVTl551 i.n{background:#3a3d42}
+.tl i.b{background:#14284a}
+.tl i.b.on{background:radial-gradient(circle at 35% 35%,#eef5ff,#60a5fa 35%,#2563eb 70%,#1e3a8a);border-color:#bfdbfe;box-shadow:0 0 3px 1px #93c5fd,0 0 8px 3px rgba(59,130,246,.8),0 0 14px 6px rgba(59,130,246,.35)}
 /* 551加（他在电话里定的）：灰色区每一格双击（手机点两下）放大一点五倍，再双击缩回；单击照旧 */
 html body.desk.ly551 #dkGrid .dc,html body.desk.ly551 #dkAn .dkcells > *{touch-action:manipulation}
 html body.desk.ly551 #top.zm551{overflow:visible!important;position:relative;z-index:40}
@@ -1455,7 +1462,7 @@ html.phone body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #hintRow #winHint .
   <div class="dk dkan" id="dkAn">
     <div class="dkcells">
       <div class="dkc dkstrip" id="dkStrip"><div class="dkl"><b class="vlab"><span>买点</span><span>明细</span></b></div></div>
-      <div class="dkc dkverd" id="dkVerd" title="374：强弱图、LSI60、CHOP、翻牌率四个指标合在一起的判断；点 ▸ 看五个指标（含百家乐K线图）"><div class="vbar" id="dkVBar"></div><b id="dkVTxt">等待</b><button class="dkb dkn" id="dkVTog" aria-expanded="false" aria-label="展开五个指标">▸</button></div>
+      <div class="dkc dkverd" id="dkVerd" title="374：强弱图、LSI60、CHOP、翻牌率四个指标合在一起的判断；点 ▸ 看五个指标（含百家乐K线图）"><div class="vbar" id="dkVBar"></div><span class="tl" id="dkVTl551" title="综合指标灯：庄强红灯、闲强蓝灯、方向不明（庄闲各半）黄灯，都不闪"><i class="n"></i></span><b id="dkVTxt">等待</b><button class="dkb dkn" id="dkVTog" aria-expanded="false" aria-label="展开五个指标">▸</button></div>
       <div class="dkc dkrow dknoteC dknote3"><b class="dknote vlab"><span>限</span><span>注</span></b><input id="dkNote" autocomplete="off" placeholder="如 10 20 80" aria-label="限注：填几个数，最大的那个就是下一注的上限"></div>
       <div class="dkc dkqbox"><div class="dkrow"><label class="dkq w"><input id="dkQW" inputmode="decimal" autocomplete="off" placeholder="赢"></label><label class="dkq l"><input id="dkQL" inputmode="decimal" autocomplete="off" placeholder="输"></label><button class="dkb" id="dkQOk">确定</button><button class="xdot" id="dkXT0" title="打闲" hidden>●</button><span class="xt" id="dkXT0n" hidden>打闲</span><span class="xs" id="dkXS" hidden>闲</span><label class="dkq x" id="dkXL"><input id="dkX" inputmode="decimal" autocomplete="off" placeholder="闲" aria-label="打闲金额：只看预赢、预输，不记账"></label></div></div>
       <div class="dkc dkxw">
@@ -4202,7 +4209,7 @@ function cmGuide() {
 <b>注码</b>：正式买点第一注＝平均负；没赢之前一直平均负；赢了以后＝“下一口”组合资金。无信号买庄＝平均负一半，赢了下一口不自动填；注码组合里填了“无信号买庄三注”就按框里的第一、二、三注打，第四注起自己填，出闲这一组结束。没有有效平均负（溢出、口差为零）就空着自己填。全部向下取整到5。<br>
 <b>声音</b>：综合买点“咚—咚”再读名字；辅助功能（指标、庄路模仿、胜进等）“叮-叮-叮”。<br>
 同一口几个买点并列只是名称并列，注码只下一次；庄闲同时有买点会写“庄闲冲突”，方向先按庄，自己判断。本模型反映历史图形，不代表下一口胜率。<br>
-<b>551新增</b><br>只改样子，算法和下注都不变：① 灰色区四盏灯（乱路灯、小碎步灯、码差比20口和6口）做成一样大的中号灯；乱路灯和小碎步灯亮红灯时一闪一闪，像警示灯，变黄灯或绿灯就不闪；码差比两盏灯红了不闪。② “乱路灯”“小碎步灯”两个标题改成小号普通字，不挡灯和旁边的字；胜进／平注／递减三个小图例挪到格子右上角。③ 乱路灯、小碎步灯、综合指标、买点明细旁边的三角按钮去掉白框，只留灰色三角，点了照旧打开。④ 五星往上抬一点，追加框放在五星正下方居中，红色修数箭头照旧。⑤ 综合指标不做灯，改成一行字，跟乱路灯那一行打平：“庄强·庄长路”这几个字靠左，跟码洞、均洞同一列；后面跟着小一半的字写“中期庄长路”（放不下才挪到第二行）。空出来的地方给庄路模仿和买点明细，两格一样高，各占一半。灰色区总高度不变。⑥ 灰色区每一格（上面九宫格和下面每一格）都可以双击放大一点五倍看清楚，手机上点两下；再双击（点两下）缩回去。单击照旧，只是等一下下（0.3秒）确认不是双击；双击不会按到格子里的按钮；输入框照旧。⑦ “乱路指示灯”改叫“乱路灯”，小碎步灯不变；只改名字，算法不变。<br><b>550新增</b><br>① 提示声音：小碎步灯刚变绿灯，或者庄强乱路刚出来，响一个专用的“当——当”钟声（两声，跟买点的咚—咚、辅助功能的叮-叮-叮、庄强闲短路语音都不一样），只在刚记的那一口响一次，同时屏幕上闪一行字说是哪一个。只是提醒，下注不变。“庄闲强弱”菜单里“550提示音”可以关掉。<br>② 灰色区排版：乱路指示灯、小碎步灯的格子和字放大，标题放在格子最上面一行；码差比两盏灯缩回正常大小，“码差比”“打法诊断”字改小往下挪，左边庄路模仿、买点明细跟着往下，三栏横线对齐；布林线“超卖N次”挪到九宫格第三栏最下面（预赢／预输那一格）右下角；庄路模仿往左挪、放宽。只挪位置和字号，算法不变。<br><b>549新增</b><br>① 小碎步灯（中间一栏，乱路指示灯下面，点 ▸ 看说明；只是提示，下注不变）：不亮＝这一回合庄强还没出过，或者庄强出过了、小碎步信号还没出也没回撤；绿灯＝庄强出来以后累积3个庄以内出了小碎步信号；黄灯＝庄强出过以后回撤到一半，最近10口庄5口或更少，还没变闲强；红灯＝综合指标闲强，别打小碎步。小碎步信号照原来“庄强小碎步”认，没改。<br>② 综合指标里的LSI60换成LSI30：最近30口庄17口以上偏庄、闲17口以上偏闲，偏了以后掉到15口以下才回中性；其他算法不变（点综合指标 ▸ 再点 ▸ 能看到）。<br>③ 灰色区排成三栏：左边综合指标／庄路模仿／买点明细；中间乱路指示灯／小碎步灯／码差比／打法诊断；右边五星追加和“闲 ▸”／赢输确定。只挪位置，算法不变。<br>④ 修了三个错误：改历史以后庄路识别和延续次数马上重算；庄路识别看整个回合，不再只看最近300口；五星修数或改历史以后，下一注框跟着重填（乱路红灯就空着）。</div>`;
+<b>551新增</b><br>只改样子，算法和下注都不变：① 灰色区四盏灯（乱路灯、小碎步灯、码差比20口和6口）做成一样大的中号灯；乱路灯和小碎步灯亮红灯时一闪一闪，像警示灯，变黄灯或绿灯就不闪；码差比两盏灯红了不闪。② “乱路灯”“小碎步灯”两个标题改成小号普通字，不挡灯和旁边的字；胜进／平注／递减三个小图例挪到格子右上角。③ 乱路灯、小碎步灯、综合指标、买点明细旁边的三角按钮去掉白框，只留灰色三角，点了照旧打开。④ 五星往上抬一点，追加框放在五星正下方居中，红色修数箭头照旧。⑤ 综合指标改成一行字，跟乱路灯那一行打平，最左边一盏灯：庄强亮红灯，闲强亮蓝灯，方向不明（庄闲各半）亮黄灯，三种都不闪；灯右边“庄强·庄长路”这几个字靠左，尽量跟码洞、均洞同一列；后面跟着小一半的字写“中期庄长路”（放不下才挪到第二行）。空出来的地方给庄路模仿和买点明细，两格一样高，各占一半。灰色区总高度不变。⑥ 灰色区每一格（上面九宫格和下面每一格）都可以双击放大一点五倍看清楚，手机上点两下；再双击（点两下）缩回去。单击照旧，只是等一下下（0.3秒）确认不是双击；双击不会按到格子里的按钮；输入框照旧。⑦ “乱路指示灯”改叫“乱路灯”，小碎步灯不变；只改名字，算法不变。<br><b>550新增</b><br>① 提示声音：小碎步灯刚变绿灯，或者庄强乱路刚出来，响一个专用的“当——当”钟声（两声，跟买点的咚—咚、辅助功能的叮-叮-叮、庄强闲短路语音都不一样），只在刚记的那一口响一次，同时屏幕上闪一行字说是哪一个。只是提醒，下注不变。“庄闲强弱”菜单里“550提示音”可以关掉。<br>② 灰色区排版：乱路指示灯、小碎步灯的格子和字放大，标题放在格子最上面一行；码差比两盏灯缩回正常大小，“码差比”“打法诊断”字改小往下挪，左边庄路模仿、买点明细跟着往下，三栏横线对齐；布林线“超卖N次”挪到九宫格第三栏最下面（预赢／预输那一格）右下角；庄路模仿往左挪、放宽。只挪位置和字号，算法不变。<br><b>549新增</b><br>① 小碎步灯（中间一栏，乱路指示灯下面，点 ▸ 看说明；只是提示，下注不变）：不亮＝这一回合庄强还没出过，或者庄强出过了、小碎步信号还没出也没回撤；绿灯＝庄强出来以后累积3个庄以内出了小碎步信号；黄灯＝庄强出过以后回撤到一半，最近10口庄5口或更少，还没变闲强；红灯＝综合指标闲强，别打小碎步。小碎步信号照原来“庄强小碎步”认，没改。<br>② 综合指标里的LSI60换成LSI30：最近30口庄17口以上偏庄、闲17口以上偏闲，偏了以后掉到15口以下才回中性；其他算法不变（点综合指标 ▸ 再点 ▸ 能看到）。<br>③ 灰色区排成三栏：左边综合指标／庄路模仿／买点明细；中间乱路指示灯／小碎步灯／码差比／打法诊断；右边五星追加和“闲 ▸”／赢输确定。只挪位置，算法不变。<br>④ 修了三个错误：改历史以后庄路识别和延续次数马上重算；庄路识别看整个回合，不再只看最近300口；五星修数或改历史以后，下一注框跟着重填（乱路红灯就空着）。</div>`;
   ask('81858综合图形模型说明', [], [['关闭', '']], mirrorText(t, DIRECTION));
 }
 function entryFill(a, stars) {
@@ -4989,7 +4996,7 @@ queueMicrotask(() => { if (!DESK) return;   // 365：手机版也一样（格子
   try { render(); } catch {}
 });
 const LY549 = true;
-const LY551 = true;   // 551（他定的）：四盏灯一样中号、乱路灯和小碎步灯红灯闪烁、综合指标一行字（不做灯）、每一格双击放大、“乱路指示灯”改叫“乱路灯”、庄路模仿和买点明细各一半、标题小字、三角按钮去白框、五星追加框挪到正下方。改成 false 就回到550的样子（只改样子不改计算）
+const LY551 = true;   // 551（他定的）：四盏灯一样中号、乱路灯和小碎步灯红灯闪烁、综合指标一行字加一盏不闪的灯（庄强红、闲强蓝、各半黄）、每一格双击放大、“乱路指示灯”改叫“乱路灯”、庄路模仿和买点明细各一半、标题小字、三角按钮去白框、五星追加框挪到正下方。改成 false 就回到550的样子（只改样子不改计算）
 function lyN551() { return document.body && document.body.classList.contains('ly551') ? '乱路灯' : '乱路指示灯'; }   // 551：只改显示的名字，里面的名字和开关不变
 // 551（他在电话里定的）：灰色区每一格，双击（手机点两下）放大一点五倍看清楚，再双击缩回去。单击照旧（等0.3秒确认不是双击再执行），双击不会按到格子里的按钮；输入框不管
 function z551Toggle(cell) {
@@ -5232,7 +5239,7 @@ function dkStrength() {   // 强弱方框、LSI60、CHOP、翻牌率（与电脑
   if (!$('dkDescs').hidden) {   // 电脑版 IndicatorDescriptions
     const lab = Number.isNaN(ch) ? '待满20口' : ch < 30 ? '集中' : ch <= 45 ? '一般' : '曲折', desc = { 集中: '集中，偏长路', 一般: '拉锯，不长不短', 曲折: '不集中，偏短路' }[lab] || lab;
     const lsi = (p, v, st) => (sv.count < p ? [`LSI${p}：${sv.count}/${p}`, '#374151'] : [`LSI${p}：${M({ 1: '偏庄', '-1': '偏闲', 0: '中性' }[st])}`, { 1: IND.red, '-1': IND.blue, 0: IND.yellow }[st]]);
-    $('dkDescs').innerHTML = [[`CHOP：${desc}`, chCol], ...(LSI30_549 ? [lsi(30, sv.lsi30, sv.lsi30_state || 0), [M('LSI30说明（549起管综合指标方向，代替LSI60）：最近30口庄17口以上偏庄，闲17口以上偏闲；偏庄以后庄掉到15口以下才回中性（偏闲一样）。'), '#555']] : []), lsi(60, sv.lsi60, sv.lsi60_state), lsi(120, sv.lsi120, sv.lsi120_state)].map(([t, c]) => `<div style="color:${c}">${esc(t)}</div>`).join('');
+    $('dkDescs').innerHTML = [[`CHOP：${desc}`, chCol], ...(LY551 ? [[M('综合指标灯（551）：庄强亮红灯，闲强亮蓝灯，方向不明（庄闲各半）亮黄灯；三种都不闪。只是显示，下注不变。'), '#555']] : []), ...(LSI30_549 ? [lsi(30, sv.lsi30, sv.lsi30_state || 0), [M('LSI30说明（549起管综合指标方向，代替LSI60）：最近30口庄17口以上偏庄，闲17口以上偏闲；偏庄以后庄掉到15口以下才回中性（偏闲一样）。'), '#555']] : []), lsi(60, sv.lsi60, sv.lsi60_state), lsi(120, sv.lsi120, sv.lsi120_state)].map(([t, c]) => `<div style="color:${c}">${esc(t)}</div>`).join('');
   }
   alUpdate(sv, sig);
   if (dkInit.capBtns) dkInit.capBtns(); 
@@ -5483,6 +5490,7 @@ function verdictRoad(sv, v) {
 function dkVerdict(sv, sig) {   // 374/392：方向（庄强／闲强／方向不明）＋ 哪边长路、哪边短路、横盘震荡；LSI60 有趋势再加一行中期
   const box = $('dkVerd'); if (!box) return; const v = verdictOf(sv, sig), bar = $('dkVBar'), t = $('dkVTxt');
   const RED = '#bd1935', BLUE = '#1558bb', AMB = '#b7791f', GRAY = '#94a3b8';
+  { const li = document.querySelector('#dkVTl551 i'), k = !v ? 'n' : v.dir === 1 ? 'r on' : v.dir === -1 ? 'b on' : 'y on'; if (li && li.className !== k) li.className = k; }   // 551：综合指标灯，不闪
   if (!v) { t.textContent = `等待 ${sv ? Math.min(sv.count, 20) : 0}/20`; t.style.color = GRAY; bar.style.background = GRAY; verdictTurn(sv, 0); diagShow(); return; }
   const dName = v.dir === 1 ? M('庄强') : v.dir === -1 ? M('闲强') : '方向不明', col = v.dir === 1 ? RED : v.dir === -1 ? BLUE : AMB, r = verdictRoad(sv, v);
   t.style.color = col; bar.style.background = col;
@@ -7846,4 +7854,3 @@ if (location.hash.startsWith('#seed')) { const seq = 'BBPBBPBBPBPBPPBBBPBBPBPBBP
   const step = () => { if (i >= seq.length) { document.title = 'SEEDED'; return; } const st = document.getElementById('stake'); if (!st.value) st.value = '100'; document.getElementById(seq[i] === 'B' ? 'btnWin' : 'btnLose').click(); i++; setTimeout(step, 220); };
   setTimeout(step, 1500); }
 </script><script>setInterval(()=>{const t=document.getElementById('top'),g=document.querySelector('.dkcells.g549'),tb=document.querySelector('table');let d=document.getElementById('meas');if(!d){d=document.createElement('div');d.id='meas';d.style.cssText='position:fixed;left:0;bottom:0;z-index:99999;background:#ff0;color:#000;font:bold 14px monospace;padding:2px';document.body.append(d)}const H=innerHeight,tr=t.getBoundingClientRect(),gr=g&&g.getBoundingClientRect(),br=tb.getBoundingClientRect();const v=document.querySelector('#dkVerd .vl1'),m=document.querySelector('#dkRHole b.t');d.textContent='H'+H+' top'+Math.round(tr.height)+'/'+t.scrollHeight+'='+(tr.height/H*100).toFixed(1)+'% g'+(gr?Math.round(gr.top)+'-'+Math.round(gr.bottom):'')+' vx'+(v?Math.round(v.getBoundingClientRect().left):'-')+' mx'+(m?Math.round(m.getBoundingClientRect().left):'-')},500)</script></body>
-</html>
