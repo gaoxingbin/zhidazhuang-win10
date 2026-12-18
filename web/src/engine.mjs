@@ -1455,7 +1455,7 @@ export class StrengthTracker {
     this.markers = new Grow(Int8Array); this.double_markers = new Grow(Int8Array); this.results = new Grow(Uint8Array);
     this.statistics = new StrengthStatistics(); this.double_statistics = new StrengthStatistics();
     this.double_signal = 0; this.signal = this.wave = this.peak = this.side = this.remaining = 0; this.tail = ''; this.rh = 0;
-    this.m60 = []; this.m60b = 0; this.medium_state = 0; this.lsi60 = NaN;
+    this.m60 = []; this.m60b = 0; this.medium_state = 0; this.lsi60 = NaN; this.m30 = []; this.m30b = 0; this.s30 = 0; this.lsi30 = NaN;   // 549：LSI30（30口17庄偏庄、17闲偏闲；退出 15口以下）
     this.m120 = []; this.m120b = 0; this.long_state = 0; this.lsi120 = NaN; this.mini = [];   // 主界面小图：最近32口 CHOP / LSI60（电脑版 strength_panel）
   }
   consume(result) {
@@ -1470,6 +1470,11 @@ export class StrengthTracker {
     if (this.m60.length === 60) { const b = this.m60b, p = 60 - b; this.lsi60 = 100 * (b - p) / 60;
       if (this.medium_state === 1 && b <= 31) this.medium_state = 0; else if (this.medium_state === -1 && p <= 30) this.medium_state = 0;
       if (this.medium_state === 0) { if (b >= 34) this.medium_state = 1; else if (p >= 33) this.medium_state = -1; } }
+    // 549（他批准）：LSI30——30口里庄≥17偏庄、闲≥17偏闲；偏庄后庄≤15才退（跟LSI60一样留一点余地，16照旧）
+    if (this.m30.length === 30 && this.m30[0] === 'B') this.m30b--; this.m30.push(result); if (this.m30.length > 30) this.m30.shift(); if (result === 'B') this.m30b++;
+    if (this.m30.length === 30) { const b = this.m30b, p = 30 - b; this.lsi30 = 100 * (b - p) / 30;
+      if (this.s30 === 1 && b <= 15) this.s30 = 0; else if (this.s30 === -1 && p <= 15) this.s30 = 0;
+      if (this.s30 === 0) { if (b >= 17) this.s30 = 1; else if (p >= 17) this.s30 = -1; } }
     // LSI120（电脑版 RollingLongIndicators：进 67/66，退 62/61）
     if (this.m120.length === 120 && this.m120[0] === 'B') this.m120b--; this.m120.push(result); if (this.m120.length > 120) this.m120.shift(); if (result === 'B') this.m120b++;
     if (this.m120.length === 120) { const b = this.m120b, p = 120 - b; this.lsi120 = 100 * (b - p) / 120;
@@ -1494,7 +1499,7 @@ export class StrengthTracker {
       points: this.points.view(), openings: this.openings.view(), markers: this.markers.view(), double_markers: this.double_markers.view(), results: this.results.view(),
       recent: sum(w.slice(-10)), previous: w.length === 20 ? sum(w.slice(0, 10)) : null, total: sum(w), short: sum(w.slice(-5)),
       signal: this.signal, side: this.side, remaining: this.remaining, wave: this.wave, peak: this.peak,
-      chop: chop20(this.tail), flip: flipRate(this.tail), lsi60: this.lsi60, lsi60_state: this.medium_state, lsi120: this.lsi120, lsi120_state: this.long_state, mini: this.mini.slice(), tail: this.tail, rh: this.rh || 0 };
+      chop: chop20(this.tail), flip: flipRate(this.tail), lsi60: this.lsi60, lsi60_state: this.medium_state, lsi30: this.lsi30, lsi30_state: this.s30, lsi120: this.lsi120, lsi120_state: this.long_state, mini: this.mini.slice(), tail: this.tail, rh: this.rh || 0 };
   }
 }
 
