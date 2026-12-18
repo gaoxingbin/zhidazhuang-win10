@@ -1373,6 +1373,15 @@ html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b{font-size:12px!
 html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl2{font-size:10px!important;line-height:11px!important}
 html.phone body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b{font-size:13px!important;line-height:14px!important}
 html.phone body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl2{font-size:10.5px!important;line-height:12px!important}
+/* 551加（他在电话里定的）：综合指标不做灯，做成一行字——“庄强·庄长路”靠左，跟码洞、均洞同一列；后面跟着小一半的“中期庄长路”（放不下才自动挪到第二行） */
+html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b{flex-direction:row!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:baseline!important;align-content:center!important;text-align:left!important;padding-left:3px!important;column-gap:5px;row-gap:0}
+html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl1{display:inline-flex;align-items:baseline}
+html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl2{font-size:8px!important;line-height:10px!important;font-weight:700!important}
+html.phone body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd b .vl2{font-size:8.5px!important;line-height:10px!important}
+/* 551加（他在电话里定的）：灰色区每一格双击（手机点两下）放大一点五倍，再双击缩回；单击照旧 */
+html body.desk.ly551 #dkGrid .dc,html body.desk.ly551 #dkAn .dkcells > *{touch-action:manipulation}
+html body.desk.ly551 #top.zm551{overflow:visible!important;position:relative;z-index:40}
+html body.desk.ly551 #top .z551{transform:scale(1.5)!important;z-index:60!important;position:relative!important;box-shadow:0 3px 14px rgba(0,0,0,.35)!important;background:#fffdf6!important;transition:transform .12s}
 html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #hintRow #winHint .wt{max-height:36px}
 html.phone body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #hintRow #winHint .wt{max-height:35px}
 #bo550 .bo{color:#fff;background:#7b2fbf;border-radius:4px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -4193,7 +4202,7 @@ function cmGuide() {
 <b>注码</b>：正式买点第一注＝平均负；没赢之前一直平均负；赢了以后＝“下一口”组合资金。无信号买庄＝平均负一半，赢了下一口不自动填；注码组合里填了“无信号买庄三注”就按框里的第一、二、三注打，第四注起自己填，出闲这一组结束。没有有效平均负（溢出、口差为零）就空着自己填。全部向下取整到5。<br>
 <b>声音</b>：综合买点“咚—咚”再读名字；辅助功能（指标、庄路模仿、胜进等）“叮-叮-叮”。<br>
 同一口几个买点并列只是名称并列，注码只下一次；庄闲同时有买点会写“庄闲冲突”，方向先按庄，自己判断。本模型反映历史图形，不代表下一口胜率。<br>
-<b>551新增</b><br>只改样子，算法和下注都不变：① 灰色区四盏灯（乱路指示灯、小碎步灯、码差比20口和6口）做成一样大的中号灯；乱路指示灯和小碎步灯亮红灯时一闪一闪，像警示灯，变黄灯或绿灯就不闪；码差比两盏灯红了不闪。② “乱路指示灯”“小碎步灯”两个标题改成小号普通字，不挡灯和旁边的字；胜进／平注／递减三个小图例挪到格子右上角。③ 乱路指示灯、小碎步灯、综合指标、买点明细旁边的三角按钮去掉白框，只留灰色三角，点了照旧打开。④ 五星往上抬一点，追加框放在五星正下方居中，红色修数箭头照旧。⑤ 综合指标格子只占一行，跟乱路指示灯那一行打平，字改小；空出来的地方给庄路模仿和买点明细，两格一样高，各占一半。灰色区总高度不变。<br><b>550新增</b><br>① 提示声音：小碎步灯刚变绿灯，或者庄强乱路刚出来，响一个专用的“当——当”钟声（两声，跟买点的咚—咚、辅助功能的叮-叮-叮、庄强闲短路语音都不一样），只在刚记的那一口响一次，同时屏幕上闪一行字说是哪一个。只是提醒，下注不变。“庄闲强弱”菜单里“550提示音”可以关掉。<br>② 灰色区排版：乱路指示灯、小碎步灯的格子和字放大，标题放在格子最上面一行；码差比两盏灯缩回正常大小，“码差比”“打法诊断”字改小往下挪，左边庄路模仿、买点明细跟着往下，三栏横线对齐；布林线“超卖N次”挪到九宫格第三栏最下面（预赢／预输那一格）右下角；庄路模仿往左挪、放宽。只挪位置和字号，算法不变。<br><b>549新增</b><br>① 小碎步灯（中间一栏，乱路指示灯下面，点 ▸ 看说明；只是提示，下注不变）：不亮＝这一回合庄强还没出过，或者庄强出过了、小碎步信号还没出也没回撤；绿灯＝庄强出来以后累积3个庄以内出了小碎步信号；黄灯＝庄强出过以后回撤到一半，最近10口庄5口或更少，还没变闲强；红灯＝综合指标闲强，别打小碎步。小碎步信号照原来“庄强小碎步”认，没改。<br>② 综合指标里的LSI60换成LSI30：最近30口庄17口以上偏庄、闲17口以上偏闲，偏了以后掉到15口以下才回中性；其他算法不变（点综合指标 ▸ 再点 ▸ 能看到）。<br>③ 灰色区排成三栏：左边综合指标／庄路模仿／买点明细；中间乱路指示灯／小碎步灯／码差比／打法诊断；右边五星追加和“闲 ▸”／赢输确定。只挪位置，算法不变。<br>④ 修了三个错误：改历史以后庄路识别和延续次数马上重算；庄路识别看整个回合，不再只看最近300口；五星修数或改历史以后，下一注框跟着重填（乱路红灯就空着）。</div>`;
+<b>551新增</b><br>只改样子，算法和下注都不变：① 灰色区四盏灯（乱路灯、小碎步灯、码差比20口和6口）做成一样大的中号灯；乱路灯和小碎步灯亮红灯时一闪一闪，像警示灯，变黄灯或绿灯就不闪；码差比两盏灯红了不闪。② “乱路灯”“小碎步灯”两个标题改成小号普通字，不挡灯和旁边的字；胜进／平注／递减三个小图例挪到格子右上角。③ 乱路灯、小碎步灯、综合指标、买点明细旁边的三角按钮去掉白框，只留灰色三角，点了照旧打开。④ 五星往上抬一点，追加框放在五星正下方居中，红色修数箭头照旧。⑤ 综合指标不做灯，改成一行字，跟乱路灯那一行打平：“庄强·庄长路”这几个字靠左，跟码洞、均洞同一列；后面跟着小一半的字写“中期庄长路”（放不下才挪到第二行）。空出来的地方给庄路模仿和买点明细，两格一样高，各占一半。灰色区总高度不变。⑥ 灰色区每一格（上面九宫格和下面每一格）都可以双击放大一点五倍看清楚，手机上点两下；再双击（点两下）缩回去。单击照旧，只是等一下下（0.3秒）确认不是双击；双击不会按到格子里的按钮；输入框照旧。⑦ “乱路指示灯”改叫“乱路灯”，小碎步灯不变；只改名字，算法不变。<br><b>550新增</b><br>① 提示声音：小碎步灯刚变绿灯，或者庄强乱路刚出来，响一个专用的“当——当”钟声（两声，跟买点的咚—咚、辅助功能的叮-叮-叮、庄强闲短路语音都不一样），只在刚记的那一口响一次，同时屏幕上闪一行字说是哪一个。只是提醒，下注不变。“庄闲强弱”菜单里“550提示音”可以关掉。<br>② 灰色区排版：乱路指示灯、小碎步灯的格子和字放大，标题放在格子最上面一行；码差比两盏灯缩回正常大小，“码差比”“打法诊断”字改小往下挪，左边庄路模仿、买点明细跟着往下，三栏横线对齐；布林线“超卖N次”挪到九宫格第三栏最下面（预赢／预输那一格）右下角；庄路模仿往左挪、放宽。只挪位置和字号，算法不变。<br><b>549新增</b><br>① 小碎步灯（中间一栏，乱路指示灯下面，点 ▸ 看说明；只是提示，下注不变）：不亮＝这一回合庄强还没出过，或者庄强出过了、小碎步信号还没出也没回撤；绿灯＝庄强出来以后累积3个庄以内出了小碎步信号；黄灯＝庄强出过以后回撤到一半，最近10口庄5口或更少，还没变闲强；红灯＝综合指标闲强，别打小碎步。小碎步信号照原来“庄强小碎步”认，没改。<br>② 综合指标里的LSI60换成LSI30：最近30口庄17口以上偏庄、闲17口以上偏闲，偏了以后掉到15口以下才回中性；其他算法不变（点综合指标 ▸ 再点 ▸ 能看到）。<br>③ 灰色区排成三栏：左边综合指标／庄路模仿／买点明细；中间乱路指示灯／小碎步灯／码差比／打法诊断；右边五星追加和“闲 ▸”／赢输确定。只挪位置，算法不变。<br>④ 修了三个错误：改历史以后庄路识别和延续次数马上重算；庄路识别看整个回合，不再只看最近300口；五星修数或改历史以后，下一注框跟着重填（乱路红灯就空着）。</div>`;
   ask('81858综合图形模型说明', [], [['关闭', '']], mirrorText(t, DIRECTION));
 }
 function entryFill(a, stars) {
@@ -4720,10 +4729,10 @@ function lyPause(a) { try { return lyState(a || advice).lv === 'r'; } catch { re
 const LY_HELP = '<div class="lyH"><span><b>乱路灯怎么判（544）：</b>五种路，拍拍庄、打不同、二加一、单跳、二减一，都一样看。一种路出来，下一列接上了，算一次对。后面它连着走多少列，整段还是只算这一次对。这段走完了换成别的路，不算错。新的路一出来，下一列马上又换掉，这才算错。错了就拿最新那一列当样子，接着往下看。</span></div><div class="lyH"><i class="lyd g"></i><span>绿灯：最近三次错一次以内，正常打。</span></div><div class="lyH"><i class="lyd y"></i><span>黄灯：最近三次错两次，打平注。</span></div><div class="lyH"><i class="lyd r"></i><span>红灯：最近三次全错，下一注空着。红灯时路认对一次，就退回黄灯。</span></div><div class="lyH"><span>买点输赢不算进灯里。一列＝几个单庄加一组多庄，多庄前面0个单庄是拍拍庄，1个打不同，2个二加一，3个以上单跳；拍拍庄、打不同一个隔一个是二减一。</span></div><div class="lyH"><span><b>同一口只认一个路（548）：</b>五种路（拍拍庄、打不同、二加一、单跳、二减一）都按列看，下一组跟上一组的路比：接上了次数加1；新的路一出来下一组就换，算错一次，然后拿新出来的这组当样子接着认；一种路接上过以后再换，算结束，不算错。同一口只认一个路，只算一次对或错：这一口按列已经判过了，单跳就不另外算。灯旁边：绿灯、黄灯写“拍拍庄第3次”，红灯写“连错4次”。</span></div><div class="lyH ly540"><span><b>次数（547）：</b>灯旁边写“拍拍庄第3次｜连错0”。“第几次”＝正在走的这种路接上了几次（按列算，认对是第1次，后面每接上一列加1）；这段路结束、换成别的路或者认错了，就不写了，新的路认对再从第1次数起。“连错几次”＝认路连着错了几次，认对一次就归零（路走完换路不算错）。绿灯、黄灯、红灯都写，每个回合重新数。只是显示，不改下一注。</span></div><div class="lyH"><span><b>庄强乱路（545）：</b>庄强亮起以后，累积又出了3个庄以内（连着或中间夹闲都算），乱路灯亮黄灯或红灯，就进庄强乱路：每口平注打庄（平注＝本回合平均负；没有平均负就打本回合起码），红灯也照打，庄强一灭就停。累积到第4个庄以后才出乱路，不进，也不提示。</span></div><div class="lyH"><span><b>单跳提示（546）：</b>连着三口单跳（三口都是单个，庄闲庄或闲庄闲），第四口在灯旁边提示“单跳”，买点明细里也列出来。只是提示，不改下一注，买不买自己定。常见三种：二加一突破变成单跳；两个闲以后出庄闲庄；三个庄以后出闲庄闲。</span></div><div class="lyH"><span><b>庄强小碎步（545）：</b>庄强亮起以后，累积又出了3个庄以内（连着或中间夹闲都算），小碎步出现才算成立；到第4个庄以后才出现，不成立。</span></div><div class="lyH lyN">判过不到3次，灯不亮。灯和提示字只是提醒，不改注码。</div><div class="lyH ly540"><i class="lyd g"></i><span>绿灯（正常操作）：庄路最近3次认路最多错1次，模式有延续。</span></div><div class="lyH ly540"><i class="lyd y"></i><span>黄灯（打平注）：庄路最近3次认路错了2次。</span></div><div class="lyH ly540"><i class="lyd r"></i><span>红灯（暂停下注）：庄路最近3次认路全错。红灯亮着时下一注空着，你可以自己填，也可以不打；等庄路认对一次，红灯退成黄灯，下一注恢复自动填。</span></div><div class="lyH ly540"><span><b>怎么算对错（543）：</b>一列＝几个单庄加一组多庄，看多庄前面几个单庄：0个拍拍庄，1个打不同，2个二加一，3个以上单跳；拍拍庄、打不同一个隔一个是二减一。一种路出来，下一列接上了，算一次对；后面不管连着走几列，整段只算这一次对。这段走完了换成别的路，不算错（“二加一结束，转打不同”）。新的路一出来，下一列马上又换了，才算一次错（“拍拍庄转单跳，单跳没有延续”），然后拿最新那一列当新的样子接着看。买点输赢不进灯。例子：二加一连走三列，一次对；变打不同不算错；打不同下一列还是打不同，又一次对；变拍拍庄不算错；拍拍庄一出来就变单跳，一次错。两对一错，绿灯。</span></div><div class="lyH ly540"><span><b>怎么算对错（542）：</b>一列＝几个单庄加一组多庄，看多庄前面几个单庄：0个拍拍庄，1个打不同，2个二加一，3个以上单跳；拍拍庄、打不同一个隔一个是二减一。连着两列一样（二减一要隔着出三列）＝模式成立，这是第一个买点，不进灯。成立以后一段里面不管出多少列都不算对也不算错。模式断了以后看第二个买点：下一列同一个模式回来了，算对（“拍拍庄回来了，拍拍庄延续”）；没回来、变成别的路，算错（“拍拍庄断了没回来，转单跳”）。只有这个进灯，买点输赢不进灯。</span></div><div class="lyH ly540"><span><b>只认路，不认买点（541）：</b>乱路灯只看庄路对错。五种模式（拍拍庄、打不同、二加一、单跳、二减一）任意一种出现，有延续一次就算对。买点输赢不管第一个还是第二个，都不进灯；原来看“最近3个买点输几个”那盏不算了（留着没删）。</span></div><div class="lyH ly540"><i class="lyd g"></i><span>绿灯（正常操作）：最近3个买点最多输1个，正常路。</span></div><div class="lyH ly540"><i class="lyd y"></i><span>黄灯（以平注为主）：最近3个买点输了2个（不用连着），乱路预警。</span></div><div class="lyH ly540"><i class="lyd r"></i><span>红灯（暂停下注）：最近3个买点全输，或者最近5个全输，乱路警示。红灯亮着时下一注空着，你可以自己填，也可以不打；买点照样算（虚买点），等有一个买点赢了，红灯就灭，下一注恢复自动填。</span></div><div class="lyH ly540"><span><b>庄路识别改按模式（539）：</b>一列＝几个单庄加一组多庄（2个庄以上），看多庄前面几个单庄：0个拍拍庄，1个打不同，2个二加一，3个以上单跳（跟庄六式一样）。上一列是什么模式，这一列跟它一样就是延续，算对（“二加一延续”）。模式延续过以后变了，不算错，只写“某模式结束，转某某”；模式才出现一次就变成别的（变来变去）才算没有延续，算错（“二加一转打不同，没有延续”）；刚转过来的新模式没接上，写“拍拍庄转单跳，单跳没有延续”。最近3次（不算“结束”）错0～1次绿、2次黄、3次红。</span></div><div class="lyH ly540"><span><b>二减一（540）：</b>两段多庄接一段单庄（多、多、单）这样循环，按列看就是拍拍庄、打不同一个隔一个。接上就写“二减一延续”，判法跟其他模式一样。只用在识别里，不当买点。</span></div><div class="lyH ly540"><span><b>两盏比：</b>买点输赢和庄路认路各算一盏，亮坏的那个（一个红就红，一个黄就黄）。灯旁边写原因：买点引起的写“买点连输”；庄路引起的写“原来认的路转实际的路，没有延续”（比如“二加一转打不同，没有延续”）；绿灯写最近认对的路“某某延续”（比如“二加一延续”）。庄路红灯：下一次认对就退成黄灯；虚打的买点赢一口也恢复。</span></div><div class="lyH ly540"><span><b>灯旁边一排字（538）：</b>绿灯写“正常操作”，黄灯写“打平注”，红灯写“暂停下注｜打平注”（红灯下一注空着，要打就打平注）；后面跟原因，比如“打平注 买点连输”“打平注 二加一转打不同，没有延续”“正常操作 二加一延续”；小碎步亮着前面加“打小碎步”。只是提醒，下一注照原来的算法。</span></div><div class="lyH ly540 lyN">庄路认路不到3次，灯不亮。灯和提示字只是提醒，不预测下一口，不改注码。</div><div class="lyH ly540 lyN ly540">不到3个买点，灯不亮。只看买庄买点，打没打钱都算。灯和提示字只是提醒，不预测下一口，不改注码。</div>';   // 528；531：说明改成大白话   // 544（他定的）：三角框说明换成543的判法，旧说明加 ly540 藏起来没删
 function lyPop() { let p = $('lyPop'); if (!LY_OPEN) { if (p) p.remove(); return; } const b = $('lyTog'); if (!b) return;
   if (!p) { p = document.createElement('div'); p.id = 'lyPop'; p.onclick = (e) => e.stopPropagation(); document.body.append(p); }
-  const L = lyState(advice); p.innerHTML = '<div class="lyP0">乱路指示灯说明<button type="button" class="lyX" aria-label="关上">×</button></div><div class="lyP1">现在：' + esc(L.lv ? { g: '绿灯', y: '黄灯', r: '红灯' }[L.lv] + '｜' + L.why : '灯不亮｜数据不足') + '</div>' + (L.seq ? '<div class="lyP2">最近买点' + (LY_BUY541 ? '' : '（不进灯）') + '（左旧右新）：' + esc(L.seq) + '</div>' : '<div class="lyP2">最近买点：还不到3个</div>') + '<div class="lyP2">庄路认路（左旧右新）：' + esc(L.roadSeq && L.roadSeq.length >= 3 ? L.roadSeq + (L.road ? '（' + { g: '绿', y: '黄', r: '红' }[L.road] + '）' : '') : (L.roadSeq || '') + '还不到3次') + '</div>' + (L.short ? '<div class="lyP2">原因：' + esc(L.short) + '</div>' : '') + (L.lxTxt ? '<div class="lyP2">次数：' + esc(L.lxTxt) + '</div>' : '') + LY_HELP + (P550_ON ? mirrorText(P550_HELP, DIRECTION) : ''); const x = p.querySelector('.lyX'); if (x) x.onclick = (e) => { e.stopPropagation(); const t = $('lyTog'); LY_OPEN = false; if (t) { t.textContent = '▸'; t.setAttribute('aria-expanded', 'false'); } lyPop(); };
+  const L = lyState(advice); p.innerHTML = '<div class="lyP0">' + lyN551() + '说明<button type="button" class="lyX" aria-label="关上">×</button></div><div class="lyP1">现在：' + esc(L.lv ? { g: '绿灯', y: '黄灯', r: '红灯' }[L.lv] + '｜' + L.why : '灯不亮｜数据不足') + '</div>' + (L.seq ? '<div class="lyP2">最近买点' + (LY_BUY541 ? '' : '（不进灯）') + '（左旧右新）：' + esc(L.seq) + '</div>' : '<div class="lyP2">最近买点：还不到3个</div>') + '<div class="lyP2">庄路认路（左旧右新）：' + esc(L.roadSeq && L.roadSeq.length >= 3 ? L.roadSeq + (L.road ? '（' + { g: '绿', y: '黄', r: '红' }[L.road] + '）' : '') : (L.roadSeq || '') + '还不到3次') + '</div>' + (L.short ? '<div class="lyP2">原因：' + esc(L.short) + '</div>' : '') + (L.lxTxt ? '<div class="lyP2">次数：' + esc(L.lxTxt) + '</div>' : '') + LY_HELP + (P550_ON ? mirrorText(P550_HELP, DIRECTION) : ''); const x = p.querySelector('.lyX'); if (x) x.onclick = (e) => { e.stopPropagation(); const t = $('lyTog'); LY_OPEN = false; if (t) { t.textContent = '▸'; t.setAttribute('aria-expanded', 'false'); } lyPop(); };
   const r = b.getBoundingClientRect(), w = Math.min(260, innerWidth - 12); p.style.width = w + 'px'; p.style.left = Math.max(6, Math.min(r.right - w, innerWidth - w - 6)) + 'px';
   const top = r.bottom + 4, h = p.offsetHeight || 150; p.style.top = (top + h > innerHeight - 6 ? Math.max(6, r.top - h - 4) : top) + 'px'; }
-function lyRender(a) { const box = $('lyBox'); if (!box) return; const L = lyState(a);
+function lyRender(a) { const box = $('lyBox'); if (!box) return; const L = lyState(a); { const lb551 = box.querySelector('.lyLab'); if (lb551 && lb551.textContent !== lyN551()) lb551.textContent = lyN551(); }   // 551：标题“乱路指示灯”改叫“乱路灯”
   { const el = box.querySelector('#lyTl i'), k = L.lv ? L.lv + ' on' : 'n'; if (el && el.className !== k) el.className = k; }   // 532：一盏灯
   { const ad = $('lyAdv'), h = L.lv ? LY_ADV[L.lv] : '数据不足'; if (ad && ad.innerHTML !== h) { ad.innerHTML = h; ad.className = 'ly' + (L.lv || 'n'); } }
   { const q = $('lyWhy2'), t = L.short || ''; if (q && q.textContent !== t) { q.textContent = t; q.className = 'lyR ly' + (L.lv || 'n'); } }   // 536：灯旁边一句原因
@@ -4732,7 +4741,7 @@ function lyRender(a) { const box = $('lyBox'); if (!box) return; const L = lySta
     let zq = null; try { zq = zqly(); } catch {}
     const h = (dj546() ? '<span class="lyS">单跳</span>｜' : '') + (zq ? '<span class="lyS">庄强乱路｜平注打' + (DIRECTION === 'P' ? '闲' : '庄') + '</span>｜' : '') + (sb && !zq ? '<span class="lyS">打小碎步</span>｜' : '') + '<b>' + main + '</b>' + (L.lxTxt ? ' <span class="lyC">' + esc(L.lxTxt) + '</span>' : '') + (L.short ? ' <i>' + esc(L.short) + '</i>' : ''), c = 'lyL ly' + (L.lv || 'n'); if (q.innerHTML !== h) q.innerHTML = h; if (q.className !== c) q.className = c; } }
   const w = $('lyWhy'); if (w) { const t = L.lv ? L.why.split('｜')[0] : '数据不足'; if (w.textContent !== t) w.textContent = t; w.className = 'ly' + (L.lv || 'n'); }
-  box.title = '乱路指示灯：' + L.why + (L.seq ? '（最近买点 ' + L.seq + '）' : '');
+  box.title = lyN551() + '：' + L.why + (L.seq ? '（最近买点 ' + L.seq + '）' : '');
   const tg = $('lyTog'); if (tg && !tg.dataset.ready) { tg.dataset.ready = '1'; box.onclick = tg.onclick = (e) => { e.stopPropagation(); LY_OPEN = !LY_OPEN; tg.textContent = LY_OPEN ? '▾' : '▸'; tg.setAttribute('aria-expanded', String(LY_OPEN)); lyPop(); };
     document.addEventListener('click', () => { if (LY_OPEN) { LY_OPEN = false; tg.textContent = '▸'; tg.setAttribute('aria-expanded', 'false'); lyPop(); } }); }
   if (LY_OPEN) lyPop(); }
@@ -4980,7 +4989,33 @@ queueMicrotask(() => { if (!DESK) return;   // 365：手机版也一样（格子
   try { render(); } catch {}
 });
 const LY549 = true;
-const LY551 = true;   // 551（他定的）：四盏灯一样中号、乱路灯和小碎步灯红灯闪烁、综合指标一行、庄路模仿和买点明细各一半、标题小字、三角按钮去白框、五星追加框挪到正下方。改成 false 就回到550的样子（只改样子不改计算）
+const LY551 = true;   // 551（他定的）：四盏灯一样中号、乱路灯和小碎步灯红灯闪烁、综合指标一行字（不做灯）、每一格双击放大、“乱路指示灯”改叫“乱路灯”、庄路模仿和买点明细各一半、标题小字、三角按钮去白框、五星追加框挪到正下方。改成 false 就回到550的样子（只改样子不改计算）
+function lyN551() { return document.body && document.body.classList.contains('ly551') ? '乱路灯' : '乱路指示灯'; }   // 551：只改显示的名字，里面的名字和开关不变
+// 551（他在电话里定的）：灰色区每一格，双击（手机点两下）放大一点五倍看清楚，再双击缩回去。单击照旧（等0.3秒确认不是双击再执行），双击不会按到格子里的按钮；输入框不管
+function z551Toggle(cell) {
+  const top = $('top'), on = !cell.classList.contains('z551');
+  document.querySelectorAll('.z551').forEach((c) => { c.classList.remove('z551'); c.style.transformOrigin = ''; });
+  if (on) {
+    const tr = (top || document.body).getBoundingClientRect(), r = cell.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    const h = cx < tr.left + tr.width / 3 ? 'left' : cx > tr.right - tr.width / 3 ? 'right' : 'center', v = cy > tr.top + tr.height / 2 ? 'bottom' : 'top';
+    cell.style.transformOrigin = h + ' ' + v; cell.classList.add('z551');
+  }
+  if (top) top.classList.toggle('zm551', !!document.querySelector('.z551'));
+}
+function z551Init() {
+  if (z551Init.done) return; z551Init.done = true; let pend = null;
+  const SEL = '#dkGrid .dc, #dkAn .dkcells > *';
+  const fire = (p) => { const ev = new MouseEvent('click', p.init); ev.z551 = 1; p.tgt.dispatchEvent(ev); };
+  document.addEventListener('click', (e) => {
+    if (e.z551 || !document.body.classList.contains('ly551') || !e.target || !e.target.closest) return;
+    const cell = e.target.closest(SEL); if (!cell || e.target.closest('input,textarea,select,label,[contenteditable]')) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (pend && pend.cell === cell && e.timeStamp - pend.ts < 350) { clearTimeout(pend.timer); pend = null; z551Toggle(cell); return; }
+    if (pend) { clearTimeout(pend.timer); const p = pend; pend = null; fire(p); }
+    const p = { cell, ts: e.timeStamp, tgt: e.target, init: { bubbles: true, cancelable: true, view: window, clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY, detail: 1 } };
+    p.timer = setTimeout(() => { if (pend === p) pend = null; fire(p); }, 300); pend = p;
+  }, true);
+}
 const LY550 = true;   // 550（他定的）：乱路灯、小碎步灯放大，码差比缩小往下挪，超卖次数挪到右下角，庄路模仿放宽。改成 false 就回到549的排法   // 549（他定的）：灰色区下面排成三栏一样大的格（见CSS 549的说明），只挪位置。改成 false 就回到548
 const X549_KEY = 'zdz81858-x549-' + MODE;
 // 549（他定的，3:12Z）：小碎步灯——只是提示，下注不变。
@@ -5059,7 +5094,7 @@ function ly549() {
   const col = document.querySelectorAll('#dkGrid > .dkcol')[2], c2 = col && col.querySelectorAll(':scope > .dc')[2]; if (c2) { c2.classList.remove('dc3s', 'ly528'); c2.classList.add('dc2', 'c549g'); }
   cells.classList.add('g549'); document.body.classList.add('ly549');
   if (LY550 && c2) { const b = document.createElement('div'); b.id = 'bo550'; b.title = '布林线下轨超卖次数（只是提示）'; c2.append(b); document.body.classList.add('ly550'); }
-  if (LY551) document.body.classList.add('ly551');   // 550：排版再调一次（见CSS 550的说明）
+  if (LY551) document.body.classList.add('ly551'); if (LY551) z551Init();   // 551：灰色区每一格双击放大一点五倍   // 550：排版再调一次（见CSS 550的说明）
 }
 queueMicrotask(() => { if (!DESK || !LY549) return; try { ly549(); } catch (e) { console.warn('549排版', e); } try { render(); } catch {} });
 if (DESK) {
@@ -7808,5 +7843,5 @@ if (DESK && !PHONE) {
 if (location.hash.startsWith('#seed')) { const seq = 'BBPBBPBBPBPBPPBBBPBBPBPBBPPBBBPBPBBPBBBPPBPBBPBBPBPBBBPPBBPBP'; let i = 0;
   const step = () => { if (i >= seq.length) { document.title = 'SEEDED'; return; } const st = document.getElementById('stake'); if (!st.value) st.value = '100'; document.getElementById(seq[i] === 'B' ? 'btnWin' : 'btnLose').click(); i++; setTimeout(step, 220); };
   setTimeout(step, 1500); }
-</script><script>setInterval(()=>{const t=document.getElementById('top'),g=document.querySelector('.dkcells.g549'),tb=document.querySelector('table');let d=document.getElementById('meas');if(!d){d=document.createElement('div');d.id='meas';d.style.cssText='position:fixed;left:0;bottom:0;z-index:99999;background:#ff0;color:#000;font:bold 14px monospace;padding:2px';document.body.append(d)}const H=innerHeight,tr=t.getBoundingClientRect(),gr=g&&g.getBoundingClientRect(),br=tb.getBoundingClientRect();d.textContent='H'+H+' top'+Math.round(tr.height)+'/'+t.scrollHeight+'='+(tr.height/H*100).toFixed(1)+'% tbl'+Math.round(br.top)+' g'+(gr?Math.round(gr.top)+'-'+Math.round(gr.bottom)+'h'+Math.round(gr.height):'')},500)</script></body>
+</script><script>setInterval(()=>{const t=document.getElementById('top'),g=document.querySelector('.dkcells.g549'),tb=document.querySelector('table');let d=document.getElementById('meas');if(!d){d=document.createElement('div');d.id='meas';d.style.cssText='position:fixed;left:0;bottom:0;z-index:99999;background:#ff0;color:#000;font:bold 14px monospace;padding:2px';document.body.append(d)}const H=innerHeight,tr=t.getBoundingClientRect(),gr=g&&g.getBoundingClientRect(),br=tb.getBoundingClientRect();const v=document.querySelector('#dkVerd .vl1'),m=document.querySelector('#dkRHole b.t');d.textContent='H'+H+' top'+Math.round(tr.height)+'/'+t.scrollHeight+'='+(tr.height/H*100).toFixed(1)+'% g'+(gr?Math.round(gr.top)+'-'+Math.round(gr.bottom):'')+' vx'+(v?Math.round(v.getBoundingClientRect().left):'-')+' mx'+(m?Math.round(m.getBoundingClientRect().left):'-')},500)</script></body>
 </html>
