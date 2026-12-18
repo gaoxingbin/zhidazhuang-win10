@@ -1385,6 +1385,14 @@ html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #dkVerd > #dkVTl551 i{fle
 #dkVTl551 i.n{background:#3a3d42}
 .tl i.b{background:#14284a}
 .tl i.b.on{background:radial-gradient(circle at 35% 35%,#eef5ff,#60a5fa 35%,#2563eb 70%,#1e3a8a);border-color:#bfdbfe;box-shadow:0 0 3px 1px #93c5fd,0 0 8px 3px rgba(59,130,246,.8),0 0 14px 6px rgba(59,130,246,.35)}
+/* 551加（他在电话里看了样子说可以）：灰色区所有灯（综合指标、乱路灯、小碎步灯、码差比20口和6口）做成霓虹灯样子——灯泡左上角亮、中间本色、边上暗，外面一圈一圈往外透光；只改样子 */
+html body.desk.ly549.ly551 #dkAn .g549 .tl i.r.on{background:radial-gradient(circle at 32% 30%,#fff5f5 0,#fca5a5 22%,#ef4444 55%,#7f1d1d 100%)!important;border-color:#fca5a5!important;box-shadow:0 0 6px 2px rgba(239,68,68,.95),0 0 18px 6px rgba(239,68,68,.55),0 0 32px 12px rgba(239,68,68,.22)}
+html body.desk.ly549.ly551 #dkAn .g549 .tl i.y.on{background:radial-gradient(circle at 32% 30%,#fffdf0 0,#fde68a 22%,#facc15 55%,#854d0e 100%)!important;border-color:#fde68a!important;box-shadow:0 0 6px 2px rgba(250,204,21,.95),0 0 18px 6px rgba(250,204,21,.55),0 0 32px 12px rgba(250,204,21,.22)}
+html body.desk.ly549.ly551 #dkAn .g549 .tl i.g.on{background:radial-gradient(circle at 32% 30%,#f2fff5 0,#86efac 22%,#22c55e 55%,#14532d 100%)!important;border-color:#86efac!important;box-shadow:0 0 6px 2px rgba(34,197,94,.95),0 0 18px 6px rgba(34,197,94,.55),0 0 32px 12px rgba(34,197,94,.22)}
+html body.desk.ly549.ly551 #dkAn .g549 .tl i.b.on{background:radial-gradient(circle at 32% 30%,#f0f6ff 0,#93c5fd 22%,#3b82f6 55%,#1e3a8a 100%)!important;border-color:#93c5fd!important;box-shadow:0 0 6px 2px rgba(59,130,246,.95),0 0 18px 6px rgba(59,130,246,.55),0 0 32px 12px rgba(59,130,246,.22)}
+/* 551：红灯闪烁（只有乱路灯、小碎步灯）——大约1秒一下，闪到一半灯变暗、光晕收掉，再亮回来 */
+@keyframes neon551{0%,100%{filter:none}50%{filter:brightness(.35);box-shadow:none}}
+html body.desk.ly549.ly551 #dkAn .g549 #lyTl i.r.on,html body.desk.ly549.ly551 #dkAn .g549 #sbTl549 i.r.on{animation:neon551 1s ease-in-out infinite!important}
 /* 551加（他在电话里定的）：灰色区每一格双击（手机点两下）放大一点五倍，再双击缩回；单击照旧 */
 html body.desk.ly551 #dkGrid .dc,html body.desk.ly551 #dkAn .dkcells > *{touch-action:manipulation}
 html body.desk.ly551 #top.zm551{overflow:visible!important;position:relative;z-index:40}
@@ -7854,3 +7862,4 @@ if (location.hash.startsWith('#seed')) { const seq = 'BBPBBPBBPBPBPPBBBPBBPBPBBP
   const step = () => { if (i >= seq.length) { document.title = 'SEEDED'; return; } const st = document.getElementById('stake'); if (!st.value) st.value = '100'; document.getElementById(seq[i] === 'B' ? 'btnWin' : 'btnLose').click(); i++; setTimeout(step, 220); };
   setTimeout(step, 1500); }
 </script><script>setInterval(()=>{const t=document.getElementById('top'),g=document.querySelector('.dkcells.g549'),tb=document.querySelector('table');let d=document.getElementById('meas');if(!d){d=document.createElement('div');d.id='meas';d.style.cssText='position:fixed;left:0;bottom:0;z-index:99999;background:#ff0;color:#000;font:bold 14px monospace;padding:2px';document.body.append(d)}const H=innerHeight,tr=t.getBoundingClientRect(),gr=g&&g.getBoundingClientRect(),br=tb.getBoundingClientRect();const v=document.querySelector('#dkVerd .vl1'),m=document.querySelector('#dkRHole b.t');d.textContent='H'+H+' top'+Math.round(tr.height)+'/'+t.scrollHeight+'='+(tr.height/H*100).toFixed(1)+'% g'+(gr?Math.round(gr.top)+'-'+Math.round(gr.bottom):'')+' vx'+(v?Math.round(v.getBoundingClientRect().left):'-')+' mx'+(m?Math.round(m.getBoundingClientRect().left):'-')},500)</script></body>
+</html>
