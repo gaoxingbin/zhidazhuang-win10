@@ -1217,8 +1217,8 @@ body.desk #rows td.org .xsm{color:#c51426;background:none;font-size:14px;font-we
 /* 549（他定的）：灰色区下面改成三栏、三行一样高的格，竖线跟上面九宫格三列对齐，横线全部对齐。
    左：综合指标／庄路模仿／买点明细；中：乱路指示灯（上面一行“绿 胜进·黄 平注·红 递减”只是提示）／码差比两盏灯／打法诊断；右：五星＋追加＋“闲 ▸”／赢 输 确定（占两行）。
    只挪位置，不改功能和算法。去掉 body.ly549（程序里 LY549=false）就回到548的排法 */
-html body.desk.ly549 #dkAn .dkcells.g549{--h549:33px;--h549b:24px;grid-template-columns:repeat(24,minmax(0,1fr))!important;grid-template-rows:var(--h549) var(--h549b) var(--h549) var(--h549)!important;grid-auto-rows:var(--h549)!important;gap:0!important;position:relative}
-html.phone body.desk.ly549 #dkAn .dkcells.g549{--h549:44px;--h549b:28px}
+html body.desk.ly549 #dkAn .dkcells.g549{--h549:33px;--h549b:24px;grid-template-columns:repeat(24,minmax(0,1fr))!important;grid-template-rows:var(--h549a,var(--h549)) var(--h549b) var(--h549) var(--h549c,var(--h549))!important;grid-auto-rows:var(--h549)!important;gap:0!important;position:relative}
+html.phone body.desk.ly549 #dkAn .dkcells.g549{--h549a:42px;--h549b:24px;--h549:34px;--h549c:32px}   /* 549：手机四行压到132px，整块最多40% */
 /* 手机字大一号：提示“胜进·平注·递减”单独占最上面一行（居中，跟电脑一样），乱路灯和字往下挪，三行字都放得下 */
 html.phone body.desk.ly549 #dkAn .g549 .lg549{font-size:9px;line-height:10px;gap:6px}
 html.phone body.desk.ly549 #dkAn .g549 .c549ly > #lyBox{top:9px}
@@ -1257,7 +1257,12 @@ html body.desk.ly549 #dkAn .g549 .dknote3 > #dkDiag > #dkDiagT{position:absolute
 html body.desk.ly549 #dkAn .g549 .lyLab{font-size:9.5px!important;line-height:10px!important}
 html body.desk.ly549 #dkAn .g549 .c549sb > #sbBox549{position:absolute;left:12px;right:2px;top:0;bottom:0;display:flex;align-items:center;gap:3px;min-width:0;z-index:3}
 body.desk.ly549 #sbBox549 .lyCol{display:flex;flex-direction:row-reverse;align-items:center;gap:3px}
-body.desk.ly549 #sbBox549 .sbPh549{display:block;flex:none;height:1px}
+body.desk.ly549 #sbBox549 #sbTog549{flex:none;border:1px solid #555;border-radius:3px;font-size:11px;line-height:14px;height:17px;min-height:0;width:17px;padding:0;font-weight:700;background:#fff8dc;margin:0;color:#333;cursor:pointer}
+#sbPop549{position:fixed;z-index:9999;box-sizing:border-box;background:#fffef8;border:1px solid #8d8a83;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.25);padding:6px 8px;font-size:12px;line-height:16px;color:#222}
+#sbPop549 .lyP0{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#333;border-bottom:1px solid #ddd;padding-bottom:3px;margin-bottom:4px}#sbPop549 .lyX{border:0;background:none;font-size:16px;line-height:16px;height:18px;min-height:0;padding:0 2px;margin:0;cursor:pointer;color:#555}#sbPop549 .lyP1{font-weight:700;margin-bottom:2px}#sbPop549 .lyP2{color:#555;margin-bottom:4px;word-break:break-all}
+#sbPop549 .lyH{display:flex;gap:5px;align-items:flex-start;margin-top:3px}#sbPop549 .lyN{color:#666;display:block}#sbPop549 .lyH.ly540{display:none}
+#sbPop549 .lyd{flex:0 0 9px;width:9px;height:9px;border-radius:50%;margin-top:3px}#sbPop549 .lyd.g{background:#22c55e}#sbPop549 .lyd.y{background:#eab308}#sbPop549 .lyd.r{background:#dc2626}
+#sbPop549 .lyd.n{background:#3a3d42}
 body.desk.ly549 #sbBox549 #sbTl549{padding:3px;border-radius:50%}
 body.desk.ly549 #sbBox549 #sbTl549 i{flex:0 0 13px;width:13px;height:13px;min-height:13px;max-height:13px}
 body.desk.ly549 #sbBox549 #sbTl549 i.n{background:#3a3d42}
@@ -1283,7 +1288,7 @@ html body.desk.ly549 #dkAn .g549 > .dkqbox .dkq{height:auto!important;flex:1 1 0
 html body.desk.ly549 #dkAn .g549 > .dkqbox .dkq input{height:100%!important;font-size:18px;text-align:center}
 html body.desk.ly549 #dkAn .g549 > .dkqbox #dkQOk{height:auto!important;flex:1 1 0;font-size:16px;font-weight:800}
 /* “闲 ▸”点开：打闲金额＋本回合／小回合预赢预输（平时收起来） */
-body.desk.ly549 #x549{position:absolute;z-index:40;right:3px;top:calc(var(--h549) + var(--h549b) + 1px);width:calc((100% - 2px) / 3 - 6px);box-sizing:border-box;background:var(--dk-bg);border:1px solid #3f3f3f;box-shadow:0 3px 8px rgba(0,0,0,.25);padding:3px;display:flex;flex-direction:row;align-items:center;gap:4px}
+body.desk.ly549 #x549{position:absolute;z-index:40;right:3px;top:calc(var(--h549a,var(--h549)) + var(--h549b) + 1px);width:calc((100% - 2px) / 3 - 6px);box-sizing:border-box;background:var(--dk-bg);border:1px solid #3f3f3f;box-shadow:0 3px 8px rgba(0,0,0,.25);padding:3px;display:flex;flex-direction:row;align-items:center;gap:4px}
 body.desk.ly549 #x549[hidden]{display:none!important}
 body.desk.ly549 #x549 .x549in{display:flex;flex:0 0 30%}
 body.desk.ly549 #x549 .x549in .dkq.x{flex:1;display:flex;height:26px!important;border:1px solid #8e8b84!important;background:#fff}
@@ -4106,7 +4111,8 @@ function cmGuide() {
 <b>无信号买庄</b>：出庄但没有正式买点时提示；这一组庄里正式买点已经出过就不再提示。<br>
 <b>注码</b>：正式买点第一注＝平均负；没赢之前一直平均负；赢了以后＝“下一口”组合资金。无信号买庄＝平均负一半，赢了下一口不自动填；注码组合里填了“无信号买庄三注”就按框里的第一、二、三注打，第四注起自己填，出闲这一组结束。没有有效平均负（溢出、口差为零）就空着自己填。全部向下取整到5。<br>
 <b>声音</b>：综合买点“咚—咚”再读名字；辅助功能（指标、庄路模仿、胜进等）“叮-叮-叮”。<br>
-同一口几个买点并列只是名称并列，注码只下一次；庄闲同时有买点会写“庄闲冲突”，方向先按庄，自己判断。本模型反映历史图形，不代表下一口胜率。</div>`;
+同一口几个买点并列只是名称并列，注码只下一次；庄闲同时有买点会写“庄闲冲突”，方向先按庄，自己判断。本模型反映历史图形，不代表下一口胜率。<br>
+<b>549新增</b><br>① 小碎步灯（中间一栏，乱路指示灯下面，点 ▸ 看说明；只是提示，下注不变）：不亮＝这一回合庄强还没出过，或者庄强出过了、小碎步信号还没出也没回撤；绿灯＝庄强出来以后累积3个庄以内出了小碎步信号；黄灯＝庄强出过以后回撤到一半，最近10口庄5口或更少，还没变闲强；红灯＝综合指标闲强，别打小碎步。小碎步信号照原来“庄强小碎步”认，没改。<br>② 综合指标里的LSI60换成LSI30：最近30口庄17口以上偏庄、闲17口以上偏闲，偏了以后掉到15口以下才回中性；其他算法不变（点综合指标 ▸ 再点 ▸ 能看到）。<br>③ 灰色区排成三栏：左边综合指标／庄路模仿／买点明细；中间乱路指示灯／小碎步灯／码差比／打法诊断；右边五星追加和“闲 ▸”／赢输确定。只挪位置，算法不变。<br>④ 修了三个错误：改历史以后庄路识别和延续次数马上重算；庄路识别看整个回合，不再只看最近300口；五星修数或改历史以后，下一注框跟着重填（乱路红灯就空着）。</div>`;
   ask('81858综合图形模型说明', [], [['关闭', '']], mirrorText(t, DIRECTION));
 }
 function entryFill(a, stars) {
@@ -4893,18 +4899,48 @@ queueMicrotask(() => { if (!DESK) return;   // 365：手机版也一样（格子
 });
 const LY549 = true;   // 549（他定的）：灰色区下面排成三栏一样大的格（见CSS 549的说明），只挪位置。改成 false 就回到548
 const X549_KEY = 'zdz81858-x549-' + MODE;
-// 549（他定的）：小碎步灯——只是提示，下注一点不变。
-//   绿灯＝庄强小碎步信号出来了（就是原来“庄强小碎步”的认法，一点没改：庄强亮起来以后累积3个庄以内出现小碎步）；
-//   红灯＝综合指标闲强；其他时候黄灯（庄强亮着但还没出小碎步、方向不明等）。只打闲镜像。改成 SB549_ON = false 就不显示。
-const SB549_ON = true;
+// 549（他定的，3:12Z）：小碎步灯——只是提示，下注不变。
+//   不亮：这一回合综合指标的庄强还没出过；或者出过了，小碎步信号还没出、也没回撤。
+//   绿灯：庄强出来以后，累积3个庄以内出了小碎步信号（就是原来“庄强小碎步”的认法，不改）。
+//   黄灯：庄强出过以后回撤到一半——最近10口庄5口或更少，还没变闲强。
+//   红灯：综合指标变闲强（庄强还没出过时不亮）。改成 SB549_ON = false 就把这盏灯收起来。
+const SB549_ON = true, ZQS549 = { k: '', v: false };
+function zqSeen549(sv) {   // 这一回合综合指标的庄强出现过没有（只打闲＝闲强）：把本回合的牌从头过一遍
+  const res = sv.results, n = sv.count, own = DIRECTION === 'P' ? -1 : 1, m86 = ST.mode === '86';
+  const k = ST.mode + ':' + DIRECTION + ':' + (LSI30_549 ? 30 : 60) + ':' + n + ':' + Array.prototype.join.call(res, ''); if (ZQS549.k === k) return ZQS549.v;
+  let seen = false; try { const t = new StrengthTracker();
+    for (let i = 0; i < n && !seen; i++) { t.consume(res[i] === 66 ? 'B' : 'P'); if (t.count < 20) continue;
+      const a = m86 ? t.double_signal : t.signal, b = LSI30_549 ? (t.count >= 30 ? t.s30 : 0) : (t.count >= 60 ? t.medium_state : 0);
+      const d = (a === 1 || b === 1) && a !== -1 && b !== -1 ? 1 : (a === -1 || b === -1) && a !== 1 && b !== 1 ? -1 : 0; if (d === own) seen = true; } } catch {}
+  ZQS549.k = k; ZQS549.v = seen; return seen; }
+function sbState549() {
+  let lv = '', why = '数据不足'; try { const sv = ses.engine.strengthView();
+    if (sv && sv.count >= 20) { const v = verdictOf(sv, ST.mode === '86' ? sv.double_signal : sv.fusion_signal), d = v ? v.dir * (DIRECTION === 'P' ? -1 : 1) : 0;
+      if (!zqSeen549(sv)) { why = M('庄强还没出'); }
+      else if (d === -1) { lv = 'r'; why = M('闲强｜别打小碎步'); }
+      else { const res = sv.results, ow = DIRECTION === 'P' ? 80 : 66; let c = 0; for (let i = Math.max(0, sv.count - 10); i < sv.count; i++) if (res[i] === ow) c++;
+        let sb = ''; try { sb = sbLit(); } catch {}
+        if (c <= 5) { lv = 'y'; why = M('庄强回撤一半（10口' + c + '庄）'); }
+        else if (sb === 'own') { lv = 'g'; why = M('庄强小碎步出现'); }
+        else why = M(d === 1 ? '庄强·小碎步还没出' : '庄强出过·小碎步没出'); } } } catch {}
+  return { lv, why }; }
+const SB549_HELP = '<div class="lyH"><i class="lyd n"></i><span>不亮：这一回合庄强还没出过；或者庄强出过了，小碎步信号还没出，也没回撤。</span></div><div class="lyH"><i class="lyd g"></i><span>绿灯：庄强出来以后，累积3个庄以内出了小碎步信号（第3个庄也算）。</span></div><div class="lyH"><i class="lyd y"></i><span>黄灯：庄强出过以后回撤到一半，最近10口庄5口或更少（5庄5闲），还没变闲强。</span></div><div class="lyH"><i class="lyd r"></i><span>红灯：综合指标变闲强，别打小碎步。</span></div><div class="lyH"><span><b>小碎步信号怎么认（照原来“庄强小碎步”，没改）：</b>小碎步自己的庄强（最近10口6庄以上、20口12庄以上）刚从闲强（10口4庄以下、20口8庄以下）转过来；转过来以后出1到4个庄，接着1到2个闲，然后又出庄，就是信号。中间庄连5个以上、闲连3个以上就不算。从庄强亮起算，累积3个庄以内出现才算（第4个庄以后才出现不算）。</span></div><div class="lyH"><span class="lyN">庄强、闲强看综合指标。只是提示，下注不变。</span></div>';
+let SB549_OPEN = false;
+function sbPop549() { let p = $('sbPop549'); if (!SB549_OPEN) { if (p) p.remove(); return; } const b = $('sbTog549'); if (!b) return;
+  if (!p) { p = document.createElement('div'); p.id = 'sbPop549'; p.onclick = (e) => e.stopPropagation(); document.body.append(p); }
+  const S = sbState549(); p.innerHTML = '<div class="lyP0">小碎步灯说明<button type="button" class="lyX" aria-label="关上">×</button></div><div class="lyP1">现在：' + esc((S.lv ? { g: '绿灯', y: '黄灯', r: '红灯' }[S.lv] : '不亮') + '｜' + S.why) + '</div>' + mirrorText(SB549_HELP, DIRECTION);
+  p.querySelector('.lyX').onclick = (e) => { e.stopPropagation(); SB549_OPEN = false; b.textContent = '▸'; b.setAttribute('aria-expanded', 'false'); sbPop549(); };
+  const r = b.getBoundingClientRect(), w = Math.min(280, innerWidth - 12); p.style.width = w + 'px'; p.style.left = Math.max(6, Math.min(r.left, innerWidth - w - 6)) + 'px';
+  const top = r.bottom + 4, h = p.offsetHeight || 200; p.style.top = (top + h > innerHeight - 6 ? Math.max(6, r.top - h - 4) : top) + 'px'; }
 function sbLamp549() {
   const box = $('sbBox549'); if (!box) return; const cell = box.closest('.c549sb'); if (cell) cell.hidden = !SB549_ON; if (!SB549_ON) return;
-  let lv = '', why = '数据不足'; try { const sv = ses.engine.strengthView();
-    if (sv && sv.count >= 20) { const v = verdictOf(sv, ST.mode === '86' ? sv.double_signal : sv.fusion_signal), d = v ? v.dir * (DIRECTION === 'P' ? -1 : 1) : 0; let sb = ''; try { sb = sbLit(); } catch {}
-      if (d === -1) { lv = 'r'; why = M('闲强'); } else if (sb === 'own') { lv = 'g'; why = M('庄强小碎步出现'); } else { lv = 'y'; why = d === 1 ? M('庄强·小碎步还没出') : '方向不明'; } } } catch {}
-  const ph = box.querySelector('.sbPh549'), tg = $('lyTog'); if (ph && tg && tg.offsetWidth) ph.style.width = tg.offsetWidth + 'px';
+  const { lv, why } = sbState549();
   { const el = box.querySelector('#sbTl549 i'), k = lv ? lv + ' on' : 'n'; if (el && el.className !== k) el.className = k; }
   { const w = $('sbW549'), c = 'lyL ly' + (lv || 'n'); if (w) { if (w.textContent !== why) w.textContent = why; if (w.className !== c) w.className = c; } }
+  box.title = '小碎步灯：' + (lv ? { g: '绿灯', y: '黄灯', r: '红灯' }[lv] : '不亮') + '｜' + why + '（只是提示，下注不变）';
+  const tg = $('sbTog549'); if (tg && !tg.dataset.ready) { tg.dataset.ready = '1'; box.onclick = tg.onclick = (e) => { e.stopPropagation(); SB549_OPEN = !SB549_OPEN; tg.textContent = SB549_OPEN ? '▾' : '▸'; tg.setAttribute('aria-expanded', String(SB549_OPEN)); sbPop549(); };
+    document.addEventListener('click', () => { if (SB549_OPEN) { SB549_OPEN = false; tg.textContent = '▸'; tg.setAttribute('aria-expanded', 'false'); sbPop549(); } }); }
+  if (SB549_OPEN) sbPop549();
 }
 function ly549() {
   const cells = document.querySelector('#dkAn .dkcells'); if (!cells || cells.classList.contains('g549')) return;
@@ -4912,7 +4948,7 @@ function ly549() {
   if (!strip || !hint || !verd || !nc || !q || !xw) return;
   const mk = (cls) => { const d = document.createElement('div'); d.className = 'dkc ' + cls; return d; };
   const cLy = mk('c549 c549ly'); cLy.innerHTML = '<div class="lg549" title="只是提示：红灯照旧停打，下一注空着"><span><i class="g"></i>胜进</span><span><i class="y"></i>平注</span><span class="tr"><i class="r"></i>递减</span></div>'; if ($('lyBox')) cLy.append($('lyBox'));
-  const cSb = mk('c549 c549sb'); cSb.innerHTML = '<div id="sbBox549" title="小碎步灯：只是提示，下注不变"><span class="lyCol"><span class="tl" id="sbTl549"><i class="n"></i></span><span class="sbPh549"></span></span><span class="lyT"><b class="lyLab">小碎步灯</b><span id="sbW549" class="lyL lyn"></span></span></div>';
+  const cSb = mk('c549 c549sb'); cSb.innerHTML = '<div id="sbBox549" title="小碎步灯：只是提示，下注不变"><span class="lyCol"><span class="tl" id="sbTl549"><i class="n"></i></span><button type="button" id="sbTog549" aria-expanded="false" title="看说明">▸</button></span><span class="lyT"><b class="lyLab">小碎步灯</b><span id="sbW549" class="lyL lyn"></span></span></div>';
   const cMc = mk('c549 c549mc'); cMc.innerHTML = '<b class="vlab549"><span>码差</span><span>比</span></b><div class="mc549"></div>';
   for (const [id, t] of [['mcLc', '20口'], ['mcLc6', '6口']]) { const el = $(id); if (!el) continue; const w = document.createElement('span'); w.className = 'm549'; const s = document.createElement('span'); s.className = 'mt549'; s.textContent = t; w.append(el, s); cMc.querySelector('.mc549').append(w); }
   const cSt = mk('c549 c549st'); if ($('dkScoreRow')) cSt.append($('dkScoreRow'));
@@ -5058,7 +5094,7 @@ function dkStrength() {   // 强弱方框、LSI60、CHOP、翻牌率（与电脑
   if (!$('dkDescs').hidden) {   // 电脑版 IndicatorDescriptions
     const lab = Number.isNaN(ch) ? '待满20口' : ch < 30 ? '集中' : ch <= 45 ? '一般' : '曲折', desc = { 集中: '集中，偏长路', 一般: '拉锯，不长不短', 曲折: '不集中，偏短路' }[lab] || lab;
     const lsi = (p, v, st) => (sv.count < p ? [`LSI${p}：${sv.count}/${p}`, '#374151'] : [`LSI${p}：${M({ 1: '偏庄', '-1': '偏闲', 0: '中性' }[st])}`, { 1: IND.red, '-1': IND.blue, 0: IND.yellow }[st]]);
-    $('dkDescs').innerHTML = [[`CHOP：${desc}`, chCol], lsi(60, sv.lsi60, sv.lsi60_state), lsi(120, sv.lsi120, sv.lsi120_state)].map(([t, c]) => `<div style="color:${c}">${esc(t)}</div>`).join('');
+    $('dkDescs').innerHTML = [[`CHOP：${desc}`, chCol], ...(LSI30_549 ? [lsi(30, sv.lsi30, sv.lsi30_state || 0), [M('LSI30说明（549起管综合指标方向，代替LSI60）：最近30口庄17口以上偏庄，闲17口以上偏闲；偏庄以后庄掉到15口以下才回中性（偏闲一样）。'), '#555']] : []), lsi(60, sv.lsi60, sv.lsi60_state), lsi(120, sv.lsi120, sv.lsi120_state)].map(([t, c]) => `<div style="color:${c}">${esc(t)}</div>`).join('');
   }
   alUpdate(sv, sig);
   if (dkInit.capBtns) dkInit.capBtns(); 
