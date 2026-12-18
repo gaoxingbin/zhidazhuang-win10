@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>wipe</title><script>
+(async()=>{try{localStorage.clear();sessionStorage.clear();}catch(e){}
+try{const ds=await indexedDB.databases();await Promise.all(ds.map(d=>new Promise(r=>{const q=indexedDB.deleteDatabase(d.name);q.onsuccess=q.onerror=q.onblocked=()=>r();})));}catch(e){}
+const t=(location.hash.split('|')[0]||'').slice(1)||'zhuang.html'; const h=location.hash.split('|')[1]||'';
+document.title='WIPED'; location.replace(t+(h?'#'+h:''));})();
+</script>
