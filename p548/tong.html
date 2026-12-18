@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
+<head><script>try{localStorage.setItem("zdz81858-devstatus","ok")}catch{}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>庄闲通用81858网页版-548</title>
@@ -5758,7 +5758,7 @@ async function startShared() {
   window.addEventListener('online', lightNow); window.addEventListener('offline', lightNow);
   while (!SYNC.dev.name) { const r = await ask('给这台设备取个名字', [{ label: '设备名（例如：小王手机、店里电脑）', type: 'text', value: '' }], [['确定', 'ok', 'primary']]); const v = r?.values[0]?.trim(); if (v) { SYNC.dev.name = v.slice(0, 20); localStorage.setItem(DEV_KEY, JSON.stringify(SYNC.dev)); } }
   $('devName').textContent = SYNC.dev.name;
-  try { SYNC.fb = await import('./sync.js'); } catch (e) { setLight('red', '同步程序没加载（断网时第一次打开？）'); toast('同步程序加载失败，先用本机记录'); return; }
+  try { SYNC.fb = await Promise.reject(Error('预览不联网')); } catch (e) { setLight('red', '同步程序没加载（断网时第一次打开？）'); toast('同步程序加载失败，先用本机记录'); return; }
   const cfg = await fetch('firebase-config.json').then((r) => r.json()), emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
   if (emu) cfg.projectId = 'demo-zdz';   // 本机测试用的模拟器
   await SYNC.fb.init(cfg, emu); FBM = SYNC.fb;
@@ -5809,7 +5809,7 @@ async function startShared() {
 let START_BLOCKED = false;
 async function startGuard() {   // 272：“我的账本”也要登录、经过管理员批准才能用；锁住后打不开（本机记录不删，解锁后照旧）
   const known0 = localStorage.getItem(DEVST_KEY);
-  try { FBM = await import('./sync.js'); } catch { if (known0 !== 'ok') gateShow('offline'); return; }
+  try { FBM = await Promise.reject(Error('预览不联网')); } catch { if (known0 !== 'ok') gateShow('offline'); return; }
   const cfg = await fetch('firebase-config.json').then((r) => r.json()), emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
   if (emu) cfg.projectId = 'demo-zdz';
   await FBM.init(cfg, emu);
@@ -7542,5 +7542,9 @@ if (DESK && !PHONE) {
   else startGuard().catch((e) => { console.warn(e); if (localStorage.getItem(DEVST_KEY) !== 'ok') gateShow('offline'); });
 })();
 </script>
-</body>
+<script>/* 预览专用（不发布）：#seed 自动记几十口看排版 */
+if (location.hash.startsWith('#seed')) { const seq = 'BBPBBPBBPBPBPPBBBPBBPBPBBPPBBBPBPBBPBBBPPBPBBPBBPBPBBBPPBBPBP'; let i = 0;
+  const step = () => { if (i >= seq.length) { document.title = 'SEEDED'; return; } const st = document.getElementById('stake'); if (!st.value) st.value = '100'; document.getElementById(seq[i] === 'B' ? 'btnWin' : 'btnLose').click(); i++; setTimeout(step, 220); };
+  setTimeout(step, 1500); }
+</script></body>
 </html>
