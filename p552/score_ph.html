@@ -3,7 +3,7 @@
 <head><script>try{localStorage.setItem("zdz81858-devstatus","ok")}catch{}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>评分打庄81858网页版-551</title>
+<title>评分打庄81858网页版-552</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#24507b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1393,6 +1393,16 @@ html body.desk.ly549.ly551 #dkAn .g549 .tl i.b.on{background:radial-gradient(cir
 /* 551：红灯闪烁（只有乱路灯、小碎步灯）——大约1秒一下，闪到一半灯变暗、光晕收掉，再亮回来 */
 @keyframes neon551{0%,100%{filter:none}50%{filter:brightness(.35);box-shadow:none}}
 html body.desk.ly549.ly551 #dkAn .g549 #lyTl i.r.on,html body.desk.ly549.ly551 #dkAn .g549 #sbTl549 i.r.on{animation:neon551 1s ease-in-out infinite!important}
+/* 552（他定的，只改样子）：灰色区乱路灯、小碎步灯、码差比三盏灯一样大（12px），灯中心排在同一条竖线上；
+   乱路灯“胜进·平注·递减”三行小字挪到乱路灯这一格右边，竖着排，不另占一行，不压字；
+   灯不亮的时候不是死黑，做成黑金色（黑里带一点金色光泽）。LY552 改成 false 就回到551的样子 */
+html body.desk.ly549.ly550.ly552 #dkAn .g549 .mc549{left:32px}
+html body.desk.ly549.ly550.ly551.ly552 #dkAn .g549 .lg549{left:auto;right:3px;top:0;bottom:0;flex-direction:column;justify-content:center;align-items:flex-start;gap:0;font-size:9px;line-height:10.5px;z-index:4}
+html body.desk.ly549.ly550.ly551.ly552 #dkAn .g549 .lg549 i{width:6px;height:6px;border-radius:50%;margin-right:2px;vertical-align:0}
+html body.desk.ly549.ly550.ly552 #dkAn .g549 .c549ly > #lyBox{right:36px!important}
+html.phone body.desk.ly549.ly550.ly551.ly552 #dkAn .g549 .lg549{right:2px;font-size:8.5px;line-height:10px}
+html.phone body.desk.ly549.ly550.ly552 #dkAn .g549 .c549ly > #lyBox{right:30px!important}
+html body.desk.ly549.ly552 #dkAn .g549 .tl i.n{background:radial-gradient(circle at 32% 30%,#f5df8f 0,#9a7a2a 14%,#3a2e14 46%,#0c0a06 100%)!important;border-color:#6e5620!important;box-shadow:inset 0 -1px 2px rgba(0,0,0,.7),0 0 2px 1px rgba(212,175,55,.35)!important}
 /* 551加（他在电话里定的）：灰色区每一格双击（手机点两下）放大一点五倍，再双击缩回；单击照旧 */
 html body.desk.ly551 #dkGrid .dc,html body.desk.ly551 #dkAn .dkcells > *{touch-action:manipulation}
 html body.desk.ly551 #top.zm551{overflow:visible!important;position:relative;z-index:40}
@@ -1405,7 +1415,7 @@ html.phone body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #hintRow #winHint .
 </head>
 <body>
 <div id="top" class="small">
-  <nav class="modes" aria-label="模式"><a href="zhuang.html" data-mode="B">只打庄</a><a href="xian.html" data-mode="P">只打闲</a><a href="tong.html" data-mode="U">庄闲通用</a><a href="score.html" data-mode="S">评分打庄</a><span id="verTag" title="点一下检查更新" style="cursor:pointer">v551</span><button id="refreshBtn" title="刷新：有新版本就自动升级">刷新</button></nav>
+  <nav class="modes" aria-label="模式"><a href="zhuang.html" data-mode="B">只打庄</a><a href="xian.html" data-mode="P">只打闲</a><a href="tong.html" data-mode="U">庄闲通用</a><a href="score.html" data-mode="S">评分打庄</a><span id="verTag" title="点一下检查更新" style="cursor:pointer">v552</span><button id="refreshBtn" title="刷新：有新版本就自动升级">刷新</button></nav>
   <nav class="books"><a data-book="mine">我的账本</a><a data-book="shared">共享账本</a><span id="sharedTools"><span id="devName" title="点一下改名"></span><button id="tView" aria-pressed="false">只看：关</button><button id="tAudit">记录/回收站</button><button id="tDevices">设备</button><button id="logout" hidden>退出登录</button></span><button id="tBackup">下载备份</button></nav>
   <div class="tip" id="backupTip"><b id="backupTipText"></b><button id="backupNow">下载备份</button><button id="backupLater">7天后提醒</button></div>
   <div class="tip" id="updateTip"><b>有新版本，点击更新（数据不会丢）</b><button id="updateNow">更新</button></div>
@@ -4269,7 +4279,7 @@ const trendOf = (a) => [...new Set(a.quotes.map((q) => q && q.name).filter((n) =
 const coverNoSig = (a) => !!(a.allCover && !a.allCover.afterPlayer && !a.playerOn && !trendOf(a).length) && !(coverCombo && lastWon());   // 338：接注码组合时，赢后的胜进口打组合合计，不再用无信号买庄的小回合平均   // 298：庄后、旁边没有走势模型 → 无信号买庄
 const coverAmt = (a) => (coverNoSig(a) ? smallAmt() : allCoverAmt());
 function entryCaption() {
-  if (!advice) return; if (ZQNOW) { const c = $('entryCap'), amt = $('stake').value; c.innerHTML = `<span class="eb">${esc(M('庄强乱路｜每口平注买庄 ' + (amt || '') + '（庄强灭了就停）'))}</span>`; c.classList.remove('idle'); return; }   // 545：庄强乱路写在买点明细这一行
+  if (!advice) return; if (ZQNOW) { const c = $('entryCap'), amt = $('stake').value; c.innerHTML = `<span class="eb">${esc(M(LY552 ? '庄强乱路，平注买庄' + (amt || '') + '，灭了就停' : '庄强乱路｜每口平注买庄 ' + (amt || '') + '（庄强灭了就停）'))}</span>`;   /* 552（他定的）：买点明细写大白话，意思不变 */ c.classList.remove('idle'); return; }   // 545：庄强乱路写在买点明细这一行
   if (SBNOW) { const c = $('entryCap'), own = SBNOW.k === 'own'; c.innerHTML = `<span class="${own ? 'eb' : 'ep'}">${esc(M((own ? '庄强小碎步｜每口买庄 ' : '闲强小碎步｜每口买闲 ') + '第' + (SBNOW.i + 1) + '框 ' + SBNOW.amt + '（共' + SBNOW.n + '框，赢了回第1框）'))}</span>`; c.classList.remove('idle'); return; }   // 527
   if (cmOn() && advice.cm) return cmCaption(advice); const c = entryCaptions(advice, $('stake').value); let b = mirrorText(c.bank, DIRECTION), p = MODE === 'U' ? c.player.replaceAll('突破打单跳 买闲', '突破打闲').replaceAll('突破打单跳', '突破打闲') : mirrorText(c.player, DIRECTION), cap = $('entryCap');
   const ns = !b && !advice.allCover && advice.noSignal ? mirrorText(advice.noSignal, DIRECTION) : '';   // 238/239：无信号买庄（红字，只提示）；298：有全买点时并进全买点那一行
@@ -4284,7 +4294,7 @@ function entryCaption() {
   cap.innerHTML = (b ? '<span class="' + (advice.allCover && advice.xpatBuy ? 'ep' : 'eb') + '">' + esc(b) + '</span>' : '') + (ns ? '<span class="ens">' + esc(ns) + '</span>' : '') + ((b || ns) && p ? '<span class="en">  ｜  </span>' : '') + (p ? '<span class="ep">' + esc(p) + '</span>' : '') || '等待信号';
   cap.classList.toggle('idle', !b && !p && !ns);
 }
-{ const ec0 = entryCaption; entryCaption = function () { const r = ec0.apply(this, arguments); try { const c = $('entryCap'); if (c && lyPause(advice) && !c.querySelector('.lyPz')) c.insertAdjacentHTML('afterbegin', '<span class="lyPz" style="color:#c51426;font-weight:700">' + esc(M('乱路红灯｜暂停下注，虚买点赢一次恢复')) + '</span> '); } catch {} return r; }; }   // 533
+{ const ec0 = entryCaption; entryCaption = function () { const r = ec0.apply(this, arguments); try { const c = $('entryCap'); if (c && lyPause(advice) && !(LY552 && ZQNOW) && !c.querySelector('.lyPz')) c.insertAdjacentHTML('afterbegin', '<span class="lyPz" style="color:#c51426;font-weight:700">' + esc(M(LY552 ? '暂停，虚买庄，赢了再打' : '乱路红灯｜暂停下注，虚买点赢一次恢复')) + '</span> ');   /* 552（他定的）：红灯这句改成大白话；庄强乱路照打的时候不写暂停（545规则没改） */ } catch {} return r; }; }   // 533
 // 351：限注——灰色区下面“限注”栏（原“注码”备注栏）里填的数，取最大的一个当下一注上限；超过就不让输入、不让记录，并提示
 function limitCap() { const t = ($('dkNote') ? $('dkNote').value : localStorage.getItem(DK_NOTE)) || ''; let m = null; for (const x of t.match(/\d+(?:\.\d+)?/g) || []) { const n = Number(x); if (n > 0 && (m === null || n > m)) m = n; } return m; }
 function overCap(v) { const c = limitCap(), n = Number(String(v).trim()); return c !== null && String(v).trim() !== '' && isFinite(n) && n > c ? c : null; }
@@ -5004,6 +5014,7 @@ queueMicrotask(() => { if (!DESK) return;   // 365：手机版也一样（格子
   try { render(); } catch {}
 });
 const LY549 = true;
+const LY552 = true;   // 552（他定的）：灰色区三盏灯（乱路灯、小碎步灯、码差比）一样大、排成一列对齐；乱路灯“胜进·平注·递减”小字挪到乱路灯那一格右边，不另占一行；不亮的灯做成黑金色；买点明细红灯那句改成大白话。改成 false 就回到551的样子（只改样子和字，不改计算）
 const LY551 = true;   // 551（他定的）：四盏灯一样中号、乱路灯和小碎步灯红灯闪烁、综合指标一行字加一盏不闪的灯（庄强红、闲强蓝、各半黄）、每一格双击放大、“乱路指示灯”改叫“乱路灯”、庄路模仿和买点明细各一半、标题小字、三角按钮去白框、五星追加框挪到正下方。改成 false 就回到550的样子（只改样子不改计算）
 function lyN551() { return document.body && document.body.classList.contains('ly551') ? '乱路灯' : '乱路指示灯'; }   // 551：只改显示的名字，里面的名字和开关不变
 // 551（他在电话里定的）：灰色区每一格，双击（手机点两下）放大一点五倍看清楚，再双击缩回去。单击照旧（等0.3秒确认不是双击再执行），双击不会按到格子里的按钮；输入框不管
@@ -5111,7 +5122,7 @@ function ly549() {
   const col = document.querySelectorAll('#dkGrid > .dkcol')[2], c2 = col && col.querySelectorAll(':scope > .dc')[2]; if (c2) { c2.classList.remove('dc3s', 'ly528'); c2.classList.add('dc2', 'c549g'); }
   cells.classList.add('g549'); document.body.classList.add('ly549');
   if (LY550 && c2) { const b = document.createElement('div'); b.id = 'bo550'; b.title = '布林线下轨超卖次数（只是提示）'; c2.append(b); document.body.classList.add('ly550'); }
-  if (LY551) document.body.classList.add('ly551'); if (LY551) z551Init();   // 551：灰色区每一格双击放大一点五倍   // 550：排版再调一次（见CSS 550的说明）
+  if (LY551) document.body.classList.add('ly551'); if (LY552) document.body.classList.add('ly552'); if (LY551) z551Init();   // 551：灰色区每一格双击放大一点五倍   // 550：排版再调一次（见CSS 550的说明）
 }
 queueMicrotask(() => { if (!DESK || !LY549) return; try { ly549(); } catch (e) { console.warn('549排版', e); } try { render(); } catch {} });
 if (DESK) {
@@ -5980,7 +5991,7 @@ function act(method, ...args) {   // 所有改动账本的操作都走这里
   SYNC.fb.writeOp(SYNC.uid, MODE, { id: op.id, dev: op.dev, name: op.name, ct: op.ct, m: op.m, a: op.a, v: op.v }).catch((e) => toast('上传失败，已存本机，联网后自动补传：' + (e.code || e.message)));
   return r;
 }
-const MY_VER = Number('v551'.slice(1)) || 0;   // 247：每条操作带上版本号
+const MY_VER = Number('v552'.slice(1)) || 0;   // 247：每条操作带上版本号
 let OUTDATED = false;
 function markOutdated() { if (OUTDATED) return; OUTDATED = true; toast('⚠ 共享账本里有新版本的操作，这台设备版本太旧：请点“刷新”更新，否则别人改过的数据在这台设备上会丢'); }
 let opDirty = false;   // 244：重放操作时，前一条要求重算（改初始资金等）就先重算，再执行下一条，否则“改账户资产/虚拟资产/最大动用资产”会按旧数算错，升级或同步后变回原样
