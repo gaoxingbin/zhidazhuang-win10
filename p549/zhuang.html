@@ -1218,7 +1218,10 @@ body.desk #rows td.org .xsm{color:#c51426;background:none;font-size:14px;font-we
    左：综合指标／庄路模仿／买点明细；中：乱路指示灯（上面一行“绿 胜进·黄 平注·红 递减”只是提示）／码差比两盏灯／打法诊断；右：五星＋追加＋“闲 ▸”／赢 输 确定（占两行）。
    只挪位置，不改功能和算法。去掉 body.ly549（程序里 LY549=false）就回到548的排法 */
 html body.desk.ly549 #dkAn .dkcells.g549{--h549:33px;grid-template-columns:repeat(24,minmax(0,1fr))!important;grid-template-rows:repeat(3,var(--h549))!important;grid-auto-rows:var(--h549)!important;gap:0!important;position:relative}
-html.phone body.desk.ly549 #dkAn .dkcells.g549{--h549:34px}
+html.phone body.desk.ly549 #dkAn .dkcells.g549{--h549:40px}
+/* 手机格子窄：提示“胜进·平注·递减”靠右放小一点，不压住“乱路指示灯”几个字 */
+html.phone body.desk.ly549 #dkAn .g549 .lg549{left:auto;right:3px;gap:4px;font-size:9px;line-height:10px}
+html.phone body.desk.ly549 #dkAn .g549 .lg549 i{width:8px;margin-right:1px}
 html body.desk.ly549 #dkAn .dkcells.g549 > *{height:auto!important;min-height:0!important;max-height:none!important;align-self:stretch!important;margin:1px 2px!important;box-sizing:border-box!important;overflow:hidden;border:1px solid #3f3f3f!important;background:var(--dk-bg)!important}
 html body.desk.ly549 #dkAn .dkcells.g549 > #dkVerd,html body.desk.ly549 #dkAn .dkcells.g549 > #hintRow,html body.desk.ly549 #dkAn .dkcells.g549 > #dkStrip{margin:1px 5px 1px 2px!important}
 html body.desk.ly549 #dkAn .dkcells.g549 > #dkVerd{grid-column:1/9!important;grid-row:1!important}
