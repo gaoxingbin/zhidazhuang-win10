@@ -940,7 +940,7 @@ class BollEntry {
 function playerBuySignals(road) {
   if (!road.endsWith('P')) return [];
   const above = (r) => [...r.slice(-3)].filter((c) => c === 'P').length * 8 > [...r.slice(-8)].filter((c) => c === 'P').length * 3;
-  const strong = (r) => r.length >= 20 && [...r.slice(-20)].filter((c) => c === 'P').length >= 11 && [...r.slice(-10)].filter((c) => c === 'P').length >= 6;
+  const strong = (r) => typeof XQ557 !== 'undefined' && XQ557 ? r.length >= 20 && [...r.slice(-12)].filter((c) => c === 'P').length >= 7 && [...r.slice(-6)].filter((c) => c === 'P').length >= 4 : r.length >= 20 && [...r.slice(-20)].filter((c) => c === 'P').length >= 11 && [...r.slice(-10)].filter((c) => c === 'P').length >= 6;   // 557：庄闲强弱买闲跟新闲强（6口4闲＋12口7闲）
   const prev = road.slice(0, -1), out = [];
   if (prev.length >= 8 && above(road) && !above(prev)) out.push('三穿八买闲');
   if (strong(road) && !strong(prev)) out.push('庄闲强弱买闲');
@@ -1430,6 +1430,9 @@ class StrengthStatistics {
 }
 const fusionStrength = (r, p) => { const t = r + p; return r >= 6 && t >= 12 && r - p >= 2 ? 1 : r <= 4 && t <= 8 && p - r >= 2 ? -1 : 0; };
 const doubleSixty = (r, p) => { const t = r + p; return r >= 6 && t >= 11 ? 1 : r <= 4 && t <= 9 ? -1 : 0; };
+const ZQ557 = true;   // 557（他定的）：庄强改成最近6口有4口庄、加上最近12口有7口庄（两个都够才算），每出一口重算；闲强见 XQ557。所有用到庄强的地方（综合指标、小碎步灯、庄强乱路、胜进提前、庄闲冲突、下轨超卖等）都跟着走。改成 false 就回到556（10口6庄、20口11庄）
+const XQ557 = true;   // 557（他后来又定）：闲强也改成最近6口有4口闲、加上最近12口有7口闲（两个都够才算），每出一口重算；改成 false 闲强就回到原来（10口里庄4口以下、20口里庄9口以下）
+const zq557 = (r6, t12, r, t) => (r6 >= 4 && t12 >= 7 ? 1 : (XQ557 ? r6 <= 2 && t12 <= 5 : r <= 4 && t <= 9) ? -1 : 0);
 const rollingStrength = (r, p) => (r >= 6 && r - p >= 2 ? 1 : r <= 4 && p - r >= 2 ? -1 : 0);
 class ShortBankerRegion {
   constructor() { this.banker = this.player = this.banker_run = this.regional_hands = 0; this.following = false; this.window = []; }
@@ -1483,7 +1486,7 @@ export class StrengthTracker {
     this.mini.push([chop20(this.tail), this.m60.length === 60 ? this.lsi60 : NaN, this.m60.length === 60 ? this.medium_state : 0]); if (this.mini.length > 32) this.mini.shift();
     if (this.count < 20) return;
     const total = w.reduce((a, b) => a + b, 0);
-    const dc = doubleSixty(recent, total - recent);
+    const dc = ZQ557 ? zq557(w.slice(-6).reduce((a, b) => a + b, 0), w.slice(-12).reduce((a, b) => a + b, 0), recent, total) : doubleSixty(recent, total - recent);   // 557
     if (dc !== this.double_signal) { this.double_signal = dc; if (dc) { this.double_markers.set(this.double_markers.n - 1, dc); this.double_statistics.signal(dc, this.count); } }
     const cand = fusionStrength(recent, total - recent), prev = this.signal;
     if (this.signal === 1 && total <= 9) this.signal = 0; else if (this.signal === -1 && total >= 11) this.signal = 0;
@@ -1497,7 +1500,7 @@ export class StrengthTracker {
     return { count: this.count, double_signal: this.double_signal, fusion_signal: this.signal, fusion_new_signal: this.markers.n ? this.markers.last() : 0,
       double_cycles: this.double_statistics.view(this.count), fusion_cycles: this.statistics.view(this.count), short_banker_region: this.sbr.view(),
       points: this.points.view(), openings: this.openings.view(), markers: this.markers.view(), double_markers: this.double_markers.view(), results: this.results.view(),
-      recent: sum(w.slice(-10)), previous: w.length === 20 ? sum(w.slice(0, 10)) : null, total: sum(w), short: sum(w.slice(-5)),
+      recent: sum(w.slice(-10)), previous: w.length === 20 ? sum(w.slice(0, 10)) : null, total: sum(w), short: sum(w.slice(-5)), r6: sum(w.slice(-6)), t12: sum(w.slice(-12)),
       signal: this.signal, side: this.side, remaining: this.remaining, wave: this.wave, peak: this.peak,
       chop: chop20(this.tail), flip: flipRate(this.tail), lsi60: this.lsi60, lsi60_state: this.medium_state, lsi30: this.lsi30, lsi30_state: this.s30, lsi120: this.lsi120, lsi120_state: this.long_state, mini: this.mini.slice(), tail: this.tail, rh: this.rh || 0 };
   }
