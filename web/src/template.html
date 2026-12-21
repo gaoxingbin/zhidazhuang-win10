@@ -640,6 +640,7 @@ body.desk .panel .cur2 .ops{grid-template-columns:repeat(3,minmax(0,1fr));gap:3p
 /* 477：手机版本回合功能内容跟电脑版一样，但字和格子保持手机原来的大小（手机整页是缩小显示的，电脑版那套小字在手机上看不清） */
 html.phone .cur2 .ac{min-height:36px;padding:5px 8px}html.phone .cur2 .ac>span{font-size:14px}html.phone .cur2 .ac>b{font-size:16px}html.phone .cur2 .ac.col>b{font-size:15px}html.phone .cur2 .agt{font-size:13px}
 html.phone body.desk .panel .cur2 .ops button{min-height:38px;font-size:14px}html.phone .cur2 .tiers div{font-size:12px;padding:4px 2px}html.phone .cur2 .tiers div b{font-size:16px}html.phone .cur2 .atab{font-size:14px}html.phone .cur2 .ac .dkborrow{font-size:14px}
+#clrBtn578{flex:none;font:inherit;font-size:11px;padding:0 5px;margin-left:3px;border:1px solid #9aa1ab;border-radius:4px;background:#e4e7eb;color:#111;cursor:pointer}#clrBtn578[hidden]{display:none}
 #refreshBtn{flex:none;font:inherit;font-size:12px;font-weight:700;padding:0 8px;margin-left:4px;border:1px solid #c9a24a;border-radius:4px;background:#f0c66e;color:#111;cursor:pointer}
 .srtri{border:1px solid #c9d1db;background:#f4f6f9;border-radius:4px;padding:0 6px;margin-left:4px;font-size:12px;cursor:pointer;color:#555}
 .books a[hidden]{display:none!important}
@@ -1574,11 +1575,17 @@ html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c #bottom #t
 html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c #bottom #tbl th{border-left:0!important;border-right:0!important;background:#f4f5f7!important}
 html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c #dkAn .dkcells.g549 > #hintRow #winHint .wl,html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c #dkAn .dkcells.g549 > #hintRow #winHint .wl span{border:0!important;text-decoration:none!important}
 html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c #dkGrid .dc.dc2 .r.hp .hr,html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c #dkGrid .dc.dc2 .r.hp .hr .t,html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c #dkGrid .dc.dc2 .r.hp .hr .v{line-height:13.5px!important}
+/* 578 卡片颜色：上面底色中灰、卡片浅灰（不用纯白），下面路单区更浅的灰——上深下浅 */
+html body.ly576c.ly578{--cbg576:#b4bac3;--card578:#e4e7eb;--low578:#eef0f3}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #dkGrid .dkcol > .dc:not(.ph574),html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #dkAn .dkcells.g549 > :not(#m574),html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #dkAn #m574 > *{background:var(--card578)!important;background-clip:padding-box!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #bottom{background:var(--low578)!important;border-top-color:var(--cbg576)!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #bottom #tbl{background:var(--low578)!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #bottom #tbl th{background:#e2e5e9!important}
 </style>
 </head>
 <body>
 <div id="top" class="small">
-  <nav class="modes" aria-label="模式"><a href="zhuang.html" data-mode="B">只打庄</a><a href="xian.html" data-mode="P">只打闲</a><a href="tong.html" data-mode="U">庄闲通用</a><a href="score.html" data-mode="S">评分打庄</a><span id="verTag" title="点一下检查更新" style="cursor:pointer">%%VERSION%%</span><button id="refreshBtn" title="刷新：有新版本就自动升级">刷新</button></nav>
+  <nav class="modes" aria-label="模式"><a href="zhuang.html" data-mode="B">只打庄</a><a href="xian.html" data-mode="P">只打闲</a><a href="tong.html" data-mode="U">庄闲通用</a><a href="score.html" data-mode="S">评分打庄</a><span id="verTag" title="点一下检查更新" style="cursor:pointer">%%VERSION%%</span><button id="refreshBtn" title="刷新：有新版本就自动升级">刷新</button><button id="clrBtn578" title="换颜色：灰色卡片／白色卡片，点一下换一种，本机记住" hidden>换颜色</button></nav>
   <nav class="books"><a data-book="mine">我的账本</a><a data-book="shared">共享账本</a><span id="sharedTools"><span id="devName" title="点一下改名"></span><button id="tView" aria-pressed="false">只看：关</button><button id="tAudit">记录/回收站</button><button id="tDevices">设备</button><button id="logout" hidden>退出登录</button></span><button id="tBackup">下载备份</button></nav>
   <div class="tip" id="backupTip"><b id="backupTipText"></b><button id="backupNow">下载备份</button><button id="backupLater">7天后提醒</button></div>
   <div class="tip" id="updateTip"><b>有新版本，点击更新（数据不会丢）</b><button id="updateNow">更新</button></div>
@@ -3392,8 +3399,10 @@ function l575() {
 const L576 = true;   // 576（他定的）：闲▸、五星、追加这一排从预赢预输下面挪到灰区右边码洞那一格（码洞均洞在上，五星在下）。只是排版，改成 false 回到575
 function l576() {
   const st = document.querySelector('#dkAn .c549st'), sr = $('dkScoreRow'); if (!st || !sr) return;
-  st.append(sr); document.body.classList.add('ly576'); if (CARD576) document.body.classList.add('ly576c');
+  st.append(sr); document.body.classList.add('ly576'); if (CARD576) document.body.classList.add('ly576c'); if (CARD576 && CLR578) { if (clr578On()) document.body.classList.add('ly578'); const cb = $('clrBtn578'); if (cb) { cb.hidden = false; cb.onclick = () => { const on = !document.body.classList.contains('ly578'); document.body.classList.toggle('ly578', on); try { localStorage.setItem(CLR578_KEY, on ? '1' : '0'); } catch {} }; } }
 }
+const CLR578_KEY = 'zdz81858-clr578', clr578On = () => { try { return localStorage.getItem(CLR578_KEY) !== '0'; } catch { return true; } };   // 578（他要的）：“换颜色”按钮——点一下回577白卡片，再点回578灰色；存本机，四套系统共用一个选择，默认灰色
+const CLR578 = true;   // 578（他定的）：卡片颜色——上面底色中灰、卡片浅灰（不用白），下面路单区更浅的灰，上深下浅。只改颜色，改成 false 回到577
 const CARD576 = true;   // 576（他定的）：卡片式——底色浅灰，每块一张白色圆角卡片，卡片之间留空，不画线；标题在卡片左上角。只改样子，改成 false 回到575那种线框
 const TB576 = true;   // 576（他定的）：顶上两条提示条去掉——“右侧三分之一窗口”不再出（开关保留），“还没下载备份”改成“下载备份”按钮上一个小红点。改成 false 回到575
 const ZW576 = true;   // 576（他定的）：庄路模仿、胜进提示的字改成大白话（例：“单庄到位，不追”→“单庄出完了，这口不买”）。只改字，改成 false 回到575
