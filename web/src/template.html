@@ -1577,6 +1577,8 @@ html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c #dkAn .dkc
 html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c #dkGrid .dc.dc2 .r.hp .hr,html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c #dkGrid .dc.dc2 .r.hp .hr .t,html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c #dkGrid .dc.dc2 .r.hp .hr .v{line-height:13.5px!important}
 /* 578 卡片颜色：上面底色中灰、卡片浅灰（不用纯白），下面路单区更浅的灰——上深下浅 */
 html body.ly576c.ly578{--cbg576:#b4bac3;--card578:#e4e7eb;--low578:#eef0f3}
+html body.ly576c.ly578.ly579{--low578:#f8f9fb}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578.ly579 #bottom #tbl th{background:#eceef1!important}
 html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #dkGrid .dkcol > .dc:not(.ph574),html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #dkAn .dkcells.g549 > :not(#m574),html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #dkAn #m574 > *{background:var(--card578)!important;background-clip:padding-box!important}
 html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #bottom{background:var(--low578)!important;border-top-color:var(--cbg576)!important}
 html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #bottom #tbl{background:var(--low578)!important}
@@ -3399,9 +3401,10 @@ function l575() {
 const L576 = true;   // 576（他定的）：闲▸、五星、追加这一排从预赢预输下面挪到灰区右边码洞那一格（码洞均洞在上，五星在下）。只是排版，改成 false 回到575
 function l576() {
   const st = document.querySelector('#dkAn .c549st'), sr = $('dkScoreRow'); if (!st || !sr) return;
-  st.append(sr); document.body.classList.add('ly576'); if (CARD576) document.body.classList.add('ly576c'); if (CARD576 && CLR578) { if (clr578On()) document.body.classList.add('ly578'); const cb = $('clrBtn578'); if (cb) { cb.hidden = false; cb.onclick = () => { const on = !document.body.classList.contains('ly578'); document.body.classList.toggle('ly578', on); try { localStorage.setItem(CLR578_KEY, on ? '1' : '0'); } catch {} }; } }
+  st.append(sr); document.body.classList.add('ly576'); if (CARD576) document.body.classList.add('ly576c'); if (CARD576 && CLR578) { if (LOW579) document.body.classList.add('ly579'); if (clr578On()) document.body.classList.add('ly578'); const cb = $('clrBtn578'); if (cb) { cb.hidden = false; cb.onclick = () => { const on = !document.body.classList.contains('ly578'); document.body.classList.toggle('ly578', on); try { localStorage.setItem(CLR578_KEY, on ? '1' : '0'); } catch {} }; } }
 }
 const CLR578_KEY = 'zdz81858-clr578', clr578On = () => { try { return localStorage.getItem(CLR578_KEY) !== '0'; } catch { return true; } };   // 578（他要的）：“换颜色”按钮——点一下回577白卡片，再点回578灰色；存本机，四套系统共用一个选择，默认灰色
+const LOW579 = true;   // 579（他定的）：下面路单区调成浅白色 #f8f9fb（比578的 #eef0f3 亮，不用纯白），表头 #eceef1；上面卡片区不动。只改颜色，改成 false 回到578
 const CLR578 = true;   // 578（他定的）：卡片颜色——上面底色中灰、卡片浅灰（不用白），下面路单区更浅的灰，上深下浅。只改颜色，改成 false 回到577
 const CARD576 = true;   // 576（他定的）：卡片式——底色浅灰，每块一张白色圆角卡片，卡片之间留空，不画线；标题在卡片左上角。只改样子，改成 false 回到575那种线框
 const TB576 = true;   // 576（他定的）：顶上两条提示条去掉——“右侧三分之一窗口”不再出（开关保留），“还没下载备份”改成“下载备份”按钮上一个小红点。改成 false 回到575
