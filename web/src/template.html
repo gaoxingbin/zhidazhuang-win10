@@ -3156,6 +3156,7 @@ function boHint() {
   BO.n = t.n;
   let txt = '';
   if (t.now) txt = `超卖出${mirrorText('庄', DIRECTION)}·${buy}` + (t.count ? `·已输${t.count}次` : '');
+  else if (BO577) txt = '';   // 577：只在超卖出买点那一口挂，其他时候都收起来
   else if (t.wait) txt = `超卖·等出${mirrorText('庄', DIRECTION)}` + (t.count ? `·已输${t.count}次` : '');   // 436：超卖还在开闲，一直等，不提示买
   else if (t.count) txt = `超卖输${t.count}次`;
   else if (!BO575 && t.lastOk && t.lastIdx === t.n - 1) txt = '超卖' + bAt(t.lastIdx) + '成功·归零';   // 575：超卖没出现就不挂标签
@@ -3378,6 +3379,7 @@ if (OV575) {
   new MutationObserver((ms) => { for (const m of ms) { const el = m.type === 'characterData' ? m.target.parentNode : m.target; if (el && !(el.closest && el.closest('.ov575'))) q575.add(el); } if (!t575) t575 = requestAnimationFrame(run575); }).observe(document.body, { childList: true, subtree: true, characterData: true });
   ov575(document.body);
 }
+const BO577 = true;   // 577（他定的）：超卖标签平时都藏起来，只有布林线下轨超卖出买点的那一口才显示（带已输几次），过了就收。只改显示，改成 false 回到576
 const BO575 = true;   // 575（他定的）：布林线超卖没出现时，超卖标签藏起来；出现了（等买点、出庄或有输次数）才显示。只改显示，改成 false 回到574
 const LD575 = true;   // 575（他定的）：乱路灯“接上N次”改成“连对N次”。只改字，改成 false 回到574
 const L575 = true;   // 575（他定的）：预赢预输回到实际盈亏、平均盈亏下面，五星和闲▸跟着它（在下面）；小回合码洞均洞换到灰区右边那格；庄路模仿和买点明细一样大；虚线换成细实线。只是排版，改成 false 回到574
