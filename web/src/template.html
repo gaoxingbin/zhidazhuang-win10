@@ -1144,6 +1144,34 @@ html body.desk #dkGrid .dc.dcdg > .dg b{font-size:12.5px!important;font-weight:7
 #dlg .ccx .ccl.sgg{grid-template-columns:repeat(4,minmax(0,1fr))}#dlg .ccx .sgc{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;border:1px solid #8e8b84;background:#e5e5e5;padding:4px 8px;min-height:34px;min-width:0;font-family:"Microsoft YaHei","微软雅黑","PingFang SC","Noto Sans SC",sans-serif}#dlg .ccx .sgc.sgm,#dlg .ccx .sgc.sgw{grid-column:span 2}#dlg .ccx .sgc>span{font-size:13px;font-weight:700;color:#333}#dlg .ccx .sgc>b{font-size:15px;text-align:left;width:100%}#dlg .ccx .sgc input.ccin{width:100%!important;max-width:110px;text-align:left}#dlg .ccx .sgc.ns>b{color:#bd1935}#dlg .ccx .sgc.px>b{color:#1558bb}
 #dlg .ccx .ccmu{color:#5d6472;font-size:13px}
 #dlg .ccx .ccdg{font-size:13px;line-height:1.5}
+/* 580：注码组合新排法——一行一项：编号＋名字一列、数字和框一列、开关一列，三列对齐；每块从1编号；同类一块，块跟块分开 */
+#dlg .ccx.cc580 .c5gp{margin:0 0 10px}
+#dlg .ccx.cc580 .c5gt,#dlg .cc580f .c5fold>summary{font-size:14px;font-weight:700;color:#24507b;margin:0 0 3px 2px;letter-spacing:.05em}
+#dlg .ccx .c5gn{font-weight:400;color:#5d6472;font-size:12px;margin-left:8px;letter-spacing:0}
+#dlg .ccx .c5l{display:grid;grid-template-columns:1fr;gap:2px;background:#cfcdc8;border:1px solid #9e9a91;padding:3px}
+#dlg .ccx .c5r{display:grid;grid-template-columns:8.8em minmax(0,1fr) 2.8em;align-items:center;gap:6px;border:1px solid #8e8b84;background:#e8e8e8;padding:3px 8px;min-height:32px;box-sizing:border-box;font-family:"Microsoft YaHei","微软雅黑","PingFang SC","Noto Sans SC",sans-serif}
+#dlg .ccx .c5nm{display:flex;align-items:center;font-weight:700;color:#2b2b2b;font-size:14px;white-space:nowrap;min-width:0}
+#dlg .ccx .c5vl{min-width:0;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;justify-content:flex-start;text-align:left}
+#dlg .ccx .c5sw{display:flex;justify-content:flex-end}
+#dlg .ccx .c5no{display:inline-block;flex:none;width:18px;height:18px;line-height:18px;border-radius:9px;background:#24507b;color:#fff;font-style:normal;font-size:11px;font-weight:700;text-align:center;margin-right:6px}
+#dlg .ccx .c5r.c5wide{grid-template-columns:1fr}#dlg .ccx .c5r.c5wide .c5vl{display:block}#dlg .ccx .c5r.c5wide .c5sw:empty{display:none}
+#dlg .ccx .c5r.cc7 .c5vl{display:block}
+#dlg .ccx .c5sep{height:5px}
+#dlg .ccx .c5r label.xsr{margin:0 8px 0 0!important;display:inline-flex!important;align-items:center;gap:2px;white-space:nowrap;width:auto!important}
+#dlg .ccx .c5r label.xsr input{width:16px!important;height:16px!important;margin:0!important}
+#dlg .ccx .c5px{font-size:13px;color:#1558bb;font-weight:700}
+#dlg .ccx .c5r.cctot{background:#fff4dc}
+#dlg .ccx .c5hint{background:#fff4dc;border:1px solid #c9a227;padding:6px 8px;font-weight:700;color:#7a4a00;font-size:14px;line-height:1.45}
+#dlg .cc580f .c5r:not(.c5w2){grid-template-columns:10.6em minmax(0,1fr) 2.8em}#dlg .cc580f{margin-top:2px}#dlg .cc580f .c5fold{width:100%}#dlg .cc580f .c5fold .c5l{max-width:640px;margin-top:3px}
+#dlg .ccx .c5r.c5f4 .c5vl{gap:4px}
+#dlg .ccx .c5r .c5vl input.ccin{width:64px!important;font-size:14px!important;padding:3px 5px!important}
+#dlg .ccx .c5r .c5vl input.ccin.s{width:46px!important}
+#dlg .ccx .c5r .ccbox{min-width:58px}
+#dlg .ccx .c5r select{font-size:13px!important;padding:2px 2px!important;margin:0!important}
+#dlg .ccx .c5r .c5vl label.cck{font-weight:700}
+#dlg .ccx .c5r.c5w2{grid-template-columns:1fr 2.8em;grid-template-areas:"nm sw" "vl vl";row-gap:3px}#dlg .ccx .c5r.c5w2 .c5nm{grid-area:nm}#dlg .ccx .c5r.c5w2 .c5vl{grid-area:vl;padding-left:24px}#dlg .ccx .c5r.c5w2 .c5sw{grid-area:sw}
+#dlg .ccx .c5r.c5wide .c5vl{padding-left:24px}#dlg .ccx .c5r.cc7 .c5vl{padding-left:0}
+
 #dlg .ccx #cbClear{font-size:13px;padding:2px 8px;margin-left:2px}
 @media (max-width:560px){#dlg .ccx .cci{grid-template-columns:1fr auto;grid-template-areas:"nm sw" "vl vl"}#dlg .ccx .ccvl{text-align:left}}
 @media (max-width:560px){#dlg .ccx .sgc.sgw{grid-column:span 4}}
@@ -1583,6 +1611,21 @@ html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #dkG
 html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #bottom{background:var(--low578)!important;border-top-color:var(--cbg576)!important}
 html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #bottom #tbl{background:var(--low578)!important}
 html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.ly578 #bottom #tbl th{background:#e2e5e9!important}
+/* 580：换颜色小框（两行彩色小圆点）；深色＝功能区整体反色，灯和图片反回来；路单区底色单独选 */
+#th580Pop{position:fixed;z-index:9999;background:#fff;border:1px solid #9aa1ab;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);padding:5px 8px;font-size:12px;color:#111;font-family:"Microsoft YaHei","微软雅黑","PingFang SC","Noto Sans SC",sans-serif}
+#th580Pop .th5r{display:flex;align-items:center;gap:4px;padding:3px 0}
+#th580Pop .th5r+.th5r{border-top:1px solid #e3e5e8}
+#th580Pop .th5r>b{width:3.6em;flex:none;font-weight:700;font-size:12px}
+#th580Pop .th5i{display:flex;flex-direction:column;align-items:center;gap:2px;width:3.4em}
+#th580Pop .th5d{width:22px;height:22px;border-radius:50%;border:1px solid #7c838d;padding:0;margin:0;cursor:pointer;box-sizing:border-box}
+#th580Pop .th5d.on{outline:2px solid #1558bb;outline-offset:2px}
+#th580Pop .th5n{font-size:11px;color:#374151;white-space:nowrap;line-height:12px}
+html body.th580dk #top{filter:invert(1) hue-rotate(180deg)}
+html body.th580dk #top img,html body.th580dk #top .tl i,html body.th580dk #top video{filter:invert(1) hue-rotate(180deg)}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.lw580.lw580.lw580 #bottom{background:var(--lw580)!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.lw580.lw580.lw580 #bottom #tbl{background:var(--lw580)!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574.ly575.ly576.ly576c.lw580.lw580.lw580 #bottom #tbl th{background:var(--lwth580)!important}
+
 </style>
 </head>
 <body>
@@ -1905,6 +1948,18 @@ function mcStats(scope = 'cur', skip = 0) {   // 417：scope 'cur' 本回合 / '
   if (!nW || !nL || (scope === 'cur' && nW + nL < MC_MIN)) return { ready: false, nW, nL };
   const wa = sW / nW / 100, la = sL / nL / 100, p = nW / (nW + nL), k = DIRECTION === 'P' ? 1 : 0.95, be = (1 - p) / (k * p);
   return { ready: true, nW, nL, wa, la, ratio: wa / la, p, be, ls };
+}
+function mcHint580u() { const el = $('mcHint580'); if (el) el.textContent = mcHint580Text(); }   // 580：码差比提示（只提示，不改下一注框）
+function mcHint580Text() {
+  let d = null; try { d = view && view.entry ? mcDiag(view.entry, 'cur') : null; } catch {}
+  if (!d) return '本回合赢、输各有一口才有提示';
+  let ai = null; try { ai = avgInfo(); } catch {} const low = ai && ai.kind === '平均负' && ai.value > 0 ? ceil5(ai.value) : 0;
+  if (!(low > 0)) return '现在没有平均负（账户不亏），不用调';
+  const tEl = $('cbTotal'), tt = tEl ? Number(String(tEl.textContent).replace(/[^0-9.]/g, '')) : comboTen(view.entry), mid = Math.max(tt > 0 ? tt : 0, low), hi = Math.round(mid * 2 / 5) * 5, r5 = (x) => Math.round(x / 5) * 5;
+  const x = d.m.ratio, be = d.m.be, g = d.goal; let v, w; if (x < be) { v = low; w = '码差比亏'; } else if (x < g) { v = mid; w = '码差比刚过保本'; } else { v = r5(mid * 1.5); w = '码差比好'; }
+  v = Math.min(v, hi); let lc = null; try { lc = limitCap(); } catch {} if (lc !== null && lc > 0 && v > lc) v = lc; if (v < 5) v = 5;
+  const s = Number(($('stake') || {}).value), now = s >= 1 ? (s < v ? '｜下一注' + s + '偏低，加到' + v : s > v ? '｜下一注' + s + '偏高，降到' + v : '｜下一注' + s + '刚好') : '';
+  return w + '，这口打' + v + '（范围' + low + '～' + hi + '）' + now;
 }
 function srAvgLoss() { try { const d = assetDisplay(ses.engine.smallRound(), DIRECTION, true), x = Number(String(d.average).replace(/[^0-9.\-]/g, '')); return Number.isFinite(x) && x < 0 ? -x : 0; } catch { return 0; } }   // 417：小回合平均负
 const DIAG_STOP_ON = false;   // 535：打法诊断里“连输两口停打”去掉（隐藏保存，改成 true 就回来）；只管显示，不影响下一注
@@ -3401,13 +3456,39 @@ function l575() {
 const L576 = true;   // 576（他定的）：闲▸、五星、追加这一排从预赢预输下面挪到灰区右边码洞那一格（码洞均洞在上，五星在下）。只是排版，改成 false 回到575
 function l576() {
   const st = document.querySelector('#dkAn .c549st'), sr = $('dkScoreRow'); if (!st || !sr) return;
-  st.append(sr); document.body.classList.add('ly576'); if (CARD576) document.body.classList.add('ly576c'); if (CARD576 && CLR578) { if (LOW579) document.body.classList.add('ly579'); if (clr578On()) document.body.classList.add('ly578'); const cb = $('clrBtn578'); if (cb) { cb.hidden = false; cb.onclick = () => { const on = !document.body.classList.contains('ly578'); document.body.classList.toggle('ly578', on); try { localStorage.setItem(CLR578_KEY, on ? '1' : '0'); } catch {} }; } }
+  st.append(sr); document.body.classList.add('ly576'); if (CARD576) document.body.classList.add('ly576c'); if (CARD576 && CLR578) { if (LOW579) document.body.classList.add('ly579'); if (clr578On()) document.body.classList.add('ly578'); const cb = $('clrBtn578'); if (cb) { cb.hidden = false; cb.onclick = TH580 ? (e) => { e.stopPropagation(); th580Pop(cb); } : () => { const on = !document.body.classList.contains('ly578'); document.body.classList.toggle('ly578', on); try { localStorage.setItem(CLR578_KEY, on ? '1' : '0'); } catch {} }; } if (TH580) th580Apply(); }
 }
 const CLR578_KEY = 'zdz81858-clr578', clr578On = () => { try { return localStorage.getItem(CLR578_KEY) !== '0'; } catch { return true; } };   // 578（他要的）：“换颜色”按钮——点一下回577白卡片，再点回578灰色；存本机，四套系统共用一个选择，默认灰色
+const TH580 = true;   // 580（他定的）：换颜色改成点一下弹小框，两行彩色小圆点：上面功能区（白卡、灰卡、深色、淡蓝灰、米色），下面路单区（浅灰白、纸白、淡米、淡蓝、淡绿），点哪个换哪个，各自存在本机，四个系统共用。默认＝579的样子。改成 false 回到579的一键切换
+const TH580_KEY = 'zdz81858-th580', LW580_KEY = 'zdz81858-lw580';
+const TH580_L = [['w', '白卡', '#ffffff', '#dadde3'], ['g', '灰卡', '#e4e7eb', '#b4bac3'], ['dk', '深色', '#2c323a', '#15181c'], ['bl', '淡蓝灰', '#e6edf5', '#b9c6d6'], ['bg', '米色', '#f4eee2', '#d8cdb6']];
+const LW580_L = [['l', '浅灰白', '#f8f9fb', '#eceef1'], ['w', '纸白', '#ffffff', '#f1f2f4'], ['m', '淡米', '#fbf7ee', '#f0e9da'], ['b', '淡蓝', '#f2f6fb', '#e3ebf5'], ['gr', '淡绿', '#f2f8f3', '#e2eee4']];
+function th580Get() { try { const v = localStorage.getItem(TH580_KEY); if (TH580_L.some((x) => x[0] === v)) return v; return localStorage.getItem(CLR578_KEY) === '0' ? 'w' : 'g'; } catch { return 'g'; } }
+function lw580Get() { try { const v = localStorage.getItem(LW580_KEY); return LW580_L.some((x) => x[0] === v) ? v : 'l'; } catch { return 'l'; } }
+function th580Apply() {
+  const b = document.body, t = th580Get(), l = lw580Get(), T = TH580_L.find((x) => x[0] === t), L = LW580_L.find((x) => x[0] === l);
+  b.classList.toggle('ly578', t !== 'w'); for (const k of ['dk', 'bl', 'bg']) b.classList.toggle('th580' + k, t === k);
+  if (t === 'bl' || t === 'bg') { b.style.setProperty('--card578', T[2]); b.style.setProperty('--cbg576', T[3]); }
+  else if (t === 'dk') { b.style.setProperty('--card578', '#d3d8de'); b.style.setProperty('--cbg576', '#eaecef'); }   // 深色：整个功能区反色（红还是红、蓝还是蓝），灯和图片再反回来保持原色
+  else { b.style.removeProperty('--card578'); b.style.removeProperty('--cbg576'); }
+  b.classList.add('lw580'); b.style.setProperty('--lw580', L[2]); b.style.setProperty('--lwth580', L[3]);
+}
+function th580Pop(btn) {
+  let p = document.getElementById('th580Pop'); if (p) { p.remove(); return; }
+  p = document.createElement('div'); p.id = 'th580Pop';
+  const dot = (g, x, on) => `<span class="th5i"><button type="button" class="th5d${on ? ' on' : ''}" data-g="${g}" data-k="${x[0]}" aria-label="${x[1]}" style="background:linear-gradient(135deg,${x[3]} 0 46%,${x[2]} 46%)"></button><span class="th5n">${x[1]}</span></span>`;
+  const t = th580Get(), l = lw580Get();
+  p.innerHTML = `<div class="th5r"><b>功能区</b>${TH580_L.map((x) => dot('t', x, x[0] === t)).join('')}</div><div class="th5r"><b>路单区</b>${LW580_L.map((x) => dot('l', x, x[0] === l)).join('')}</div>`;
+  document.body.appendChild(p); const r = btn.getBoundingClientRect(); p.style.top = Math.round(r.bottom + 4) + 'px'; p.style.left = Math.round(Math.max(4, Math.min(r.left, innerWidth - p.offsetWidth - 4))) + 'px';
+  p.onclick = (e) => { const d = e.target.closest('.th5d'); if (!d) return; e.stopPropagation(); try { if (d.dataset.g === 't') { localStorage.setItem(TH580_KEY, d.dataset.k); localStorage.setItem(CLR578_KEY, d.dataset.k === 'w' ? '0' : '1'); } else localStorage.setItem(LW580_KEY, d.dataset.k); } catch {} th580Apply(); p.querySelectorAll(`.th5d[data-g="${d.dataset.g}"]`).forEach((x) => x.classList.toggle('on', x === d)); };
+  const h = (e) => { if (!document.getElementById('th580Pop')) { document.removeEventListener('click', h); return; } if (!p.contains(e.target) && e.target !== btn) { p.remove(); document.removeEventListener('click', h); } };
+  setTimeout(() => document.addEventListener('click', h), 0);
+}
 const LOW579 = true;   // 579（他定的）：下面路单区调成浅白色 #f8f9fb（比578的 #eef0f3 亮，不用纯白），表头 #eceef1；上面卡片区不动。只改颜色，改成 false 回到578
 const CLR578 = true;   // 578（他定的）：卡片颜色——上面底色中灰、卡片浅灰（不用白），下面路单区更浅的灰，上深下浅。只改颜色，改成 false 回到577
 const CARD576 = true;   // 576（他定的）：卡片式——底色浅灰，每块一张白色圆角卡片，卡片之间留空，不画线；标题在卡片左上角。只改样子，改成 false 回到575那种线框
 const TB576 = true;   // 576（他定的）：顶上两条提示条去掉——“右侧三分之一窗口”不再出（开关保留），“还没下载备份”改成“下载备份”按钮上一个小红点。改成 false 回到575
+const CC580 = true;   // 580（他定的）：注码组合重新排版（一行一项、每块从1编号、没用的收进最底下）＋码差比提示（只提示，不算下注）。只挪位置，计算不变。改成 false 回到579
 const ZW576 = true;   // 576（他定的）：庄路模仿、胜进提示的字改成大白话（例：“单庄到位，不追”→“单庄出完了，这口不买”）。只改字，改成 false 回到575
 const LY549 = true;
 function kz553(t) { return esc(t).replace(/庄强/g, '<span class="k553">庄强</span>').replace(/闲强/g, '<span class="x553">闲强</span>'); }   // 553：庄强红字、闲强蓝字，别的黑字
@@ -5506,14 +5587,69 @@ const openCombo = guard(async () => {
     sgc('sgm', '第四口起（打勾选一种）', radios('sgM', [['alt', '交替'], ['inc', '递增'], ['flat', '平注']], sgM0)),
     sgc('sgw px', mirrorText('打闲：拍拍闲 · 突破打单跳 · 下轨超卖闲强（蓝色）', DIRECTION), '—', 'sgPxV')].join('')}</div></div>`;
   const gG0 = grp('⑦', mirrorText('买闲注码', DIRECTION), [cell(mirrorText('拍拍闲 ／ 庄转闲', DIRECTION), `${mirrorText('拍拍闲', DIRECTION)} <input id="pxPat" inputmode="decimal" value="${esc(cm.settings.pxPat || '')}" class="ccin s"> ${mirrorText('庄转闲', DIRECTION)} <input id="pxZzx" inputmode="decimal" value="${esc(cm.settings.pxZzx || '')}" class="ccin s">`, '', 'ccw2')], mirrorText('出这个买点下一注就打框里的数（蓝色）；空着不写', DIRECTION));   // 474：两个放在同一格
-  const html = `<label style="display:${cmOn() ? 'none' : 'block'};margin:0 0 6px;font-weight:700;color:#bd1935"><input type="checkbox" id="ccOn"${coverCombo ? ' checked' : ''}> 全买点接注码组合（关＝全买点只用平均负；开＝用下面合计）</label><div class="ccw ccx"><div class="ccA">${gA}</div><div class="ccB">${gB}${MODE === 'S' ? gD : `<div hidden>${gD}</div>`}${gF0}${MODE === 'U' ? '' : gXQ}${MODE === 'U' ? '' : gSB}</div><div class="ccB ccC">${gF}${MODE === 'S' ? gC : `<div hidden>${gC}</div>`}${gE}</div></div>
+  const html0 = `<label style="display:${cmOn() ? 'none' : 'block'};margin:0 0 6px;font-weight:700;color:#bd1935"><input type="checkbox" id="ccOn"${coverCombo ? ' checked' : ''}> 全买点接注码组合（关＝全买点只用平均负；开＝用下面合计）</label><div class="ccw ccx"><div class="ccA">${gA}</div><div class="ccB">${gB}${MODE === 'S' ? gD : `<div hidden>${gD}</div>`}${gF0}${MODE === 'U' ? '' : gXQ}${MODE === 'U' ? '' : gSB}</div><div class="ccB ccC">${gF}${MODE === 'S' ? gC : `<div hidden>${gC}</div>`}${gE}</div></div>
     <details class="cch"><summary>说明（点开看） ▸</summary><p class="sync" style="text-align:left">平均负、平均码洞、虚拟追加自动填（虚拟追加按下风口数分摊成每口）；<br>增量资金手动填。<br>资金动态、注码动态：选好档位，只加比平均负多出的部分（资金动态＝平均负×0.3起，注码动态＝所选注码减平均负），有手气时打勾，没有就不勾。<br>${cmOn() ? '综合模式（现在用的具体名称买点）：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。全买点在综合模式里不用，那个勾已经收起来。' : '打开“全买点接注码组合”：第一口只打平均负；输了还是平均负；赢了下一口胜进打上面合计。关着就一直只打平均负。'}<br>第三口锁利（打勾才用）：连赢两口（两连庄）后的第三口＝合计减锁利金额，比如合计130、锁20 → 打110；没开递增时第四口起恢复合计。<br>第四口起递增（打勾才用）：第四口＝第三口＋递增，第五口＝第四口＋递增，以此类推，比如第三口110、递增20 → 130、150、170……输一口重新开始。<br>交替锁利（打勾才用，用上面锁利框的金额，跟递增二选一）：一口合计、一口锁利轮着打，比如平均负80、合计130、锁20 → 80、130、110、130、110……输一口重新开始。<br>五星只作参考。闲强转庄强并满足近20口至少12庄、近10口至少6庄后，按下一口的位置亮星。单跳只看第一颗，二连看前两颗，三连看前三颗。<br>第一、第三颗各一星，第二颗两星。庄强长路、拍拍庄、当前买点本回合至少10次且命中率达到55%各加一星，交替行情减一星。点击星星可看明细。<br>五星到一星依次指向盈亏整理中第一到第五大亏损，没有对应记录就不显示箭头。星级不是胜率。点星星可设置一星、二星、三星至五星的基础注码。星下方输入追加金额，只加一次。无星时按原注码组合，不加追加金额。星级设置保存在本机，红箭头不影响注额。<br>近6口纠正：码差比最近6口变红时，买点明细后面写“建议下一口多少、最快几口回绿”（只提示）；最低、最高、每级差在这里改，默认60、250、20；后面打勾＝开，不勾＝关（关了不提示、右边那列灯不亮）。<br>无信号买庄三注：无信号买庄出来以后，第一注、第二注、第三注按这三个框打（比如60、80、100），第四注起不填、自己手填；出闲这一组结束，下一组无信号买庄出来再从第一注开始。框里的数一直留着，自己改才变；三个都空着就照原来的打法。</p></details>`;
+  // 580（他定的）：注码组合重新排版——去掉①②编号，每块从1重新编号，一行一项，标签、数字、框对齐成列；同类放一起；没用的收进最底下“不起作用”；最底下加码差比提示（只提示，不算下注）。只挪位置，框里的数、勾、算法一样不变。改成 false 回到579
+  const html580 = (() => {
+    let n = 0; const no5 = () => `<i class="c5no">${++n}</i>`;
+    const R = (name, val, sw = '', cls = '') => `<div class="c5r${cls ? ' ' + cls : ''}"><span class="c5nm">${no5()}${name}</span><span class="c5vl">${val}</span><span class="c5sw">${sw}</span></div>`;
+    const B = (title, rowsFn, note = '', cls = '') => { n = 0; const rs = rowsFn(); return `<div class="c5gp${cls ? ' ' + cls : ''}"><div class="c5gt">${title}${note ? `<span class="c5gn">${note}</span>` : ''}</div><div class="c5l">${rs.join('')}</div></div>`; };
+    const SW = (attrs) => `<label class="cck"><input type="checkbox" ${attrs}>开</label>`;
+    const mu = (t) => `<span class="ccmu">${t}</span>`;
+    const ci = (id, v, s = '') => `<input id="${id}" inputmode="decimal" value="${esc(v || '')}" class="ccin${s ? ' s' : ''}">`;
+    const it = ([k, t]) => R(esc(t), k === 'increment' ? `${ci('f0', cm.settings.increment)} <button type="button" id="cbClear">清零</button>` : `${pick(k)}<span id="cv_${k}" class="ccbox">${esc(comboShow(items[k]))}</span>`, `<label class="cck"><input type="checkbox" data-ck="${k}"${chk[k] ? ' checked' : ''}>开</label>`);
+    const nt = book.notes || {}, S5 = MODE === 'S';
+    const top = B('注码来源', () => [...COMBO_ITEMS.slice(0, 4).map(it), '<div class="c5sep"></div>', ...COMBO_ITEMS.slice(4).map(it), '<div class="c5sep"></div>',
+      `<div class="c5r c5wide cc7"><span class="c5nm">${no5()}资金形态及注码形态</span><span class="c5vl">${g7.slice(g7.indexOf('<span class="ccvl">') + 19, g7.lastIndexOf('</span></div>'))}</span></div>`,
+      `<div class="c5r cctot"><span class="c5nm">${no5()}合计</span><span class="c5vl"><b id="cbTotal">—</b> ${mu('打勾的相加，凑整十')}</span><span class="c5sw"></span></div>`], '打勾的相加＝合计');
+    const zh = B(mirrorText('打庄', DIRECTION), () => [
+      R('胜进提前', `<label class="cck"><input type="checkbox" id="weZq"${nt.wjEarlyZq !== false ? ' checked' : ''}>${mirrorText('要庄强', DIRECTION)}</label>`, SW(`id="weOn"${nt.wjEarly !== false ? ' checked' : ''}`)),
+      R('两连加注', `加 ${ci('twoAdd', nt.twoAdd)}`),
+      R('胜进加码', `加 ${ci('wjAdd', cm.settings.wjAdd)}`)]);
+    const xi = B(mirrorText('打闲', DIRECTION), () => [
+      R('注码', ci('sgX', nt.sgX)),
+      R('锁利', ci('sgL', nt.sgL)),
+      R('第四口起', radios('sgM', [['alt', '交替'], ['inc', '递增'], ['flat', '平注']], ['alt', 'inc', 'flat'].includes(nt.sgMode) ? nt.sgMode : 'inc'), '', 'c5w2'),
+      R(mirrorText('打闲说明', DIRECTION), `<b id="sgPxV" class="c5px">—</b>`),
+      ...(MODE === 'U' ? [] : [R(mirrorText('闲强小碎步', DIRECTION), [0, 1, 2, 3].map((i) => ci('sbOth' + i, ((book.notes || {}).sbOth || [])[i], 1)).join(''), '', 'c5f4 c5w2')])], mirrorText('输了这一组结束', DIRECTION));
+    const ns = B(mirrorText('无信号买庄', DIRECTION), () => [
+      R('三注金额', ['nsA', 'nsB', 'nsC'].map((k) => ci(k, cm.settings[k], 1)).join(' ')),
+      ...(MODE === 'U' ? [] : [R(mirrorText('闲强绿灯', DIRECTION), `首注 ${ci('xqA', cm.settings.xqA, 1)} 锁利 ${ci('xqL', cm.settings.xqL, 1)}`, '', 'c5w2'),
+        R(mirrorText('闲强绿灯第3口起', DIRECTION), radios('xqM', [['alt', '交替'], ['flat', '平注'], ['up', '上进']], cm.settings.xqM || 'alt'), '', 'c5w2'),
+        '<div hidden>' + R(mirrorText('庄强小碎步', DIRECTION), sbIn('sbOwn')) + '</div>'])], MODE === 'U' ? '' : mirrorText('庄强小碎步在买点明细里填', DIRECTION));
+    const dz = B('递增递减', () => [
+      R('第三口锁利', `减 ${ci('f1', cm.settings.lock)}`, SW(`id="lkOn"${cm.settings.lockOn ? ' checked' : ''}`)),
+      R('第四口起递增', `加 ${ci('f2', cm.settings.step)}`, SW(`id="stOn"${cm.settings.stepOn ? ' checked' : ''}`)),
+      R('交替锁利', mu('用锁利的数'), SW(`id="alOn"${cm.settings.altOn ? ' checked' : ''}`)),
+      R('平注', mu('都打合计'), SW(`id="flOn"${!cm.settings.stepOn && !cm.settings.altOn ? ' checked' : ''}`))], '三选一');
+    const xsAddRow = (lab) => R(lab, `加 ${ci('f3', cm.settings.xsAdd)}`, S5 ? '' : SW(`id="xsOn"${cm.settings.xsOn ? ' checked' : ''}`));
+    const scRows = () => [
+      R('综合建议', mu(S5 ? '胜进口加系数' : '勾留着'), SW(`id="zhOn"${cm.settings.zhOn !== false ? ' checked' : ''}`)),
+      R('评分加注', `每分 ${ci('f5', cm.settings.scStep || '10')}`, SW(`id="scOn"${cm.settings.scOn ? ' checked' : ''}`)),
+      R('每注盈利', `加 ${ci('f4', cm.settings.mcAdd)}`, SW(`id="mcOn"${cm.settings.mcOn ? ' checked' : ''}`))];
+    const sc = S5 ? B('评分打庄加注', () => [...scRows(), xsAddRow('消数加码')], '评分打庄还在用') : '';
+    const mc = B('码差比提示', () => [
+      R('码差比', `<span class="ccdg">${mcText}</span>`, '', 'c5wide'),
+      R('近6口纠正', `最低 ${ci('fxLo', cm.settings.fxLo || '60', 1)} 最高 ${ci('fxHi', cm.settings.fxHi || '250', 1)} 级差 ${ci('fxSt', cm.settings.fxStep || '20', 1)}`, SW(`id="fxOn"${cm.settings.fxOn !== false ? ' checked' : ''}`), 'c5w2'),
+      `<div class="c5hint" id="mcHint580">—</div>`], '只提示，不算下注');
+    n = 0; const fold = `<details class="ccfold c5fold"><summary>▸ 不起作用的几项（留着，点开看）</summary><div class="c5l">` + [
+      ...(cmOn() ? [R('全买点接注码组合', mu('综合买点模式不用'), `<label class="cck"><input type="checkbox" id="ccOn"${coverCombo ? ' checked' : ''}>开</label>`)] : []),
+      ...(S5 ? [] : scRows()),
+      ...(S5 ? [R('消数加码开关', mu('勾不勾都一样'), SW(`id="xsOn"${cm.settings.xsOn ? ' checked' : ''}`))] : [xsAddRow('消数加码')]),
+      R('消数从哪笔消', radios('xsT', [['auto', '自动'], ...T3], cm.settings.xsTier || 'auto'), '', 'c5w2'),
+      R('自动最高档', `<select id="xsMax" class="ccsel">${T3.map(([k, t]) => `<option value="${k}"${(cm.settings.xsMax || '0') === k ? ' selected' : ''}>最高消到${t}</option>`).join('')}</select>`),
+      R('交替行情消', radios('xsA', T3, cm.settings.xsAlt || '2'), '', 'c5w2')].join('') + `</div></details>`;
+    const ccTop = cmOn() ? '' : `<label style="display:block;margin:0 0 6px;font-weight:700;color:#bd1935"><input type="checkbox" id="ccOn"${coverCombo ? ' checked' : ''}> 全买点接注码组合（关＝只用平均负；开＝用合计）</label>`;
+    const more = `<br><b>580各项说明</b><br>打庄·胜进提前：0.1开庄后，庄路模仿提示两连／三连庄，第二口直接打胜进；赢了锁利一口，再照递增递减那块打。勾“要庄强”＝强弱图庄强刚亮（6口内）才提前。<br>打庄·两连加注：0.1开庄后第二口赢了，第三口＝第二口金额＋这个数（不打胜进）：庄路模仿判两连庄；或判单跳、强弱图不是庄强。单跳又庄强、三连庄照常打胜进；空着＝照原来。<br>打庄·胜进加码：胜进口消盈亏整理最大那笔输时再加这个数，空着＝0。<br>打闲：拍拍闲、突破打单跳、下轨超卖闲强那几口照这里打（蓝色）；输了这一组结束，下个信号从第一口重来。<br>闲强小碎步：指标亮了每口都打：第一口打第1框，赢了回第1框，输了打下一框，最后一框输了回第1框；只用填了的框；指标灭了停；框都空着＝只提示不打。<br>无信号买庄·闲强绿灯：闲强加绿灯时买庄：第1口打首注，第2口首注减锁利，第3口起照打法；上进每口加锁利，第7口以后不再加；输了从首注重来。首注空着就照三注金额打。<br>码差比提示：低＝平均负，中＝上面合计，高＝合计的2倍（不会超过）。码差比亏的时候往低靠，刚过保本打中间，好的时候往高走。只是提示，下一注框不变。`;
+    return `${ccTop}<div class="ccw ccx cc580"><div class="ccA">${top}</div><div class="ccB">${zh}${dz}${ns}</div><div class="ccB ccC">${xi}${sc}${mc}</div></div><div class="ccx cc580f">${fold}</div>` + html0.slice(html0.indexOf('<details class="cch">')).replace('</p></details>', more + '</p></details>');
+  })();
+  const html = CC580 ? html580 : html0;
   $('dlg').classList.add('ccwide'); const pr = ask('注码组合｜开着的项目相加＝下一注金额', [], [['取消', ''], ['保存', 'ok', 'primary']], html); pr.finally(() => $('dlg').classList.remove('ccwide'));   // 426：注码组合框加宽、分左右两栏
   const inc = $('f0'), okInc = () => { const v = inc.value.trim(); return v && /^\d+(\.\d+)?$/.test(v) && Number(v) > 0 ? v : ''; };
   const fdSel = $('selFd'), cdSel = $('selCd');
   const live = () => { const dv = dynItems(view.current, Number(fdSel.value), Number(cdSel.value)); items.fund_dyn = dv.fund_dyn; items.count_dyn = dv.count_dyn; $('cv_fund_dyn').textContent = comboShow(dv.fund_dyn); $('cv_count_dyn').textContent = comboShow(dv.count_dyn);
     const it = { ...items, increment: okInc() ? comboValues({}, null, '', okInc(), DIRECTION).increment : null }, c = {};
-    $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { c[x.dataset.ck] = x.checked; }); const t = comboTotal(it, c); $('cbTotal').textContent = t === '—' ? '—' : roundTen(t); };
+    $('dlgbody').querySelectorAll('[data-ck]').forEach((x) => { c[x.dataset.ck] = x.checked; }); const t = comboTotal(it, c); $('cbTotal').textContent = t === '—' ? '—' : roundTen(t); if (CC580) mcHint580u(); };
   { const tri = (keep) => { for (const id of ['stOn', 'alOn', 'flOn']) if (id !== keep) $(id).checked = false; if (!$('stOn').checked && !$('alOn').checked) $('flOn').checked = true; };   // 491：递增、交替、平注三选一；都不勾就是平注
     $('alOn').onchange = () => tri($('alOn').checked ? 'alOn' : null); $('stOn').onchange = () => tri($('stOn').checked ? 'stOn' : null); $('flOn').onchange = () => tri('flOn'); }   // 407：交替锁利和递增二选一
   const sgShow = () => { const x = Number($('sgX').value), l = Number($('sgL').value), m = ($('dlgbody').querySelector('input[name=sgM]:checked') || {}).value || 'inc', t = x > 0 ? sgList({ x, l: l > 0 ? l : 0, mode: m }) : '空着＝不自动填'; $('sgPxV').textContent = t; };   // 482
