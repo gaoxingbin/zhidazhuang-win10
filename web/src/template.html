@@ -1451,6 +1451,54 @@ html body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #hintRow #winHint .wt{max
 html.phone body.desk.ly549.ly550.ly551 #dkAn .dkcells.g549 > #hintRow #winHint .wt{max-height:35px}
 #bo550 .bo{color:#fff;background:#7b2fbf;border-radius:4px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #bo550 .bo.bol{background:#1558bb}
+/* 574（他定的）：功能区挪格子，只改位置不改计算（开关 L574）：
+   ① 右边“预赢：预输：超卖输N次”挪进五星那一格，五星在上、它在下；
+   ② 中间“码洞 起90／均洞”挪到右边空出来的那一格；
+   ③ 综合指标挪到中间空出来的那一格（乱路灯上面），跟乱路灯、小碎步灯、码差比、打法诊断五个小框合成一个大框，字放大一点；
+   ④ 左边庄路模仿、买点明细并成一格，字放大。 */
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > #dkVerd{display:flex!important;flex-direction:row!important;align-items:center;gap:4px;flex:1 1 0;min-height:0;height:auto;margin:0!important;padding:0 3px 0 6px!important;box-sizing:border-box;border:0;border-radius:0;background:transparent;overflow:hidden;position:relative}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > #dkVerd > .vbar{display:none!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > #dkVerd > #dkVTl551{display:flex;flex:none;align-self:center;padding:2px;border-radius:50%;margin:0 4px 0 0}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > #dkVerd > #dkVTl551 i{flex:0 0 14px;width:14px;height:14px;min-height:14px;max-height:14px;animation:none!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > #dkVerd b{flex:1;min-width:0;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:baseline!important;align-content:center!important;text-align:left;white-space:normal;font-size:15px!important;line-height:18px!important;font-weight:800;column-gap:6px}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > #dkVerd b .vl1{display:inline-flex;align-items:baseline;white-space:nowrap;flex-wrap:nowrap}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > #dkVerd b .vl2{font-size:11.5px!important;line-height:15px!important;font-weight:700!important}
+html.phone body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > #dkVerd b{font-size:13px!important;line-height:16px!important}
+html.phone body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > #dkVerd b .vl2{font-size:10.5px!important;line-height:13px!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > #dkVerd #dkVTog{flex:none;align-self:center}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells.g549 > #dkVerd{display:none!important}
+/* 中间大框：综合指标（上面那格）＋乱路灯、小碎步灯、码差比、打法诊断，四边一道粗框，里面小框照旧 */
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells.g549 > .c549ly,html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells.g549 > .c549sb,html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells.g549 > .c549mc,html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells.g549 > .dknote3{margin-top:0!important;margin-bottom:0!important;border-left:2px solid #2b2b2b!important;border-right:2px solid #2b2b2b!important;border-top:0!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells.g549 > .c549ly{border-top:1px solid #3f3f3f!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells.g549 > .dknote3{border-bottom:2px solid #2b2b2b!important;border-radius:0 0 4px 4px;margin-bottom:1px!important}
+html:not(.phone) body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .g549 .c549ly #lyBox .lyL{font-size:11px;line-height:11.5px;max-height:23px}
+html:not(.phone) body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .g549 .c549sb #sbW549{font-size:11.5px!important}
+html:not(.phone) body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .g549 .mt549{font-size:12px}
+html:not(.phone) body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .g549 .dknote3 > #dkDiag > #dkDiagT{font-size:13px!important;line-height:14px}
+/* 左边：庄路模仿、买点明细并成一格 */
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells.g549 > #hintRow{grid-row:1/4!important;margin-bottom:0!important;border-bottom:1px dashed #9a978f!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells.g549 > #dkStrip{grid-row:4/6!important;margin-top:0!important;border-top:0!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells.g549 > #hintRow #winHint .wl{font-size:12px!important;line-height:13px!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells.g549 > #hintRow #winHint .wt{font-size:13px;line-height:15px;max-height:60px}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells .dkstrip #entryCap{font-size:13px!important;line-height:15px!important;max-height:45px}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells .dkstrip .vlab{font-size:12px!important}
+/* 右边：五星在上，预赢预输和超卖次数在下 */
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells.g549 > .c549st{flex-direction:column!important;align-items:stretch!important;justify-content:flex-start;padding:7px 4px 24px!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .g549 .c549st > #dkScoreRow:not([hidden]){flex:0 0 auto;margin-top:0}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .g549 .c549st > .dc.c549g{--dg:13.5px;display:flex;flex-direction:column;justify-content:center;gap:1px;flex:1 1 auto;min-height:0;height:auto!important;margin:4px 0 0!important;padding:2px 4px!important;border:0!important;border-top:1px dashed #9a978f!important;background:transparent!important;overflow:hidden}
+html.phone body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .g549 .c549st > .dc.c549g{--dg:12.5px}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .g549 .c549st > .dc.c549g .r{font-size:var(--dg)}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .g549 .c549st > .dc.c549g .t,html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .g549 .c549st > .dc.c549g .v{font-size:var(--dg)}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .g549 .c549st > .dc.c549g > #bo550{display:flex;justify-content:flex-end;flex:0 0 auto;min-height:0;margin-top:1px;line-height:14px;font-size:11px;font-weight:900;overflow:hidden}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .g549 .c549st > .dc.c549g > #bo550:empty{display:none}
+
+/* 574（他定的）：中间五格一样大 */
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkGrid > .dkcol > .dc.ph574{flex:1 1 auto;min-height:0;margin:1px 2px 0!important;border:0!important;background:transparent!important;box-shadow:none!important;pointer-events:none;visibility:hidden}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #dkAn .dkcells.g549 > #m574{position:absolute!important;grid-column:9/17!important;grid-row:1/6!important;top:calc(-1 * var(--r574,0px));bottom:1px;left:2px;right:2px;height:auto!important;margin:0!important;z-index:2;display:flex!important;flex-direction:column!important;border:2px solid #2b2b2b!important;border-radius:4px;background:var(--dk-bg)!important;overflow:hidden;box-sizing:border-box!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > *{flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:inset 0 1px 0 #3f3f3f;box-sizing:border-box!important;overflow:hidden;position:relative!important;background:transparent!important;padding-top:0!important;padding-bottom:0!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > #dkVerd{box-shadow:none;display:flex!important;flex-direction:row!important;align-items:center}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > .c549ly,html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > .c549sb,html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > .c549mc,html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > .dknote3{display:block!important}
+html body.desk.ly549.ly550.ly551.ly552.ly553.ly574 #m574 > .c549sb[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -3204,6 +3252,20 @@ queueMicrotask(() => { if (!DESK) return;   // 365：手机版也一样（格子
   }
   try { render(); } catch {}
 });
+const L574 = true;   // 574（他定的）：功能区挪格子——预赢预输和超卖次数进五星那格（五星在上）；码洞起90挪到右边；综合指标挪到中间乱路灯上面，跟四个小框合成一个大框；左边庄路模仿和买点明细并成一格。只改位置和字号，不改计算。改成 false 回到573
+function l574() {
+  const cols = document.querySelectorAll('#dkGrid > .dkcol'), c2 = cols[1], c3 = cols[2], sh = $('dkSHole'), verd = $('dkVerd'), st = document.querySelector('#dkAn .c549st');
+  const g = c3 && c3.querySelector(':scope > .dc.c549g'); if (!c2 || !c3 || !sh || !g || !verd || !st) return;
+  c3.replaceChild(sh, g); const tg = $('x549Tog'); if (tg && tg.parentNode === st) st.insertBefore(g, tg); else st.append(g);
+  // 574（他定的）：中间五格一样大——综合指标、乱路灯、小碎步灯、码差比、打法诊断放进同一个大框，平均分高度
+  const gg = document.querySelector('#dkAn .dkcells.g549'), ph = document.createElement('div'); ph.className = 'dc ph574'; ph.setAttribute('aria-hidden', 'true'); c2.append(ph);
+  const m = document.createElement('div'); m.id = 'm574'; m.append(verd);
+  for (const q of ['.c549ly', '.c549sb', '.c549mc', '.dknote3']) { const e = gg && gg.querySelector(':scope > ' + q); if (e) m.append(e); }
+  if (gg) gg.append(m);
+  const fit = () => { if (!gg) return; const r = gg.getBoundingClientRect().top - ph.getBoundingClientRect().top; gg.style.setProperty('--r574', Math.max(0, Math.round(r)) + 'px'); };
+  fit(); addEventListener('resize', fit); if (window.ResizeObserver) { const ro = new ResizeObserver(fit); ro.observe(ph); ro.observe(document.getElementById('dkGrid')); if (gg) ro.observe(gg); }
+  document.body.classList.add('ly574');
+}
 const LY549 = true;
 function kz553(t) { return esc(t).replace(/庄强/g, '<span class="k553">庄强</span>').replace(/闲强/g, '<span class="x553">闲强</span>'); }   // 553：庄强红字、闲强蓝字，别的黑字
 const LYC562 = true;   // 562（他定的）：乱路灯字色——庄强乱路红字、闲强乱路蓝字（553已有），黄灯旁“打平注”、红灯旁“暂停下注”都用黑字，灯不变。改成 false 照561
@@ -3225,7 +3287,7 @@ function z551Toggle(cell) {
 }
 function z551Init() {
   if (z551Init.done) return; z551Init.done = true; let pend = null;
-  const SEL = '#dkGrid .dc, #dkAn .dkcells > *';
+  const SEL = '#dkGrid .dc:not(.ph574), #dkAn .dkcells > :not(#m574), #m574 > *';   // 574：综合指标挪到上面那格，也能双击放大
   const fire = (p) => { const ev = new MouseEvent('click', p.init); ev.z551 = 1; p.tgt.dispatchEvent(ev); };
   document.addEventListener('mousedown', (e) => { if (e.detail > 1 && document.body.classList.contains('ly551') && e.target && e.target.closest && e.target.closest(SEL) && !e.target.closest('input,textarea,select,label,[contenteditable]')) e.preventDefault(); }, true);   // 双击不选中字
   document.addEventListener('click', (e) => {
@@ -3316,7 +3378,7 @@ function ly549() {
   const col = document.querySelectorAll('#dkGrid > .dkcol')[2], c2 = col && col.querySelectorAll(':scope > .dc')[2]; if (c2) { c2.classList.remove('dc3s', 'ly528'); c2.classList.add('dc2', 'c549g'); }
   cells.classList.add('g549'); document.body.classList.add('ly549'); if (QB569) document.body.classList.add('qb569');   // 569：赢输确定框藏起来
   if (LY550 && c2) { const b = document.createElement('div'); b.id = 'bo550'; b.title = '布林线下轨超卖次数（只是提示）'; c2.append(b); document.body.classList.add('ly550'); }
-  if (LY551) document.body.classList.add('ly551'); if (LY552) document.body.classList.add('ly552'); if (LY554) document.body.classList.add('ly554'); if (LY553) { document.body.classList.add('ly553'); const db = document.querySelector('#dkDiag > b'); if (db) db.innerHTML = '<span>打法</span><span>诊断</span>'; const lg = cLy.querySelector('.lg549'); if (lg) lg.innerHTML = '<span><span class="g553">绿</span>胜进</span><span><span class="y553">黄</span>平注</span><span><span class="r553">红</span>递减</span>'; } if (LY551) z551Init();   // 551：灰色区每一格双击放大一点五倍   // 550：排版再调一次（见CSS 550的说明）
+  if (LY551) document.body.classList.add('ly551'); if (LY552) document.body.classList.add('ly552'); if (LY554) document.body.classList.add('ly554'); if (LY553) { document.body.classList.add('ly553'); const db = document.querySelector('#dkDiag > b'); if (db) db.innerHTML = '<span>打法</span><span>诊断</span>'; const lg = cLy.querySelector('.lg549'); if (lg) lg.innerHTML = '<span><span class="g553">绿</span>胜进</span><span><span class="y553">黄</span>平注</span><span><span class="r553">红</span>递减</span>'; } if (L574) { try { l574(); } catch (e) { console.warn('574排版', e); } } if (LY551) z551Init();   // 551：灰色区每一格双击放大一点五倍   // 550：排版再调一次（见CSS 550的说明）
 }
 queueMicrotask(() => { if (!DESK || !LY549) return; try { ly549(); } catch (e) { console.warn('549排版', e); } try { render(); } catch {} });
 if (DESK) {
