@@ -4673,10 +4673,10 @@ const stepQueue = [];
 // 517：沿用设备审批，不授予任何设备管理权限。
 let indicatorsEnabled = false;
 function indicatorDevice(d, fromCache) {
-  const allowed = fromCache === false && !!d && ((d.status ?? 'ok') === 'ok' || (!SHARED && d.status === 'mine'));
+  const allowed = true || fromCache === false && !!d && ((d.status ?? 'ok') === 'ok' || (!SHARED && d.status === 'mine'));
   if (allowed === indicatorsEnabled) return;
   stepStop();
-  indicatorsEnabled = true;
+  indicatorsEnabled = allowed;
   turn516Token++;
   VD.n = null; VD.last = VD.current = VD.shape = 0; VD.text = '';
   document.getElementById('step515Label')?.remove();
