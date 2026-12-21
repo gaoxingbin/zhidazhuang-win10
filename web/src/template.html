@@ -1950,15 +1950,16 @@ function mcStats(scope = 'cur', skip = 0) {   // 417：scope 'cur' 本回合 / '
   return { ready: true, nW, nL, wa, la, ratio: wa / la, p, be, ls };
 }
 function mcHint580u() { const el = $('mcHint580'); if (el) el.textContent = mcHint580Text(); }   // 580：码差比提示（只提示，不改下一注框）
-function mcHint580Text() {
+function mcHint580Text(short = false) {   // 581：short＝打法诊断那一行用的短句（不写范围，没提示就空着）
   let d = null; try { d = view && view.entry ? mcDiag(view.entry, 'cur') : null; } catch {}
-  if (!d) return '本回合赢、输各有一口才有提示';
+  if (!d) return short ? '' : '本回合赢、输各有一口才有提示';
   let ai = null; try { ai = avgInfo(); } catch {} const low = ai && ai.kind === '平均负' && ai.value > 0 ? ceil5(ai.value) : 0;
-  if (!(low > 0)) return '现在没有平均负（账户不亏），不用调';
-  const tEl = $('cbTotal'), tt = tEl ? Number(String(tEl.textContent).replace(/[^0-9.]/g, '')) : comboTen(view.entry), mid = Math.max(tt > 0 ? tt : 0, low), hi = Math.round(mid * 2 / 5) * 5, r5 = (x) => Math.round(x / 5) * 5;
-  const x = d.m.ratio, be = d.m.be, g = d.goal; let v, w; if (x < be) { v = low; w = '码差比亏'; } else if (x < g) { v = mid; w = '码差比刚过保本'; } else { v = r5(mid * 1.5); w = '码差比好'; }
+  if (!(low > 0)) return short ? '' : '现在没有平均负（账户不亏），不用调';
+  const tEl = short ? null : $('cbTotal'), tt = tEl ? Number(String(tEl.textContent).replace(/[^0-9.]/g, '')) : comboTen(view.entry), mid = Math.max(tt > 0 ? tt : 0, low), hi = Math.round(mid * 2 / 5) * 5, r5 = (x) => Math.round(x / 5) * 5;
+  const x = d.m.ratio, be = d.m.be, g = d.goal; let v, w; if (x < be) { v = low; w = '码差比低于保本'; } else if (x < g) { v = mid; w = '码差比刚过保本'; } else { v = r5(mid * 1.5); w = '码差比好'; }
   v = Math.min(v, hi); let lc = null; try { lc = limitCap(); } catch {} if (lc !== null && lc > 0 && v > lc) v = lc; if (v < 5) v = 5;
   const s = Number(($('stake') || {}).value), now = s >= 1 ? (s < v ? '｜下一注' + s + '偏低，加到' + v : s > v ? '｜下一注' + s + '偏高，降到' + v : '｜下一注' + s + '刚好') : '';
+  if (short) return w + (s >= 1 && s !== v ? (s < v ? '｜偏低，加到' : '｜偏高，降到') + v : '，这口打' + v);   // 581：下一注不对时只写“偏高，降到X”，不再重复“这口打X”，手机上一格放得下
   return w + '，这口打' + v + '（范围' + low + '～' + hi + '）' + now;
 }
 function srAvgLoss() { try { const d = assetDisplay(ses.engine.smallRound(), DIRECTION, true), x = Number(String(d.average).replace(/[^0-9.\-]/g, '')); return Number.isFinite(x) && x < 0 ? -x : 0; } catch { return 0; } }   // 417：小回合平均负
@@ -2604,6 +2605,7 @@ function warn556() { if (!WARN556 || VIEW_ONLY) return; const h = follow.hand + 
   if (WARN563) { if (!m || !Number.isFinite(b) || b < 1) return; const c = limitCap(); let t = ''; if (c !== null && b > c) t = '超过限注' + c + '了'; else if (s && a > 0 && b < a) t = '下小了，应该下' + s; if (!t) return; W556.hand = h; W556.txt = t; W556.at = Date.now(); toast(t); if (!VOICE559) beep556(); return; }
   if (!s || !m || !(a > 0) || !Number.isFinite(b) || b < 1 || b === a) return; W556.hand = h; W556.txt = (b > a ? '下大了' : '下小了') + '，应该下' + s; W556.at = Date.now(); toast(W556.txt); if (!VOICE559) beep556(); }
 $('stake').addEventListener('change', warn556);
+$('stake').addEventListener('input', () => { if (MC581) setTimeout(() => { try { diag581(); } catch {} }, 0); });   // 581：改了下一注，打法诊断那句偏高／偏低跟着变
 $('stake').addEventListener('input', () => { const c = overCap($('stake').value); if (c !== null) { $('stake').value = capLast; toast('限注：最高只能打 ' + c); } else capLast = $('stake').value; });
 $('stake').addEventListener('input', entryCaption);
 // 420：买点成绩单——每个买点出现几次、准几次（开出来跟它说的方向一样）、实际下注几口、赢几口、一共赚亏多少；本回合、小回合各算各的
@@ -3488,6 +3490,7 @@ const LOW579 = true;   // 579（他定的）：下面路单区调成浅白色 #f
 const CLR578 = true;   // 578（他定的）：卡片颜色——上面底色中灰、卡片浅灰（不用白），下面路单区更浅的灰，上深下浅。只改颜色，改成 false 回到577
 const CARD576 = true;   // 576（他定的）：卡片式——底色浅灰，每块一张白色圆角卡片，卡片之间留空，不画线；标题在卡片左上角。只改样子，改成 false 回到575那种线框
 const TB576 = true;   // 576（他定的）：顶上两条提示条去掉——“右侧三分之一窗口”不再出（开关保留），“还没下载备份”改成“下载备份”按钮上一个小红点。改成 false 回到575
+const MC581 = true;   // 581（他定的）：码差比提示那句也写在主界面打法诊断那一行（接在诊断后面）；只显示，计算不变。改成 false 回到580
 const CC580 = true;   // 580（他定的）：注码组合重新排版（一行一项、每块从1编号、没用的收进最底下）＋码差比提示（只提示，不算下注）。只挪位置，计算不变。改成 false 回到579
 const ZW576 = true;   // 576（他定的）：庄路模仿、胜进提示的字改成大白话（例：“单庄到位，不追”→“单庄出完了，这口不买”）。只改字，改成 false 回到575
 const LY549 = true;
@@ -4007,10 +4010,20 @@ const DIAG_SHORT = { stop: '连输两口 停打', dbl: '超一倍负追 回平�
 const DG = { n: -1, d: null };
 function diagShow() {
   const box = $('dkDiag'), t = $('dkDiagT'); if (!box || !t) return; const cur = advice && advice.cm ? advice.cm.count : -2, d = DG.d;
-  if (!d || DG.n !== cur || !cmOn()) { if (box.dataset.k !== '') { box.dataset.k = ''; box.style.color = '#94a3b8'; t.textContent = '—'; box.title = '打法诊断：只在诊断出现或变了的那一口显示（语音照读）'; } return; }
-  const col = d.lvl === 'r' ? '#bd1935' : '#b7791f', k = d.lvl + d.key + cur; if (box.dataset.k === k) return; box.dataset.k = k;
-  box.style.color = col; t.textContent = DIAG_SHORT[d.key] || '看码差比';
-  box.title = '打法诊断：' + d.text + '（点码差比灯看原因和改法）'; diagFit();
+  if (!d || DG.n !== cur || !cmOn()) { if (box.dataset.k !== '') { box.dataset.k = ''; box.style.color = '#94a3b8'; t.textContent = '—'; box.title = '打法诊断：只在诊断出现或变了的那一口显示（语音照读）'; } if (MC581) diag581(); return; }
+  const col = d.lvl === 'r' ? '#bd1935' : '#b7791f', k = d.lvl + d.key + cur; if (box.dataset.k === k) { if (MC581) diag581(); return; } box.dataset.k = k;
+  box.style.color = col; t.textContent = DIAG_SHORT[d.key] || '看码差比'; box.dataset.b581 = t.textContent;
+  box.title = '打法诊断：' + d.text + '（点码差比灯看原因和改法）'; if (MC581) diag581(); else diagFit();
+}
+function diag581() {   // 581（他定的）：打法诊断那一行后面接码差比提示（跟注码组合最底下那句一样的意思，短一点）；只显示，下一注框不变
+  const box = $('dkDiag'), t = $('dkDiagT'); if (!box || !t) return; const base = box.dataset.k ? (box.dataset.b581 || '') : ''; let h = ''; try { h = mcHint580Text(true); } catch {}
+  const dup = /^码差比/.test(base) && h, txt = dup ? h : base && h ? base + '｜' + h : base || h || '—'; if (t.textContent !== txt) t.textContent = txt;   // 诊断本身就是码差比那条，只写提示那句，不重复
+  if (!base) box.style.color = h ? '#374151' : '#94a3b8'; diagFit(); fit581(t);
+}
+function fit581(t) {   // 581：字多放不下就缩小一点（最小9px），一个字都不挡住；字少就照原来大小
+  t.style.removeProperty('font-size'); t.style.removeProperty('line-height'); if (!t.clientHeight) return;
+  let f = parseFloat(getComputedStyle(t).fontSize) || 12;
+  while (f > 9 && (t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1)) { f -= 0.5; t.style.setProperty('font-size', f + 'px', 'important'); t.style.setProperty('line-height', '1.15', 'important'); }
 }
 function diagFit() {   // 445：限注那一格里跟限注一样大（13px）；放不下就自动缩小一点（最小10px）
   const t = $('dkDiagT'), box = $('dkDiag'); if (!t || !box || !box.closest('.dgcell')) return; let f = 13; t.style.fontSize = f + 'px';
@@ -4081,6 +4094,7 @@ function render() {
   if (!skipEntry) { entryFill(v.entry,rating.count); chimeCheck(s.S); }
   skipEntry = false; halfChaseRender(v.rows); try { lyRender(advice); } catch {} try { sbLamp549(); } catch {} try { fl560Rec(); } catch {} try { p550Check(); } catch {}   // 550：提示音   // 549：小碎步灯 528：乱路指示灯（只显示，不改计算）   // 301：半追；记 0.2 不刷新买点（与电脑版相同）
   if (typeof stMain === 'function') { stMain(ses.engine.strengthView()); dkStrength(); holeRender(); stDraw(); rdDraw(); grDraw(); clDraw(); saDraw(); rcDraw(); fcDraw(); }
+  if (MC581) { try { diag581(); } catch {} }   // 581
   const b9 = book.b9[book.b9.length - 1]; $('startStake').textContent = money(b9.stake);
   $('g-avg').textContent = cur.average === null ? '—' : String(cur.average);
   $('g-vp').textContent = W(v.virtual.combined_profit);
