@@ -6422,7 +6422,7 @@ async function startGuard() {   // 272：“我的账本”也要登录、经过
 }
 const DEVST_KEY = 'zdz81858-devstatus';
 function hideSharedLink() { const a = document.querySelector('.books a[data-book="shared"]'); if (a) a.hidden = localStorage.getItem(DEVST_KEY) === 'mine'; }   // 275：只能用我的账本的设备看不到“共享账本”   // 272：设备权限不分账本、不分模式
-function gateShow(st) {
+function gateShow(){} function gateShowOrig(st) {
   let g = $('gate'); if (!g) { g = document.createElement('div'); g.id = 'gate'; document.body.appendChild(g); }
   const name = esc(device().name || '');
   const T = { login: ['请先登录', '这个系统要登录并经过管理员批准才能使用（我的账本和共享账本都一样）。请点“登录”，用共享账本的邮箱和密码登录。'],
