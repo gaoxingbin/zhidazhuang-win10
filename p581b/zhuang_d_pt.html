@@ -6045,7 +6045,7 @@ function diag581() {   // 581（他定的）：打法诊断那一行后面接码
   const dup = /^码差比/.test(base) && h, txt = dup ? h : base && h ? base + '｜' + h : base || h || '—'; if (t.textContent !== txt) t.textContent = txt;   // 诊断本身就是码差比那条，只写提示那句，不重复
   if (!base) box.style.color = h ? '#374151' : '#94a3b8'; diagFit(); fit581(t);
 }
-function fit581(t) {   // 581：字多放不下就缩小一点（最小9px），一个字都不挡住；字少就照原来大小
+window.fit581=fit581; function fit581(t) {   // 581：字多放不下就缩小一点（最小9px），一个字都不挡住；字少就照原来大小
   t.style.removeProperty('font-size'); t.style.removeProperty('line-height'); if (!t.clientHeight) return;
   let f = parseFloat(getComputedStyle(t).fontSize) || 12;
   while (f > 9 && (t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1)) { f -= 0.5; t.style.setProperty('font-size', f + 'px', 'important'); t.style.setProperty('line-height', '1.15', 'important'); }
@@ -8487,5 +8487,5 @@ if (DESK && !PHONE) {
   else startGuard().catch((e) => { console.warn(e); if (localStorage.getItem(DEVST_KEY) !== 'ok') gateShow('offline'); });
 })();
 </script>
-<script>setTimeout(function(){var t=document.getElementById("dkDiagT"),b=document.getElementById("dkDiag");if(t){t.textContent="超一倍负追 回平均负｜码差比低于保本｜偏低，加到140";b.style.color="#374151";try{fit581(t)}catch(e){}}},4000)</script></body>
+<script>setTimeout(function(){var t=document.getElementById("dkDiagT"),b=document.getElementById("dkDiag");if(t){t.textContent="超一倍负追 回平均负｜码差比低于保本｜偏低，加到140";b.style.color="#374151";window.fit581(t)}},4000)</script></body>
 </html>
