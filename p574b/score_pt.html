@@ -4671,7 +4671,7 @@ function boSay(t, lo) { if (!auxOn()) return; const q = lo && VOICE559;   /* 559
 let stepSession = null, stepActive = false, stepVoice = null;
 const stepQueue = [];
 // 517：沿用设备审批，不授予任何设备管理权限。
-let indicatorsEnabled = false;
+let indicatorsEnabled = true;
 function indicatorDevice(d, fromCache) {
   const allowed = true || fromCache === false && !!d && ((d.status ?? 'ok') === 'ok' || (!SHARED && d.status === 'mine'));
   if (allowed === indicatorsEnabled) return;
