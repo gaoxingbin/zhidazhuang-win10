@@ -506,7 +506,8 @@ export class Engine {
       if (eid <= fix.anchor || this.natAtFix === null) { this.peak = BigInt(fix.value); this.natAtFix = loss; }
       else this.peak = BigInt(fix.value) + (loss > this.natAtFix ? loss - this.natAtFix : 0n);
     }
-    else this.peak = this.natPeak;   // 237：手动校正的最大动用资产（照电脑版实时记下的数），之后只有回撤更大才往上涨
+    else this.peak = this.natPeak;
+    if (typeof MP591 !== 'undefined' && MP591 && this.natPeak > this.peak) this.peak = this.natPeak;   // 591（他定的）：最大动用资产跟着回撤走——（开始资产－现在资产）比手填的大就用大的，回撤变浅不往回降；只影响显示，不进下注计算   // 237：手动校正的最大动用资产（照电脑版实时记下的数），之后只有回撤更大才往上涨
     const start = this.state.S - (cv.count - cv.money_start); if (start !== this.aw.start) this.aw = this.newWin(start);   // 本资金回合统计窗口（电脑版 asset_stats_148）
   }
   assetStats() {
