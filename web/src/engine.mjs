@@ -507,7 +507,7 @@ export class Engine {
       else this.peak = BigInt(fix.value) + (loss > this.natAtFix ? loss - this.natAtFix : 0n);
     }
     else this.peak = this.natPeak;
-    if (typeof MP591 !== 'undefined' && MP591 && this.natPeak > this.peak) this.peak = this.natPeak;   // 591（他定的）：最大动用资产跟着回撤走——（开始资产－现在资产）比手填的大就用大的，回撤变浅不往回降；只影响显示，不进下注计算   // 237：手动校正的最大动用资产（照电脑版实时记下的数），之后只有回撤更大才往上涨
+    if (typeof MP591 !== 'undefined' && MP591 && !(typeof MP592 !== 'undefined' && MP592) && this.natPeak > this.peak) this.peak = this.natPeak;   // 592：不再用整段历史最低点（他账上出现过资产到0的时刻，结果显示18000），改在页面里用“现在的回撤＋存下的节点”   // 591（他定的）：最大动用资产跟着回撤走——（开始资产－现在资产）比手填的大就用大的，回撤变浅不往回降；只影响显示，不进下注计算   // 237：手动校正的最大动用资产（照电脑版实时记下的数），之后只有回撤更大才往上涨
     const start = this.state.S - (cv.count - cv.money_start); if (start !== this.aw.start) this.aw = this.newWin(start);   // 本资金回合统计窗口（电脑版 asset_stats_148）
   }
   assetStats() {
@@ -1006,7 +1006,7 @@ export class ComboTracker {
     if (o.s === 'P' && o.L === 2 && multi(B[0])) add('两闲买庄', 'B');                 // 庄六式⑤ 多庄后连续两颗闲，第二颗闲出现时
     if (o.s === 'B' && o.L === 2 && multi(P[0])) add('两庄买闲', 'P');                 // 401：两闲买庄的镜像——多闲后连续两颗庄，第二颗庄出现时买闲（第三颗庄就退出）
     const t = this.tail.replaceAll('B', '庄').replaceAll('P', '闲');
-    COMBO_CASINO_B.forEach((p, i) => { if (t.endsWith(p) && !(i === 1 && out.some((x) => x.name === '两闲买庄'))) add('赌场第' + '一二三四五'[i] + '式（' + p + '）', 'B'); });   // 庄庄闲闲与两闲买庄重叠时只算两闲买庄
+    COMBO_CASINO_B.forEach((p, i) => { if (i !== 1 && typeof CS592 !== 'undefined' && CS592) return; if (t.endsWith(p) && !(i === 1 && out.some((x) => x.name === '两闲买庄'))) add('赌场第' + '一二三四五'[i] + '式（' + p + '）', 'B'); });   // 庄庄闲闲与两闲买庄重叠时只算两闲买庄
     if (playerOn && !(typeof NOCP583 !== 'undefined' && NOCP583)) COMBO_CASINO_P.forEach((p, i) => { if (t.endsWith(p) && !(i === 1 && out.some((x) => x.name === '两庄买闲'))) add('赌场买闲第' + '一二三四五'[i] + '式（' + p + '）', 'P'); });   // 闲闲庄庄与两庄买闲重叠时只算两庄买闲
     const bb = this.boll();
     if (bb && o.s === 'B' && o.L === 1 && this.groups.length && bb.close > bb.up + 1e-9) add('布林线上轨突破', 'B');   // 第五章：闲后第一颗庄强势突破上轨，只管下一口
