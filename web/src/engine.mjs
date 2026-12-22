@@ -1006,7 +1006,7 @@ export class ComboTracker {
     if (o.s === 'B' && o.L === 2 && multi(P[0])) add('两庄买闲', 'P');                 // 401：两闲买庄的镜像——多闲后连续两颗庄，第二颗庄出现时买闲（第三颗庄就退出）
     const t = this.tail.replaceAll('B', '庄').replaceAll('P', '闲');
     COMBO_CASINO_B.forEach((p, i) => { if (t.endsWith(p) && !(i === 1 && out.some((x) => x.name === '两闲买庄'))) add('赌场第' + '一二三四五'[i] + '式（' + p + '）', 'B'); });   // 庄庄闲闲与两闲买庄重叠时只算两闲买庄
-    if (playerOn) COMBO_CASINO_P.forEach((p, i) => { if (t.endsWith(p) && !(i === 1 && out.some((x) => x.name === '两庄买闲'))) add('赌场买闲第' + '一二三四五'[i] + '式（' + p + '）', 'P'); });   // 闲闲庄庄与两庄买闲重叠时只算两庄买闲
+    if (playerOn && !(typeof NOCP583 !== 'undefined' && NOCP583)) COMBO_CASINO_P.forEach((p, i) => { if (t.endsWith(p) && !(i === 1 && out.some((x) => x.name === '两庄买闲'))) add('赌场买闲第' + '一二三四五'[i] + '式（' + p + '）', 'P'); });   // 闲闲庄庄与两庄买闲重叠时只算两庄买闲
     const bb = this.boll();
     if (bb && o.s === 'B' && o.L === 1 && this.groups.length && bb.close > bb.up + 1e-9) add('布林线上轨突破', 'B');   // 第五章：闲后第一颗庄强势突破上轨，只管下一口
     if (o.s === 'B' && o.L === 1 && this.prevOS) { const s5 = this.strength, d5 = s5 && s5.count >= 20 ? s5.double_signal : 0; add('下轨超卖', d5 === 1 ? 'B' : 'P'); }   // 509：跟双六强弱走——庄强买庄（注码照打庄，跟508以前一样），闲强／不明买闲（打闲那套）   // 508：改成买闲（原来叫布林线超跌反弹、买庄），注码用打闲那套   // 436：超卖时先等；出庄那一口的上一口闲还在下轨超卖 → 出庄这一口提示，下一口买庄（超卖先消失就作废）
