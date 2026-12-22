@@ -2,7 +2,7 @@
 // 用法：node web/src/build.mjs   → 输出到 web/dist/
 import fs from 'fs';
 const here = (p) => new URL(p, import.meta.url);
-export const VERSION = '593';
+export const VERSION = '594';
 const engine = fs.readFileSync(here('./engine.mjs'), 'utf8').replace(/^export /gm, '');
 const tpl = fs.readFileSync(here('./template.html'), 'utf8');
 const b64 = (f) => fs.readFileSync(here(f)).toString('base64');
@@ -32,6 +32,29 @@ fs.writeFileSync(new URL('index.html', out), `<!DOCTYPE html><html lang="zh-CN">
 <title>只打庄81858网页版-${VERSION}</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#24507b"><link rel="apple-touch-icon" href="icon-192.png">
 <script>var m={B:'zhuang.html',P:'xian.html',U:'tong.html',S:'score.html'},k='zhuang.html';try{k=m[localStorage.getItem('zdz81858-web-mode')]||k}catch(e){}location.replace(k+location.hash);</script></head>
 <body><p><a href="zhuang.html">只打庄</a> · <a href="xian.html">只打闲</a> · <a href="tong.html">庄闲通用</a> · <a href="score.html">评分打庄</a></p></body></html>`);
+// 594：电脑版“两本并排”——同一个窗口左右两个框：左我的账本、右共享账本，各自是完整的页面，各算各的；哪个框在用（键盘记在那边）外面一圈黄框
+fs.writeFileSync(new URL('pair.html', out), `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>两本并排-81858网页版-${VERSION}</title><link rel="icon" href="zhidazhuang.ico"><style>html,body{margin:0;height:100%;background:#8f96a0;overflow:hidden}
+#w{display:flex;height:100vh;padding:0 3px;box-sizing:border-box}
+iframe{min-width:0;height:100%;border:0;background:#fff;box-sizing:border-box;border-top:4px solid transparent}iframe.on{border-top-color:#f5b301}
+#bar{flex:0 0 10px;position:relative;cursor:col-resize;background:#8f96a0}#bar:hover,#bar.drag{background:#6b7280}
+#bar::after{content:'';position:absolute;left:4px;top:50%;width:2px;height:40px;margin-top:-20px;background:#e5e7eb;border-radius:1px}
+#sw{position:absolute;left:-9px;top:6px;width:28px;height:24px;padding:0;border:1px solid #6b7280;border-radius:4px;background:#f3f4f6;color:#374151;font-size:14px;line-height:22px;cursor:pointer;z-index:2}
+#cv{position:fixed;inset:0;cursor:col-resize;display:none;z-index:5}</style></head>
+<body><div id="w"><iframe id="a" title="我的账本"></iframe><div id="bar" title="拖动调两边宽窄；双击两边一样宽"><button id="sw" type="button" title="左右换位置">⇄</button></div><iframe id="b" title="共享账本"></iframe></div><div id="cv"></div>
+<script>var ok=['zhuang.html','xian.html','tong.html','score.html'],p=new URLSearchParams(location.search).get('m');if(ok.indexOf(p)<0){try{p={B:'zhuang.html',P:'xian.html',U:'tong.html',S:'score.html'}[localStorage.getItem('zdz81858-web-mode')]}catch(e){}if(ok.indexOf(p)<0)p='zhuang.html'}
+var A=document.getElementById('a'),B=document.getElementById('b'),W=document.getElementById('w'),BAR=document.getElementById('bar'),CV=document.getElementById('cv'),K='zdz81858-pair594',S={swap:false,r:0.5};
+try{var o=JSON.parse(localStorage.getItem(K)||'{}');if(typeof o.swap==='boolean')S.swap=o.swap;if(o.r>=0.15&&o.r<=0.85)S.r=o.r}catch(e){}
+function keep(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function lay(){A.style.order=S.swap?3:1;B.style.order=S.swap?1:3;BAR.style.order=2;var L=S.swap?B:A,R=S.swap?A:B;L.style.flex='0 0 calc('+(S.r*100)+'% - 8px)';R.style.flex='1 1 0'}
+A.src=p+'?book=mine';B.src=p+'?book=shared';lay();
+document.getElementById('sw').onclick=function(e){e.stopPropagation();S.swap=!S.swap;S.r=1-S.r;lay();keep()};
+BAR.ondblclick=function(){S.r=0.5;lay();keep()};
+BAR.addEventListener('pointerdown',function(e){if(e.target.id==='sw')return;e.preventDefault();BAR.classList.add('drag');CV.style.display='block'});
+CV.addEventListener('pointermove',function(e){var r=W.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;S.r=Math.min(0.85,Math.max(0.15,x));lay()});
+function up(){if(CV.style.display!=='block')return;CV.style.display='none';BAR.classList.remove('drag');keep()}CV.addEventListener('pointerup',up);CV.addEventListener('pointerleave',up);
+function big(){try{if(outerWidth<screen.availWidth*0.8){resizeTo(screen.availWidth,screen.availHeight);moveTo(screen.availLeft||0,screen.availTop||0)}}catch(e){}}big();setTimeout(big,400);addEventListener('load',function(){setTimeout(big,50)});addEventListener('pointerdown',big,{once:true,capture:true});
+setInterval(function(){var e=document.activeElement;[A,B].forEach(function(f){f.classList.toggle('on',!!e&&e===f)})},250);</script></body></html>`);
 fs.writeFileSync(new URL('manifest.webmanifest', out), JSON.stringify({
   name: '只打庄81858网页版', short_name: '81858', start_url: './index.html', scope: './', display: 'standalone', background_color: '#f4f5f7', theme_color: '#24507b', lang: 'zh-CN',
   icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }],
@@ -44,7 +67,7 @@ fs.copyFileSync(new URL('./firebase-config.json', import.meta.url), new URL('fir
 // 导入电脑版：读取 zip 和 SQLite 的程序（只有点导入时才加载）
 await build({ entryPoints: [new URL('./importer.mjs', import.meta.url).pathname], bundle: true, format: 'esm', minify: true, outfile: new URL('importer.js', out).pathname, logLevel: 'error', external: ['fs', 'path', 'crypto'] });
 fs.copyFileSync(new URL('../node_modules/sql.js/dist/sql-wasm.wasm', import.meta.url), new URL('sql-wasm.wasm', out));
-const files = ['./', 'index.html', ...pages, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'sync.js', 'firebase-config.json', 'importer.js', 'sql-wasm.wasm'];
+const files = ['./', 'index.html', ...pages, 'pair.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'sync.js', 'firebase-config.json', 'importer.js', 'sql-wasm.wasm'];
 fs.writeFileSync(new URL('version.json', out), JSON.stringify({ v: VERSION }));   // 384：页面用它判断有没有新版本（不缓存）
 // 384：离线缓存改成——页面（html）先上网拿最新的，断网才用缓存；安装新版时绕过浏览器缓存下载（以前可能把旧页面又存成新版本，导致刷新还是旧版）
 fs.writeFileSync(new URL('sw.js', out), `const CACHE='zdz81858-web-${VERSION}';const FILES=${JSON.stringify(files)};
