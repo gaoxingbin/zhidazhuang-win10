@@ -228,12 +228,12 @@ class Summary {
     if (this.money_target - this.money_real > 0n) this.money_active = true;
     this.observeAverage();
   }
-  record(result, profit, extra = 0n, autoStages = true) {
+  record(result, profit, extra = 0n, autoStages = true, pa = profit) {   // 605：pa＝算平均负用的盈亏（0、0.1那口是0）
     this.count++; const d = result === this.direction ? 1 : -1; this.diff += d; this.money_diff += d;
     this.money_max_downwind = Math.min(this.money_max_downwind, this.money_diff);
     this.money_max_upwind = Math.max(this.money_max_upwind, this.money_diff);
     advanceCounts(this.count_boundaries, Math.max(0, -this.diff), result !== this.direction);
-    this.real += profit; this.real_for_average += profit; this.money_real += profit;
+    this.real += profit; this.real_for_average += pa; this.money_real += profit;
     const deficit = Math.max(0, -this.diff);
     if (deficit >= 5 && this.reached.size < NODES.length) {
       for (const [t, add] of (this.b9_enabled ? b9Nodes(this.b9_stake) : goalNodes(this.goal)))
@@ -467,9 +467,10 @@ export class Engine {
       if (s.R !== this.currentRound || this.curStartFunds === null) this.curStartFunds = funds(s, this.initial) - s.D;   // 255：本庄闲回合开始时的账户资产
       if (s.R !== this.currentRound) { if (this.currentRound !== null) { sum.current.resetCurrent(); this.curVirt = []; } this.currentRound = s.R; }
       const cur = sum.current, before = cur.auto_target;
-      cur.record(sE, s.D);
+      const pa605 = (typeof ZD605 !== 'undefined' && ZD605 && st.amt[i] !== 20 && ev.b >= 0n && ev.b < 100n) ? 0n : s.D;   // 605：0、0.1那口的钱不算进平均负
+      cur.record(sE, s.D, 0n, true, pa605);
       const extra = cur.b9_enabled ? cur.auto_target - before : 0n;
-      sum.history.record(sE, s.D, extra, !cur.b9_enabled);
+      sum.history.record(sE, s.D, extra, !cur.b9_enabled, pa605);
       if (s.F === 0) { sum.current.resetCurrent(); this.curVirt = []; this.curStartFunds = funds(s, this.initial); }
     } else if (ev.quick) { if (this.sr && ev.id > this.sr.marker.quickFrom) this.sr.quick += ev.u; for (const x of Object.values(sum)) { x.real += ev.u; x.real_for_average += ev.u; x.money_real += ev.u; if (-x.money_real > x.money_peak) x.money_peak = -x.money_real; } }
     // 457：最后一口之后、重启小回合之前的存取款 / 快速盈亏，重启时已算进小回合启动资产；重算（刷新、重新打开）时也要算进去，否则启动资产会变
@@ -1003,10 +1004,10 @@ export class ComboTracker {
       if (P[0] >= 3 && multi(P[1])) add('拍拍闲', 'P');   // 508：上一组闲要有三颗以上才提示（两颗不提示）                               // 买闲③ 拍拍庄镜像，第一买点（401：不受买闲总开关限制）
       if (P[0] >= 3 && reIn(P)) add('拍拍闲', 'P');   // 买闲③ 第二买点（508：上一组闲要有三颗以上）
     }
-    if (o.s === 'P' && o.L === 2 && multi(B[0])) add('两闲买庄', 'B');                 // 庄六式⑤ 多庄后连续两颗闲，第二颗闲出现时
-    if (o.s === 'B' && o.L === 2 && multi(P[0])) add('两庄买闲', 'P');                 // 401：两闲买庄的镜像——多闲后连续两颗庄，第二颗庄出现时买闲（第三颗庄就退出）
+    if (o.s === 'P' && o.L === 2 && ((typeof LX605 !== 'undefined' && LX605) ? B[0] === 2 : multi(B[0]))) add('两闲买庄', 'B');   // 605：前面正好两个庄                 // 庄六式⑤ 多庄后连续两颗闲，第二颗闲出现时
+    if (o.s === 'B' && o.L === 2 && ((typeof LX605 !== 'undefined' && LX605) ? P[0] === 2 : multi(P[0]))) add('两庄买闲', 'P');   // 605：前面正好两个闲                 // 401：两闲买庄的镜像——多闲后连续两颗庄，第二颗庄出现时买闲（第三颗庄就退出）
     const t = this.tail.replaceAll('B', '庄').replaceAll('P', '闲');
-    COMBO_CASINO_B.forEach((p, i) => { if (i !== 1 && typeof CS592 !== 'undefined' && CS592) return; if (t.endsWith(p) && !(i === 1 && out.some((x) => x.name === '两闲买庄'))) add('赌场第' + '一二三四五'[i] + '式（' + p + '）', 'B'); });   // 庄庄闲闲与两闲买庄重叠时只算两闲买庄
+    COMBO_CASINO_B.forEach((p, i) => { if (i !== 1 && typeof CS592 !== 'undefined' && CS592) return; if (i === 1 && (typeof LX605 !== 'undefined' && LX605)) return; if (t.endsWith(p) && !(i === 1 && out.some((x) => x.name === '两闲买庄'))) add('赌场第' + '一二三四五'[i] + '式（' + p + '）', 'B'); });   // 庄庄闲闲与两闲买庄重叠时只算两闲买庄
     if (playerOn && !(typeof NOCP583 !== 'undefined' && NOCP583)) COMBO_CASINO_P.forEach((p, i) => { if (t.endsWith(p) && !(i === 1 && out.some((x) => x.name === '两庄买闲'))) add('赌场买闲第' + '一二三四五'[i] + '式（' + p + '）', 'P'); });   // 闲闲庄庄与两庄买闲重叠时只算两庄买闲
     const bb = this.boll();
     if (bb && o.s === 'B' && o.L === 1 && this.groups.length && bb.close > bb.up + 1e-9) add('布林线上轨突破', 'B');   // 第五章：闲后第一颗庄强势突破上轨，只管下一口
