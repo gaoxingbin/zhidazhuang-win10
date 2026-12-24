@@ -994,7 +994,7 @@ export class ComboTracker {
       if (multi(B[0]) && multi(B[1])) add('拍拍庄', 'B');                               // 庄六式③ 第一买点：连续两组以上多庄
       if (reIn(B)) add('拍拍庄', 'B');   // 庄六式③ 第二买点：连续多庄被单庄打断后，紧跟一组新多庄
       if (one(B[0]) && one(B[1]) && one(B[2])) add('二加一突破打单跳', 'P');            // 买闲① 连续三个单庄确认，第四组第一颗 → 买闲
-      if (multi(B[0]) && one(B[1]) && multi(B[2]) && one(B[3])) zz = true;     // 买闲② 单庄、多庄、单庄（共用中间单庄）再重复 → 最后一组第一颗（508：不再买闲，改成打庄，注码跟无信号买庄一样，不进正式买点）
+      if (multi(B[0]) && one(B[1]) && multi(B[2]) && one(B[3]) && !(typeof ZXOFF603 !== 'undefined' && ZXOFF603)) zz = true;   // 603：庄转闲关掉     // 买闲② 单庄、多庄、单庄（共用中间单庄）再重复 → 最后一组第一颗（508：不再买闲，改成打庄，注码跟无信号买庄一样，不进正式买点）
     }
     if (o.s === 'B' && o.L === 2 && one(B[0]) && one(B[1]) && one(B[2])) add('单跳转连庄', 'B');   // 庄六式⑥ 单跳被两颗连庄打破 → 买第三颗
     if (o.s === 'P' && o.L === 1) {
@@ -1029,6 +1029,7 @@ export class EntryTracker {   // four_entry_120.FourEntryTracker，只保留206�
     this.single_count = 0; this.double_ready = false; this.boll = new BollEntry(); this.ptail = '';   // 221：突破打单跳、两庄打闲、布林线、闲方指标
   }
   zzx() {   // 397：庄转闲——紧挨着的单庄、多庄、单庄、多庄（中间都隔着闲，中间换了别的走法就不算），刚出新的一个庄 → 下一口买闲（押这个庄是单庄）
+    if (typeof ZXOFF603 !== 'undefined' && ZXOFF603) return false;   // 603：庄转闲关掉
     const pg = this.page; if (!pg.endsWith('PB')) return false;
     const g = []; let i = pg.length - 2;
     while (i >= 0 && g.length < 4) { if (pg[i] === 'B') { let L = 0; while (i >= 0 && pg[i] === 'B') { L++; i--; } g.push(L); } else i--; }
