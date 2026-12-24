@@ -693,7 +693,18 @@ export class Session {
     st.insertAt(lo, { ...r, amt: Number(r.amt) }); n.recycle = bin.filter((_, j) => j !== k); audit(this.book, '恢复', (r.k === 'B' || r.k === 'P' ? r.k + ' ' : '') + money(BigInt(r.amt)));
     return { rebuild: true, from: lo };
   }
-  setNotes(patch) { this.book.notes = { ...(this.book.notes || {}), ...patch }; return { from: null }; }
+  setNotes(patch) { const cur = this.book.notes || {}; let p = patch;
+    if (ORGM614 && p && p.organizer329 && cur.organizer329) { const a = cur.organizer329, b = p.organizer329;   // 614：旧版设备整份存盈亏整理时，不再把别的设备删掉的那几笔盖回来（删除名单合并；改起点＝重新开始才整份换）
+      if (a.from === b.from && a.fromId === b.fromId) { const ids = new Set((b.manual || []).map((x) => x.id)); p = { ...p, organizer329: { ...b, hidden: [...new Set([...(a.hidden || []).map(String), ...(b.hidden || []).map(String)])], manual: [...(b.manual || []), ...(a.manual || []).filter((x) => !ids.has(x.id))] } }; } }
+    this.book.notes = { ...cur, ...p }; return { from: null }; }
+  orgPatch(d) {   // 614（他说“改吧”）：盈亏整理每删一笔、每改一处单独同步——删除名单只加不减，哪台设备删的都算数，几台设备谁先谁后结果都一样
+    const n = this.book.notes = { ...(this.book.notes || {}) }, o = { ...(n.organizer329 || {}) };
+    if (d.hiddenAdd) o.hidden = [...new Set([...(o.hidden || []).map(String), ...d.hiddenAdd.map(String)])];
+    if (d.manualAdd || d.manualDel) { const del = new Set(d.manualDel || []), m = (o.manual || []).filter((x) => !del.has(x.id)), ids = new Set(m.map((x) => x.id)); for (const x of d.manualAdd || []) if (!ids.has(x.id) && !del.has(x.id)) { m.push(x); ids.add(x.id); } o.manual = m; }
+    for (const k of ['fixed', 'overrides', 'xsPref', 'roundModes']) if (d[k]) { const t = { ...(o[k] || {}) }; for (const [x, v] of Object.entries(d[k])) { if (v === null) delete t[x]; else t[x] = v; } o[k] = t; }
+    if (d.order) o.order = d.order;
+    n.organizer329 = o; return { from: null };
+  }
   editEvent(id, patch) {
     const st = this.book.store, i = st.indexOf(id); if (i < 0) throw Error('找不到该口');
     { const r = st.raw(i); audit(this.book, '修改', `${r.k} ${money(BigInt(r.amt))} → ${patch.a || r.k} ${patch.b != null ? patch.b : money(BigInt(r.amt))}`); }
@@ -1736,6 +1747,7 @@ export function orgMoved(entries, dragged, target) {
 // 402：fixed = 点 × 删除那一刻已经修好的金额（抽水差额加过去的），当作原始金额继续参加配对；打庄赢照旧按下注金额比（减去已经扣掉的差额）。
 // 439：结果跟原来逐口算完全一样，只是记住算到哪一口——新记一口时只接着算新的那一口（以前每次刷新从头算全部，口数多了很卡）
 let ORG_PC = null;
+export const ORGM614 = true;   // 614：盈亏整理删除合并同步（setNotes 里合并删除名单 + 新操作 orgPatch）。改 false 回到613
 const orgRowSig = (h, r) => { const t = String(r.id) + ',' + String(r.profit) + ',' + String(r.bet ?? ''); for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) | 0; return h; };
 export function orgPair(rows, hidden = [], overrides = {}, fixed = {}, pref = {}) {   // 433：pref＝{赢的那口id: 要消的输额id}——消数那口赢了，优先消标着的那一笔（赢≥那笔就消），消不了再按原规则
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), key = JSON.stringify([hidden, overrides, fixed, pref]);
