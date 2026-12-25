@@ -61,6 +61,7 @@ export function cents(value) {
 export function money(c) { return fixed(big(c), 2); }
 export function whole(c) { const q = Q.cents(c).roundTo(0); return q.toString(); }   // 主界面整数显示（四舍五入）
 const ZERO_STAKE_FINANCE = 20n;
+export const KS627 = true;   // 627（他电话里定的）：买闲那口（只打闲里买庄那口）口数只看出庄还是出闲（下分10口打闲打中出闲＝下分11口，打错出庄＝9口；上分反过来），钱照568按打中打错记。胜率、口差、平均负跟着变。改 false 回到626（口数按打中打错）
 export const BX568 = true;   // 568（他定的）：只打庄里买闲那口（只打闲里买庄那口）由系统按买的那边记账：闲赢加注额不扣5%、闲输减注额（买庄赢扣5%）；下分口数、胜率、平均负、盈亏整理、修数都按这口真实输赢跟着算。改成 false 回到567（照旧全按庄记）   // 0.2 = 20 分
 
 // ---------- 账本一步（ledger_engine.step）----------
@@ -84,7 +85,7 @@ export function step(prev, ev, row, initialCents) {
   q.V = prev.V + (ev.u != null ? big(ev.u) : 0n);
   for (const c of 'W X Y Z AB AC AD'.split(' ')) q[c] = '';
   if (valid) {
-    const delta = eff === 'B' ? 1 : -1;
+    const delta = (KS627 ? norm : eff) === 'B' ? 1 : -1;
     const manual = ev.c === 1;
     const restart = manual || prev.F === 0;
     q.F = (restart ? 0 : prev.F) + delta;
@@ -455,14 +456,14 @@ export class Engine {
     const [s, valid] = step(prev, { ...ev, dir: this.dir }, row, this.initial); this.inputRow = row; this.state = s;
     const sum = this.sum;
     if (valid) {
-      this.lastValidId = ev.id; if (s.Y) this.ended++; const sE = s.EA || s.E; this.recovery.record(sE, this.dir);   // 568：sE＝按买的那边折算的输赢
+      this.lastValidId = ev.id; if (s.Y) this.ended++; const sW = s.EA || s.E, sE = KS627 ? s.E : sW; this.recovery.record(sE, this.dir);   // 568：sE＝按买的那边折算的输赢
       const ws = this.book.wageSegs; if (ws && ws.length) { while (this.wageP + 1 < ws.length && ev.id > ws[this.wageP + 1].after) this.wageP++; if (this.wageP >= 0 && ev.id > ws[this.wageP].after) { const a = this.wageAcc[this.wageP] || (this.wageAcc[this.wageP] = { count: 0, profit: 0n }); a.count++; a.profit += s.D; } }
       if (st.amt[i] !== 20) { const sym = this.dir === 'P' ? (ev.a === 'B' ? 'P' : 'B') : ev.a; { const zp = this.entry.zzx(); this.uzK = sym !== 'B' ? 0 : zp ? 1 : this.uzK > 0 ? this.uzK + 1 : 0; }   /* 509：庄转闲买庄赢了接着打下一注，输了这一组结束 */ this.entry.consume(sym, money(ev.b), SRC_NAME(st.src[i])); this.cm.consume(sym); this.strength.consume(sym); }   // 0.2 不进买点、强弱（508：先算综合买点再更新强弱，让这一口的买点用出牌前的庄闲强弱）
       for (const w of [this.hw, this.aw]) { if (s.S <= w.start) continue; if (w.first === null) w.first = this.initial + s.L + s.V - s.D; if (sE === 'B') w.b++; else w.p++; if (s.D > 0n) w.w++; else if (s.D < 0n) w.l++; w.net += s.D; }
       const r = this.sr;
       if (r && r.found && !r.lost && s.S > r.start) { if (sE === 'B') r.b++; else r.p++; if (s.D !== 0n) { if (ev.b > 0n) { r.stakeSum += ev.b; r.stakeHands++; } } if (s.D > 0n) { r.w++; r.gained += s.D; } else if (s.D < 0n) { r.l++; r.lostAmt -= s.D; } else r.zero++; }
       if (r && !r.found && ev.id === this.fixAnchor(r.marker.anchorId)) { r.found = true; r.viaAnchor = true; r.start = s.S; r.initial = r.marker.initial + (s.L + s.V - r.marker.anchorDelta); }
-      this.rows.push({ id: ev.id, count: s.S, result: s.E, side: ev.side, bx: ev.bx ? 1 : 0, won: sE === this.dir, dev: this.book.store.dev[i] ? (this.book.devNames || [])[this.book.store.dev[i] - 1] || '' : '', bet: ev.b, profit: s.D, round: s.R, diff: s.F, roundProfit: s.I, funds: funds(s, this.initial), end: s.Y, t: ev.t });
+      this.rows.push({ id: ev.id, count: s.S, result: s.E, side: ev.side, bx: ev.bx ? 1 : 0, won: sW === this.dir, dev: this.book.store.dev[i] ? (this.book.devNames || [])[this.book.store.dev[i] - 1] || '' : '', bet: ev.b, profit: s.D, round: s.R, diff: s.F, roundProfit: s.I, funds: funds(s, this.initial), end: s.Y, t: ev.t });
       if (this.rows.length > 1200) this.rows.splice(0, 200);
       if (s.R !== this.currentRound || this.curStartFunds === null) this.curStartFunds = funds(s, this.initial) - s.D;   // 255：本庄闲回合开始时的账户资产
       if (s.R !== this.currentRound) { if (this.currentRound !== null) { sum.current.resetCurrent(); this.curVirt = []; } this.currentRound = s.R; }
@@ -1698,7 +1699,7 @@ export function selfCheck(book, engine) {
     if (ev.u != null) cash += big(ev.u);
     if (ok) { const a = String(ev.a).toUpperCase(), bet = ev.b > 0n ? ev.b : 0n, banked = dir === 'B' && ev.side !== 'P';
       const ob = dir === 'P' ? 'B' : 'P', bxh = BX568 && ev.bx;   // 568：买另一边那口按另一边算
-      const expect = bxh ? (a === ob ? (dir === 'P' ? (bet * 95n + 50n) / 100n : bet) : -bet) : a === dir ? (banked ? (bet * 95n + 50n) / 100n : bet) : -bet; perHand = perHand && s.D === expect && s.E === a; total += s.D; valid++; banker += (bxh ? (a === ob ? dir : ob) : a) === 'B' ? 1 : 0; }
+      const expect = bxh ? (a === ob ? (dir === 'P' ? (bet * 95n + 50n) / 100n : bet) : -bet) : a === dir ? (banked ? (bet * 95n + 50n) / 100n : bet) : -bet; perHand = perHand && s.D === expect && s.E === a; total += s.D; valid++; banker += (bxh && !KS627 ? (a === ob ? dir : ob) : a) === 'B' ? 1 : 0; }
     seq = seq && s.S === valid; cum = cum && s.J === banker && s.K === 2 * banker - valid && s.L === total && s.V === cash;
   });
   out.push({ test: '当前容量与最终状态', passed: fin.S === valid && valid <= RECORD_LIMIT });
