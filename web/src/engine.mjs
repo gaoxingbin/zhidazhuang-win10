@@ -62,7 +62,7 @@ export function money(c) { return fixed(big(c), 2); }
 export function whole(c) { const q = Q.cents(c).roundTo(0); return q.toString(); }   // 主界面整数显示（四舍五入）
 const ZERO_STAKE_FINANCE = 20n;
 export const KS627 = true;   // 627（他电话里定的）：买闲那口（只打闲里买庄那口）口数只看出庄还是出闲（下分10口打闲打中出闲＝下分11口，打错出庄＝9口；上分反过来），钱照568按打中打错记。胜率、口差、平均负跟着变。改 false 回到626（口数按打中打错）
-export const BX568 = true;   // 568（他定的）：只打庄里买闲那口（只打闲里买庄那口）由系统按买的那边记账：闲赢加注额不扣5%、闲输减注额（买庄赢扣5%）；下分口数、胜率、平均负、盈亏整理、修数都按这口真实输赢跟着算。改成 false 回到567（照旧全按庄记）   // 0.2 = 20 分
+export const BX568 = true;   // 568（他定的）：只打庄里买闲那口（只打闲里买庄那口）由系统按买的那边记账：闲赢加注额不扣5%、闲输减注额（买庄赢扣5%）；下分口数、胜率、平均负、盈亏整理、消数都按这口真实输赢跟着算。改成 false 回到567（照旧全按庄记）   // 0.2 = 20 分
 
 // ---------- 账本一步（ledger_engine.step）----------
 export const FIELDS = 'D E F G H I J K L M N R S T V W X Y Z AA AB AC AD AE'.split(' ');
@@ -1393,7 +1393,7 @@ export function comboSettings(c) { const checks = { ...COMBO_CHECKS }; for (cons
     scOn: !!(c && c.scOn), scStep: c && posQ(c.scStep) ? String(c.scStep).trim() : '10',
     nsA: c && posQ(c.nsA) ? String(c.nsA).trim() : '', nsB: c && posQ(c.nsB) ? String(c.nsB).trim() : '', nsC: c && posQ(c.nsC) ? String(c.nsC).trim() : '', pxPat: c && posQ(c.pxPat) ? String(c.pxPat).trim() : '', pxZzx: c && posQ(c.pxZzx) ? String(c.pxZzx).trim() : '', xqA: c && posQ(c.xqA) ? String(c.xqA).trim() : '', xqL: c && posQ(c.xqL) ? String(c.xqL).trim() : '', xqM: c && ['alt', 'flat', 'up'].includes(String(c.xqM)) ? String(c.xqM) : 'alt',   // 572：闲强绿灯——首注、锁利、打法（交替／平注／上进）   // 474：拍拍闲、庄转闲买闲注码（框里填多少下一注就打多少，没填就空着）   // 429：无信号买庄三注（框里的数一直留着，自己改才变）
     fxLo: c && posQ(c.fxLo) ? String(c.fxLo).trim() : '60', fxHi: c && posQ(c.fxHi) ? String(c.fxHi).trim() : '250', fxStep: c && posQ(c.fxStep) ? String(c.fxStep).trim() : '20',   // 429：近6口码差比纠正——最低、最高、每级差
-    fxReset: c && Number.isInteger(Number(c.fxReset)) && Number(c.fxReset) > 0 ? Number(c.fxReset) : 0, fxOn: !(c && c.fxOn === false), zhOn: !(c && c.zhOn === false), xsAlt: c && ['0', '1', '2'].includes(String(c.xsAlt)) ? String(c.xsAlt) : '2', wjAdd: c && posQ(c.wjAdd) ? String(c.wjAdd).trim() : '' }; }   // 502：胜进加码（胜进口消盈亏整理最大那笔输额时另外加的钱，空着算0）   // 433：交替行情消第几大（默认第三大）   // 431：综合建议（胜进口按指标系数调，默认开）   // 430：近6口纠正开关（默认开）   // 429：近6口手动重启点（全局口数）   // 425：评分调整——组合金额按评分每分加减   // 411：自动最高档（413：默认又改回最大）；415：码差比——胜进口按保本金额＋每注盈利打   // 407：交替锁利；409：修数（胜进口按盈亏整理第一/二/三大的输额＋加码）   // 406：第四口起递增   // 405：第三口锁利（连赢两口后第三口＝组合合计减锁利金额）
+    fxReset: c && Number.isInteger(Number(c.fxReset)) && Number(c.fxReset) > 0 ? Number(c.fxReset) : 0, fxOn: !(c && c.fxOn === false), zhOn: !(c && c.zhOn === false), xsAlt: c && ['0', '1', '2'].includes(String(c.xsAlt)) ? String(c.xsAlt) : '2', wjAdd: c && posQ(c.wjAdd) ? String(c.wjAdd).trim() : '' }; }   // 502：胜进加码（胜进口消盈亏整理最大那笔输额时另外加的钱，空着算0）   // 433：交替行情消第几大（默认第三大）   // 431：综合建议（胜进口按指标系数调，默认开）   // 430：近6口纠正开关（默认开）   // 429：近6口手动重启点（全局口数）   // 425：评分调整——组合金额按评分每分加减   // 411：自动最高档（413：默认又改回最大）；415：码差比——胜进口按保本金额＋每注盈利打   // 407：交替锁利；409：消数（胜进口按盈亏整理第一/二/三大的输额＋加码）   // 406：第四口起递增   // 405：第三口锁利（连赢两口后第三口＝组合合计减锁利金额）
 // 338：资金动态、注码动态这两项只加“比平均负多出的部分”——平均负已经单独算了，所以去掉前面的 1：
 // 资金动态 ＝ 平均负 ×（档位倍数 − 1），原来 ×1.3 的档变成 ×0.3；注码动态 ＝ 所选回收比例的注码 − 平均负（不够平均负就不加）。原来的动态注码表和公式不动。
 export function dynItems(cur, dynIndex, dynRate) {
@@ -1740,12 +1740,12 @@ export function orgMoved(entries, dragged, target) {
   if (!ids.includes(dragged) || !ids.includes(target) || dragged === target) return e;
   const start = ids.indexOf(dragged), end = ids.indexOf(target), item = e.splice(start, 1)[0]; ids.splice(start, 1); e.splice(ids.indexOf(target) + (start < end ? 1 : 0), 0, item); return e;
 }
-// 329/331：盈亏整理自动修数。按时间顺序一口一口进来，每进一口就看整列：
-// 在“有赢能修掉的输”里挑最大的那笔输，配上大于等于它、又最接近它的那笔赢，两笔一起删掉；直到没有能修的为止。
-// 铁规矩：赢必须大于或等于输才修；512：取消赢额的两倍上限。331：打庄赢比大小按下注金额（打100赢实收95，当100比）；
-// 修掉后因抽水少收的钱（输 − 实收）加到剩下输里最小的那笔；没有输就从剩下赢里最大的那笔减掉；都空了就不管。
-// rows：[{ id, profit（实收，分）, bet（下注，分，可无）}]。返回 { paired: [被修掉的 id], adj: { id: 调整后金额 } }。
-// 402：fixed = 点 × 删除那一刻已经修好的金额（抽水差额加过去的），当作原始金额继续参加配对；打庄赢照旧按下注金额比（减去已经扣掉的差额）。
+// 329/331：盈亏整理自动消数。按时间顺序一口一口进来，每进一口就看整列：
+// 在“有赢能消掉的输”里挑最大的那笔输，配上大于等于它、又最接近它的那笔赢，两笔一起删掉；直到没有能消的为止。
+// 铁规矩：赢必须大于或等于输才消；512：取消赢额的两倍上限。331：打庄赢比大小按下注金额（打100赢实收95，当100比）；
+// 消掉后因抽水少收的钱（输 − 实收）加到剩下输里最小的那笔；没有输就从剩下赢里最大的那笔减掉；都空了就不管。
+// rows：[{ id, profit（实收，分）, bet（下注，分，可无）}]。返回 { paired: [被消掉的 id], adj: { id: 调整后金额 } }。
+// 402：fixed = 点 × 删除那一刻已经消好的金额（抽水差额加过去的），当作原始金额继续参加配对；打庄赢照旧按下注金额比（减去已经扣掉的差额）。
 // 439：结果跟原来逐口算完全一样，只是记住算到哪一口——新记一口时只接着算新的那一口（以前每次刷新从头算全部，口数多了很卡）
 let ORG_PC = null;
 export const ORGM614 = true;   // 614：盈亏整理删除合并同步（setNotes 里合并删除名单 + 新操作 orgPatch）。改 false 回到613
