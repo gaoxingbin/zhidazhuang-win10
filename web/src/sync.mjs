@@ -2,7 +2,7 @@
 // 数据位置：users/{uid}/books/{模式}            → 账本头（打包到第几条操作、历史分段数、校验值）
 //          users/{uid}/books/{模式}/chunks/{i}  → 打包的历史（每段2500口）；meta → 设置、虚拟追加等
 //          users/{uid}/books/{模式}/ops/{id}    → 还没打包的操作（每记一口一条）
-//          users/{uid}/devices/{设备号}         → 设备名（最多10台）
+//          users/{uid}/devices/{设备号}         → 设备名（最多30台，675起）
 import { initializeApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, sendPasswordResetEmail } from 'firebase/auth';
 import { initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager, doc, collection, setDoc, getDoc, getDocs, onSnapshot, query, orderBy, serverTimestamp, runTransaction, writeBatch, deleteDoc, deleteField } from 'firebase/firestore';
@@ -81,7 +81,7 @@ export async function deleteOps(uid, mode, ids) {
   for (let i = 0; i < ids.length; i += 400) { const b = writeBatch(db); for (const id of ids.slice(i, i + 400)) b.delete(doc(opsCol(uid, mode), id)); await b.commit(); }
 }
 
-// 设备：最多10台
+// 设备：最多30台（675起，页面传上限）
 // 271：设备权限。status：'ok' 已批准（旧设备没有这个字段也算已批准）、'pending' 等待管理员批准、'locked' 被锁住；admin：管理员
 export async function registerDevice(uid, devId, name, limit = 10, open = false) {   // 673：open＝不用管理员批准，密码对就能用（锁住、只给我的账本照旧；删掉的设备记在 removed673，不会自己回来）
   const col = collection(db, 'users', uid, 'devices'), all = await getDocs(col), list = all.docs.map((d) => ({ id: d.id, ...d.data() }));
