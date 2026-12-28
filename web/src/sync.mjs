@@ -5,7 +5,7 @@
 //          users/{uid}/devices/{设备号}         → 设备名（最多10台）
 import { initializeApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, sendPasswordResetEmail } from 'firebase/auth';
-import { initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager, doc, collection, setDoc, getDoc, getDocs, onSnapshot, query, orderBy, serverTimestamp, runTransaction, writeBatch, deleteDoc } from 'firebase/firestore';
+import { initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager, doc, collection, setDoc, getDoc, getDocs, onSnapshot, query, orderBy, serverTimestamp, runTransaction, writeBatch, deleteDoc, deleteField } from 'firebase/firestore';
 
 let app, auth, db;
 export function init(config, emulator = false) {
@@ -83,12 +83,14 @@ export async function deleteOps(uid, mode, ids) {
 
 // 设备：最多10台
 // 271：设备权限。status：'ok' 已批准（旧设备没有这个字段也算已批准）、'pending' 等待管理员批准、'locked' 被锁住；admin：管理员
-export async function registerDevice(uid, devId, name, limit = 10) {
+export async function registerDevice(uid, devId, name, limit = 10, open = false) {   // 673：open＝不用管理员批准，密码对就能用（锁住、只给我的账本照旧；删掉的设备记在 removed673，不会自己回来）
   const col = collection(db, 'users', uid, 'devices'), all = await getDocs(col), list = all.docs.map((d) => ({ id: d.id, ...d.data() }));
   const old = list.find((d) => d.id === devId);
+  if (open && !old) { let m = {}; try { const r = await getDoc(doc(db, 'users', uid, 'meta', 'removed673')); if (r.exists()) m = r.data().ids || {}; } catch {} if (m[devId]) return { ok: true, me: { id: devId, name, status: 'removed' }, list }; }
   if (!old && list.length >= limit) return { ok: false, list };
-  const status = old ? old.status || 'ok' : list.some((d) => d.admin) ? 'pending' : 'ok';   // 已经有管理员：新设备要等批准；还没有管理员：照旧直接用
-  await setDoc(doc(col, devId), { name, lastSeen: serverTimestamp(), ...(old ? {} : { status, asked: serverTimestamp() }) }, { merge: true });
+  let status = old ? old.status || 'ok' : open ? 'ok' : list.some((d) => d.admin) ? 'pending' : 'ok';   // 已经有管理员：新设备要等批准；还没有管理员：照旧直接用
+  const up = open && status === 'pending'; if (up) status = 'ok';   // 673：原来等批准的，直接放行
+  await setDoc(doc(col, devId), { name, lastSeen: serverTimestamp(), ...(old ? (up ? { status } : {}) : { status, asked: serverTimestamp() }) }, { merge: true });
   return { ok: true, me: { ...(old || {}), id: devId, name, status }, list: list.filter((d) => d.id !== devId).concat([{ id: devId, name, status }]) };
 }
 export async function listDevices(uid) { const all = await getDocs(collection(db, 'users', uid, 'devices')); return all.docs.map((d) => ({ id: d.id, ...d.data(), seen: tsMs(d.data().lastSeen) })); }
@@ -96,3 +98,5 @@ export function watchDevice(uid, devId, cb) { return onSnapshot(doc(db, 'users',
 export function watchDevices(uid, cb) { return onSnapshot(collection(db, 'users', uid, 'devices'), (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => {}); }
 export const setDevice = (uid, devId, patch) => setDoc(doc(db, 'users', uid, 'devices', devId), patch, { merge: true });
 export const removeDevice = (uid, devId) => deleteDoc(doc(db, 'users', uid, 'devices', devId));
+export const markRemoved673 = (uid, devId, name, on = true) => setDoc(doc(db, 'users', uid, 'meta', 'removed673'), { ids: { [devId]: on ? (name || devId) : deleteField() } }, { merge: true });   // 673：删掉的设备记一笔，不用批准以后它也进不来；放回＝去掉这一笔
+export async function listRemoved673(uid) { try { const r = await getDoc(doc(db, 'users', uid, 'meta', 'removed673')); return r.exists() ? Object.entries(r.data().ids || {}).map(([id, name]) => ({ id, name })) : []; } catch { return []; } }
