@@ -407,7 +407,7 @@ export class Engine {
   constructor(book) { this.book = book; applyPure(book); this.reset(); }
   reset() {
     const b = this.book; this.mode = b.direction; this.dir = b.direction === 'P' ? 'P' : 'B'; this.initial = b.initial;
-    this.state = zero(); this.inputRow = 10; this.lastValidId = 0; this.pos = 0; this.rows = []; this.ended = 0;
+    this.state = zero(); this.inputRow = 10; this.lastValidId = 0; this.pos = 0; this.rows = []; this.bp705 = []; this.ended = 0;
     this.timeline = new Map();
     // 227：挂靠的那一口被删除（撤销/删除）时，追加等条目照电脑版保留在原来的位置：挂到它前面最近的一条记录上（电脑版删除只把那一口标成无效，不改后面的数字）
     const st = b.store, fix = (a) => { if (!a || st.indexOf(a) >= 0) return a; let lo = 0, hi = st.length; while (lo < hi) { const m = (lo + hi) >> 1; if (st.id[m] < a) lo = m + 1; else hi = m; } return lo ? st.id[lo - 1] : 0; };
@@ -465,6 +465,7 @@ export class Engine {
       if (r && !r.found && ev.id === this.fixAnchor(r.marker.anchorId)) { r.found = true; r.viaAnchor = true; r.start = s.S; r.initial = r.marker.initial + (s.L + s.V - r.marker.anchorDelta); }
       this.rows.push({ id: ev.id, count: s.S, result: s.E, side: ev.side, bx: ev.bx ? 1 : 0, won: sW === this.dir, dev: this.book.store.dev[i] ? (this.book.devNames || [])[this.book.store.dev[i] - 1] || '' : '', bet: ev.b, profit: s.D, round: s.R, diff: s.F, roundProfit: s.I, funds: funds(s, this.initial), end: s.Y, t: ev.t });
       if (this.rows.length > 1200) this.rows.splice(0, 200);
+      this.bp705.push({ count: s.S, result: s.E });   // 705：大路图要看整本账的每一口（上面的表格只留最近1000多口在内存里，账本本身每口都存着）
       if (s.R !== this.currentRound || this.curStartFunds === null) this.curStartFunds = funds(s, this.initial) - s.D;   // 255：本庄闲回合开始时的账户资产
       if (s.R !== this.currentRound) { if (this.currentRound !== null) { sum.current.resetCurrent(); this.curVirt = []; } this.currentRound = s.R; }
       const cur = sum.current, before = cur.auto_target;
@@ -575,7 +576,7 @@ export class Engine {
       put(cur, av(this.curStartFunds ?? initial, cur.diff)); put(hist, av(initial, hist.diff)); }
     const strategy = { ...state, I: cur.profit, L: hist.profit };
     const combined = cur.auto_target + cur.manual_target;
-    return { state, rows: this.rows, ended: this.ended, funds: funds(state, initial), initial, lastValidId: this.lastValidId, current: cur, history: hist, strategy,
+    return { state, rows: this.rows, bp705: this.bp705, ended: this.ended, funds: funds(state, initial), initial, lastValidId: this.lastValidId, current: cur, history: hist, strategy,
       virtual: { auto_added: cur.auto_target, manual_added: cur.manual_target, combined_added: combined,
         combined_profit: cur.real_for_average - combined, combined_assets: initial + cur.real_for_average - combined + BigInt(this.book.virtAssetOffset || 0) },   // 241：做盘虚拟资产可手动修改（只改显示的起点，之后照常随盈亏变化）
       max_assets: peak, asset_rounds: assetRounds, entry: this.entryView(cur),
