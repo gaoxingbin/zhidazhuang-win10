@@ -429,8 +429,11 @@ export class Engine {
     this.recovery = new Downwind(); this.clkP = 0; this.clkS = []; this.wageP = -1; this.wageAcc = [];   // 时薪及口数（电脑版 modification_one clock / wage.segments）
     const sr = b.notes?.smallRound; this.sr = sr ? { ...win(0), marker: sr, start: sr.anchorId ? null : 0, initial: sr.initial, found: !sr.anchorId, lost: false, quick: 0n, zero: 0, gained: 0n, lostAmt: 0n, stakeSum: 0n, stakeHands: 0 } : null;
     this.curVirt = []; this.currentRound = null; this.curStartFunds = null; this.assetRef = null; this.assetRounds = []; this.peak = 0n; this.natPeak = 0n; this.natAtFix = null; this.moneyNo = 1; this.switchAt = null;
+    if (this.sr && !this.sr.found && this.fixAnchor(this.sr.marker.anchorId) === 0) this.srFound719();   // 719：重启前那一口删掉了，前面什么都没有
     this.anchored(0);
   }
+  // 719（他说“都改掉”）：重启小回合前的最后一口被删掉，起点接到它前面最近的一条（存取款、快速输赢、账本开头都行），小回合不再归零
+  srFound719() { const r = this.sr, s = this.state; r.found = true; r.viaAnchor = true; r.start = s.S; r.initial = r.marker.initial + (s.L + s.V - r.marker.anchorDelta); }
   applyItem(kind, value, eid) {
     const cur = this.sum.current;
     if (kind === 'auto_target') { cur.target += value - cur.target_auto; cur.target_auto = value; cur.auto_target = value; cur.observeAverage(); }
@@ -477,6 +480,7 @@ export class Engine {
     } else if (ev.quick) { if (this.sr && ev.id > this.sr.marker.quickFrom) this.sr.quick += ev.u; for (const x of Object.values(sum)) { x.real += ev.u; x.real_for_average += ev.u; x.money_real += ev.u; if (-x.money_real > x.money_peak) x.money_peak = -x.money_real; } }
     // 457：最后一口之后、重启小回合之前的存取款 / 快速盈亏，重启时已算进小回合启动资产；重算（刷新、重新打开）时也要算进去，否则启动资产会变
     if (!valid && ev.u != null && this.sr && this.sr.viaAnchor && ev.id <= this.sr.marker.quickFrom) this.sr.initial += ev.u;
+    if (!valid && this.sr && !this.sr.found && ev.id === this.fixAnchor(this.sr.marker.anchorId)) this.srFound719();
     // 电脑版是“记完这一口就观察一次资产”，之后挂在这一口上的操作（如结束资金回合）再观察一次
     if (this.timeline.has(ev.id)) { this.observeAssets(ev.id); this.anchored(ev.id); } else this.observeCapacity();
     this.observeAssets(ev.id);
@@ -1666,7 +1670,7 @@ export function commissionStats(book, nowSec = Date.now() / 1000) {
   const total = new Totals(), undated = new Totals(), days = new Map(); let session = new Totals(), lastAt = null;
   eachState(book, (s, valid, ev) => {
     if (!valid) return;   // 电脑版 commission_stats_164：每个有效口都登记日期和时段，闲口／只打闲金额为0
-    const stake = ev.b || 0n, profit = s.D || 0n, value = ev.a === 'B' && book.direction !== 'P' && stake > 0n && profit > 0n && stake > profit ? stake - profit : 0n;
+    const stake = ev.b || 0n, profit = s.D || 0n, value = ev.a === 'B' && (book.direction !== 'P' || (BX568 && ev.bx)) && stake > 0n && profit > 0n && stake > profit ? stake - profit : 0n;
     total.add(value); if (!ev.t) { undated.add(value); return; }
     const day = dayOfSec(ev.t); if (!days.has(day)) days.set(day, new Totals()); days.get(day).add(value);
     if (lastAt === null || ev.t - lastAt >= 7200 || ev.t < lastAt) session = new Totals(); session.add(value); lastAt = ev.t;
@@ -1708,7 +1712,7 @@ export function selfCheck(book, engine) {
   out.push({ test: '逐口累计资金与历史统计', passed: cum });
   out.push({ test: '逐口95%收益、100%亏损与累计盈亏', passed: perHand && total === fin.L });
   out.push({ test: '资金存取累计', passed: cash === fin.V });
-  const last = st.length ? st.lastId() : 0, okAnchor = (a) => Number.isInteger(a) && a >= 0 && a <= last;
+  const last = Math.max(st.length ? st.lastId() : 0, (book.nextId || 1) - 1), okAnchor = (a) => Number.isInteger(a) && a >= 0 && a <= last;
   out.push({ test: '虚拟追加金额与挂靠位置', passed: (book.virtual || []).every((v) => v.amount !== 0n && okAnchor(v.anchor)) && (book.resets || []).every((r) => okAnchor(r.anchor)) && (book.closes || []).every((c) => okAnchor(c.anchor)) });
   if (engine) { const fresh = new Engine(book).catchUp().view(), cur = engine.view(), key = (v) => JSON.stringify([v.state, v.funds, v.current.average, v.current.money_rounds.length, v.virtual.combined_profit, v.max_assets], (k, x) => (typeof x === 'bigint' ? String(x) : x));
     out.push({ test: '逐口增量计算与整本重算一致', passed: key(fresh) === key(cur) }); }

@@ -47,7 +47,7 @@ export async function loadSnapshot(uid, mode, head, hash) {
     const [meta, ...chunks] = await Promise.all([getDoc(chunkRef(uid, mode, 'meta')), ...Array.from({ length: head.chunks }, (_, i) => getDoc(chunkRef(uid, mode, i)))]);
     const texts = chunks.map((c) => (c.exists() ? c.data().t : ''));
     const ok = meta.exists() && meta.data().gen === head.gen && texts.every((t, i) => hash(t) === head.hashes[i]);
-    if (ok) return { meta: meta.data().m, chunks: texts };
+    if (ok) return { meta: meta.data().m, chunks: texts, head };   // 719：把真正读到的那一版账本头一起交回去
     head = await getHead(uid, mode); if (!head) return null;
   }
   throw Error('共享账本的历史正在更新，请稍后再试');
