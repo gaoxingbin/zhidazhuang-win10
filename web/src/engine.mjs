@@ -975,6 +975,7 @@ function playerBuySignals(road) {
 // 逐口扫描：每记一口庄或闲（和局、0.2 不进），立即重扫全部模型，给出“下一口”的买点。只用已经出的牌。
 // 单庄/单闲要等反方向的牌出来才算确认；多庄/多闲＝连续两颗以上。所有参照都只看紧挨着的上一组，中间换了走法就不算。
 export const COMBO_CASINO_B = ['闲庄闲', '庄庄闲闲', '闲庄庄庄闲', '闲庄庄闲庄庄庄庄', '闲庄闲庄庄闲庄庄'], COMBO_CASINO_P = ['庄闲庄', '闲闲庄庄', '庄闲闲闲庄', '闲闲闲闲闲庄庄庄', '闲庄闲闲闲庄庄庄'];
+export const PP720 = true;   // 720：改 false 回到719
 export class ComboTracker {
   constructor() { this.groups = []; this.open = null; this.close = 0; this.win = []; this.count = 0; this.kinds = []; this.tail = ''; this.groupSig = false; }
   consume(sym) {   // sym：'B' 本方（只打庄＝庄）/ 'P' 对方
@@ -1032,7 +1033,9 @@ export class ComboTracker {
     let formal = out;
     if (o.s === 'P' && o.L >= 3) formal = formal.filter((x) => x.side !== 'B');      // 第六章①：连续三颗闲以后屏蔽第四口买庄
     { const hasB = zz || formal.some((x) => x.side === 'B'), hasP = formal.some((x) => x.side === 'P'), st = this.strength, d = st && st.count >= 20 ? st.double_signal : 0;   // 508：庄闲同时出现 → 跟86版主强弱（双六）走：庄强只留买庄，闲强只留买闲；方向不明照原来
-      if (hasB && hasP && d === 1) formal = formal.filter((x) => x.side === 'B'); else if (hasB && hasP && d === -1) { formal = formal.filter((x) => x.side === 'P'); zz = false; } }
+      const pb = formal.some((x) => x.side === 'B' && x.name === '拍拍庄'), pp = formal.some((x) => x.side === 'P' && x.name === '拍拍闲');   // 720（他电话里定的）：庄闲两边都有买点，有拍拍庄（拍拍闲）先听拍拍，不管庄强闲强；没有拍拍才看庄强闲强
+      const k = PP720 && d !== 0 && pb !== pp ? (pb ? 1 : -1) : d;
+      if (hasB && hasP && k === 1) formal = formal.filter((x) => x.side === 'B'); else if (hasB && hasP && k === -1) { formal = formal.filter((x) => x.side === 'P'); zz = false; } }
     const nosig = o.s === 'B' && !formal.length && !this.groupSig;                 // 无信号买庄：出庄、没有正式买点、这一组庄里正式买点没出过
     return { formal, nosig, zzx: zz };   // 508：zzx＝庄转闲成立（提示“庄转闲”、下庄；没有别的买庄买点时按无信号买庄下注）
   }
